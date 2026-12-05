@@ -4,12 +4,13 @@
 
 > 📖 **新同学必读**：[零基础全景学习手册（docs/study_guide.md）](docs/study_guide.md) —— 面向非金融专业及大一零基础组员，含全部名词大白话词典、数学公式拆解、M1–M6 按顺序推进路线图与严格 Git 分支工作流。
 
-## 2026-12-05 定案记录
+## 研究与数据规格
 
-- **研究标的与全周期回测**：以 A 股最老牌红利 ETF——华泰柏瑞上证红利 ETF（`510880`，含分红累计净值）为现货底仓，采用中金所 IH 股指期货 + 买入上证 50ETF 近月平值看跌期权（月度锁约、到期前 5 日展期），样本外回测覆盖 **2015 年 5 月至 2026 年全周期日频调仓**（每日往前看 5 个交易日风险，同步对比周频与 2024–2026 后验样本外区间）。
-- **核心模型与拓展路线（M1 → M6 按顺序推进）**：`AkShare` 行情 + `SAA` / `GJR-GARCH` / `Chronos-Bolt`（条件波动率 + 成对历史标准化残差 $S=300$ 联合情景）+ `Black-Scholes` 统一收益率定价映射 + `CVXPY`（DPP 参数化）调用 **COPT** 同台求解 **最小方差 QP / 下行半方差 QP / 95% CVaR LP**；主线跑通后按顺序叠加 **分布鲁棒优化（DRO）**、**多步前瞻（MPC）** 与 **牛市允许适度开多单对照实验**。
+- **现货与衍生品数据**：以华泰柏瑞上证红利 ETF（`510880`）分红再投资总回报净值（TR NAV）为现货底仓，结合 `510050` TR NAV、中金所真实 `IH` / `IF` 股指期货合约日线（同合约收盘收益率、展期零跳变、20 日滚动 ADV）、上交所 50ETF 期权真实日线与隐含波动率（含 `M`/`A` 除权合约追踪）及 SHIBOR/国债利率。
+- **样本区间**：全量对齐面板 3,453 个交易日（`2012-01-04` 起）；四源真实衍生品全覆盖回测区间 `2015-05-04` 至 `2026-03-26` 共 **2,649 个交易日**，其中 `2024-01-02` 至 `2026-03-26` 共 **538 个交易日**为严格样本外留出集（Strict OOS）。
+- **核心模型与拓展路线**：`SAA` / `GJR-GARCH(1,1)-t` / `Chronos-Bolt-Tiny`（$S=300$ 成对历史标准化残差联合情景）+ `Black-Scholes` 定价映射 + `CVXPY`（DPP）调用 **COPT**（回退 `CLARABEL`）求解 `Min-Variance` / `Lower Semi-Variance` / `95% CVaR`；拓展模块包含 Wasserstein DRO（M6a）、3 步前瞻严格展期断链 MPC（M6b）、牛市允许期货多头对照（M6c）、`IH` vs `IF` vs `IH+IF` 跨品种对比（M6d）及 Gate 5 多重检验过拟合审计（DSR / CSCV-PBO / BH-FDR）。
 - **仓库隔离**：代码仓库独立建于 `project-v-hedging/`，与课程 PDF 课件及作业文档分离。
-- **环境策略**：使用 `uv` + Python 3.11 管理依赖。本机无独立 GPU，仅本地安装基础优化、数据获取、计量与绘图依赖；深度学习时序预测模型通过可选依赖组 `dl` 在外部 GPU 环境按需安装；求解器支持可选依赖组 `copt`（本机已装 COPT 8.x License），未安装时自动回退至 `CLARABEL`。
+- **环境策略**：使用 `uv` + Python 3.11 管理依赖。求解器优先使用 `COPT`（未安装时自动回退 `CLARABEL`）。
 - **远程仓库**：GitHub 私有仓库 `shijiaoziya/or-project-v-dynamic-hedging`。
 
 ## 目录结构
@@ -45,9 +46,14 @@ uv sync --python 3.11 --extra copt
 uv sync --python 3.11 --extra dl
 ```
 
-## 运行测试与代码检查
+## 复现实验与测试命令
 
-```bash
+```powershell
+uv run python scripts/clean_real_derivatives.py
+uv run python scripts/run_gate3_forecast_eval.py
+uv run python scripts/run_m5_backtest.py
+uv run python scripts/run_m6_extensions.py
+uv run python scripts/run_gate5_audit.py
 uv run pytest -v
-uv run ruff check src tests
+uv run ruff check src tests scripts
 ```

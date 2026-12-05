@@ -125,21 +125,22 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t}{S_t} x_t^{\text{put}} \le 0.30$$
 
 ## 第 5 章 模块化架构、数据边界说明与 Git 协作规范
 
-### 5.1 数据可得性实测边界（透明声明）
-在本机及代理环境下对国内外公开免费数据源进行逐一实测后，确认：
-- **已获取并校验落盘**：`510880` 含分红累计净值、`510050` 含分红累计净值与日线行情、1 年期 SHIBOR 与 2 年期中债国债收益率（2012-01-04 至 2026-12-04，共 3623 个交易日，回测区间 2015-05-04 起共 2819 个交易日，零缺失）。
-- **免费源缺失项**：中金所官网、东方财富期货直连、新浪期货直连与第三方 `optbbs` 等免费接口在当前网络下均不可用，腾讯财经公开接口亦不提供 IH 股指期货与 50ETF 退市期权链。因此主线采用无套利期货定价与 Black–Scholes 实现波动率定价，并在敏感性实验显式测试外生 VRP（0%/2%/4%）与期货贴水损耗；若后续从 Wind/CSMAR 导出 IH 或 QVIX CSV 放入 `data/raw/`，可直接无缝替换。
+### 5.1 数据源与实盘覆盖边界
+本项目全部主线与拓展回测均基于四源真实对齐日频数据（零前视泄漏，零缺失日）：
+- **现货与基准**：华泰柏瑞上证红利 ETF（`510880`）与华夏上证 50ETF（`510050`）分红再投资总回报累计净值（TR NAV），预热期起自 `2012-01-04`，全量面板共 **3,453 个交易日**。
+- **真实衍生品数据**：中金所上证 50 股指期货（`IH`）与沪深 300 股指期货（`IF`）全部合约日线（同合约收盘价计算连续收益率、展期零跳变、20 日滚动成交量 ADV）、上交所 50ETF 期权日线（含 `M`/`A` 分红除权调整合约 `option_close_price * contract_unit`）与真实收盘/结算隐含波动率（IV），以及 1 年期 SHIBOR / 2 年期中债国债无风险利率。
+- **规范回测窗口**：四源 100% 重叠全样本区间为 `2015-05-04` 至 `2026-03-26`（**2,649 个交易日**），其中 `2024-01-02` 至 `2026-03-26`（**538 个交易日**）为单次使用严格样本外留出集（Strict OOS）。
 
 ### 5.2 模块契约与 M1–M6 里程碑
 
 | 里程碑 | 分支与标签 | 代码模块 | 验收门控 |
 | :--- | :--- | :--- | :--- |
-| **M1** | `feat/m1-data-pipeline` / `v0.1-data` | `configs/setup.yaml`, `src/hedging/data/` | 无前视特征测试、3623 行实盘数据零缺口 |
-| **M2** | `feat/m2-pricing-rollover` / `v0.2-pricing` | `src/hedging/pricing/` | BS 价格/Greeks 与 `QuantLib` 误差 $<10^{-6}$、展期 `tau_days > 5` |
-| **M3** | `feat/m3-scenarios` / `v0.3-scenarios` | `src/hedging/forecasting/` | SAA / GJR-GARCH / Chronos-Bolt `(2819, 300, 3)` 无前视检验 |
-| **M4** | `feat/m4-copt-optimizers` / `v0.4-optimizers` | `src/hedging/optimization/` | DPP 编译、与 `skfolio` 单期截面交叉校验误差 $<10^{-4}$ |
-| **M5** | `feat/m5-backtest-frontier` / `v0.5-backtest` | `src/hedging/backtest/` | 资金守恒、7 策略回测、有效前沿与 4 张主图表 |
-| **M6** | `feat/m6-extensions` / `v1.0-final` | `optimization/mpc.py`, `scripts/run_m6_extensions.py` | DRO 单调性、MPC 展期断链双边计费、牛市多单约束与 3 张拓展图 |
+| **M1–Gate 2** | `feat/m1-data-pipeline`, `feat/gate1-2-real-data-ml4t` | `configs/setup.yaml`, `src/hedging/data/` | 无前视特征测试、3,453 行实盘对齐零缺口、展期零跳变 $<10^{-12}$ |
+| **M2** | `feat/m2-pricing-rollover` | `src/hedging/pricing/` | BS 价格/Greeks 与 `QuantLib` 误差 $<10^{-6}$、展期 `tau_days > 5` |
+| **M3–Gate 3** | `feat/m3-scenarios`, `feat/gate3-forecast-validation` | `src/hedging/forecasting/` | SAA / GJR-GARCH / Chronos-Bolt `(2649, 300, 3)` 情景、DM/Kupiec/CRPS 验证 |
+| **M4** | `feat/m4-copt-optimizers` | `src/hedging/optimization/solvers.py` | DPP 编译、COPT/CLARABEL 与 `skfolio` 单期截面交叉校验误差 $<10^{-4}$ |
+| **M5** | `feat/m5-backtest-frontier` | `src/hedging/backtest/`, `scripts/run_m5_backtest.py` | 资金守恒 $<10^{-10}$、7 策略回测、50 点有效前沿与图 1–4 |
+| **M6 & Gate 5** | `feat/m6-extensions` | `optimization/mpc.py`, `backtest/overfitting_audit.py`, `scripts/run_m6_extensions.py`, `scripts/run_gate5_audit.py` | DRO 单调性、MPC 展期断链双边计费、牛市多单、IH vs IF 对比、DSR/CSCV-PBO/BH-FDR 审计与图 5–8 |
 
 ### 5.3 Git 版本控制工作流
 `main` 分支仅保留全量 `pytest` 与 `ruff` 通过的稳定提交。每个里程碑独立从 `main` 创建 `feat/*` 分支开发，通过测试后执行 `git merge --no-ff` 并打上语义化标签推送远端。
