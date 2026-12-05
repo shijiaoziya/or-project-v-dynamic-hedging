@@ -6,7 +6,7 @@ project:
 dates:
   fetch_start: "2012-01-01"
   backtest_start: "2015-05-04"
-  backtest_end: "2026-12-04"
+  backtest_end: "2026-03-26"
   strict_oos_start: "2024-01-02"
 
 assets:
@@ -67,4 +67,18 @@ stress_periods:
   bear_2018: ["2018-01-02", "2018-12-28"]
   covid_divergence_2020: ["2020-01-02", "2020-12-31"]
   dividend_alpha_2022_2023: ["2022-01-04", "2023-12-29"]
-  rally_and_oos_2024_2026: ["2024-01-02", "2026-12-04"]
+  rally_and_oos_2024_2026: ["2024-01-02", "2026-03-26"]
+
+real_data:
+  raw_parent_dir: ".."
+  ih_zip_path: "../期货全部合约每日9月5.zip"
+  option_close_iv_xlsx: "../上证50ETF：隐含波动率/上证50ETF期权_收盘价口径隐含波动率_20150210_20260326.xlsx"
+  option_settle_iv_xlsx: "../上证50ETF：隐含波动率/上证50ETF期权_结算价口径隐含波动率_20150210_20260326.xlsx"
+  option_daily_val_xlsx: "../上证50etf期权日线.xlsx"
+  iv_min: 0.05
+  iv_max: 2.0
+  ih_multiplier: 300
+  ih_roll_days_before_expiry: 5
+  impact_eta: 0.10
+  max_adv_participation: 0.10
+  portfolio_notional_cny: 100000000.0

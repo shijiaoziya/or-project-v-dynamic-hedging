@@ -82,6 +82,8 @@ def validate_market_panel(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, An
             raise ValueError(f"Column {col} contains non-positive or missing values.")
 
     bt_start = pd.Timestamp(cfg["dates"]["backtest_start"])
+    bt_end = pd.Timestamp(cfg["dates"]["backtest_end"])
+    oos_start = pd.Timestamp(cfg["dates"]["strict_oos_start"])
     warmup_df = df.loc[df["date"] < bt_start]
     min_warmup = int(cfg["scenarios"]["residual_window"]) + int(
         cfg["horizon"]["forecast_horizon_days"]
@@ -92,7 +94,7 @@ def validate_market_panel(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, An
             f"{len(warmup_df)} < {min_warmup}."
         )
 
-    bt_df = df.loc[df["date"] >= bt_start]
+    bt_df = df.loc[(df["date"] >= bt_start) & (df["date"] <= bt_end)]
     if bt_df.empty:
         raise ValueError(f"No rows found on or after backtest_start={bt_start.date()}.")
 
@@ -117,6 +119,39 @@ def validate_market_panel(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, An
     if not bad_cols.empty:
         raise ValueError(f"Backtest window contains NaNs in columns: {bad_cols.to_dict()}")
 
+    deriv_cols = [
+        "ih_close_raw",
+        "ih_ret_1d",
+        "ih_ret_5d",
+        "ih_ratio_close",
+        "ih_term_carry",
+        "ih_adv_contracts_20d",
+        "ih_roll_flag",
+        "iv_atm_put",
+        "iv_atm_call",
+        "iv_atm_mid",
+        "opt_rf",
+        "atm_put_adv_20d",
+        "opt_code",
+        "opt_close",
+        "opt_settle",
+        "opt_strike",
+        "opt_unit",
+        "opt_tte_days",
+        "opt_iv",
+        "opt_roll_flag",
+        "opt_price_source",
+    ]
+    present_deriv = [c for c in deriv_cols if c in bt_df.columns]
+    if present_deriv:
+        d_na = bt_df[present_deriv].isna().sum()
+        d_bad = d_na[d_na > 0]
+        if not d_bad.empty:
+            raise ValueError(f"Backtest window contains NaNs in derivatives: {d_bad.to_dict()}")
+        if (bt_df["ih_ret_1d"].abs() >= 0.12).any():
+            raise ValueError("ih_ret_1d exceeds 0.12 jump threshold.")
+
+    oos_df = df.loc[(df["date"] >= oos_start) & (df["date"] <= bt_end)]
     max_gap_days = int(df["date"].diff().dt.days.max())
     corr_1d = float(bt_df["ret_1d_spot"].corr(bt_df["ret_1d_50"]))
     return {
@@ -125,12 +160,66 @@ def validate_market_panel(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, An
         "end_date": str(df["date"].iloc[-1].date()),
         "warmup_rows": len(warmup_df),
         "backtest_rows": len(bt_df),
+        "strict_oos_rows": len(oos_df),
         "backtest_start": str(bt_df["date"].iloc[0].date()),
+        "backtest_end": str(bt_df["date"].iloc[-1].date()),
         "max_calendar_gap_days": max_gap_days,
         "rf_min": float(bt_df["rf"].min()),
         "rf_max": float(bt_df["rf"].max()),
         "corr_1d_spot_50": corr_1d,
     }
+
+
+def _merge_real_derivatives(panel: pd.DataFrame, processed_dir: Path) -> pd.DataFrame:
+    """Merge cleaned IH futures, daily ATM IV, and ATM Put schedule onto market_panel."""
+    ih_path = processed_dir / "ih_continuous_clean.parquet"
+    iv_path = processed_dir / "iv_50etf_daily.parquet"
+    sched_path = processed_dir / "atm_put_schedule.parquet"
+
+    if not (ih_path.exists() and iv_path.exists() and sched_path.exists()):
+        return panel
+
+    ih_cols = [
+        "date",
+        "ih_close_raw",
+        "ih_ret_1d",
+        "ih_ret_5d",
+        "ih_ratio_close",
+        "ih_term_carry",
+        "ih_adv_contracts_20d",
+        "ih_roll_flag",
+    ]
+    iv_cols = [
+        "date",
+        "iv_atm_put",
+        "iv_atm_call",
+        "iv_atm_mid",
+        "opt_rf",
+        "atm_put_adv_20d",
+    ]
+    sched_cols = [
+        "date",
+        "opt_code",
+        "opt_close",
+        "opt_settle",
+        "opt_strike",
+        "opt_unit",
+        "opt_tte_days",
+        "opt_iv",
+        "opt_roll_flag",
+        "opt_price_source",
+    ]
+
+    ih_df = pd.read_parquet(ih_path, columns=ih_cols)
+    iv_df = pd.read_parquet(iv_path, columns=iv_cols)
+    sched_df = pd.read_parquet(sched_path, columns=sched_cols)
+    for d in (ih_df, iv_df, sched_df):
+        d["date"] = pd.to_datetime(d["date"])
+
+    merged = panel.merge(ih_df, on="date", how="left")
+    merged = merged.merge(iv_df, on="date", how="left")
+    merged = merged.merge(sched_df, on="date", how="left")
+    return merged
 
 
 def build_market_panel(cfg: dict[str, Any], force_refresh: bool = False) -> pd.DataFrame:
@@ -160,7 +249,15 @@ def build_market_panel(cfg: dict[str, Any], force_refresh: bool = False) -> pd.D
         rf_df=rf_df,
         fetch_start=cfg["dates"]["fetch_start"],
     )
+    bt_start = pd.Timestamp(cfg["dates"]["backtest_start"])
+    bt_end = pd.Timestamp(cfg["dates"]["backtest_end"])
+    oos_start = pd.Timestamp(cfg["dates"]["strict_oos_start"])
+    aligned = aligned.loc[aligned["date"] <= bt_end].reset_index(drop=True)
+
     panel = compute_market_features(aligned, cfg)
+    panel = _merge_real_derivatives(panel, processed_dir)
+    panel["is_backtest"] = (panel["date"] >= bt_start) & (panel["date"] <= bt_end)
+    panel["is_strict_oos"] = (panel["date"] >= oos_start) & (panel["date"] <= bt_end)
     validate_market_panel(panel, cfg)
 
     out_path: Path = processed_dir / "market_panel.parquet"

@@ -103,9 +103,12 @@ def test_real_cached_scenarios_gate() -> None:
     if not all(f.exists() for f in files):
         pytest.skip("Scenario caches not yet built")
 
+    panel = pd.read_parquet(processed / "market_panel.parquet")
+    expected_bt = int(panel["is_backtest"].sum())
+    assert expected_bt == 2649
     for f in files:
         arr = np.load(f)["scenarios"]
-        assert arr.shape == (2819, 300, 3)
+        assert arr.shape == (expected_bt, 300, 3)
         assert np.isfinite(arr).all()
         corr = float(np.corrcoef(arr[:, :, 0].ravel(), arr[:, :, 1].ravel())[0, 1])
         assert 0.55 < corr < 0.95
