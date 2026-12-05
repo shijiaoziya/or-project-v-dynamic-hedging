@@ -6,9 +6,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from hedging.backtest.engine import prepare_backtest_panel, run_backtest
+from hedging.backtest.engine import (
+    compute_contract_scenario_iv,
+    prepare_backtest_panel,
+    run_backtest,
+)
 from hedging.backtest.metrics import compute_backtest_summary, compute_risk_metrics
 from hedging.config import get_project_root, load_config
+from hedging.pricing.black_scholes import map_scenarios_to_payoffs
 
 
 def test_risk_metrics_known_series() -> None:
@@ -119,3 +124,70 @@ def test_m5_outputs_exist_and_valid() -> None:
         fpath = out_dir / "figures" / fname
         assert fpath.exists(), f"Missing figure {fname}"
         assert fpath.stat().st_size > 10_000, f"Figure {fname} is unexpectedly small"
+
+
+def test_high3_option_scenario_iv_anchor_no_phantom_crush() -> None:
+    """HIGH-3 regression: deep-ITM locked put must extrapolate IV from opt_iv, not iv_atm_put."""
+    opt_iv_t = 0.90
+    iv_atm_put_t = 0.40
+    sigma_50_scen = np.full(50, 0.40, dtype=float)
+    r_spot_scen = np.zeros(50, dtype=float)
+    r_50_scen = np.zeros(50, dtype=float)
+
+    sigma_contract = compute_contract_scenario_iv(
+        opt_iv_t=opt_iv_t,
+        sigma_50_scen=sigma_50_scen,
+        iv_atm_put_t=iv_atm_put_t,
+        vol_floor=0.05,
+        iv_max=2.0,
+    )
+    np.testing.assert_allclose(sigma_contract, 0.90, atol=1e-12)
+
+    _, sigma_mat = map_scenarios_to_payoffs(
+        s_t=2.0,
+        k=2.4,
+        tau_t=20.0 / 252.0,
+        r_t=0.02,
+        sigma_t=opt_iv_t,
+        r_spot_scen=r_spot_scen,
+        r_50_scen=r_50_scen,
+        sigma_50_scen=sigma_contract,
+        horizon_days=5,
+        trading_days_per_year=252,
+        vrp_spread=0.0,
+    )
+    put_payoff = sigma_mat[:, 1]
+    # Pure 5-day theta decay at zero vol shock & zero spot move should stay near 0 (not -6%)
+    assert np.all(put_payoff > -0.015)
+    assert np.all(put_payoff <= 0.001)
+
+    # Also verify end-to-end inside run_backtest on a synthetic crash-day panel
+    cfg = load_config()
+    bt_synth = pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2015-07-08", "2015-07-09"]),
+            "simple_ret_1d_spot": [0.0, 0.0],
+            "simple_ret_1d_50": [0.0, 0.0],
+            "ih_ret_1d": [0.0, 0.0],
+            "ih_roll_flag": [False, False],
+            "ih_close_raw": [2000.0, 2000.0],
+            "ih_adv_contracts_20d": [50000.0, 50000.0],
+            "close_50": [2.0, 2.0],
+            "rv_20d_50_ann": [0.40, 0.40],
+            "iv_atm_put": [0.40, 0.40],
+            "opt_close": [0.45, 0.45],
+            "opt_prev_contract_close_today": [0.45, 0.45],
+            "opt_unit": [10000.0, 10000.0],
+            "opt_strike": [2.4, 2.4],
+            "opt_tte_days": [20.0, 19.0],
+            "opt_rf": [0.02, 0.02],
+            "opt_iv": [0.90, 0.90],
+            "opt_roll_flag": [False, False],
+            "atm_put_adv_20d": [5000.0, 5000.0],
+            "is_strict_oos": [False, False],
+        }
+    )
+    scen_synth = np.zeros((2, 50, 3), dtype=float)
+    scen_synth[:, :, 2] = 0.40
+    res = run_backtest(bt_synth, cfg, mode="convex", scenarios=scen_synth, objective="cvar_lp", alpha=1.0)
+    assert not res.isna().any().any()

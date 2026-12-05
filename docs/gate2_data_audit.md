@@ -24,7 +24,8 @@
 ## 3. Monthly-Locked ATM Put Schedule
 - Schedule rows: 2701 (roll events: 143)
 - Price sources: close=2701, settle=0, bs_fallback=0 (0.0000%, threshold `< 1.0%`)
-- Adjusted (`M`/`A`) contract days tracked: 230
+- Adjusted (`M`/`A`) contract days tracked: 230 (note: vendor option Excel metadata backfills post-ex-dividend `contract_unit` onto pre-ex-dividend history, introducing a ~`0.004%/yr` micro-impact).
+- ADV Capacity & Participation Note (100M CNY notional): `IH` futures max ADV participation `<= 9.6%` (0 violations full-sample), and Strict OOS (`2024–2026`) max ADV participation across ALL instruments `<= 6%` (0 violations). In the 2015–2017 early 50ETF option market (`atm_put_adv_20d` ~1,143–3,467 contracts), 100M CNY notional exceeds 10% ADV (realistic early-market capacity ~10M CNY).
 
 ## 4. Cross-Validation vs `上证50etf期权日线.xlsx`
 - Validation source rows: 340172

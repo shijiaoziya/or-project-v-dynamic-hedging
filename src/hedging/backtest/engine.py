@@ -19,6 +19,22 @@ from hedging.pricing.black_scholes import (
 )
 
 
+def compute_contract_scenario_iv(
+    opt_iv_t: float,
+    sigma_50_scen: np.ndarray,
+    iv_atm_put_t: float,
+    vol_floor: float = 0.05,
+    iv_max: float = 2.0,
+) -> np.ndarray:
+    """Extrapolate scenario IV multiplicatively from the locked contract's own IV."""
+    anchor = max(float(iv_atm_put_t), vol_floor)
+    return np.clip(
+        float(opt_iv_t) * (np.asarray(sigma_50_scen, dtype=float) / anchor),
+        vol_floor,
+        iv_max,
+    )
+
+
 def prepare_backtest_panel(
     panel: pd.DataFrame,
     options_df: pd.DataFrame | None = None,
@@ -162,6 +178,17 @@ def run_backtest(
     opt_iv = bt_panel["opt_iv"].to_numpy(dtype=float)
     opt_roll = bt_panel["opt_roll_flag"].to_numpy(dtype=bool)
     opt_adv = bt_panel["atm_put_adv_20d"].to_numpy(dtype=float)
+
+    vol_floor = float(cfg.get("scenarios", {}).get("vol_floor", 0.05))
+    iv_max = float(cfg.get("real_data", {}).get("iv_max", 2.0))
+    if "iv_atm_put" in bt_panel.columns:
+        iv_atm_put = (
+            bt_panel["iv_atm_put"]
+            .fillna(bt_panel["rv_20d_50_ann"])
+            .to_numpy(dtype=float)
+        )
+    else:
+        iv_atm_put = opt_iv.copy()
 
     # Pre-backtest history for causal OLS beta-delta window.
     if mode == "beta_delta":
@@ -361,6 +388,14 @@ def run_backtest(
         else:  # convex or mpc
             if is_rebal:
                 tau_t = max(opt_tte_days[t] / float(tdpy), 1.0 / float(tdpy))
+                # 2026-12-06 HIGH-3 定案：按锁定合约自身 opt_iv[t] 乘性外推情景波动率，避免深度实值期权产生虚构 IV Crush。
+                sigma_scen_contract = compute_contract_scenario_iv(
+                    opt_iv_t=opt_iv[t],
+                    sigma_50_scen=scenarios[t, :, 2],
+                    iv_atm_put_t=iv_atm_put[t],
+                    vol_floor=vol_floor,
+                    iv_max=iv_max,
+                )
                 h_t, sigma_mat = map_scenarios_to_payoffs(
                     s_t=close_50[t],
                     k=opt_strike[t],
@@ -369,7 +404,7 @@ def run_backtest(
                     sigma_t=opt_iv[t],
                     r_spot_scen=scenarios[t, :, 0],
                     r_50_scen=scenarios[t, :, 1],
-                    sigma_50_scen=scenarios[t, :, 2],
+                    sigma_50_scen=sigma_scen_contract,
                     horizon_days=horizon_days,
                     trading_days_per_year=tdpy,
                     vrp_spread=vrp_spread,

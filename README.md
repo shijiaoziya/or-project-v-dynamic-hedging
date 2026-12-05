@@ -2,7 +2,7 @@
 
 运筹学通论期末小组作业工程仓库。
 
-> 📖 **新同学必读**：[零基础全景学习手册（docs/study_guide.md）](docs/study_guide.md) —— 面向非金融专业及大一零基础组员，含全部名词大白话词典、数学公式拆解、M1–M6 按顺序推进路线图与严格 Git 分支工作流。
+> 📖 **技术讲义**：[Project V 技术讲义（docs/study_guide.md）](docs/study_guide.md) —— 面向数学专业读者的第一性原理技术讲义，涵盖形式化定义、凸对偶与等价证明、离散化数值实现及 M1–M6 模块契约。
 
 ## 研究与数据规格
 
@@ -49,7 +49,9 @@ uv sync --python 3.11 --extra dl
 ## 复现实验与测试命令
 
 ```powershell
+uv run python scripts/build_data.py
 uv run python scripts/clean_real_derivatives.py
+uv run python scripts/build_scenarios.py
 uv run python scripts/run_gate3_forecast_eval.py
 uv run python scripts/run_m5_backtest.py
 uv run python scripts/run_m6_extensions.py

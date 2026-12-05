@@ -3,6 +3,8 @@
 import numpy as np
 import pandas as pd
 
+from hedging.forecasting.volatility import ewma_vol_5d_series
+
 
 def _extract_sigma_and_dlog(panel: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     """Use causal ATM Put IV anchor when available, else fallback to rv_20d_50_ann."""
@@ -86,3 +88,43 @@ def generate_paired_fhs_scenarios(
         out[pos, :, 2] = np.clip(sig_50[t] * np.exp(dlog_vol[sampled]), vol_floor, 1.5)
 
     return out
+
+
+def build_causal_if_scenarios(
+    full_panel: pd.DataFrame,
+    bt_panel: pd.DataFrame,
+    scenarios_50: np.ndarray,
+    seed: int = 42,
+    resid_window: int = 500,
+    ewma_lambda: float = 0.94,
+) -> np.ndarray:
+    """Build strictly causal 5-day IF log-return scenarios via 3-asset Paired FHS.
+
+    2026-12-06 HIGH-2 定案：使用 5 日对数收益率与严格因果 EWMA 波动率标准化，
+    并与 scenarios_chronos_bolt.npz 采用完全相同的随机种子与历史残差索引池成对抽样，
+    确保 (r_spot, r_50, r_if) 跨资产相关性与严格因果截断不变性。
+    """
+    fp = full_panel.sort_values("date").reset_index(drop=True)
+    fp_dates = pd.to_datetime(fp["date"]).to_numpy()
+    bt_dates = pd.to_datetime(bt_panel["date"]).to_numpy()
+    bt_indices = np.searchsorted(fp_dates, bt_dates)
+
+    r5_if_log = np.log1p(np.maximum(fp["if_ret_5d"].to_numpy(dtype=float), -0.99))
+    r1_if_log = np.log1p(np.maximum(fp["if_ret_1d"].to_numpy(dtype=float), -0.99))
+    ex_vol_if = ewma_vol_5d_series(r1_if_log, lam=ewma_lambda)
+
+    z_if = np.full(len(fp), np.nan, dtype=float)
+    z_if[5:] = np.clip(r5_if_log[5:] / np.maximum(ex_vol_if[:-5], 1e-4), -8.0, 8.0)
+
+    n_bt, n_scen, _ = scenarios_50.shape
+    if_scen = np.empty((n_bt, n_scen), dtype=float)
+    rng = np.random.default_rng(seed)
+
+    for pos, t in enumerate(bt_indices):
+        start = max(25, int(t) - resid_window + 1)
+        pool_idx = np.arange(start, int(t) + 1)
+        sampled = rng.choice(pool_idx, size=n_scen, replace=True)
+        z_sampled = np.nan_to_num(z_if[sampled], nan=0.0)
+        if_scen[pos, :] = z_sampled * float(ex_vol_if[int(t)])
+
+    return if_scen

@@ -182,7 +182,7 @@ def plot_efficient_frontiers(
     axes[1, 1].set_xlabel("日度 95% CVaR 损失 (%)")
     axes[1, 1].set_ylabel("年化净收益 (%)")
     axes[1, 1].grid(True, alpha=0.3)
-    axes[1, 1].legend(fontsize=8.5)
+    axes[1, 1].legend(loc="lower right", fontsize=8.5)
 
     fig.suptitle("图2：不同波动率预测模型与风险度量的有效前沿 (α ∈ [0, 20])", fontsize=13, fontweight="bold", y=1.01)
     fig.tight_layout()
@@ -462,7 +462,10 @@ def plot_bull_long_comparison(bull_df: pd.DataFrame, out_path: Path) -> None:
     ax1.set_ylabel("年化净收益率 (%)")
     ax1.set_title("年化净收益对比：纯防守 vs 允许期货做多", fontsize=11, fontweight="bold")
     ax1.grid(True, axis="y", alpha=0.3)
-    ax1.legend(fontsize=9)
+    y1_lo, y1_hi = ax1.get_ylim()
+    if y1_hi > 0:
+        ax1.set_ylim(y1_lo, y1_hi * 1.28)
+    ax1.legend(loc="upper center", ncol=2, fontsize=8.5)
 
     ax2.bar(
         x_idx - width / 2,
@@ -484,7 +487,10 @@ def plot_bull_long_comparison(bull_df: pd.DataFrame, out_path: Path) -> None:
     ax2.set_ylabel("年化 Sharpe 比率")
     ax2.set_title("风险调整收益对比：期望收益项 λ 的样本外表现", fontsize=11, fontweight="bold")
     ax2.grid(True, axis="y", alpha=0.3)
-    ax2.legend(fontsize=9)
+    y2_lo, y2_hi = ax2.get_ylim()
+    if y2_hi > 0:
+        ax2.set_ylim(y2_lo, y2_hi * 1.28)
+    ax2.legend(loc="upper center", ncol=2, fontsize=8.5)
 
     fig.suptitle("图7：M6c 牛市允许适度期货多头对照实验 ([-1, 0] vs [-1, 0.3])", fontsize=13, fontweight="bold", y=1.02)
     fig.tight_layout()
