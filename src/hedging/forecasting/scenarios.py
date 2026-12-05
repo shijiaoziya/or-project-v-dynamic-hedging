@@ -4,6 +4,19 @@ import numpy as np
 import pandas as pd
 
 
+def _extract_sigma_and_dlog(panel: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Use causal ATM Put IV anchor when available, else fallback to rv_20d_50_ann."""
+    if "iv_atm_put" in panel.columns and panel["iv_atm_put"].notna().any():
+        sig_s = panel["iv_atm_put"].fillna(panel["rv_20d_50_ann"]).astype(float)
+        dlog_s = np.log(sig_s / sig_s.shift(5))
+        dlog_s = dlog_s.fillna(panel["dlog_vol_50"].astype(float))
+        return sig_s.to_numpy(dtype=float), dlog_s.to_numpy(dtype=float)
+    return (
+        panel["rv_20d_50_ann"].to_numpy(dtype=float),
+        panel["dlog_vol_50"].to_numpy(dtype=float),
+    )
+
+
 def generate_saa_scenarios(
     panel: pd.DataFrame,
     backtest_indices: np.ndarray,
@@ -15,8 +28,7 @@ def generate_saa_scenarios(
     """Generate (N_bt, S, 3) scenarios by direct empirical sampling [r_spot, r_50, sigma_50_next]."""
     r_spot = panel["ret_5d_spot"].to_numpy(dtype=float)
     r_50 = panel["ret_5d_50"].to_numpy(dtype=float)
-    sig_50 = panel["rv_20d_50_ann"].to_numpy(dtype=float)
-    dlog_vol = panel["dlog_vol_50"].to_numpy(dtype=float)
+    sig_50, dlog_vol = _extract_sigma_and_dlog(panel)
 
     bt_idx = np.asarray(backtest_indices, dtype=int)
     rng = np.random.default_rng(seed)
@@ -48,8 +60,7 @@ def generate_paired_fhs_scenarios(
     """Generate (N_bt, S, 3) joint scenarios via paired ex-ante standardized residuals."""
     r_spot = panel["ret_5d_spot"].to_numpy(dtype=float)
     r_50 = panel["ret_5d_50"].to_numpy(dtype=float)
-    sig_50 = panel["rv_20d_50_ann"].to_numpy(dtype=float)
-    dlog_vol = panel["dlog_vol_50"].to_numpy(dtype=float)
+    sig_50, dlog_vol = _extract_sigma_and_dlog(panel)
 
     ex_spot = np.asarray(ex_ante_vol_spot, dtype=float)
     ex_50 = np.asarray(ex_ante_vol_50, dtype=float)

@@ -43,8 +43,15 @@ def main() -> None:
     panel = pd.read_parquet(processed_dir / "market_panel.parquet")
     panel["date"] = pd.to_datetime(panel["date"])
 
-    bt_start = pd.Timestamp(cfg["dates"]["backtest_start"])
-    bt_indices = np.flatnonzero(panel["date"].to_numpy() >= bt_start.to_datetime64())
+    if "is_backtest" in panel.columns:
+        bt_indices = np.flatnonzero(panel["is_backtest"].to_numpy(dtype=bool))
+    else:
+        bt_start = pd.Timestamp(cfg["dates"]["backtest_start"])
+        bt_end = pd.Timestamp(cfg["dates"]["backtest_end"])
+        bt_indices = np.flatnonzero(
+            (panel["date"].to_numpy() >= bt_start.to_datetime64())
+            & (panel["date"].to_numpy() <= bt_end.to_datetime64())
+        )
 
     sc_cfg = cfg["scenarios"]
     n_scen = int(sc_cfg["n_scenarios"])
