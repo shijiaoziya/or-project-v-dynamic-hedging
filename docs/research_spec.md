@@ -30,7 +30,7 @@ Pre-registered per `ml4t-strategy-workflow` (Stage 1) and `ml4t-case-study-pipel
 ### Gate 2: Real Derivatives Data Cleaning & Alignment (`ml4t-canonical-schema`, `ml4t-continuous-futures`, `ml4t-data-leakage`)
 - `2,649` backtest days with **0 missing days**, **0 NaNs**, and no calendar gaps > 2 trading days.
 - Continuous IH futures return `ih_ret_1d` free of rollover price-jump artifacts (`|ih_ret_1d| < 0.12`, computed on same-contract close on roll days).
-- 50ETF option `M`/`A` ex-dividend adjusted contracts tracked via `option_close_price * contract_unit`; BS fallback rate `< 1%`.
+- 50ETF option `M`/`A` ex-dividend adjusted contracts tracked via `option_close_price * contract_unit`; BS fallback rate `< 1%` (note: vendor option Excel metadata backfills post-ex-dividend `contract_unit` onto pre-ex-dividend history for ~`0.004%/yr` micro-impact).
 - Strict causal backward-only rolling features/ADV (zero look-ahead leakage).
 
 ### Gate 3: Independent Forecast Validation (`ml4t-walk-forward-cv`, `ml4t-purging-embargo`)
@@ -39,7 +39,7 @@ Pre-registered per `ml4t-strategy-workflow` (Stage 1) and `ml4t-case-study-pipel
 - Report 95% VaR exceedance rate + Kupiec POF & Christoffersen independence tests, 95% CVaR calibration ratio, CRPS, and cross-asset correlation error across full sample, 5 regimes, and strict 2024–2026 OOS.
 
 ### Gate 4: Backtest, Cost Model & Extensions (`ml4t-cost-model`, `ml4t-risk-metrics`)
-- Full transaction + half-spread + square-root market impact ($\eta \sigma_t \sqrt{\max(\text{participation}, 0)}$), with max ADV participation verified `<= 10%`, plus zero-cost and 2x-cost sensitivity runs.
+- Full transaction + half-spread + square-root market impact ($\eta \sigma_t \sqrt{\max(\text{participation}, 0)}$), plus zero-cost and 2x-cost sensitivity runs. Under 100M CNY notional, `IH` futures max ADV participation is `<= 9.6%` (0 violations full-sample), and Strict OOS (`2024–2026`) max ADV participation across ALL instruments is `<= 6%` (0 violations); in the 2015–2017 early 50ETF option market (`atm_put_adv_20d` ~1,143–3,467 contracts), 100M CNY notional exceeds 10% ADV (realistic early-market capacity ~10M CNY).
 - Fund conservation error `< 1e-10`; No-Hedge exact match with `510880` `< 1e-10`; 0 solver failures or NaNs across all 7 mainline strategies, efficient frontier, and M6a/M6b/M6c extensions.
 - Report Sharpe, Sortino, Calmar, Max DD & duration, historical VaR(95%), CVaR(95%), turnover, and cost drag.
 

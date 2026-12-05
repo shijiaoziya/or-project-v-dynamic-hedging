@@ -227,3 +227,42 @@ def test_m6_and_gate5_outputs_valid_if_present() -> None:
         if not fpath.exists():
             pytest.skip(f"{fname} not yet generated.")
         assert fpath.stat().st_size > 10_000
+
+
+def test_high2_causal_if_scenarios_correlation_and_truncation() -> None:
+    """HIGH-2 regression: 3-asset Paired FHS IF scenarios preserve corr(spot, IF) > 0.74 and 0 leakage."""
+    from hedging.forecasting.scenarios import build_causal_if_scenarios
+
+    cfg = load_config()
+    root = get_project_root()
+    processed_dir = root / cfg["paths"]["processed_dir"]
+    panel = pd.read_parquet(processed_dir / "market_panel.parquet")
+    options_df = pd.read_parquet(processed_dir / "options_50etf_clean.parquet")
+    bt_panel = prepare_backtest_panel(panel, options_df)
+    scen = np.load(processed_dir / "scenarios_chronos_bolt.npz")["scenarios"]
+    seed = int(cfg["project"]["seed"])
+    res_win = int(cfg["scenarios"]["residual_window"])
+    ewma_lam = float(cfg["scenarios"]["ewma_lambda"])
+
+    if_scen_full = build_causal_if_scenarios(
+        panel, bt_panel, scen, seed=seed, resid_window=res_win, ewma_lambda=ewma_lam
+    )
+    corr_spot_if = float(np.corrcoef(scen[:, :, 0].ravel(), if_scen_full.ravel())[0, 1])
+    assert corr_spot_if > 0.74, f"Expected corr_scen(spot, IF) > 0.74, got {corr_spot_if:.4f}"
+
+    # Strict causal truncation test: 1,000-day panel vs full panel
+    panel_trunc = panel.iloc[:1000].copy()
+    cutoff_date = pd.to_datetime(panel_trunc["date"]).max()
+    bt_trunc = bt_panel[bt_panel["date"] <= cutoff_date].copy().reset_index(drop=True)
+    n_bt_trunc = len(bt_trunc)
+    assert n_bt_trunc > 50
+    if_scen_trunc = build_causal_if_scenarios(
+        panel_trunc,
+        bt_trunc,
+        scen[:n_bt_trunc],
+        seed=seed,
+        resid_window=res_win,
+        ewma_lambda=ewma_lam,
+    )
+    max_err = float(np.max(np.abs(if_scen_full[:n_bt_trunc] - if_scen_trunc)))
+    assert max_err == 0.0, f"Causal truncation leakage detected: max_err={max_err}"

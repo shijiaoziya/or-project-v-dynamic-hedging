@@ -10,10 +10,10 @@
 ### 1.1 现货资产、总回报净值与无量纲收益率口径
 设离散交易日历为 $t \in \{0, 1, \dots, T_{\max}\}$，每日时间步长 $\Delta t = \frac{1}{252}$（年化交易日数基准）。
 
-1. **总回报累计净值（Dividend-Reinvested NAV）**  
-   设标的现货在 $t$ 日的除息收盘价为 $P_t$，当日现金分红为 $D_t \ge 0$。若直接使用裸价 $P_t$ 计算收益率，会在除息日引入大小为 $-D_t / P_{t-1}$ 的确定性负向跳变，破坏随机过程平稳性并低估高股息资产真实回报。定义分红再投资累计净值过程 $N_t$：
+1. **红利再投资总回报净值（Dividend-Reinvested Total Return NAV）**  
+   设标的现货在 $t$ 日的除息收盘价为 $P_t$，当日现金分红为 $D_t \ge 0$。若直接使用裸价 $P_t$ 计算收益率，会在除息日引入大小为 $-D_t / P_{t-1}$ 的确定性负向跳变，破坏随机过程平稳性并低估高股息资产真实回报。定义红利再投资总回报净值过程 $N_t$：
    $$N_t = N_{t-1} \cdot \frac{P_t + D_t}{P_{t-1}}, \quad N_0 = 1$$
-   对应的 $h$ 日对数收益率为 $r_t^{(h)} = \ln(N_t / N_{t-h})$，简单收益率为 $R_t^{(h)} = \exp(r_t^{(h)}) - 1$。本项目现货底仓为华泰柏瑞上证红利 ETF（`510880`），对冲参照标的为上证 50ETF（`510050`），两者均采用总回报累计净值计算收益率。
+   对应的 $h$ 日对数收益率为 $r_t^{(h)} = \ln(N_t / N_{t-h})$，简单收益率为 $R_t^{(h)} = \exp(r_t^{(h)}) - 1$。本项目现货底仓为华泰柏瑞上证红利 ETF（`510880`），对冲参照标的为上证 50ETF（`510050`），两者均采用红利再投资总回报净值计算收益率。
 
 2. **交叉对冲（Cross-Hedging）与名义本金归一化**  
    由于中国内地交易所尚未挂牌针对上证红利指数的期权或期货，本项目采用关联度较高的上证 50 衍生品进行交叉对冲。由于 `510880` 净值量级 $N_t^{\text{spot}}$ 与 `510050` 市场价格 $S_t$ 量级不同，所有头寸与损益统一归一化为**每 1 元名义本金的无量纲收益率**。设 $x_t = [x_t^{\text{fut}},\, x_t^{\text{put}}]^\top \in \mathbb{R}^2$ 表示以当日名义本金计量的衍生品持仓比例向量，则未来 $h$ 日组合总收益率为：
@@ -44,11 +44,12 @@ $$\Sigma_{t,\text{put}}^{(s)} = \frac{P_{\text{BS}}(S_{t+h}^{(s)}, K, \tau_{t+h}
 其中 $\delta_{\text{VRP}} \ge 0$ 为外生波动率风险溢价（VRP = $\text{IV} - \text{RV}$），基准设为 $0$，敏感性测试取 $\{0\%, 2\%, 4\%\}$。
 
 ### 1.4 交易摩擦折算与月度合约展期算子
-1. **无量纲交易成本向量 $c_t \in \mathbb{R}_+^2$**：
+1. **无量纲交易成本向量 $c_t \in \mathbb{R}_+^2$ 与平方根市场冲击**：
    - 期货：$c_{\text{fut}} = (\text{fee}_{\text{bps}} + \text{slippage}_{\text{bps}}) \times 10^{-4}$（基准取 $(0.4 + 0.75) \times 10^{-4} = 1.15 \times 10^{-4}$）；
-   - 期权：$c_{\text{put}, t} = \frac{2.0 / 10000 + 1.5 \times 0.0001}{S_t}$（按 2 元/张手续费、10000 份乘数、1.5 Tick 滑点折算为名义本金比例）。
+   - 期权：$c_{\text{put}, t} = \frac{2.0 / \text{unit}_t + 1.5 \times 0.0001}{S_t}$（按 2 元/张手续费、合约实时乘数 $\text{unit}_t$ [常规 10,000 份，除权合约取交易所调整值]、1.5 Tick 滑点折算为名义本金比例）；
+   - 市场冲击：回测结算在基础线性滑点上额外计入平方根 ADV 市场冲击项 $\eta \cdot \sigma_{t}^{\text{daily}} \sqrt{\max(\text{part}_{t,j}, 0)} \cdot \text{traded}_{t,j}$（$\eta = 0.10$，$\text{part}_{t,j}$ 为当日换手张数占 20 日滚动日均成交量 $\text{ADV}_{20}$ 的比例）。
 2. **月度合约锁定与强制展期算子**：
-   按照上交所期权到期规则，每月到期日 $T_m$ 为该自然月第 4 个星期三（若为非交易日则顺延至最近交易日）。设展期阈值 $L = 5$ 个交易日，定义展期日集合 $\mathcal{R} = \{t : T_{\text{active}} - t \le 5\}$：
+   按照交易所到期规则，上交所 50ETF 期权到期日为该自然月第 4 个星期三，中金所 `IH`/`IF` 股指期货到期日为第 3 个星期五（遇节假日顺延，代码均直接锚定交易所真实 `expire_date`）。设展期阈值 $L = 5$ 个交易日，定义展期日集合 $\mathcal{R} = \{t : T_{\text{active}} - t \le 5\}$：
    - **非展期日（$t \notin \mathcal{R}$）**：维持合约 $(K, T_{\text{active}})$ 不变，剩余期限 $\tau_t = (T_{\text{active}} - t)/252$ 逐日递减，有效继承仓位 $x_{t-1}^{\text{eff}} = x_{t-1}$；
    - **展期日（$t \in \mathcal{R}$）**：旧合约在 $t$ 日收盘强制全额平仓结算，产生平仓成本 $\sum_j c_{t,j} |x_{t-1,j}|$，继承仓位重置为 $x_{t-1}^{\text{eff}} = \mathbf{0}$；随后锚定下一有效月份新合约 $(K_{\text{new}} = S_t, T_{\text{next}})$ 从零建仓。
 
@@ -102,7 +103,7 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t}{S_t} x_t^{\text{put}} \le 0.30$$
    由 Rockafellar & Uryasev (2000) 定理，上述线性规划的最优目标首项精确等于组合损失分布 $-W(x_t)$ 在置信水平 $\beta$ 下的条件风险价值 $\text{CVaR}_\beta$，且最优 $\eta^*$ 对应 $\text{VaR}_\beta$。
 
 ### 3.3 拓展模型数学形式（M6a–M6c）
-1. **Wasserstein 分布鲁棒优化（M6a）**：依据 Blanchet et al. (2022) 凸对偶定理，当经验情景分布存在半径为 $\rho > 0$ 的 Wasserstein-2 分布偏移时，等价于在风险目标中引入持仓范数正则项 $\rho \|x_t\|_2$。
+1. **Wasserstein-1 分布鲁棒优化（M6a）**：依据 Esfahani & Kuhn (2018) 与 Gao & Kleywegt (2023) 的 Wasserstein-1 分布鲁棒凸对偶定理，当经验情景分布存在半径为 $\rho > 0$ 的 1-Wasserstein 分布偏移时，CVaR 目标下的最坏情况期望损失等价于引入有效半径 $\tilde{\rho} = \rho / (1 - \beta)$ 的持仓 $\ell_2$ 范数正则惩罚 $\rho \|x_t\|_2$（实现中由参数 `dro_rho` 直接控制正则强度）。
 2. **多步前瞻滚动优化 MPC（M6b，$H = 3$）**：以 1 交易日为步长同时决策路径 $(x_{t|t}, x_{t+1|t}, x_{t+2|t})$ 并仅执行 $x_{t|t}$。对未来步 $k \in \{0, 1, 2\}$，若 $t + k \in \mathcal{R}$ 为已知展期日，则**断开状态继承**，强制引入平仓变量 $v_{t+k}^+ - v_{t+k}^- = x_{t+k-1|t}$ 与从零开新仓 $x_{t+k|t} = u_{t+k}^+ - u_{t+k}^-$，两笔均计入交易成本。
 3. **允许牛市多单对照（M6c）**：放宽约束至 $x_t^{\text{fut}} \in [-1, +0.3]$，并在目标函数引入期望收益项 $-\lambda \bar{W}(x_t)$（$\lambda \ge 0$），实证检验均值估计误差对样本外净值与换手的影响。
 
@@ -112,14 +113,14 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t}{S_t} x_t^{\text{put}} \le 0.30$$
 
 在真实回测中，每日执行顺序为**先按昨日锁定合约 $(K_{t-1}, T_{t-1})$ 与持仓 $x_{t-1}$ 结算当日 1 日真实市场盈亏，再于盘后触发展期与调仓**：
 
-1. **逐日毛收益率**：
-   $$R_t^{\text{gross}} = \left(\frac{N_t^{\text{spot}}}{N_{t-1}^{\text{spot}}} - 1\right) + x_{t-1}^{\text{fut}} \frac{F_t^{\text{held}} - F_{t-1}^{\text{held}}}{S_{t-1}} + x_{t-1}^{\text{put}} \frac{P_{\text{BS}}(S_t, K_{t-1}, \tau_{t-1} - \Delta t, r_t, \sigma_t^{\text{iv}}) - P_{\text{BS}}(S_{t-1}, K_{t-1}, \tau_{t-1}, r_{t-1}, \sigma_{t-1}^{\text{iv}})}{S_{t-1}}$$
-   （其中 $F_t^{\text{held}} = S_t e^{r_t (\tau_{t-1} - \Delta t)}$ 为昨日同一合约在今日的盯市价，并可选扣除年化期货贴水摩擦）。
+1. **逐日毛收益率（真实期货与期权盯市口径）**：
+   $$R_t^{\text{gross}} = R_t^{\text{spot}} + x_{t-1}^{\text{fut}} \, r_t^{\text{fut, real}} + x_{t-1}^{\text{put}} \, \frac{P_{\text{mkt}, t}^{\text{held}} - P_{\text{mkt}, t-1}}{S_{t-1}}$$
+   其中 $R_t^{\text{spot}} = N_t^{\text{spot}} / N_{t-1}^{\text{spot}} - 1$ 为红利再投资总回报净值简单收益率；$r_t^{\text{fut, real}}$ 为中金所真实连续合约同合约收盘收益率（`ih_ret_1d` / `if_ret_1d`，展期日按同一旧合约当日收盘价结算）；$P_{\text{mkt}, t}^{\text{held}}$ 为昨日锁定旧期权合约 $(K_{t-1}, T_{t-1})$ 在今日的真实市场收盘价（仅在极少数缺失收盘价时回退结算价或 BS 定价，回退率 $0\%$）。
 2. **交易成本与净收益率**：
-   - 若 $t \in \mathcal{R}$ 触发展期，先扣除平旧仓成本 $\sum_j c_{t,j} |x_{t-1,j}|$ 且令 $x_{t-1}^{\text{eff}} = \mathbf{0}$；否则 $x_{t-1}^{\text{eff}} = x_{t-1}$。
-   - 求解今日最优仓位 $x_t$ 后扣除调仓成本 $\sum_j c_{t,j} |x_{t,j} - x_{t-1,j}^{\text{eff}}|$。
+   - 若 $t \in \mathcal{R}$ 触发展期，先扣除平旧仓线性成本与平方根市场冲击 $\sum_j \big(c_{t,j} + \eta \sigma_{t}^{\text{daily}} \sqrt{\max(\text{part}_{t,j}, 0)}\big) |x_{t-1,j}|$，且令 $x_{t-1}^{\text{eff}} = \mathbf{0}$；否则 $x_{t-1}^{\text{eff}} = x_{t-1}$。
+   - 求解今日最优仓位 $x_t$ 后扣除调仓线性成本与平方根市场冲击 $\sum_j \big(c_{t,j} + \eta \sigma_{t}^{\text{daily}} \sqrt{\max(\text{part}_{t,j}, 0)}\big) |x_{t,j} - x_{t-1,j}^{\text{eff}}|$。
    - 净收益率满足资金守恒恒等式 $R_t^{\text{net}} = R_t^{\text{gross}} - C_t^{\text{total}}$，复利净值递推为 $V_t = V_{t-1}(1 + R_t^{\text{net}})$。
-3. **评价指标**：由 `QuantStats` 统一计算年化复合收益（CAGR）、年化波动率 $\sigma_{\text{ann}}$、最大回撤（MaxDD）、夏普比率（Sharpe）、索提诺比率（Sortino）、卡玛比率（Calmar = $\text{CAGR}/|\text{MaxDD}|$）、日 95% CVaR、年化换手率与累计成本，并通过扫描 $\alpha$ 绘制“年化净收益/成本 – 年化波动率”有效前沿。
+3. **评价指标**：由 `src/hedging/backtest/metrics.py` 统一计算年化复合收益（CAGR）、年化波动率 $\sigma_{\text{ann}}$、最大回撤（MaxDD）、夏普比率（Sharpe）、索提诺比率（Sortino）、卡玛比率（Calmar = $\text{CAGR}/|\text{MaxDD}|$）、日 95% CVaR、年化换手率与累计成本，并通过扫描 $\alpha$ 绘制“年化净收益/成本 – 年化波动率”有效前沿。
 
 ---
 
@@ -127,7 +128,7 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t}{S_t} x_t^{\text{put}} \le 0.30$$
 
 ### 5.1 数据源与实盘覆盖边界
 本项目全部主线与拓展回测均基于四源真实对齐日频数据（零前视泄漏，零缺失日）：
-- **现货与基准**：华泰柏瑞上证红利 ETF（`510880`）与华夏上证 50ETF（`510050`）分红再投资总回报累计净值（TR NAV），预热期起自 `2012-01-04`，全量面板共 **3,453 个交易日**。
+- **现货与基准**：华泰柏瑞上证红利 ETF（`510880`）与华夏上证 50ETF（`510050`）红利再投资总回报净值（TR NAV），预热期起自 `2012-01-04`，全量面板共 **3,453 个交易日**。
 - **真实衍生品数据**：中金所上证 50 股指期货（`IH`）与沪深 300 股指期货（`IF`）全部合约日线（同合约收盘价计算连续收益率、展期零跳变、20 日滚动成交量 ADV）、上交所 50ETF 期权日线（含 `M`/`A` 分红除权调整合约 `option_close_price * contract_unit`）与真实收盘/结算隐含波动率（IV），以及 1 年期 SHIBOR / 2 年期中债国债无风险利率。
 - **规范回测窗口**：四源 100% 重叠全样本区间为 `2015-05-04` 至 `2026-03-26`（**2,649 个交易日**），其中 `2024-01-02` 至 `2026-03-26`（**538 个交易日**）为单次使用严格样本外留出集（Strict OOS）。
 
@@ -153,7 +154,7 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t}{S_t} x_t^{\text{put}} \le 0.30$$
 2. Ansari, A. F., et al. (2024). *Chronos: Learning the Language of Time Series*. Transactions on Machine Learning Research (`arXiv:2403.07815`).
 3. Barkhagen, M., & Blomvall, J. (2016). *Modeling and evaluation of the option book hedging problem using stochastic programming*. Quantitative Finance, 16(2), 259–273.
 4. Bertsimas, D., Shtern, S., & Sturt, B. (2023). *A Data-Driven Approach to Multistage Stochastic Linear Optimization*. Management Science, 69(1), 51–74.
-5. Blanchet, J., Chen, L., & Zhou, X. Y. (2022). *Distributionally Robust Mean-Variance Portfolio Selection with Wasserstein Distances*. Management Science, 68(9), 6382–6410.
+5. Esfahani, P. M., & Kuhn, D. (2018). *Data-driven distributionally robust optimization using the Wasserstein metric: performance guarantees and tractable reformulations*. Mathematical Programming, 171(1–2), 115–166; Gao, R., & Kleywegt, A. J. (2023). *Distributionally Robust Stochastic Optimization with Wasserstein Distance*. Mathematics of Operations Research, 48(2), 603–655.
 6. Blomvall, J., & Hagenbjörk, J. (2022). *Reducing transaction costs for interest rate risk hedging with stochastic programming*. European Journal of Operational Research, 302(3), 1282–1293.
 7. Bühler, H., Gonon, L., Teichmann, J., & Wood, B. (2019). *Deep Hedging*. Quantitative Finance, 19(8), 1271–1291.
 8. Elmachtoub, A. N., & Grigas, P. (2022). *Smart "Predict, then Optimize"*. Management Science, 68(1), 9–26.

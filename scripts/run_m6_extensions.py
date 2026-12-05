@@ -22,6 +22,7 @@ from hedging.backtest.plots import (
     plot_mpc_frontier,
 )
 from hedging.config import get_project_root, load_config
+from hedging.forecasting.scenarios import build_causal_if_scenarios
 
 _WORKER_CTX: dict[str, Any] = {}
 
@@ -58,65 +59,6 @@ def _summarize_with_norm(df: pd.DataFrame, mask: np.ndarray, tdpy: int) -> dict[
     l2_norm = np.sqrt(sub["x_fut"].to_numpy(dtype=float) ** 2 + sub["x_put"].to_numpy(dtype=float) ** 2)
     s["avg_weight_l2_norm"] = float(np.mean(l2_norm))
     return s
-
-
-def build_causal_if_scenarios(
-    full_panel: pd.DataFrame,
-    bt_panel: pd.DataFrame,
-    scenarios_50: np.ndarray,
-    seed: int = 42,
-    beta_window: int = 252,
-    resid_window: int = 500,
-) -> np.ndarray:
-    """Build strictly causal 5-day IF log-return scenarios from trailing IF/50ETF history.
-
-    At each backtest date t (using only tau <= t), estimates rolling OLS
-    beta_if_50 on trailing 5-day returns (or 1-day returns fallback) and pairs
-    beta * r_50_scen[t] with resampled causal historical basis/idiosyncratic residuals.
-    """
-    fp = full_panel.sort_values("date").reset_index(drop=True)
-    fp_dates = pd.to_datetime(fp["date"]).to_numpy()
-    bt_dates = pd.to_datetime(bt_panel["date"]).to_numpy()
-
-    r5_50 = fp["ret_5d_50"].to_numpy(dtype=float)
-    r5_if = fp["if_ret_5d"].to_numpy(dtype=float)
-    r1_50 = (
-        fp["simple_ret_1d_50"].to_numpy(dtype=float)
-        if "simple_ret_1d_50" in fp.columns
-        else np.expm1(fp["ret_1d_50"].to_numpy(dtype=float))
-    )
-    r1_if = fp["if_ret_1d"].to_numpy(dtype=float)
-
-    n_bt, n_scen, _ = scenarios_50.shape
-    if_scen = np.zeros((n_bt, n_scen), dtype=float)
-    rng = np.random.default_rng(seed + 1007)
-
-    for t in range(n_bt):
-        pos = int(np.searchsorted(fp_dates, bt_dates[t]))
-        lo_b = max(0, pos - beta_window + 1)
-        x_b = r1_50[lo_b : pos + 1]
-        y_b = r1_if[lo_b : pos + 1]
-        mask_b = np.isfinite(x_b) & np.isfinite(y_b)
-        if np.sum(mask_b) >= 30 and np.var(x_b[mask_b]) > 1e-12:
-            cov = float(np.cov(x_b[mask_b], y_b[mask_b], ddof=0)[0, 1])
-            beta = float(np.clip(cov / float(np.var(x_b[mask_b])), 0.2, 2.0))
-        else:
-            beta = 0.9
-
-        lo_r = max(0, pos - resid_window + 1)
-        x_r = r5_50[lo_r : pos + 1]
-        y_r = r5_if[lo_r : pos + 1]
-        mask_r = np.isfinite(x_r) & np.isfinite(y_r)
-        if np.sum(mask_r) >= 30:
-            resids = y_r[mask_r] - beta * x_r[mask_r]
-            resids = resids - float(np.mean(resids))
-            eps = rng.choice(resids, size=n_scen, replace=True)
-        else:
-            eps = np.zeros(n_scen, dtype=float)
-
-        if_scen[t, :] = beta * scenarios_50[t, :, 1] + eps
-
-    return if_scen
 
 
 def main() -> None:
