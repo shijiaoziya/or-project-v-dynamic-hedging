@@ -54,6 +54,8 @@ def compute_market_features(raw_panel: pd.DataFrame, cfg: dict[str, Any]) -> pd.
 
     df["ret_1d_spot"] = np.log(df["nav_spot"] / df["nav_spot"].shift(1))
     df["ret_1d_50"] = np.log(df["nav_50"] / df["nav_50"].shift(1))
+    df["simple_ret_1d_spot"] = df["nav_spot"].pct_change()
+    df["simple_ret_1d_50"] = df["nav_50"].pct_change()
     df["ret_5d_spot"] = np.log(df["nav_spot"] / df["nav_spot"].shift(h_days))
     df["ret_5d_50"] = np.log(df["nav_50"] / df["nav_50"].shift(h_days))
 
@@ -105,6 +107,8 @@ def validate_market_panel(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, An
         "rf",
         "ret_1d_spot",
         "ret_1d_50",
+        "simple_ret_1d_spot",
+        "simple_ret_1d_50",
         "ret_5d_spot",
         "ret_5d_50",
         "rv_5d_spot",
@@ -151,6 +155,24 @@ def validate_market_panel(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, An
         if (bt_df["ih_ret_1d"].abs() >= 0.12).any():
             raise ValueError("ih_ret_1d exceeds 0.12 jump threshold.")
 
+    if_cols = [
+        "if_close_raw",
+        "if_ret_1d",
+        "if_ret_5d",
+        "if_ratio_close",
+        "if_term_carry",
+        "if_adv_contracts_20d",
+        "if_roll_flag",
+    ]
+    present_if = [c for c in if_cols if c in bt_df.columns]
+    if present_if:
+        if_na = bt_df[present_if].isna().sum()
+        if_bad = if_na[if_na > 0]
+        if not if_bad.empty:
+            raise ValueError(f"Backtest window contains NaNs in IF futures: {if_bad.to_dict()}")
+        if (bt_df["if_ret_1d"].abs() >= 0.12).any():
+            raise ValueError("if_ret_1d exceeds 0.12 jump threshold.")
+
     oos_df = df.loc[(df["date"] >= oos_start) & (df["date"] <= bt_end)]
     max_gap_days = int(df["date"].diff().dt.days.max())
     corr_1d = float(bt_df["ret_1d_spot"].corr(bt_df["ret_1d_50"]))
@@ -171,8 +193,9 @@ def validate_market_panel(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, An
 
 
 def _merge_real_derivatives(panel: pd.DataFrame, processed_dir: Path) -> pd.DataFrame:
-    """Merge cleaned IH futures, daily ATM IV, and ATM Put schedule onto market_panel."""
+    """Merge cleaned IH/IF futures, daily ATM IV, and ATM Put schedule onto market_panel."""
     ih_path = processed_dir / "ih_continuous_clean.parquet"
+    if_path = processed_dir / "if_continuous_clean.parquet"
     iv_path = processed_dir / "iv_50etf_daily.parquet"
     sched_path = processed_dir / "atm_put_schedule.parquet"
 
@@ -219,6 +242,20 @@ def _merge_real_derivatives(panel: pd.DataFrame, processed_dir: Path) -> pd.Data
     merged = panel.merge(ih_df, on="date", how="left")
     merged = merged.merge(iv_df, on="date", how="left")
     merged = merged.merge(sched_df, on="date", how="left")
+    if if_path.exists():
+        if_cols = [
+            "date",
+            "if_close_raw",
+            "if_ret_1d",
+            "if_ret_5d",
+            "if_ratio_close",
+            "if_term_carry",
+            "if_adv_contracts_20d",
+            "if_roll_flag",
+        ]
+        if_df = pd.read_parquet(if_path, columns=if_cols)
+        if_df["date"] = pd.to_datetime(if_df["date"])
+        merged = merged.merge(if_df, on="date", how="left")
     return merged
 
 

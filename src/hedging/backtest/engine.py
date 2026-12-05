@@ -100,8 +100,17 @@ def run_backtest(
             )
 
     dates = pd.to_datetime(bt_panel["date"]).to_numpy()
-    ret_spot = bt_panel["ret_1d_spot"].to_numpy(dtype=float)
-    ret_50 = bt_panel["ret_1d_50"].to_numpy(dtype=float)
+    # 2026-12-05 定案：回测净值复利必须使用简单收益率 simple_ret_1d_spot/50，禁止使用对数收益率直接复利。
+    simple_ret_spot = (
+        bt_panel["simple_ret_1d_spot"].to_numpy(dtype=float)
+        if "simple_ret_1d_spot" in bt_panel.columns
+        else np.expm1(bt_panel["ret_1d_spot"].to_numpy(dtype=float))
+    )
+    simple_ret_50 = (
+        bt_panel["simple_ret_1d_50"].to_numpy(dtype=float)
+        if "simple_ret_1d_50" in bt_panel.columns
+        else np.expm1(bt_panel["ret_1d_50"].to_numpy(dtype=float))
+    )
     ih_ret = bt_panel["ih_ret_1d"].to_numpy(dtype=float)
     ih_roll = bt_panel["ih_roll_flag"].to_numpy(dtype=bool)
     ih_close_raw = bt_panel["ih_close_raw"].to_numpy(dtype=float)
@@ -124,12 +133,20 @@ def run_backtest(
         if full_panel is not None:
             fp = full_panel.sort_values("date").reset_index(drop=True)
             fp_dates = pd.to_datetime(fp["date"]).to_numpy()
-            fp_rs = fp["ret_1d_spot"].to_numpy(dtype=float)
-            fp_r50 = fp["ret_1d_50"].to_numpy(dtype=float)
+            fp_rs = (
+                fp["simple_ret_1d_spot"].to_numpy(dtype=float)
+                if "simple_ret_1d_spot" in fp.columns
+                else np.expm1(fp["ret_1d_spot"].to_numpy(dtype=float))
+            )
+            fp_r50 = (
+                fp["simple_ret_1d_50"].to_numpy(dtype=float)
+                if "simple_ret_1d_50" in fp.columns
+                else np.expm1(fp["ret_1d_50"].to_numpy(dtype=float))
+            )
             start_pos = int(np.searchsorted(fp_dates, dates[0]))
         else:
-            fp_rs = ret_spot
-            fp_r50 = ret_50
+            fp_rs = simple_ret_spot
+            fp_r50 = simple_ret_50
             start_pos = 0
 
     costs_cfg = cfg["costs"]
@@ -184,16 +201,16 @@ def run_backtest(
     for t in range(n_rows):
         # 1. Daily Mark-to-Market P&L from t-1 to t
         if t == 0:
-            gross_ret[t] = ret_spot[t]
+            gross_ret[t] = simple_ret_spot[t]
         else:
-            r_fut_t = ret_50[t] if zero_basis_mode else ih_ret[t]
+            r_fut_t = simple_ret_50[t] if zero_basis_mode else ih_ret[t]
             pnl_fut = x_fut_prev * r_fut_t
             if n_put_prev == 0.0:
                 pnl_put = 0.0
             else:
                 p_curr = opt_prev_close_today[t] if opt_roll[t] else opt_close[t]
                 pnl_put = n_put_prev * (p_curr - opt_close[t - 1])
-            gross_ret[t] = ret_spot[t] + pnl_fut + pnl_put
+            gross_ret[t] = simple_ret_spot[t] + pnl_fut + pnl_put
 
         # 2. Effective weights before trading at t close (roll closes old contract)
         if t > 0 and ih_roll[t]:

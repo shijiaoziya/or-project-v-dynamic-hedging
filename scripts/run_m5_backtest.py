@@ -76,7 +76,7 @@ def main() -> None:
 
     tdpy = int(cfg["horizon"]["trading_days_per_year"])
     alpha_grid = [float(a) for a in cfg["optimization"]["alpha_grid"]]
-    rep_alpha = 1.0
+    rep_alpha = float(cfg["optimization"]["default_alpha"])
     stress_periods: dict[str, list[str]] = cfg["stress_periods"]
 
     panel = pd.read_parquet(processed_dir / "market_panel.parquet")
@@ -89,7 +89,7 @@ def main() -> None:
         "chronos_bolt": np.load(processed_dir / "scenarios_chronos_bolt.npz")["scenarios"],
     }
 
-    print("1/4 Running 7 core mainline strategies (alpha=1.0)...", flush=True)
+    print(f"1/4 Running 7 core mainline strategies (alpha={rep_alpha})...", flush=True)
     curves: dict[str, pd.DataFrame] = {}
     curves["No Hedge"] = run_backtest(bt_panel, cfg, mode="no_hedge")
     curves["Dynamic Beta-Delta"] = run_backtest(
@@ -114,7 +114,7 @@ def main() -> None:
         )
         print(f"  Completed {name}", flush=True)
 
-    # Sanity check: mv_qp vs mv_socp on Chronos-Bolt at alpha=1.0
+    # Sanity check: mv_qp vs mv_socp on Chronos-Bolt at rep_alpha
     mv_qp_df = run_backtest(
         bt_panel,
         cfg,
@@ -195,11 +195,11 @@ def main() -> None:
     sens_specs = [
         (
             "Baseline (Daily, 1x Cost, Real IH)",
-            {"alpha": 1.0, "rebalance_every": 1, "cost_multiplier": 1.0, "zero_basis_mode": False},
+            {"alpha": rep_alpha, "rebalance_every": 1, "cost_multiplier": 1.0, "zero_basis_mode": False},
         ),
         (
             "Weekly Rebalance (5D)",
-            {"alpha": 1.0, "rebalance_every": 5, "cost_multiplier": 1.0, "zero_basis_mode": False},
+            {"alpha": rep_alpha, "rebalance_every": 5, "cost_multiplier": 1.0, "zero_basis_mode": False},
         ),
         (
             "Zero-Cost (0x Cost, alpha=0)",
@@ -207,11 +207,11 @@ def main() -> None:
         ),
         (
             "2x Stress Cost",
-            {"alpha": 1.0, "rebalance_every": 1, "cost_multiplier": 2.0, "zero_basis_mode": False},
+            {"alpha": rep_alpha, "rebalance_every": 1, "cost_multiplier": 2.0, "zero_basis_mode": False},
         ),
         (
             "Zero-Basis Theoretical Futures",
-            {"alpha": 1.0, "rebalance_every": 1, "cost_multiplier": 1.0, "zero_basis_mode": True},
+            {"alpha": rep_alpha, "rebalance_every": 1, "cost_multiplier": 1.0, "zero_basis_mode": True},
         ),
     ]
     sens_rows: list[dict[str, Any]] = []

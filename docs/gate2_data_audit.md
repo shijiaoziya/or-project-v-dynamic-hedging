@@ -8,6 +8,14 @@
 - Mean term carry `(F_front - F_back)/F_front`: 0.003027
 - Mean 20d ADV (contracts): 32934.7
 
+## 1b. IF Futures (`CCFX/IF`)
+- Contracts cleaned: 200 (15928 rows)
+- Continuous series rows: 3453 (`2012-01-04` to `2026-03-26`)
+- Rollover events (`TTE <= 5`): 171
+- Max `|if_ret_1d|`: 0.102269 (threshold `< 0.12`)
+- Mean term carry `(F_front - F_back)/F_front`: 0.003178
+- Mean 20d ADV (contracts): 211460.0
+
 ## 2. 50ETF Options & IV (`收盘价口径` + `结算价口径`)
 - Total option rows: 306480 (2701 dates, `2015-02-10` to `2026-03-26`)
 - IV outlier rows flagged: 172 (0.056%)

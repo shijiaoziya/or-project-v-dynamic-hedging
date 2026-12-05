@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import akshare as ak
+import numpy as np
 import pandas as pd
 
 from hedging.config import get_project_root
@@ -19,22 +20,33 @@ def fetch_etf_cum_nav(
     cache_dir: Path | None = None,
     force_refresh: bool = False,
 ) -> pd.DataFrame:
-    """Fetch dividend-reinvested cumulative NAV for an A-share ETF."""
+    """Fetch dividend-reinvested total-return NAV for an A-share ETF via daily % returns."""
     cache_path = _resolve_cache_dir(cache_dir) / f"nav_{symbol}.parquet"
     if cache_path.exists() and not force_refresh:
         df = pd.read_parquet(cache_path)
-        df["date"] = pd.to_datetime(df["date"])
-        return df
+        # 2026-12-05 定案：仅复用含 unit_nav/daily_ret_pct 的全收益缓存，防止旧版累加型累计净值缓存被复用。
+        if {"date", "nav", "unit_nav", "daily_ret_pct"}.issubset(df.columns):
+            df["date"] = pd.to_datetime(df["date"])
+            return df
 
-    raw = ak.fund_open_fund_info_em(symbol=symbol, indicator="累计净值走势")
+    raw = ak.fund_open_fund_info_em(symbol=symbol, indicator="单位净值走势")
     df = pd.DataFrame(
         {
             "date": pd.to_datetime(raw["净值日期"]),
-            "nav": pd.to_numeric(raw["累计净值"], errors="coerce"),
+            "unit_nav": pd.to_numeric(raw["单位净值"], errors="coerce"),
+            "daily_ret_pct": pd.to_numeric(raw["日增长率"], errors="coerce"),
         }
     )
-    df = df.dropna(subset=["date", "nav"]).drop_duplicates(subset=["date"]).sort_values("date")
-    df = df.reset_index(drop=True)
+    df = (
+        df.dropna(subset=["date", "unit_nav", "daily_ret_pct"])
+        .drop_duplicates(subset=["date"])
+        .sort_values("date")
+        .reset_index(drop=True)
+    )
+    # 2026-12-05 定案：用单位净值走势的日增长率复利构造含分红再投资的全收益净值（TR NAV）。
+    growth = 1.0 + df["daily_ret_pct"].to_numpy(dtype=float) / 100.0
+    growth[0] = 1.0
+    df["nav"] = float(df["unit_nav"].iloc[0]) * np.cumprod(growth)
     df.to_parquet(cache_path, index=False)
     return df
 
