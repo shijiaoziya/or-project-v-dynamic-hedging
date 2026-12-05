@@ -1,0 +1,54 @@
+# 2026-12-05 定案：本机无独显，仅本地安装基础优化/数据/计量依赖；
+# 深度学习时序模型（dl extra）在外部 GPU 环境按需通过 `uv sync --extra dl` 安装。
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "project-v-hedging"
+version = "0.1.0"
+description = "Dynamic Derivatives Hedging and Minimum-Variance Portfolio Optimization via Time-Series Scenario Forecasting"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "scipy>=1.13",
+    "cvxpy>=1.5",
+    "statsmodels>=0.14",
+    "arch>=7.0",
+    "scikit-learn>=1.5",
+    "yfinance>=0.2.50",
+    "akshare>=1.14",
+    "requests>=2.32",
+    "matplotlib>=3.9",
+    "seaborn>=0.13",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+dl = [
+    "torch>=2.3",
+    "transformers>=4.44",
+    "accelerate>=0.34",
+    "neuralforecast>=1.7",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "ipykernel>=6.29",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
