@@ -217,8 +217,9 @@ def plot_weights_structure(
 
     axes[0, 1].set_title("50ETF 平值认沽期权仓位 x_P (20日均线)", fontsize=11, fontweight="bold")
     axes[0, 1].set_ylabel("仓位权重 x_P")
+    axes[0, 1].set_ylim(-0.02, 1.22)
     axes[0, 1].grid(True, alpha=0.3)
-    axes[0, 1].legend(fontsize=8.5)
+    axes[0, 1].legend(loc="upper center", ncol=3, fontsize=8.0)
 
     # Regime averages
     regime_names = list(stress_periods.keys())
