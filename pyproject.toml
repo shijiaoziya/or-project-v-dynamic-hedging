@@ -1,5 +1,6 @@
 # 2026-12-05 定案：本机无独显，仅本地安装基础优化/数据/计量依赖；
 # 深度学习时序模型（dl extra）在外部 GPU 环境按需通过 `uv sync --extra dl` 安装。
+# 本机已安装 COPT 8.x License，通过 `uv sync --extra copt` 启用，未装 COPT 的机器自动回退 CLARABEL。
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -28,6 +29,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+copt = [
+    "coptpy>=8.0",
+]
 dl = [
     "torch>=2.3",
     "transformers>=4.44",

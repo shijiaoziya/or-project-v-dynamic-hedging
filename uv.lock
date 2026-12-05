@@ -525,6 +525,21 @@ wheels = [
 ]
 
 [[package]]
+name = "coptpy"
+version = "8.0.7"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1f/64/f78ee8bacb5b92ffeade24e68579a1b7d0f61ad3f41f46bcc1254500d747/coptpy-8.0.7-cp311-cp311-macosx_10_9_universal2.whl", hash = "sha256:a1b2e234f95d7e7672ff398ac212808a360ee2c8f4c230446c4a1ba8c152b37b", size = 27606448, upload-time = "2026-09-20T14:08:26.019Z" },
+    { url = "https://files.pythonhosted.org/packages/93/af/e2f0ba54929b2d378ec18bd78de923f802260c9f7254283b936c44770d11/coptpy-8.0.7-cp311-cp311-manylinux2014_aarch64.whl", hash = "sha256:e8e9a9765a6c6cd70a8de374dba74455a2f96ec7324a691811599d25d34e788c", size = 17312554, upload-time = "2026-09-20T14:08:29.836Z" },
+    { url = "https://files.pythonhosted.org/packages/64/a9/76e9edc5843f541e30a2b4483d3f7139e770de74a23925eafc4e17d4ee6b/coptpy-8.0.7-cp311-cp311-manylinux2014_x86_64.whl", hash = "sha256:adc545caaeeb698ff4175866fa29d6346d69039232fa5058280156e4473db1c1", size = 24863014, upload-time = "2026-09-20T14:08:33.86Z" },
+    { url = "https://files.pythonhosted.org/packages/b0/c3/37623a5d30223ad097acd9245b8703317018d181a9544084353c63d7ab55/coptpy-8.0.7-cp311-cp311-win_amd64.whl", hash = "sha256:b81755eb4ce83470d68fbb2e696a8b71609745615d5c0fffd7ac7fafa76408f5", size = 23575527, upload-time = "2026-09-20T14:08:38.186Z" },
+    { url = "https://files.pythonhosted.org/packages/a4/86/1ac238d5d65caf36b5e10d97b51d84325ab1d688117535b01dcf5cec2493/coptpy-8.0.7-cp312-cp312-macosx_10_9_universal2.whl", hash = "sha256:53776f68c5ae89047ec3a2cac6ede4cad03280893a8b0d25f8bffa580fed7ad1", size = 28468109, upload-time = "2026-09-20T14:08:42.751Z" },
+    { url = "https://files.pythonhosted.org/packages/40/1b/a002cb85316c2025c9c7b7ffa6fd1b7d9072a528f531cccbb5140edc44d5/coptpy-8.0.7-cp312-cp312-manylinux2014_aarch64.whl", hash = "sha256:a6c5cff5da1f56fe59e80e2e00870998c957feb00555f36084e5a07f1a9e6a76", size = 17183367, upload-time = "2026-09-20T14:08:46.825Z" },
+    { url = "https://files.pythonhosted.org/packages/2c/c9/8a4865ffacad4f43674a82cacce9153d6c78476ab827803a6539a849eca5/coptpy-8.0.7-cp312-cp312-manylinux2014_x86_64.whl", hash = "sha256:153b470df3d3737da6b0dcb8f48e4de30fbf28b5f8d7d7cc45b57b05d2ca1130", size = 24773179, upload-time = "2026-09-20T14:08:50.674Z" },
+    { url = "https://files.pythonhosted.org/packages/bf/c6/bb32ee4ce50241a3005199e000b0b2970e4b4a356423461dff8a24783d6b/coptpy-8.0.7-cp312-cp312-win_amd64.whl", hash = "sha256:5dc25d0868e83dc94d9053528b9c96564709d1e5f7378ff34f4209b2fb95046f", size = 23517819, upload-time = "2026-09-20T14:08:54.624Z" },
+]
+
+[[package]]
 name = "coreforecast"
 version = "0.0.20"
 source = { registry = "https://pypi.org/simple" }
@@ -2037,6 +2052,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+copt = [
+    { name = "coptpy" },
+]
 dl = [
     { name = "accelerate" },
     { name = "neuralforecast" },
@@ -2056,6 +2074,7 @@ requires-dist = [
     { name = "accelerate", marker = "extra == 'dl'", specifier = ">=0.34" },
     { name = "akshare", specifier = ">=1.14" },
     { name = "arch", specifier = ">=7.0" },
+    { name = "coptpy", marker = "extra == 'copt'", specifier = ">=8.0" },
     { name = "cvxpy", specifier = ">=1.5" },
     { name = "matplotlib", specifier = ">=3.9" },
     { name = "neuralforecast", marker = "extra == 'dl'", specifier = ">=1.7" },
@@ -2072,7 +2091,7 @@ requires-dist = [
     { name = "transformers", marker = "extra == 'dl'", specifier = ">=4.44" },
     { name = "yfinance", specifier = ">=0.2.50" },
 ]
-provides-extras = ["dl"]
+provides-extras = ["copt", "dl"]
 
 [package.metadata.requires-dev]
 dev = [

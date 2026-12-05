@@ -5,7 +5,7 @@
 ## 2026-12-05 定案记录
 
 - **仓库隔离**：代码仓库独立建于 `project-v-hedging/`，与课程 PDF 课件及作业文档分离。
-- **环境策略**：使用 `uv` + Python 3.11 管理依赖。本机无独立 GPU，仅本地安装基础优化、数据获取、计量与绘图依赖；深度学习时序预测模型通过可选依赖组 `dl` 在外部 GPU 环境按需安装。
+- **环境策略**：使用 `uv` + Python 3.11 管理依赖。本机无独立 GPU，仅本地安装基础优化、数据获取、计量与绘图依赖；深度学习时序预测模型通过可选依赖组 `dl` 在外部 GPU 环境按需安装；求解器支持可选依赖组 `copt`（本机已装 COPT 8.x License），未安装时自动回退至 `CLARABEL`。
 - **远程仓库**：GitHub 私有仓库 `shijiaoziya/or-project-v-dynamic-hedging`。
 
 ## 目录结构
@@ -31,6 +31,8 @@ project-v-hedging/
 
 ```bash
 uv sync --python 3.11
+# 若本机已安装 COPT License，建议同时启用 COPT 求解器：
+uv sync --python 3.11 --extra copt
 ```
 
 ### 2. 云端 / GPU 机器（含深度学习时序预测）
