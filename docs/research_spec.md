@@ -16,7 +16,7 @@ Pre-registered per `ml4t-strategy-workflow` (Stage 1) and `ml4t-case-study-pipel
 ## 2. Canonical Sample Windows (100% Real 4-Source Overlap, 0 Missing Days)
 - **Warmup Window**: `2012-01-04` to `2015-04-30` (spot/50ETF volatility & residual warmup only).
 - **Full Real Backtest Window**: `2015-05-04` to `2026-03-26` (**2,649 trading days**; 100% overlap across spot, IH futures, and 50ETF option/IV data).
-- **Strict Single-Use Holdout OOS**: `2024-01-02` to `2026-03-26` (**539 trading days**).
+- **Strict Single-Use Holdout OOS**: `2024-01-02` to `2026-03-26` (**538 trading days**).
 - **Regime / Stress Subperiods**:
   - `crash_2015`: `2015-06-01` – `2016-02-29`
   - `bear_2018`: `2018-01-02` – `2018-12-28`
