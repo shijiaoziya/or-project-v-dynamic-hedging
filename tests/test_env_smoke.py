@@ -18,8 +18,9 @@ def test_core_imports() -> None:
         "statsmodels",
         "arch",
         "sklearn",
-        "yfinance",
         "akshare",
+        "pyarrow",
+        "quantstats",
         "matplotlib",
         "seaborn",
     ]
