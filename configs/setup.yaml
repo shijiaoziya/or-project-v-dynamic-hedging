@@ -1,0 +1,70 @@
+# 2026-12-05 定案：唯一配置真源（Single Source of Truth），严禁在业务代码中硬编码魔法数字。
+project:
+  name: "project-v-hedging"
+  seed: 42
+
+dates:
+  fetch_start: "2012-01-01"
+  backtest_start: "2015-05-04"
+  backtest_end: "2026-12-04"
+  strict_oos_start: "2024-01-02"
+
+assets:
+  spot_symbol: "510880"
+  hedge_symbol: "510050"
+  hedge_sina_symbol: "sh510050"
+  rf_primary: "shibor_1y"
+  rf_fallback: "china_bond_2y"
+
+horizon:
+  rebalance_freq: "daily"
+  forecast_horizon_days: 5
+  roll_days_before_expiry: 5
+  option_moneyness: 1.0
+  trading_days_per_year: 252
+
+scenarios:
+  n_scenarios: 300
+  residual_window: 500
+  vol_context_window: 252
+  rv_short_window: 5
+  rv_pricing_window: 20
+  ewma_lambda: 0.94
+  vol_floor: 0.05
+
+costs:
+  futures_fee_bps: 0.4
+  futures_slippage_bps: 0.75
+  option_fee_per_contract_cny: 2.0
+  option_contract_multiplier: 10000
+  option_slippage_ticks: 1.5
+  option_tick_size: 0.0001
+  vrp_grid: [0.0, 0.02, 0.04]
+
+optimization:
+  preferred_solver: "COPT"
+  fallback_solver: "CLARABEL"
+  cvar_beta: 0.95
+  semivariance_target: 0.0
+  futures_bounds: [-1.0, 0.0]
+  put_bounds: [0.0, 1.0]
+  futures_margin_rate: 0.12
+  max_margin_usage: 0.30
+  alpha_grid: [0.0, 0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0]
+  extensions:
+    dro_rho_grid: [0.0, 0.005, 0.01, 0.02, 0.05]
+    mpc_horizon: 3
+    bull_futures_upper: 0.3
+    bull_return_lambda_grid: [0.0, 0.05, 0.1, 0.2]
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  outputs_dir: "outputs"
+
+stress_periods:
+  crash_2015: ["2015-06-01", "2016-02-29"]
+  bear_2018: ["2018-01-02", "2018-12-28"]
+  covid_divergence_2020: ["2020-01-02", "2020-12-31"]
+  dividend_alpha_2022_2023: ["2022-01-04", "2023-12-29"]
+  rally_and_oos_2024_2026: ["2024-01-02", "2026-12-04"]
