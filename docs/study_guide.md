@@ -3,11 +3,12 @@
 > **写给非金融专业及大一零基础组员的话**  
 > 这份手册专门为你而写。你不需要先修过《金融工程》《期权期货》《随机过程》或《凸优化》，也不需要懂任何华尔街黑话。我们用**大白话 + 生活比喻 + 逐步拆解的公式**，带你从零看懂：**我们到底在投资什么、为什么需要人工智能预测和运筹学优化、代码怎么跑通、以及最终如何交出一份高水准的《运筹学通论》期末报告。**
 >
-> **定案记录（2026-12-05）**：  
+> **定案记录（2026-12-05 终版）**：  
 > - **现货底仓**：A 股最老牌红利 ETF —— **华泰柏瑞上证红利 ETF（`510880`，2006 年成立）**（使用含分红累计净值）。  
-> - **对冲衍生品**：**上证 50 股指期货（IH，2015-04-16 上市）** + **上证 50ETF 期权（2015-02-09 上市）**。  
+> - **对冲衍生品（3 工具动态领口池）**：**上证 50 股指期货（IH，2015-04-16 上市）** + **买入 5% 虚值看跌期权（Long Put）** + **备兑卖出 5% 虚值看涨期权（Covered Short Call，严禁裸卖）**（均基于 2015-02-09 上市的上证 50ETF 期权标准合约规则）。  
+> - **三目标同台对比**：**最小方差 QP（课程基线）** vs **均值–下行半方差 QP（老师 3.2 点名）** vs **均值–CVaR LP（老师 3.2 点名，专防左尾）**。  
 > - **回测区间**：自 2015 年 5 月（衍生品齐备）至 2025/2026 年，覆盖 **10+ 年全周期**（含 5 轮极端行情）。  
-> - **核心技术栈**：`AkShare` 真实行情 + `Chronos-Bolt` / `GJR-GARCH` 情景预测 + `Black-Scholes` 定价映射 + `CVXPY` 调用本机 **COPT** 求解滚动最小方差 QP 与 CVaR 线性规划。
+> - **核心技术栈**：`AkShare` 真实行情 + `Chronos-Bolt` / `GJR-GARCH` 情景预测 + `Black-Scholes` 定价映射 + `CVXPY` 调用本机 **COPT** 求解滚动凸优化。
 
 ---
 
@@ -19,10 +20,13 @@
 
 ### 0.2 我们的选题：给“高股息红利资产”装上智能安全气囊
 - **手头有什么（现货底仓）**：100% 持有**上证红利 ETF（`510880`）**。它由上交所挑选 50 只高股息蓝筹股组成（银行、煤炭、电力、能源、交运等），长期能吃 4%–6% 的股息，跌得比大盘少，但遇到系统性股灾（如 2015 年千股跌停、2018 年熊市）依然会大幅回撤。
-- **手里有什么工具（衍生品）**：A 股没有“红利 ETF 期权/期货”，但有流动性极好的**上证 50 股指期货（IH）**和**上证 50ETF 期权**。因为红利股和上证 50 指数走势相关性较高（约 0.75–0.85），我们可以用它们做**交叉对冲（Cross-Hedging）**。
-- **核心矛盾**：
+- **手里有什么工具（3 工具动态领口池）**：A 股没有“红利 ETF 期权/期货”，但有流动性极好的**上证 50 股指期货（IH）**和**上证 50ETF 期权**。我们同时配置：
+  - **IH 股指期货**：低成本对冲常规双向波动；
+  - **买 5% 虚值看跌期权（Long Put）**：像买“大跌全险”，截断暴跌左尾；
+  - **备兑卖 5% 虚值看涨期权（Covered Short Call，严禁裸卖）**：把超额暴涨的权利用来换保费，补贴 Put 保险费，在震荡市也能多赚一份权利金（券商研报称为“动态领口 Collar”）。
+- **核心矛盾与三目标演进**：
   1. **防风险 vs 省手续费**：天天调仓能把风险压得很低，但买卖价差和手续费会把收益吃光；躺平不调仓省了手续费，遇到暴跌会亏惨。
-  2. **最小方差 vs 牛市收益**：只追求“波动最小”会在牛市里也拼命做空期货把涨幅抹平；而用 **CVaR（只防极端大跌）** 则可以在牛市尽量保留红利多头、在暴跌前系紧期权安全带。
+  2. **纯最小方差 vs 下行风险（半方差 / CVaR）**：课程基础的“最小方差 QP”把牛市大涨也当成波动风险抹平；升级到**均值–下行半方差 QP** 或 **均值–CVaR LP** 后，优化器只罚亏钱不罚上涨，会自动在牛市留住红利多头、在震荡市赚保费、在暴跌前拉高 Put 保护！
 
 ### 0.3 全项目闭环架构图
 
@@ -31,7 +35,7 @@ flowchart TD
     A["1. 历史数据层 (AkShare)<br/>510880 红利累计净值 + 510050 上证50ETF + 国债/SHIBOR利率"] --> B["2. 严格滚动窗口切片 (仅用截至 t 日历史, 杜绝未来信息泄漏)"]
     B --> C["3. 时序情景预测层<br/>Chronos-Bolt / GJR-GARCH / 历史模拟 SAA<br/>生成未来 S 组收益率与波动率联合情景"]
     C --> D["4. 衍生品定价映射层<br/>无套利期货定价 + Black-Scholes 期权定价<br/>生成现货情景收益 h_t 与衍生品收益矩阵 Sigma_t"]
-    D --> E["5. 运筹学凸优化层 (CVXPY + COPT)<br/>引入持仓转移 x_t = x_{t-1} + u_t^+ - u_t^-<br/>求解最小方差 QP 或 最小 CVaR LP"]
+    D --> E["5. 运筹学凸优化层 (CVXPY + COPT)<br/>引入持仓转移 x_t = x_{t-1} + u_t^+ - u_t^- 与防裸卖领口约束<br/>同台求解 最小方差 QP / 均值-半方差 QP / 均值-CVaR LP"]
     E --> F["6. 样本外动态回测与评估<br/>扣除真实手续费与盘口滑点<br/>输出净值曲线、有效前沿、权重结构与极端行情归因"]
 ```
 
@@ -96,7 +100,8 @@ flowchart TD
 | **夏普比率（Sharpe）& 卡玛比率（Calmar）** | **性价比评分**：每承担 1 份波动/回撤，能换来多少超额收益。 | $\text{Sharpe} = \frac{R_p - r_f}{\sigma_p}$；$\text{Calmar} = \frac{R_p}{\text{MaxDD}}$。 | 越高越好。 |
 | **有效前沿（Efficient Frontier）** | 画一条“省钱 vs 防风险”的最优权衡曲线：谁的曲线更靠左上方，谁就更厉害。 | 调节交易成本权重 $\alpha$ 后，各最优解对应的（平均净收益/成本，组合波动率）连线。 | **作业 3.1(3) 必画核心图**，对标课程课件里的经典 Markowitz / Blomvall 前沿。 |
 | **凸二次规划（QP）与 COPT** | 碗底只有一个最低点、绝不会找错的数学优化问题；**COPT** 是国产顶级的超快解题引擎。 | 目标函数为凸二次型、约束为线性的优化问题。 | 我们用 `CVXPY` 写好数学模型，交给本机已配好的 **COPT 8.0.7** 毫秒级求出全局唯一最优解。 |
-| **CVaR（条件风险价值）与线性规划（LP）** | 不管平时小打小闹的波动，只盯着“最倒霉的那 5% 暴跌日子平均亏多少”，把它压到最低。 | 损失超过 VaR 阈值后的条件期望均值，可通过辅助变量转化为标准 **LP** 求解。 | **本项目高分亮点**：对比“最小方差 QP”和“最小 CVaR LP”，看期权如何被自动唤醒来防黑天鹅。 |
+| **下行半方差（Semi-Variance / LPM）** | 考试只扣“不及格（低于目标分）”的罚分，考超常发挥（大涨）不仅不扣分还算好事。 | 只对收益低于目标门槛 $\tau$（如 0 或 $r_f$）的负偏离计算平方期望，属于二阶下偏矩（$\mathrm{LPM}_2$），离散化后仍是**凸二次规划（QP）**。 | **作业 3.2 点名核心升级**：保留了课程 QP 优良性质，同时治好最小方差嫌弃牛市涨太快的毛病，能显著唤醒 Put 保护权重。 |
+| **CVaR（条件风险价值）与线性规划（LP）** | 不管平时小打小闹的波动，只盯着“最倒霉的那 5% 暴跌日子平均亏多少”，把它压到最低。 | 损失超过 VaR 阈值后的条件期望均值，可通过辅助变量转化为标准 **LP** 求解。 | **作业 3.2 点名核心升级**：对比“最小方差 QP”和“下行半方差 QP”，看期权如何被自动唤醒来防黑天鹅。 |
 
 ---
 
@@ -133,44 +138,58 @@ flowchart TD
    $$h_{t}^{(s)} = P_{\text{红利}, t} \left( e^{r_{\text{红利}, t+1}^{(s)}} - 1 \right)$$
 2. **IH 股指期货情景损益**（挂钩 50 指数/50ETF，无套利理论价 $F_t = S_t e^{r_f \tau_t}$）：
    $$\Sigma_{t, \text{fut}}^{(s)} = F_{t+1}^{(s)} - F_t = S_{t+1}^{(s)} e^{r_f \tau_{t+1}} - S_t e^{r_f \tau_t}$$
-3. **50ETF 欧式看跌期权（Put）情景损益**（如剩余期限 $\tau_t \approx 30$ 天、平值或 5% 虚值 $K = 0.95 S_t$）：
-   将未来股价 $S_{t+1}^{(s)} = S_t e^{r_{50, t+1}^{(s)}}$、未来波动率 $\sigma_{50, t+1}^{(s)}$、剩余期限 $\tau_{t+1} = \tau_t - \Delta t$ 代入标准 **Black–Scholes** 公式：
-   $$P_{\text{BS}}(S, K, \tau, r_f, \sigma) = K e^{-r_f \tau} \Phi(-d_2) - S \Phi(-d_1)$$
+3. **50ETF 欧式看跌期权（Long Put）与备兑看涨期权（Covered Short Call）情景损益**：
+   取标准化近月剩余期限（如 $\tau_t \approx 30$ 天），设置 5% 虚值看跌期权（$K_P = 0.95 S_t$）和 5% 虚值看涨期权（$K_C = 1.05 S_t$）。将未来股价 $S_{t+1}^{(s)} = S_t e^{r_{50, t+1}^{(s)}}$、未来波动率 $\sigma_{50, t+1}^{(s)}$、剩余期限 $\tau_{t+1} = \tau_t - \Delta t$ 代入标准 **Black–Scholes** 公式：
+   $$P_{\text{BS}}(S, K, \tau, r_f, \sigma) = K e^{-r_f \tau} \Phi(-d_2) - S \Phi(-d_1), \quad C_{\text{BS}}(S, K, \tau, r_f, \sigma) = S \Phi(d_1) - K e^{-r_f \tau} \Phi(d_2)$$
    其中 $d_1 = \frac{\ln(S/K) + (r_f + \frac{1}{2}\sigma^2)\tau}{\sigma\sqrt{\tau}}$，$d_2 = d_1 - \sigma\sqrt{\tau}$，$\Phi(\cdot)$ 为标准正态分布函数。  
-   则该期权在情景 $s$ 下的单位损益为：
-   $$\Sigma_{t, \text{put}}^{(s)} = P_{\text{BS}}(S_{t+1}^{(s)}, K, \tau_{t+1}, r_f, \sigma_{50, t+1}^{(s)}) - P_{\text{BS}}(S_t, K, \tau_t, r_f, \sigma_{50, t})$$
+   - **买入 Put 的单位损益**（多头变量 $q_t^P \ge 0$）：
+     $$\Sigma_{t, \text{put}}^{(s)} = P_{\text{BS}}(S_{t+1}^{(s)}, K_P, \tau_{t+1}, r_f, \sigma_{50, t+1}^{(s)}) - P_{\text{BS}}(S_t, K_P, \tau_t, r_f, \sigma_{50, t})$$
+   - **备兑卖出 Call 的单位损益**（注意卖出变量 $q_t^C \ge 0$ 在组合收益中带负号：先收权利金，大涨超过 $K_C$ 时赔付涨幅）：
+     $$\Sigma_{t, \text{call}}^{(s)} = -\left[ C_{\text{BS}}(S_{t+1}^{(s)}, K_C, \tau_{t+1}, r_f, \sigma_{50, t+1}^{(s)}) - C_{\text{BS}}(S_t, K_C, \tau_t, r_f, \sigma_{50, t}) \right]$$
 
 到此为止，我们已经把“未来不确定性”装进了一个极其干净的 $S \times m$ 矩阵 $\Sigma_t$（$m$ 为可交易衍生品数量）和 $S \times 1$ 向量 $h_t$！
 
 ---
 
-### 2.3 运筹学凸优化核心（COPT 求解）
+### 2.3 运筹学凸优化核心：三目标同台对比（COPT 求解）
 
-设今天可调仓的衍生品持仓向量为 $x_t \in \mathbb{R}^m$（例如 $x_t = [x_{\text{fut}}, x_{\text{put}}]^\top$），昨天留下的持仓为 $x_{t-1}$。
+设今天可调仓的衍生品持仓向量为 $x_t = [x_t^F,\; q_t^P,\; q_t^C]^\top \in \mathbb{R}^3$（分别代表 IH 期货净头寸、买入 Put 份数、卖出 Call 份数），昨天留下的持仓为 $x_{t-1}$。在情景 $s$ 下，组合总损益为 $W_t^{(s)}(x_t) = h_t^{(s)} + \Sigma_{t,s} x_t$，期望平均收益为 $\bar{W}_t(x_t) = \sum_{s=1}^S p_s W_t^{(s)}(x_t)$（注意统一归一化为相对期初净值的收益率口径，$W_0 = 1$）。
 
 #### 技巧：如何把绝对值交易成本 $|x_t - x_{t-1}|$ 变成线性约束？
-我们引入两个非负向量：买入调仓量 $u_t^+ \ge 0$、卖出调仓量 $u_t^- \ge 0$，令：
+引入非负买入调仓量 $u_t^+ \ge 0$ 与卖出调仓量 $u_t^- \ge 0$，令：
 $$x_t = x_{t-1} + u_t^+ - u_t^-, \quad u_t^+ \ge 0,\; u_t^- \ge 0$$
-因为目标函数里要最小化换手成本 $\sum_{j=1}^m c_j (u_{t,j}^+ + u_{t,j}^-)$（且 $c_j > 0$），求解器在最优解处绝不会傻到同时买又卖同一样东西，因此自然满足 $u_{t,j}^+ + u_{t,j}^- = |x_{t,j} - x_{t-1,j}|$！这就是运筹学经典的**线性化魔法**。
+因为目标函数里惩罚换手成本 $\alpha \sum_{j=1}^3 c_j (u_{t,j}^+ + u_{t,j}^-)$（且 $\alpha c_j > 0$），求解器在最优解处绝不会同方向同时买又卖，因此自动满足 $u_{t,j}^+ + u_{t,j}^- = |x_{t,j} - x_{t-1,j}|$！
 
-#### 模型 1（主线基础）：Blomvall 式滚动最小方差 + 交易成本 QP
-在情景 $s$ 下，组合总损益为 $W_t^{(s)}(x_t) = h_t^{(s)} + \Sigma_{t,s} x_t$，均值 $\bar{W}_t(x_t) = \sum_{s=1}^S p_s W_t^{(s)}(x_t)$。优化问题为：
-$$\min_{x_t, u_t^+, u_t^-} \quad \underbrace{\sum_{s=1}^S p_s \left( W_t^{(s)}(x_t) - \bar{W}_t(x_t) \right)^2}_{\text{组合下期收益方差}} \;+\; \alpha \underbrace{\sum_{j=1}^m c_j (u_{t,j}^+ + u_{t,j}^-)}_{\text{调仓交易成本}}$$
-$$\text{s.t.} \quad x_t = x_{t-1} + u_t^+ - u_t^-, \quad u_t^+, u_t^- \ge 0, \quad x_{\min} \le x_t \le x_{\max}, \quad \text{保证金占用} \le B_{\max}$$
+#### 模型 1（课程基线）：Blomvall 式滚动最小方差 + 交易成本 QP
+$$\min_{x_t, u_t^+, u_t^-} \quad \underbrace{\sum_{s=1}^S p_s \left( W_t^{(s)}(x_t) - \bar{W}_t(x_t) \right)^2}_{\text{组合下期收益方差}} \;+\; \alpha \underbrace{\sum_{j=1}^3 c_j (u_{t,j}^+ + u_{t,j}^-)}_{\text{调仓交易成本}}$$
+- **大白话理解**：$\alpha$ 是“抠门程度”。$\alpha = 0$ 时拼命压波动；$\alpha$ 越大，优化器越懒得折腾换手。把 $\alpha$ 从 $0$ 扫到大就能画出经典**有效前沿**。但因为方差对“暴涨”和“暴跌”一视同仁，牛市里它仍会做空期货压低涨幅。
 
-- **大白话理解**：$\alpha$ 就是“抠门程度”。$\alpha = 0$ 时完全不管手续费拼命压波动；$\alpha$ 越大，优化器就越懒得动，只有预测风险变化特别大时才出手调仓。把 $\alpha$ 从 $0$ 扫到大，就能画出作业要求的核心**有效前沿**。
+#### 模型 2（升级主角 A）：均值–下行半方差（Mean–SemiVariance / LPM）+ 交易成本 QP
+参考 Markowitz (1959/1993)、Fishburn (1977) 与 Lien & Tse (2000/2001)，只对收益低于目标门槛 $\tau$（默认 $\tau = 0$ 保本底线，敏感性可测 $\tau = r_f$）的亏钱情景算平方惩罚。引入短缺松弛变量 $d_s \ge 0$：
+$$\min_{x_t, u_t^+, u_t^-, d} \quad \underbrace{\sum_{s=1}^S p_s d_s^2}_{\text{目标下行半方差}} \;-\; \lambda \bar{W}_t(x_t) \;+\; \alpha \sum_{j=1}^3 c_j (u_{t,j}^+ + u_{t,j}^-)$$
+$$\text{s.t.} \quad d_s \ge \tau - W_t^{(s)}(x_t), \quad d_s \ge 0 \quad (\forall s=1,\dots,S)$$
+- **工程量纲对齐提醒（极关键）**：上式中半方差 $d_s^2$ 是收益率的**二次方**（数量级约 $10^{-4}$），而 $\bar{W}_t$ 与成本是**一次方**（约 $10^{-3}$）。因此我们不仅要把 $W_t^{(s)}$ 统一归一化为收益率口径，在需要严格同量纲对比时，还可利用 COPT 支持二阶锥规划（SOCP）的特性，直接最小化下行标准差 $\sqrt{\sum_s p_s d_s^2}$，使风险、收益与交易成本处于同一量级。
 
-#### 模型 2（高分亮点）：Rockafellar-Uryasev & Alexander-Coleman-Li 带成本惩罚的 CVaR 线性规划
-最小方差把“暴涨”也当成风险，牛市里会拼命做空期货把红利涨幅压扁。如果换成只惩罚最惨的 $\beta$（如 $95\%$）极端亏损尾部的 **CVaR**，再结合 Alexander et al. (2006) 提出的交易成本惩罚（防衍生品优化出现病态高杠杆），引入 VaR 阈值辅助变量 $\eta$ 与超额损失松弛变量 $z_s \ge 0$，问题直接变成一个标准的**线性规划（LP）**：
-$$\min_{x_t, u_t^+, u_t^-, \eta, z} \quad \eta + \frac{1}{1-\beta} \sum_{s=1}^S p_s z_s \;-\; \lambda_{\text{ret}} \bar{W}_t(x_t) \;+\; \alpha \sum_{j=1}^m c_j (u_{t,j}^+ + u_{t,j}^-)$$
+#### 模型 3（升级主角 B）：Rockafellar–Uryasev & Alexander–Coleman–Li 均值–CVaR LP
+只盯着最倒霉的那 $(1-\beta)$（默认 $\beta = 95\%$，敏感性测 $99\%$）极端暴跌尾部平均亏损；结合 Alexander et al. (2006) 加入交易成本正则项防止衍生品病态高杠杆，引入 VaR 阈值变量 $\eta$ 与超额损失松弛 $z_s \ge 0$，成为标准**线性规划（LP）**：
+$$\min_{x_t, u_t^+, u_t^-, \eta, z} \quad \eta + \frac{1}{1-\beta} \sum_{s=1}^S p_s z_s \;-\; \lambda \bar{W}_t(x_t) \;+\; \alpha \sum_{j=1}^3 c_j (u_{t,j}^+ + u_{t,j}^-)$$
 $$\text{s.t.} \quad z_s \ge -W_t^{(s)}(x_t) - \eta, \quad z_s \ge 0 \quad (\forall s=1,\dots,S)$$
-$$\quad x_t = x_{t-1} + u_t^+ - u_t^-, \quad u_t^+, u_t^- \ge 0, \quad x_{\min} \le x_t \le x_{\max}$$
 
-- **大白话理解**：在牛市或平稳期，极端暴跌尾部很小，CVaR 优化器就会把期货空单降得很低甚至归零，**让 100% 红利底仓稳稳吃牛市涨幅**；一旦嗅到剧烈波动，它不仅加期货空单，还会明显拉高**看跌期权**的权重（因为期权在暴跌时非线性赔付爆发，压降 CVaR 的效率远高于期货）。
+#### 三大目标本质对比一览（直接回应作业第 3.2 节思考题）
 
-#### 关于“牛市能否反手做多衍生品”的约束设计
-- **稳健主线（纯对冲保护）**：设 $x_{\text{fut}} \in [-1, 0]$，$x_{\text{put}} \in [0, 1]$。零对冲就是满仓红利多头，不瞎加杠杆。
-- **可选对比实验（允许适度做多增强）**：把上界放宽为 $x_{\text{fut}} \in [-1, +0.3]$ 并叠加保证金约束。注意这是把双刃剑：由于日收益均值预测噪音大，放宽多头杠杆往往触发“**误差放大器效应**”（今天猜涨加杠杆、明天猜跌反手空，两面挨打且狂交手续费），写进报告正好作为一次漂亮的运筹学消融实证。
+| 对比维度 | 最小方差 QP | 均值–下行半方差 QP | 均值–CVaR LP |
+| :--- | :--- | :--- | :--- |
+| **规划类型** | 凸二次规划（QP） | 凸二次规划（QP / SOCP） | 线性规划（LP） |
+| **尾部惩罚方式** | 对称惩罚正负波动 | **平方惩罚**所有亏钱情景（亏 2 倍罚 4 倍，极厌恶深尾） | **线性平权惩罚**超过 VaR 的最差 $5\%$ 极端情景 |
+| **期货与期权分工** | 期货主导双向对冲，Put 权重常被压低 | **显著唤醒 Long Put**，仓位过渡较平滑 | **对 OTM Put 最敏感**，极端行情前夕拉高 Put 权重 |
+| **收益偏度与牛市表现** | 牛市涨幅常被期货空头抹平 | 右尾大涨不受罚，牛市留住多头 + 卖 Call 吃保费 | 牛市充分保留红利多头，收益偏度显著正向改善 |
+
+#### 动态领口（买 Put + 备兑卖 Call）的线性安全约束与 $\lambda$ 校准
+依据 Santa-Clara & Saretto (2009) 与 Adam-Müller & Panaretou (2009) 的实务提醒，绝不能漏掉保证金与防裸卖约束：
+1. **严格防裸卖备兑约束**：卖出 Call 的名义份额不得超过红利底仓（$0 \le q_t^C \le 1$），买入 Put 不超过底仓（$0 \le q_t^P \le 1$），保证无论怎么涨都不会出现无限亏空的裸卖空风险。
+2. **期货纯对冲 vs 可选多头增强**：主线限制 $x_t^F \in [-1, 0]$（只做保护）；敏感性实验可放宽至 $[-1, +0.3]$，用于检验 Chopra & Ziemba (1993) 指出的“均值估计误差放大器”效应。
+3. **线性保证金与期权净成本约束**：期货保证金按 $12\%$ 计，结合买 Put 权利金支出与卖 Call 权利金收入，限定总保证金与净现金占用 $\le \gamma W_{t-1}$（预留盯市波动缓冲，防“924行情”等逼空追保强平）。
+4. **期望收益权重 $\lambda$ 设为保守小正值**：主要用于衡量“卖 Call 收保费 vs 买 Put 花保费”的性价比与激励牛市留存多头，绝不设得过大以免退化成赌方向的投机杠杆。
 
 ---
 
@@ -188,12 +207,13 @@ $$\quad x_t = x_{t-1} + u_t^+ - u_t^-, \quad u_t^+, u_t^- \ge 0, \quad x_{\min} 
 | **保证金要求** | 全额现金 | 卖方按交易所公式（约名义价值 10%–15%）；买方付权利金无保证金 | 实务按 **12%** 计 |
 | **无风险利率 $r_f$** | 1 年期国债到期收益率或 1 年期 SHIBOR（2015–2026 年历史区间约 **1.2% ～ 3.0%+**，动态序列对齐或取阶段中枢） | 同左 | 同左 |
 
-### 3.2 国内券商金工研报实战精华（避坑指南）
-综合华泰期货/华泰金工、兴业、国泰君安、申万宏源、光大、中信等公开研报结论，我们在做 A 股红利交叉对冲时必须记住 4 条硬经验：
-1. **相关性与动态 Beta**：`510880`（偏银行/煤炭/能源）与上证 50（含较多非银/消费）长期相关性约 **0.75–0.85**，滚动 60 日 Beta 约 **0.8–0.95**。绝对不能机械按 $\beta=1$ 死板对冲。
+### 3.2 国内券商金工研报实战精华（避坑与红利增强实证）
+综合申万宏源、华泰期货/华泰金工、招商证券、兴业、国泰君安、光大、中信等公开研报，以及《中国管理科学》《管理工程学报》《系统工程》实证研究，我们在做 A 股红利交叉对冲与量化增强时有以下 5 条硬核支撑：
+1. **相关性与动态 Beta**：`510880`（偏银行/煤炭/能源）与上证 50（含较多非银/消费）长期相关性约 **0.75–0.85**，滚动 60 日 Beta 约 **0.8–0.95**。绝对不能机械按 $\beta=1$ 死板对冲；华泰期货（2024.5）实证显示大盘红利配合基差择时对冲后，夏普可从 0.59 升至 1.31、最大回撤由 -33.14% 压至 -10.34%。
 2. **分红除息与假贴水**：现货端必须用**含分红累计净值**；每年 4–8 月大盘股密集分红会导致期货提前扣除分红而显得“假贴水”，且 50ETF 除息日会将原 `M` 合约变为非标 `A` 合约。我们在生成标准滚动期权合约时按标准化剩余期限（如近月 20–45 天，提前 5–7 日滚动移仓）建模，同时在敏感性分析里单独测试期货贴水损耗。
-3. **VRP 保险费贵（长期买 Put 年化拖累 2%–4%）**：A 股 50ETF 期权长期存在正向波动率风险溢价（$\text{IV} > \text{RV}$），天天无脑买平值 Put 会严重拖累收益。研报给出的降本出路正是**浅虚值（5% OTM）Put + 优化器动态按需买入 / 领口结构（Sell Call 补贴 Put）**。
-4. **到期日错配提醒**：现实中 IH 期货是到期月第 3 个周五交割，50ETF 期权是第 4 个周三到期，两者存在约 5 天的交错期。
+3. **VRP 保险费贵 → 领口与备兑破局**：A 股 50ETF 期权长期存在正向波动率风险溢价（$\text{IV} > \text{RV}$），天天无脑买平值 Put 每年会拖累 2%–4% 收益。申万宏源（2026.12）实证低波红利底仓叠加 **领口策略（买虚值 Put + 卖虚值 Call）** 实现 **2020–2025 连续 6 年正收益（年化 7.37%–9.42%，最大回撤仅 -8.55%）**，叠加情绪择时备兑年化可达 **11.21%–12.31%**；招商证券（2026.1）与华泰期货（2025.5）同样验证了“红利股息 + 期权权利金”的双重现金流增厚效果。
+4. **中文顶刊验证下行风险优于最小方差**：黄金波、李仲飞（《中国管理科学》2017）、柴尚蕾、郭崇慧（《管理工程学报》2012）与任光宇、韩立岩（《系统工程》2012）在 A 股股指期货上的实证一致表明，由于 A 股具有显著“尖峰厚尾”与左偏特征，**最小 CVaR（95%/99%）与最小下偏矩（LPM/半方差）** 在控制尾部回撤与提升效用上明显优于传统最小方差。
+5. **到期日错配提醒**：现实中 IH 期货是到期月第 3 个周五交割，50ETF 期权是第 4 个周三到期，两者存在约 5 天的交错期。
 
 ### 3.3 2015–2025 五大极端行情压力测试节点
 
@@ -222,19 +242,20 @@ project-v-hedging/src/hedging/
 └── backtest/      # 负责无前视偏差滚动推进、扣除真实费率/滑点、统计 6 大指标与画有效前沿
 ```
 
-### 4.2 计划跑通的 6 套对照策略与 4 张核心交付图表
-- **6 套同场竞技策略（完全相同的交易成本与回测区间）**：
+### 4.2 计划跑通的 7 套对照策略与 4 张核心交付图表
+- **7 套同场竞技策略（完全相同的交易成本、3 工具池与回测区间）**：
   1. `No Hedge`：100% 满仓持有红利 ETF 不动（基准底线）。
   2. `Delta Hedge`：传统机械式 Delta 中性对冲（每天按局部导数调仓，验证高换手痛点）。
-  3. `SAA-QP`：只抄过去历史样本的平均近似 + COPT 最小方差 QP。
-  4. `GJR-GARCH-QP`：经典计量波动率预测 + 成对残差 + COPT 最小方差 QP。
-  5. `Chronos-QP`：AI 时序基础模型 Chronos-Bolt + Iman-Conover 耦合 + COPT 最小方差 QP。
-  6. `Chronos-CVaR`（加分对比）：同一 AI 情景输入，换成带成本惩罚的 COPT CVaR 线性规划。
+  3. `SAA-MV-QP`：只抄过去历史样本的平均近似 + COPT 最小方差 QP。
+  4. `GJR-GARCH-MV-QP`：经典计量波动率预测 + 成对残差 + COPT 最小方差 QP。
+  5. `Chronos-MV-QP`：AI 时序基础模型 Chronos-Bolt + Iman-Conover 耦合 + COPT 最小方差 QP（课程基线）。
+  6. `Chronos-SemiVar-QP`（核心主角 A）：同一 AI 情景，换成带成本的**均值–下行半方差 QP**。
+  7. `Chronos-CVaR-LP`（核心主角 B）：同一 AI 情景，换成带成本的**均值–CVaR LP**。
 - **4 张核心论文图表**：
   1. **10 年净值曲线与绩效总表**（含年化收益、年化波动、MaxDD、Sharpe、Calmar、年化换手与对冲净成本）；
-  2. **“交易成本—组合波动率”有效前沿对比图**（扫描 $\alpha$，对标课程核心结论）；
-  3. **QP vs CVaR 持仓权重结构对比图**（直观展示牛市多头保留与熊市期权保护差异）；
-  4. **五大极端行情分阶段归因 + 敏感性图**（日频 vs 周频、不同费率、以及是否允许适度反手做多期货）。
+  2. **“交易成本—组合波动率/下行风险”有效前沿对比图**（扫描 $\alpha$，对标课程核心结论）；
+  3. **三目标（最小方差 vs 下行半方差 vs CVaR）持仓权重结构对比图**：直观展示“期货 / 买 Put / 卖 Call”在牛熊市中的结构性变化，直接回答作业第 3.2 节思考题；
+  4. **五大极端行情分阶段归因 + 敏感性图**（日频 vs 周频、不同费率、置信度 95% vs 99%、以及是否允许适度反手做多期货）。
 
 ### 4.3 面向非金融/大一同学的 4 人协作分工建议
 
@@ -249,13 +270,28 @@ project-v-hedging/src/hedging/
 
 ## 参考文献与研报来源
 
-1. Ansari, A. F., et al. (2024). *Chronos: Learning the Language of Time Series*. TMLR (`arXiv:2403.07815`) & *Chronos-2: From Univariate to Universal Forecasting* (`arXiv:2510.15821`).
-2. Alexander, S., Coleman, T. F., & Li, Y. (2006). *Minimizing CVaR and VaR for a portfolio of derivatives*. Journal of Banking & Finance, 30(2), 583–605.
-3. Barkhagen, M., & Blomvall, J. (2016). *Modeling and evaluation of the option book hedging problem using stochastic programming*. Quantitative Finance, 16(2), 259–273.
-4. Blomvall, J., & Hagenbjörk, J. (2022). *Reducing transaction costs for interest rate risk hedging with stochastic programming*. European Journal of Operational Research, 302(3), 1282–1293.
-5. Bühler, H., Gonon, L., Teichmann, J., & Wood, B. (2019). *Deep Hedging*. Quantitative Finance, 19(8), 1271–1291.
+### 一、国际经典与前沿文献
+1. Alexander, S., Coleman, T. F., & Li, Y. (2006). *Minimizing CVaR and VaR for a portfolio of derivatives*. Journal of Banking & Finance, 30(2), 583–605.
+2. Adam-Müller, A. F. A., & Panaretou, A. (2009). *Risk management with options and futures under liquidity risk*. Journal of Futures Markets, 29(4), 297–318.
+3. Ansari, A. F., et al. (2024). *Chronos: Learning the Language of Time Series*. TMLR (`arXiv:2403.07815`) & *Chronos-2: From Univariate to Universal Forecasting* (`arXiv:2510.15821`).
+4. Barkhagen, M., & Blomvall, J. (2016). *Modeling and evaluation of the option book hedging problem using stochastic programming*. Quantitative Finance, 16(2), 259–273.
+5. Blomvall, J., & Hagenbjörk, J. (2022). *Reducing transaction costs for interest rate risk hedging with stochastic programming*. European Journal of Operational Research, 302(3), 1282–1293.
 6. Cho, Y., & Matteson, D. S. (2026). *Volatility-Calibrated Prediction Intervals for Time-Series Foundation Models* (`arXiv:2610.31621`).
-7. Rockafellar, R. T., & Uryasev, S. (2000, 2002). *Optimization of Conditional Value-at-Risk*. Journal of Risk / Journal of Banking & Finance.
-8. Upadhyay, R. (2026). *Zero-Shot Time-Series Foundation Models on Intraday Equity Index Futures* (`arXiv:2611.12141`).
-9. 华泰期货量化专题（2024–2025）：《红利指数的基差择时对冲策略》《分红扰动与股指基差计算器》《期指深度贴水下的交易机会》；华泰证券金工（2025）：《再论A股择时，多维度融合》。
-10. 兴业证券、国泰君安、申万宏源、光大证券、中信证券公开期权/红利专题研报（保护性看跌、领口策略 `RCLL_510050`、GlobalMinVaR vs Minimum CVaR、VRP 降本与红利拥挤度监控）。
+7. Chopra, V. K., & Ziemba, W. T. (1993). *The effect of errors in means, variances, and covariances on optimal portfolio choice*. Journal of Portfolio Management, 19(2), 6–11.
+8. Fishburn, P. C. (1977). *Mean-risk analysis with risk associated with below-target returns*. American Economic Review, 67(2), 116–126.
+9. Lapan, H., Moschini, G., & Hanson, S. D. (1991). *Production, hedging, and speculative decisions with options and futures markets*. American Journal of Agricultural Economics, 73(1), 66–74.
+10. Lien, D., & Tse, Y. K. (2000, 2001, 2002). *Hedging downside risk with futures contracts* (*Applied Financial Economics*); *Hedging downside risk: futures vs. options* (*IREF*); *Some recent developments in futures hedging* (*Journal of Economic Surveys*).
+11. Markowitz, H. (1959). *Portfolio Selection: Efficient Diversification of Investments* & Markowitz et al. (1993), *Annals of Operations Research*.
+12. Rockafellar, R. T., & Uryasev, S. (2000, 2002). *Optimization of Conditional Value-at-Risk*. Journal of Risk / Journal of Banking & Finance.
+13. Santa-Clara, P., & Saretto, A. (2009). *Option strategies: Good deals and margin calls*. Journal of Financial Markets, 12(3), 391–417.
+14. Topaloglou, N., Vladimirou, H., & Zenios, S. A. (2002, 2011). *CVaR models with selective hedging for international asset allocation*. Journal of Banking & Finance.
+15. Upadhyay, R. (2026). *Zero-Shot Time-Series Foundation Models on Intraday Equity Index Futures* (`arXiv:2611.12141`).
+
+### 二、中文核心期刊与国内券商研报
+16. 黄金波、李仲飞（2017）. 《分布不确定下的风险对冲策略及其效用》. 《中国管理科学》.
+17. 柴尚蕾、郭崇慧（2012）. 《基于Mean-CVaR约束的股指期货动态套期保值模型研究》. 《管理工程学报》.
+18. 任光宇、韩立岩（2012）. 《基于最小下偏矩的动态期货跳跃套期保值策略》. 《系统工程》, 30(11).
+19. 申万宏源研究所（方思齐等，2026年12月）：《期货对冲之外：指数增强叠加期权的绝对收益新思路》.
+20. 招商证券金工（任瞳等，2026年1月）：《红利投资新工具——ETF期权备兑策略》与《带下跌“缓冲垫”的权益投资：ETF Buffer策略》.
+21. 华泰期货量化团队（2024–2025）：《红利指数的基差择时对冲策略》《分红扰动与股指基差计算器》《基于情绪四象限的ETF期权备兑策略》.
+22. 国泰君安期货（赵晓慧，2019）：《领口式期权的套保策略指数Collar》及兴业、光大、中信证券公开期权/红利专题研报.
