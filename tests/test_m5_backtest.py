@@ -23,7 +23,7 @@ def test_risk_metrics_known_series() -> None:
 
 
 def test_no_hedge_exact_match_and_fund_conservation() -> None:
-    """No-Hedge must match 510880 ret_1d_spot to <1e-10 with zero cost/turnover."""
+    """No-Hedge must match 510880 simple_ret_1d_spot and nav_spot cum return to <1e-8."""
     cfg = load_config()
     root = get_project_root()
     panel = pd.read_parquet(root / cfg["paths"]["processed_dir"] / "market_panel.parquet")
@@ -31,10 +31,15 @@ def test_no_hedge_exact_match_and_fund_conservation() -> None:
 
     res = run_backtest(bt_panel, cfg, mode="no_hedge")
     assert not res.isna().any().any()
-    np.testing.assert_allclose(res["net_ret"], bt_panel["ret_1d_spot"], atol=1e-10)
+    np.testing.assert_allclose(res["net_ret"], bt_panel["simple_ret_1d_spot"], atol=1e-10)
     np.testing.assert_allclose(res["net_ret"], res["gross_ret"] - res["cost"], atol=1e-10)
     np.testing.assert_allclose(res["turnover"], 0.0, atol=1e-12)
     np.testing.assert_allclose(res["cost"], 0.0, atol=1e-12)
+
+    # Bug B regression guard: compounded No-Hedge NAV must match nav_spot[-1]/nav_spot[0] - 1
+    nh_cum = float(res["nav"].iloc[-1] / res["nav"].iloc[0] - 1.0)
+    spot_cum = float(bt_panel["nav_spot"].iloc[-1] / bt_panel["nav_spot"].iloc[0] - 1.0)
+    assert abs(nh_cum - spot_cum) < 1e-8
 
 
 def test_beta_delta_roll_turnover_margin_and_conservation() -> None:

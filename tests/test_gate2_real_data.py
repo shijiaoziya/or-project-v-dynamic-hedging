@@ -47,15 +47,27 @@ def test_gate2_market_panel_real_derivatives() -> None:
     # Zero NaNs across all backtest columns
     assert int(bt.isna().sum().sum()) == 0
 
-    # IH continuous return free of rollover price jumps
+    # IH & IF continuous returns free of rollover price jumps
     assert (bt["ih_ret_1d"].abs() < 0.12).all()
     assert (bt["ih_adv_contracts_20d"] > 0).all()
+    assert int(bt["if_ret_1d"].isna().sum()) == 0
+    assert (bt["if_ret_1d"].abs() < 0.12).all()
+    assert (bt["if_adv_contracts_20d"] > 0).all()
+
+    # Bug A regression guard: dividend-reinvested 510880 TR NAV cumulative return > +35%
+    spot_cum_ret = float(bt["nav_spot"].iloc[-1] / bt["nav_spot"].iloc[0] - 1.0)
+    assert spot_cum_ret > 0.35, f"510880 TR NAV cumulative return too low: {spot_cum_ret:.4f}"
 
     # Check exact zero-jump ratio_close consistency on roll days
     ih_cont = pd.read_parquet(processed / "ih_continuous_clean.parquet")
     ratio = ih_cont["ih_ratio_close"].to_numpy(dtype=float)
     ret_from_ratio = ratio[1:] / ratio[:-1] - 1.0
     np.testing.assert_allclose(ret_from_ratio, ih_cont["ih_ret_1d"].to_numpy()[1:], atol=1e-12)
+
+    if_cont = pd.read_parquet(processed / "if_continuous_clean.parquet")
+    if_ratio = if_cont["if_ratio_close"].to_numpy(dtype=float)
+    if_ret_from_ratio = if_ratio[1:] / if_ratio[:-1] - 1.0
+    np.testing.assert_allclose(if_ret_from_ratio, if_cont["if_ret_1d"].to_numpy()[1:], atol=1e-12)
 
     # Option BS fallback < 1% and M/A adjusted contract continuity
     bs_rate = float((bt["opt_price_source"] == "bs_fallback").mean())

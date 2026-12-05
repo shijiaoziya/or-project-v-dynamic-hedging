@@ -12,9 +12,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from hedging.config import get_project_root, get_real_data_config, load_config
 from hedging.data.real_derivatives import (
     build_atm_put_schedule,
+    build_if_continuous,
     build_ih_continuous,
     build_iv_50etf_daily,
     clean_50etf_options,
+    clean_if_futures,
     clean_ih_futures,
     cross_validate_option_sources,
 )
@@ -23,6 +25,7 @@ from hedging.data.real_derivatives import (
 def _write_audit_markdown(report: dict, out_path: Path) -> None:
     """Write human-readable Gate 2 data audit summary in docs/gate2_data_audit.md."""
     ih = report["ih_futures"]
+    if_rep = report["if_futures"]
     opt = report["options_50etf"]
     sched = report["atm_put_schedule"]
     xval = report["cross_validation"]
@@ -37,6 +40,14 @@ def _write_audit_markdown(report: dict, out_path: Path) -> None:
         f"- Max `|ih_ret_1d|`: {ih['max_abs_ret_1d']:.6f} (threshold `< 0.12`)",
         f"- Mean term carry `(F_front - F_back)/F_front`: {ih['mean_term_carry']:.6f}",
         f"- Mean 20d ADV (contracts): {ih['mean_adv_20d']:.1f}",
+        "",
+        "## 1b. IF Futures (`CCFX/IF`)",
+        f"- Contracts cleaned: {if_rep['contracts_count']} ({if_rep['contracts_rows']} rows)",
+        f"- Continuous series rows: {if_rep['continuous_rows']} (`{if_rep['start_date']}` to `{if_rep['end_date']}`)",
+        f"- Rollover events (`TTE <= 5`): {if_rep['roll_count']}",
+        f"- Max `|if_ret_1d|`: {if_rep['max_abs_ret_1d']:.6f} (threshold `< 0.12`)",
+        f"- Mean term carry `(F_front - F_back)/F_front`: {if_rep['mean_term_carry']:.6f}",
+        f"- Mean 20d ADV (contracts): {if_rep['mean_adv_20d']:.1f}",
         "",
         "## 2. 50ETF Options & IV (`收盘价口径` + `结算价口径`)",
         f"- Total option rows: {opt['total_rows']} ({opt['unique_dates']} dates, `{opt['start_date']}` to `{opt['end_date']}`)",
@@ -87,6 +98,15 @@ def main() -> None:
     )
     ih_cont.to_parquet(processed_dir / "ih_continuous_clean.parquet", index=False)
 
+    # 1b. IF Futures (CSI 300, multiplier=300, same TTE<=5 roll rule)
+    if_contracts = clean_if_futures(rd.ih_zip_path, cal, multiplier=rd.ih_multiplier)
+    if_contracts.to_parquet(processed_dir / "if_contracts_clean.parquet", index=False)
+
+    if_cont = build_if_continuous(
+        if_contracts, cal, roll_days_before_expiry=rd.ih_roll_days_before_expiry
+    )
+    if_cont.to_parquet(processed_dir / "if_continuous_clean.parquet", index=False)
+
     # 2. 50ETF Options & IV
     opt_clean = clean_50etf_options(
         rd.option_close_iv_xlsx,
@@ -126,6 +146,17 @@ def main() -> None:
             "max_abs_ret_1d": float(ih_cont["ih_ret_1d"].abs().max()),
             "mean_term_carry": float(ih_cont["ih_term_carry"].mean()),
             "mean_adv_20d": float(ih_cont["ih_adv_contracts_20d"].mean()),
+        },
+        "if_futures": {
+            "contracts_count": int(if_contracts["symbol"].nunique()),
+            "contracts_rows": len(if_contracts),
+            "continuous_rows": len(if_cont),
+            "start_date": str(if_cont["date"].iloc[0].date()),
+            "end_date": str(if_cont["date"].iloc[-1].date()),
+            "roll_count": int(if_cont["if_roll_flag"].sum()),
+            "max_abs_ret_1d": float(if_cont["if_ret_1d"].abs().max()),
+            "mean_term_carry": float(if_cont["if_term_carry"].mean()),
+            "mean_adv_20d": float(if_cont["if_adv_contracts_20d"].mean()),
         },
         "options_50etf": {
             "total_rows": len(opt_clean),

@@ -149,21 +149,23 @@ def _trading_days_between(
     return max((len(calendar_idx) - 1 - start_pos) + tail_days, 0)
 
 
-def clean_ih_futures(
+def _clean_cffex_futures(
     zip_path: Path,
     trading_calendar: pd.DatetimeIndex,
+    product_code: str = "IH",
     multiplier: int = 300,
 ) -> pd.DataFrame:
-    """Stream-read CFFEX IH futures from zip and build canonical contract table."""
+    """Stream-read CFFEX index futures (e.g., IH, IF) from zip and build canonical contract table."""
     frames: list[pd.DataFrame] = []
+    prefix_token = f"/CCFX/{product_code}/{product_code}"
     with zipfile.ZipFile(zip_path) as zf:
-        ih_files = sorted(
-            n for n in zf.namelist() if "/CCFX/IH/IH" in n and n.endswith(".CCFX.csv")
+        fut_files = sorted(
+            n for n in zf.namelist() if prefix_token in n and n.endswith(".CCFX.csv")
         )
-        if not ih_files:
-            raise FileNotFoundError(f"No IH*.CCFX.csv files found in {zip_path}")
+        if not fut_files:
+            raise FileNotFoundError(f"No {product_code}*.CCFX.csv files found in {zip_path}")
 
-        for name in ih_files:
+        for name in fut_files:
             symbol = Path(name).name.split(".")[0]
             with zf.open(name) as fh:
                 df = pd.read_csv(fh)
@@ -177,8 +179,9 @@ def clean_ih_futures(
     # Determine each contract's expiry date: 3rd Friday of 20YY-MM (or earlier last trade if holiday).
     last_cal = trading_calendar[-1]
     exp_map: dict[str, pd.Timestamp] = {}
+    code_len = len(product_code)
     for sym, grp in raw.groupby("symbol", sort=False):
-        yymm = sym[2:]
+        yymm = sym[code_len:]
         year = 2000 + int(yymm[:2])
         month = int(yymm[2:4])
         nominal_exp = _third_friday(year, month)
@@ -220,12 +223,41 @@ def clean_ih_futures(
     return raw[cols]
 
 
-def build_ih_continuous(
+def clean_ih_futures(
+    zip_path: Path,
+    trading_calendar: pd.DatetimeIndex,
+    multiplier: int = 300,
+) -> pd.DataFrame:
+    """Stream-read CFFEX IH futures from zip and build canonical contract table."""
+    return _clean_cffex_futures(
+        zip_path=zip_path,
+        trading_calendar=trading_calendar,
+        product_code="IH",
+        multiplier=multiplier,
+    )
+
+
+def clean_if_futures(
+    zip_path: Path,
+    trading_calendar: pd.DatetimeIndex,
+    multiplier: int = 300,
+) -> pd.DataFrame:
+    """Stream-read CFFEX IF futures from zip and build canonical contract table."""
+    return _clean_cffex_futures(
+        zip_path=zip_path,
+        trading_calendar=trading_calendar,
+        product_code="IF",
+        multiplier=multiplier,
+    )
+
+
+def _build_continuous_futures(
     contracts_df: pd.DataFrame,
     trading_calendar: pd.DatetimeIndex,
     roll_days_before_expiry: int = 5,
+    prefix: str = "ih",
 ) -> pd.DataFrame:
-    """Build roll-adjusted continuous IH futures series without rollover price jumps."""
+    """Build roll-adjusted continuous CFFEX futures series without rollover price jumps."""
     cal_start = contracts_df["timestamp"].min()
     cal = trading_calendar[trading_calendar >= cal_start]
 
@@ -256,7 +288,7 @@ def build_ih_continuous(
 
     for idx, ts in enumerate(cal):
         if ts not in by_date:
-            raise ValueError(f"IH futures missing data on trading day {ts.date()}")
+            raise ValueError(f"{prefix.upper()} futures missing data on trading day {ts.date()}")
 
         held_sym = active_sym
         held_close, held_vol, held_tte = price_lookup[(ts, held_sym)]
@@ -295,32 +327,60 @@ def build_ih_continuous(
                 "active_symbol": eod_sym,
                 "held_symbol": held_sym,
                 "next_symbol": next_sym,
-                "ih_roll_flag": bool(roll_flag),
+                f"{prefix}_roll_flag": bool(roll_flag),
                 "old_close": old_close,
                 "new_close": new_close,
-                "ih_close_raw": eod_close,
-                "ih_back_close": back_close,
-                "ih_ret_1d": float(ret_1d),
-                "ih_term_carry": float(term_carry),
-                "ih_volume": float(eod_vol),
+                f"{prefix}_close_raw": eod_close,
+                f"{prefix}_back_close": back_close,
+                f"{prefix}_ret_1d": float(ret_1d),
+                f"{prefix}_term_carry": float(term_carry),
+                f"{prefix}_volume": float(eod_vol),
             }
         )
 
     out = pd.DataFrame(records)
     # Strictly causal 5-day compounded return and 20-day ADV.
-    one_plus_r = 1.0 + out["ih_ret_1d"]
-    out["ih_ret_5d"] = one_plus_r.rolling(5, min_periods=1).apply(np.prod, raw=True) - 1.0
-    out["ih_adv_contracts_20d"] = out["ih_volume"].rolling(20, min_periods=1).mean()
+    one_plus_r = 1.0 + out[f"{prefix}_ret_1d"]
+    out[f"{prefix}_ret_5d"] = one_plus_r.rolling(5, min_periods=1).apply(np.prod, raw=True) - 1.0
+    out[f"{prefix}_adv_contracts_20d"] = out[f"{prefix}_volume"].rolling(20, min_periods=1).mean()
 
-    # Multiplicative ratio back-adjusted series anchored to final ih_close_raw.
+    # Multiplicative ratio back-adjusted series anchored to final close_raw.
     n_rows = len(out)
     ratio_close = np.empty(n_rows, dtype=float)
-    ratio_close[-1] = float(out["ih_close_raw"].iloc[-1])
-    rets = out["ih_ret_1d"].to_numpy(dtype=float)
+    ratio_close[-1] = float(out[f"{prefix}_close_raw"].iloc[-1])
+    rets = out[f"{prefix}_ret_1d"].to_numpy(dtype=float)
     for i in range(n_rows - 2, -1, -1):
         ratio_close[i] = ratio_close[i + 1] / (1.0 + rets[i + 1])
-    out["ih_ratio_close"] = ratio_close
+    out[f"{prefix}_ratio_close"] = ratio_close
     return out
+
+
+def build_ih_continuous(
+    contracts_df: pd.DataFrame,
+    trading_calendar: pd.DatetimeIndex,
+    roll_days_before_expiry: int = 5,
+) -> pd.DataFrame:
+    """Build roll-adjusted continuous IH futures series without rollover price jumps."""
+    return _build_continuous_futures(
+        contracts_df=contracts_df,
+        trading_calendar=trading_calendar,
+        roll_days_before_expiry=roll_days_before_expiry,
+        prefix="ih",
+    )
+
+
+def build_if_continuous(
+    contracts_df: pd.DataFrame,
+    trading_calendar: pd.DatetimeIndex,
+    roll_days_before_expiry: int = 5,
+) -> pd.DataFrame:
+    """Build roll-adjusted continuous IF futures series without rollover price jumps."""
+    return _build_continuous_futures(
+        contracts_df=contracts_df,
+        trading_calendar=trading_calendar,
+        roll_days_before_expiry=roll_days_before_expiry,
+        prefix="if",
+    )
 
 
 def clean_50etf_options(
