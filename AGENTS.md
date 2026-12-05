@@ -19,8 +19,14 @@ All stages MUST follow the corresponding standard skills in `C:\Users\Lenovo\.ge
 - Every executable script in `scripts/*.py` MUST prepend `sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))` before importing `hedging`.
 - Shell commands MUST use Windows PowerShell 5.1 syntax (`;` and `$LASTEXITCODE`, never `&&` or `||`).
 
-## 4. Git & Artifact Discipline
+## 4. Git, SDLC Separation of Duties & Invariant Testing
 - Single source of truth: `configs/setup.yaml` (no hardcoded magic numbers).
 - Never commit `data/raw/*`, `data/processed/*`, or `outputs/*`.
-- Work on feature branches, verify `uv run pytest -v` and `uv run ruff check src tests scripts` pass cleanly, merge via `git merge --no-ff` back to `main`, create annotated tags (`v0.4.1-real-data`, `v0.4.2-forecast-gate`, `v0.5-backtest`, `v1.0-final`), and push `main --tags`.
+- **SDLC Separation of Duties (No Self-Merge)**: Implementer subagents develop, test, and commit ONLY on feature branches (`feat/*`) and are **STRICTLY FORBIDDEN from merging into `main`**. Before any merge to `main`, an independent **read-only Task Reviewer** subagent must verify Spec compliance and 0 High/Medium defects (`superpowers/subagent-driven-development`). Only after sign-off is the branch merged via `git merge --no-ff`, tagged (`v0.4.1-real-data`, `v0.4.2-forecast-gate`, `v0.5.1-verified-m5`, `v1.0-final`), and pushed.
+- **5 Mandatory Hard Invariant Tests in `pytest`** (anti-silent-bug guardrails):
+  1. **Cross-Source Non-Dividend Parity**: Non-ex-dividend daily returns of `nav_50` vs `close_50` have median abs diff `< 1e-3`, and annualized vol ratio in `[0.97, 1.03]`.
+  2. **Compounded Wealth Conservation**: `No Hedge` compounded equity matches `nav_spot[-1] / nav_spot[0]` within `< 1e-8` (forbids compounding log returns as `1+r`).
+  3. **Zero Roll-Jump Exact Reconciliation**: Every `IH`/`IF` roll-day return matches raw contract CSV `old_close_t / old_close_{t-1} - 1` within `< 1e-12`.
+  4. **Option Ex-Dividend & Raw Source Reconciliation**: `M`/`A` adjusted contract `opt_close * opt_unit` is continuous and sample-reconciles against raw `.xlsx` with `0` error.
+  5. **`ml4t-validate-data` + Causal Truncation Invariance**: Zero OHLC violations, zero duplicate timestamps, zero >=5-day stale prices, and zero difference when truncating future rows and recomputing causal features.
 - No childish analogies or verbose parenthetical labels in documentation or reports.
