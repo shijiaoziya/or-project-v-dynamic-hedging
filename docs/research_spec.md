@@ -12,6 +12,7 @@ Pre-registered per `ml4t-strategy-workflow` (Stage 1) and `ml4t-case-study-pipel
   - **M6a**: Wasserstein Distributionally Robust Optimization ($\rho \|x_t\|_2$).
   - **M6b**: Multi-step look-ahead MPC ($H=3$) with strict rollover state-breaking.
   - **M6c**: Bull-market long futures control experiment (`futures_bounds = [-1.0, 0.3]`, $-\lambda \bar{W}_t$).
+  - **M6d**: Futures underlying comparison (`IH + Put` vs `IF + Put` vs `IH + IF + Put`) using real `IF` returns, rollovers, and ADV liquidity constraints with strictly causal IF scenario construction.
 
 ## 2. Canonical Sample Windows (100% Real 4-Source Overlap, 0 Missing Days)
 - **Warmup Window**: `2012-01-04` to `2015-04-30` (spot/50ETF volatility & residual warmup only).

@@ -48,10 +48,13 @@ class ConvexHedgingOptimizer:
         max_margin_usage: float = 0.30,
         dro_rho: float = 0.0,
         return_lambda: float = 0.0,
+        n_futures: int = 1,
         solver: str | None = None,
     ) -> None:
         if objective not in self.VALID_OBJECTIVES:
             raise ValueError(f"Unsupported objective: {objective}")
+        if n_futures < 1:
+            raise ValueError("n_futures must be >= 1")
         self.n_scenarios = int(n_scenarios)
         self.objective = objective
         self.cvar_beta = float(cvar_beta)
@@ -62,37 +65,45 @@ class ConvexHedgingOptimizer:
         self.max_margin_usage = float(max_margin_usage)
         self.dro_rho = float(dro_rho)
         self.return_lambda = float(return_lambda)
+        self.n_futures = int(n_futures)
+        self.n_assets = self.n_futures + 1
         self.solver = select_solver() if solver is None else solver
 
         self._build_problem()
 
     def _build_problem(self) -> None:
         s_cnt = self.n_scenarios
+        n_fut = self.n_futures
+        n_assets = self.n_assets
         self._h_param = cp.Parameter(s_cnt)
-        self._sigma_param = cp.Parameter((s_cnt, 2))
-        self._x_prev_param = cp.Parameter(2)
-        self._weighted_cost_param = cp.Parameter(2, nonneg=True)
+        self._sigma_param = cp.Parameter((s_cnt, n_assets))
+        self._x_prev_param = cp.Parameter(n_assets)
+        self._weighted_cost_param = cp.Parameter(n_assets, nonneg=True)
         self._put_ratio_param = cp.Parameter(nonneg=True)
 
-        self._x = cp.Variable(2)
-        self._u_plus = cp.Variable(2, nonneg=True)
-        self._u_minus = cp.Variable(2, nonneg=True)
-        x_fut_pos = cp.Variable(nonneg=True)
-        x_fut_neg = cp.Variable(nonneg=True)
+        self._x = cp.Variable(n_assets)
+        self._u_plus = cp.Variable(n_assets, nonneg=True)
+        self._u_minus = cp.Variable(n_assets, nonneg=True)
+        x_fut_pos = cp.Variable(n_fut, nonneg=True)
+        x_fut_neg = cp.Variable(n_fut, nonneg=True)
 
         w = self._h_param + self._sigma_param @ self._x
 
         constraints: list[cp.Constraint] = [
             self._x == self._x_prev_param + self._u_plus - self._u_minus,
-            self._x[0] == x_fut_pos - x_fut_neg,
-            self._x[0] >= self.futures_bounds[0],
-            self._x[0] <= self.futures_bounds[1],
-            self._x[1] >= self.put_bounds[0],
-            self._x[1] <= self.put_bounds[1],
-            self.futures_margin_rate * (x_fut_pos + x_fut_neg)
-            + self._put_ratio_param * self._x[1]
+            self._x[:n_fut] == x_fut_pos - x_fut_neg,
+            self._x[-1] >= self.put_bounds[0],
+            self._x[-1] <= self.put_bounds[1],
+            self.futures_margin_rate * cp.sum(x_fut_pos + x_fut_neg)
+            + self._put_ratio_param * self._x[-1]
             <= self.max_margin_usage,
         ]
+        for j in range(n_fut):
+            constraints.append(self._x[j] >= self.futures_bounds[0])
+            constraints.append(self._x[j] <= self.futures_bounds[1])
+        if n_fut > 1:
+            constraints.append(cp.sum(self._x[:n_fut]) >= self.futures_bounds[0])
+            constraints.append(cp.sum(self._x[:n_fut]) <= self.futures_bounds[1])
 
         if self.objective == "mv_qp":
             w_mean = cp.sum(w) / s_cnt

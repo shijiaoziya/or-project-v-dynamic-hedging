@@ -7,11 +7,16 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from hedging.optimization.mpc import MultiStepLookaheadOptimizer
 from hedging.optimization.solvers import (
     ConvexHedgingOptimizer,
     compute_dynamic_beta_delta_hedge,
 )
-from hedging.pricing.black_scholes import bs_put_price, map_scenarios_to_payoffs
+from hedging.pricing.black_scholes import (
+    bs_put_price,
+    futures_theoretical_price,
+    map_scenarios_to_payoffs,
+)
 
 
 def prepare_backtest_panel(
@@ -83,21 +88,31 @@ def run_backtest(
     zero_basis_mode: bool = False,
     vrp_spread: float = 0.0,
     full_panel: pd.DataFrame | None = None,
+    dro_rho: float = 0.0,
+    return_lambda: float = 0.0,
+    futures_bounds: tuple[float, float] | None = None,
+    mpc_horizon: int | None = None,
+    futures_universe: str = "ih",
+    if_scenarios: np.ndarray | None = None,
 ) -> pd.DataFrame:
     """Run daily MTM backtest with exact fund conservation and ML4T cost model."""
-    if mode not in ("no_hedge", "beta_delta", "convex"):
+    if mode not in ("no_hedge", "beta_delta", "convex", "mpc"):
         raise ValueError(f"Unsupported backtest mode: {mode}")
+    if futures_universe not in ("ih", "if", "ih_if"):
+        raise ValueError(f"Unsupported futures_universe: {futures_universe}")
     if rebalance_every < 1:
         raise ValueError("rebalance_every must be >= 1")
 
     n_rows = len(bt_panel)
-    if mode == "convex":
+    if mode in ("convex", "mpc"):
         if scenarios is None:
-            raise ValueError("scenarios must be provided when mode == 'convex'.")
+            raise ValueError("scenarios must be provided when mode in ('convex', 'mpc').")
         if scenarios.shape[0] != n_rows:
             raise ValueError(
                 f"Scenario length {scenarios.shape[0]} != backtest rows {n_rows}."
             )
+    if futures_universe in ("if", "ih_if") and mode in ("convex", "mpc") and if_scenarios is None:
+        raise ValueError("if_scenarios must be provided when futures_universe includes 'if'.")
 
     dates = pd.to_datetime(bt_panel["date"]).to_numpy()
     # 2026-12-05 定案：回测净值复利必须使用简单收益率 simple_ret_1d_spot/50，禁止使用对数收益率直接复利。
@@ -115,6 +130,26 @@ def run_backtest(
     ih_roll = bt_panel["ih_roll_flag"].to_numpy(dtype=bool)
     ih_close_raw = bt_panel["ih_close_raw"].to_numpy(dtype=float)
     ih_adv = bt_panel["ih_adv_contracts_20d"].to_numpy(dtype=float)
+
+    has_if = "if_ret_1d" in bt_panel.columns
+    if futures_universe in ("if", "ih_if") and not has_if:
+        raise ValueError("bt_panel missing IF columns (if_ret_1d, if_roll_flag, etc.).")
+    if_ret = bt_panel["if_ret_1d"].to_numpy(dtype=float) if has_if else np.zeros(n_rows, dtype=float)
+    if_roll = (
+        bt_panel["if_roll_flag"].to_numpy(dtype=bool)
+        if has_if
+        else np.zeros(n_rows, dtype=bool)
+    )
+    if_close_raw = (
+        bt_panel["if_close_raw"].to_numpy(dtype=float)
+        if has_if
+        else np.ones(n_rows, dtype=float)
+    )
+    if_adv = (
+        bt_panel["if_adv_contracts_20d"].to_numpy(dtype=float)
+        if has_if
+        else np.ones(n_rows, dtype=float)
+    )
 
     close_50 = bt_panel["close_50"].to_numpy(dtype=float)
     rv_20d_ann = bt_panel["rv_20d_50_ann"].to_numpy(dtype=float)
@@ -166,12 +201,27 @@ def run_backtest(
     horizon_days = int(hor_cfg["forecast_horizon_days"])
     tdpy = int(hor_cfg["trading_days_per_year"])
 
-    fut_bounds = (float(opt_cfg["futures_bounds"][0]), float(opt_cfg["futures_bounds"][1]))
+    fut_bounds = (
+        (float(opt_cfg["futures_bounds"][0]), float(opt_cfg["futures_bounds"][1]))
+        if futures_bounds is None
+        else (float(futures_bounds[0]), float(futures_bounds[1]))
+    )
     put_bounds = (float(opt_cfg["put_bounds"][0]), float(opt_cfg["put_bounds"][1]))
     fut_margin_rate = float(opt_cfg["futures_margin_rate"])
     max_margin = float(opt_cfg["max_margin_usage"])
 
+    n_fut_assets = 2 if futures_universe == "ih_if" else 1
+    if mode == "mpc" and n_fut_assets != 1:
+        raise ValueError("MPC mode currently supports 1 futures asset ('ih' or 'if').")
+
+    h_mpc = (
+        int(opt_cfg["extensions"]["mpc_horizon"])
+        if mpc_horizon is None
+        else int(mpc_horizon)
+    )
+
     optimizer: ConvexHedgingOptimizer | None = None
+    mpc_optimizer: MultiStepLookaheadOptimizer | None = None
     if mode == "convex":
         optimizer = ConvexHedgingOptimizer(
             n_scenarios=int(scenarios.shape[1]),
@@ -182,29 +232,62 @@ def run_backtest(
             put_bounds=put_bounds,
             futures_margin_rate=fut_margin_rate,
             max_margin_usage=max_margin,
+            dro_rho=float(dro_rho),
+            return_lambda=float(return_lambda),
+            n_futures=n_fut_assets,
+        )
+    elif mode == "mpc":
+        mpc_optimizer = MultiStepLookaheadOptimizer(
+            n_scenarios=int(scenarios.shape[1]),
+            horizon=h_mpc,
+            objective=objective,
+            cvar_beta=float(opt_cfg["cvar_beta"]),
+            semivariance_target=float(opt_cfg["semivariance_target"]),
+            futures_bounds=fut_bounds,
+            put_bounds=put_bounds,
+            futures_margin_rate=fut_margin_rate,
+            max_margin_usage=max_margin,
+            dro_rho=float(dro_rho),
+            return_lambda=float(return_lambda),
         )
 
     gross_ret = np.zeros(n_rows, dtype=float)
     net_ret = np.zeros(n_rows, dtype=float)
     cost_arr = np.zeros(n_rows, dtype=float)
     x_fut_arr = np.zeros(n_rows, dtype=float)
+    x_ih_arr = np.zeros(n_rows, dtype=float)
+    x_if_arr = np.zeros(n_rows, dtype=float)
     x_put_arr = np.zeros(n_rows, dtype=float)
     turnover_arr = np.zeros(n_rows, dtype=float)
     part_fut_arr = np.zeros(n_rows, dtype=float)
     part_put_arr = np.zeros(n_rows, dtype=float)
     margin_arr = np.zeros(n_rows, dtype=float)
 
-    x_fut_prev = 0.0
+    x_ih_prev = 0.0
+    x_if_prev = 0.0
     x_put_prev = 0.0
     n_put_prev = 0.0
+
+    fut_roll_active = if_roll if futures_universe == "if" else ih_roll
+    fut_close_active = if_close_raw if futures_universe == "if" else ih_close_raw
+    fut_adv_active = if_adv if futures_universe == "if" else ih_adv
 
     for t in range(n_rows):
         # 1. Daily Mark-to-Market P&L from t-1 to t
         if t == 0:
             gross_ret[t] = simple_ret_spot[t]
         else:
-            r_fut_t = simple_ret_50[t] if zero_basis_mode else ih_ret[t]
-            pnl_fut = x_fut_prev * r_fut_t
+            if futures_universe == "ih_if":
+                r_ih_t = simple_ret_50[t] if zero_basis_mode else ih_ret[t]
+                r_if_t = simple_ret_50[t] if zero_basis_mode else if_ret[t]
+                pnl_fut = x_ih_prev * r_ih_t + x_if_prev * r_if_t
+            elif futures_universe == "if":
+                r_fut_t = simple_ret_50[t] if zero_basis_mode else if_ret[t]
+                pnl_fut = x_if_prev * r_fut_t
+            else:
+                r_fut_t = simple_ret_50[t] if zero_basis_mode else ih_ret[t]
+                pnl_fut = x_ih_prev * r_fut_t
+
             if n_put_prev == 0.0:
                 pnl_put = 0.0
             else:
@@ -213,12 +296,34 @@ def run_backtest(
             gross_ret[t] = simple_ret_spot[t] + pnl_fut + pnl_put
 
         # 2. Effective weights before trading at t close (roll closes old contract)
-        if t > 0 and ih_roll[t]:
-            close_fut = abs(x_fut_prev)
-            x_eff_fut = 0.0
+        if futures_universe == "ih_if":
+            if t > 0 and ih_roll[t]:
+                close_ih = abs(x_ih_prev)
+                x_eff_ih = 0.0
+            else:
+                close_ih = 0.0
+                x_eff_ih = x_ih_prev
+
+            if t > 0 and if_roll[t]:
+                close_if = abs(x_if_prev)
+                x_eff_if = 0.0
+            else:
+                close_if = 0.0
+                x_eff_if = x_if_prev
+            close_fut = close_ih + close_if
+            x_eff_fut = x_eff_ih + x_eff_if
         else:
-            close_fut = 0.0
-            x_eff_fut = x_fut_prev
+            x_fut_prev_single = x_if_prev if futures_universe == "if" else x_ih_prev
+            if t > 0 and fut_roll_active[t]:
+                close_fut = abs(x_fut_prev_single)
+                x_eff_fut = 0.0
+            else:
+                close_fut = 0.0
+                x_eff_fut = x_fut_prev_single
+            close_ih = close_fut if futures_universe == "ih" else 0.0
+            close_if = close_fut if futures_universe == "if" else 0.0
+            x_eff_ih = x_eff_fut if futures_universe == "ih" else 0.0
+            x_eff_if = x_eff_fut if futures_universe == "if" else 0.0
 
         x_put_mtm = n_put_prev * close_50[t]
         if t > 0 and opt_roll[t]:
@@ -228,16 +333,19 @@ def run_backtest(
             close_put = 0.0
             x_eff_put = x_put_mtm
 
-        x_prev_eff = np.array([x_eff_fut, x_eff_put], dtype=float)
+        if futures_universe == "ih_if":
+            x_prev_eff = np.array([x_eff_ih, x_eff_if, x_eff_put], dtype=float)
+        else:
+            x_prev_eff = np.array([x_eff_fut, x_eff_put], dtype=float)
 
         # 3. Target weights x_t at t close
         c_put = (opt_fee_cny / opt_unit[t] + opt_slip_px) / close_50[t]
         is_rebal = (t % rebalance_every) == 0
 
         if mode == "no_hedge":
-            x_t = np.zeros(2, dtype=float)
+            x_t = np.zeros(n_fut_assets + 1, dtype=float)
         elif mode == "beta_delta":
-            if is_rebal or (t > 0 and ih_roll[t]):
+            if is_rebal or (t > 0 and fut_roll_active[t]):
                 end_pos = start_pos + t + 1
                 win_start = max(0, end_pos - 252)
                 x_t = compute_dynamic_beta_delta_hedge(
@@ -250,7 +358,7 @@ def run_backtest(
                     x_t[0] = np.sign(x_t[0]) * max_fut_mag
             else:
                 x_t = x_prev_eff.copy()
-        else:  # convex
+        else:  # convex or mpc
             if is_rebal:
                 tau_t = max(opt_tte_days[t] / float(tdpy), 1.0 / float(tdpy))
                 h_t, sigma_mat = map_scenarios_to_payoffs(
@@ -266,65 +374,148 @@ def run_backtest(
                     trading_days_per_year=tdpy,
                     vrp_spread=vrp_spread,
                 )
-                res = optimizer.solve(
-                    h_t=h_t,
-                    sigma_mat=sigma_mat,
-                    x_prev_eff=x_prev_eff,
-                    costs=np.array([c_fut, c_put], dtype=float),
-                    alpha=alpha,
-                    put_price_ratio=opt_close[t] / close_50[t],
+                if futures_universe in ("if", "ih_if"):
+                    assert if_scenarios is not None
+                    tau_next = max(tau_t - float(horizon_days) / float(tdpy), 0.0)
+                    if_payoff = (
+                        futures_theoretical_price(np.exp(if_scenarios[t, :]), tau_next, opt_rf[t])
+                        - futures_theoretical_price(1.0, tau_t, opt_rf[t])
+                    )
+                    if futures_universe == "if":
+                        sigma_mat = np.column_stack([if_payoff, sigma_mat[:, 1]])
+                    else:
+                        sigma_mat = np.column_stack([sigma_mat[:, 0], if_payoff, sigma_mat[:, 1]])
+
+                costs_vec = (
+                    np.array([c_fut, c_fut, c_put], dtype=float)
+                    if futures_universe == "ih_if"
+                    else np.array([c_fut, c_put], dtype=float)
                 )
-                x_t = res.x
+                if mode == "convex":
+                    assert optimizer is not None
+                    res = optimizer.solve(
+                        h_t=h_t,
+                        sigma_mat=sigma_mat,
+                        x_prev_eff=x_prev_eff,
+                        costs=costs_vec,
+                        alpha=alpha,
+                        put_price_ratio=opt_close[t] / close_50[t],
+                    )
+                    x_t = res.x
+                else:  # mpc
+                    assert mpc_optimizer is not None
+                    # Rollover dates are deterministic exchange expiry calendar metadata
+                    # known at listing (zero future price leakage). k=0 roll is already
+                    # settled into close_fut/close_put and x_prev_eff=0.
+                    roll_flags_mpc = np.zeros((h_mpc, 2), dtype=bool)
+                    for k_step in range(1, h_mpc):
+                        if t + k_step < n_rows:
+                            roll_flags_mpc[k_step, 0] = bool(fut_roll_active[t + k_step])
+                            roll_flags_mpc[k_step, 1] = bool(opt_roll[t + k_step])
+                    res_mpc = mpc_optimizer.solve(
+                        h_t=h_t,
+                        sigma_mat=sigma_mat,
+                        x_prev_eff=x_prev_eff,
+                        costs=costs_vec,
+                        alpha=alpha,
+                        put_price_ratio=opt_close[t] / close_50[t],
+                        roll_flags=roll_flags_mpc,
+                    )
+                    x_t = res_mpc.x
             else:
-                x_t = np.array(
-                    [
-                        x_fut_prev if (t > 0 and ih_roll[t]) else x_eff_fut,
-                        x_put_prev if (t > 0 and opt_roll[t]) else x_eff_put,
-                    ],
-                    dtype=float,
-                )
+                if futures_universe == "ih_if":
+                    x_t = np.array(
+                        [
+                            x_ih_prev if (t > 0 and ih_roll[t]) else x_eff_ih,
+                            x_if_prev if (t > 0 and if_roll[t]) else x_eff_if,
+                            x_put_prev if (t > 0 and opt_roll[t]) else x_eff_put,
+                        ],
+                        dtype=float,
+                    )
+                else:
+                    x_fut_prev_single = x_if_prev if futures_universe == "if" else x_ih_prev
+                    x_t = np.array(
+                        [
+                            x_fut_prev_single if (t > 0 and fut_roll_active[t]) else x_eff_fut,
+                            x_put_prev if (t > 0 and opt_roll[t]) else x_eff_put,
+                        ],
+                        dtype=float,
+                    )
 
         # 4. Turnover, ADV Participation & ML4T Cost Model
-        traded_fut = close_fut + abs(x_t[0] - x_eff_fut)
-        traded_put = close_put + abs(x_t[1] - x_eff_put)
-        turnover_arr[t] = traded_fut + traded_put
-
         daily_vol = rv_20d_ann[t] / np.sqrt(float(tdpy))
-        fut_contract_val = ih_close_raw[t] * ih_mult
-        part_fut = (traded_fut * notional_cny) / (fut_contract_val * max(ih_adv[t], 1e-6))
+        if futures_universe == "ih_if":
+            x_ih_cur, x_if_cur, x_put_cur = float(x_t[0]), float(x_t[1]), float(x_t[2])
+            traded_ih = close_ih + abs(x_ih_cur - x_eff_ih)
+            traded_if = close_if + abs(x_if_cur - x_eff_if)
+            traded_fut = traded_ih + traded_if
+            traded_put = close_put + abs(x_put_cur - x_eff_put)
+
+            part_ih = (traded_ih * notional_cny) / (
+                ih_close_raw[t] * ih_mult * max(ih_adv[t], 1e-6)
+            )
+            part_if = (traded_if * notional_cny) / (
+                if_close_raw[t] * ih_mult * max(if_adv[t], 1e-6)
+            )
+            part_fut = max(part_ih, part_if)
+            impact_fut = (
+                eta * daily_vol * np.sqrt(max(part_ih, 0.0)) * traded_ih
+                + eta * daily_vol * np.sqrt(max(part_if, 0.0)) * traded_if
+            )
+            x_fut_total = x_ih_cur + x_if_cur
+            margin_fut = fut_margin_rate * (abs(x_ih_cur) + abs(x_if_cur))
+        else:
+            x_fut_cur, x_put_cur = float(x_t[0]), float(x_t[1])
+            x_ih_cur = x_fut_cur if futures_universe == "ih" else 0.0
+            x_if_cur = x_fut_cur if futures_universe == "if" else 0.0
+            traded_fut = close_fut + abs(x_fut_cur - x_eff_fut)
+            traded_put = close_put + abs(x_put_cur - x_eff_put)
+            fut_contract_val = fut_close_active[t] * ih_mult
+            part_fut = (traded_fut * notional_cny) / (
+                fut_contract_val * max(fut_adv_active[t], 1e-6)
+            )
+            impact_fut = eta * daily_vol * np.sqrt(max(part_fut, 0.0)) * traded_fut
+            x_fut_total = x_fut_cur
+            margin_fut = fut_margin_rate * abs(x_fut_cur)
+
+        turnover_arr[t] = traded_fut + traded_put
         put_contract_val = close_50[t] * opt_unit[t]
         part_put = (traded_put * notional_cny) / (put_contract_val * max(opt_adv[t], 1e-6))
 
         linear_cost = c_fut * traded_fut + c_put * traded_put
-        impact_fut = eta * daily_vol * np.sqrt(max(part_fut, 0.0)) * traded_fut
         impact_put = eta * daily_vol * np.sqrt(max(part_put, 0.0)) * traded_put
         cost_arr[t] = float(cost_multiplier) * (linear_cost + impact_fut + impact_put)
 
         net_ret[t] = gross_ret[t] - cost_arr[t]
-        x_fut_arr[t] = x_t[0]
-        x_put_arr[t] = x_t[1]
+        x_fut_arr[t] = x_fut_total
+        x_ih_arr[t] = x_ih_cur
+        x_if_arr[t] = x_if_cur
+        x_put_arr[t] = x_put_cur
         part_fut_arr[t] = part_fut
         part_put_arr[t] = part_put
-        margin_arr[t] = fut_margin_rate * abs(x_t[0]) + (opt_close[t] / close_50[t]) * x_t[1]
+        margin_arr[t] = margin_fut + (opt_close[t] / close_50[t]) * x_put_cur
 
-        x_fut_prev = float(x_t[0])
-        x_put_prev = float(x_t[1])
-        n_put_prev = float(x_t[1] / close_50[t])
+        x_ih_prev = x_ih_cur
+        x_if_prev = x_if_cur
+        x_put_prev = x_put_cur
+        n_put_prev = float(x_put_cur / close_50[t])
 
-    out = pd.DataFrame(
-        {
-            "date": bt_panel["date"].to_numpy(),
-            "is_strict_oos": bt_panel["is_strict_oos"].to_numpy(dtype=bool),
-            "gross_ret": gross_ret,
-            "cost": cost_arr,
-            "net_ret": net_ret,
-            "x_fut": x_fut_arr,
-            "x_put": x_put_arr,
-            "turnover": turnover_arr,
-            "part_fut": part_fut_arr,
-            "part_put": part_put_arr,
-            "margin_usage": margin_arr,
-        }
-    )
+    out_dict: dict[str, Any] = {
+        "date": bt_panel["date"].to_numpy(),
+        "is_strict_oos": bt_panel["is_strict_oos"].to_numpy(dtype=bool),
+        "gross_ret": gross_ret,
+        "cost": cost_arr,
+        "net_ret": net_ret,
+        "x_fut": x_fut_arr,
+        "x_put": x_put_arr,
+        "turnover": turnover_arr,
+        "part_fut": part_fut_arr,
+        "part_put": part_put_arr,
+        "margin_usage": margin_arr,
+    }
+    if futures_universe == "ih_if":
+        out_dict["x_ih"] = x_ih_arr
+        out_dict["x_if"] = x_if_arr
+    out = pd.DataFrame(out_dict)
     out["nav"] = np.cumprod(1.0 + net_ret)
     return out
