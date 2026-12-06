@@ -70,11 +70,11 @@ $$\hat{\sigma}_{t+5|t} = \sqrt{\sum_{h=1}^5 \mathbb{E}_t[\sigma_{1, t+h}^2]}$$
 1. **9 分位点网格无法支撑 95% CVaR 的数学原因**：  
    若直接取 `Chronos-Bolt` 原生 9 个等概率分位点（$S = 9$，单点概率 $p_s = 1/9 \approx 11.11\%$），由于 $p_s > 1 - \beta = 5\%$，Rockafellar–Uryasev 变分目标中的最差 5% 条件期望退化为单一边界分位点（即 10% 分位数），无法刻画 5% 极端左尾，且难以覆盖期权非线性凸性区间。
 2. **Chronos-Bolt 条件波动尺度 + 成对历史标准化残差自助法（Paired FHS，$S=300$）**：  
-   在每个调仓日 $t$，对 `510880` 与 `510050` 分别输入过去 252 个交易日的对数 5 日实现波动率序列 $\ln \text{RV}_{5,\tau}$，由 `Chronos-Bolt` 输出第 5 步条件中位数并取指数还原得到 $\hat{\sigma}_{\text{spot}, t+5|t}$ 与 $\hat{\sigma}_{50, t+5|t}$。随后计算历史向后 5 日收益率的事前标准化残差：
-   $$z_\tau^{\text{spot}} = \frac{r_\tau^{(5),\text{spot}}}{\hat{\sigma}_{\text{spot}, \tau|\tau-5}^{\text{ex-ante}}}, \quad z_\tau^{50} = \frac{r_\tau^{(5),50}}{\hat{\sigma}_{50, \tau|\tau-5}^{\text{ex-ante}}}, \quad \Delta \ln \sigma_{50,\tau} = \ln\left(\frac{\text{RV}_{20,\tau}^{50}}{\text{RV}_{20,\tau-5}^{50}}\right)$$
-   从过去 $W = 500$ 个交易日残差池（$\tau \in [t - W + 1, t]$，严格无前视泄漏）中**按同一历史日期成对有放回抽取** $S = 300$ 组三元组，还原联合情景：
-   $$r_{\text{spot}, t+5}^{(s)} = z_\tau^{\text{spot}} \hat{\sigma}_{\text{spot}, t+5|t}, \quad r_{50, t+5}^{(s)} = z_\tau^{50} \hat{\sigma}_{50, t+5|t}, \quad \sigma_{50, t+5}^{(s)} = \sigma_{50, t} \exp(\Delta \ln \sigma_{50,\tau})$$
-   该方法天然保留两资产协方差结构与杠杆效应，且使 SAA、GJR-GARCH 与 Chronos-Bolt 在完全相同的样本外残差池上公平对比。
+   在每个调仓日 $t$，对 `510880` 与 `510050` 分别输入过去 252 个交易日的对数 5 日实现波动率序列 $\ln \text{RV}_{5,\tau}$，由 `Chronos-Bolt` 输出第 5 步条件中位数并取指数还原得到 $\hat{\sigma}_{\text{spot}, t+5|t}$ 与 $\hat{\sigma}_{50, t+5|t}$。随后计算历史向后 5 日收益率的事前标准化残差，并**以真实平值看跌期权隐含波动率 `iv_atm_put` 的 5 日对数变化为主锚**（仅在 `2015-02-10` 之前无期权上市历史及 5 日衔接过渡期回退至 `dlog_vol_50`，消除跨序列阶跃跳变）：
+   $$z_\tau^{\text{spot}} = \frac{r_\tau^{(5),\text{spot}}}{\hat{\sigma}_{\text{spot}, \tau|\tau-5}^{\text{ex-ante}}}, \quad z_\tau^{50} = \frac{r_\tau^{(5),50}}{\hat{\sigma}_{50, \tau|\tau-5}^{\text{ex-ante}}}, \quad \Delta \ln \sigma_{50,\tau} = \ln\left(\frac{\text{IV}_{\text{atm}, \tau}}{\text{IV}_{\text{atm}, \tau-5}}\right)$$
+   从过去 $W = 500$ 个交易日残差池（$\tau \in [t - W + 1, t]$，严格无前视泄漏）中**按同一历史日期成对有放回抽取** $S = 300$ 组三元组，还原平值波动率情景后再通过 `compute_contract_scenario_iv` 按当日锁定合约自身隐含波动率 `opt_iv[t]` 做乘性比例外推（避免深度实值期权产生虚构 IV Crush）：
+   $$r_{\text{spot}, t+5}^{(s)} = z_\tau^{\text{spot}} \hat{\sigma}_{\text{spot}, t+5|t}, \quad r_{50, t+5}^{(s)} = z_\tau^{50} \hat{\sigma}_{50, t+5|t}, \quad \sigma_{\text{contract}, t+5}^{(s)} = \text{clip}\!\left(\sigma_{\text{opt}, t} \cdot \frac{\text{IV}_{\text{atm}, t}\exp(\Delta \ln \sigma_{50,\tau})}{\text{IV}_{\text{atm}, t}},\; \sigma_{\text{floor}},\; \sigma_{\max}\right)$$
+   该方法天然保留两资产协方差结构与杠杆效应，且使 SAA、GJR-GARCH 与 Chronos-Bolt 在完全相同的样本外残差池上公平对比。在 `M6d`（`IF` / `IH+IF`）拓展中，`IF` 期货情景采用**与 `IH` 完全一致的 `Chronos-Bolt-Tiny + Paired FHS` 方法论**（对 `IF` 5 日对数已实现波动率 $\ln \text{RV}_{5,\tau}^{\text{IF}}$ 因果预测并与 `scenarios_chronos_bolt.npz` 同种子成对抽样）。
 
 ---
 
@@ -104,7 +104,9 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t}{S_t} x_t^{\text{put}} \le 0.30$$
 
 ### 3.3 拓展模型数学形式（M6a–M6c）
 1. **Wasserstein-1 分布鲁棒优化（M6a）**：依据 Esfahani & Kuhn (2018) 与 Gao & Kleywegt (2023) 的 Wasserstein-1 分布鲁棒凸对偶定理，当经验情景分布存在半径为 $\rho > 0$ 的 1-Wasserstein 分布偏移时，CVaR 目标下的最坏情况期望损失等价于引入有效半径 $\tilde{\rho} = \rho / (1 - \beta)$ 的持仓 $\ell_2$ 范数正则惩罚 $\rho \|x_t\|_2$（实现中由参数 `dro_rho` 直接控制正则强度）。
-2. **多步前瞻滚动优化 MPC（M6b，$H = 3$）**：以 1 交易日为步长同时决策路径 $(x_{t|t}, x_{t+1|t}, x_{t+2|t})$ 并仅执行 $x_{t|t}$。对未来步 $k \in \{0, 1, 2\}$，若 $t + k \in \mathcal{R}$ 为已知展期日，则**断开状态继承**，强制引入平仓变量 $v_{t+k}^+ - v_{t+k}^- = x_{t+k-1|t}$ 与从零开新仓 $x_{t+k|t} = u_{t+k}^+ - u_{t+k}^-$，两笔均计入交易成本。
+2. **多步前瞻滚动优化 MPC（M6b，$H = 3$）**：以 1 交易日为步长同时决策路径 $(x_{t|t}, x_{t+1|t}, x_{t+2|t})$ 并仅执行 $x_{t|t}$，目标函数为：
+   $$\min_{\{x_{t+k|t}, u_{t+k}^\pm, v_{t+k}^\pm\}_{k=0}^{H-1}} \;\; \sum_{k=0}^{H-1} \left(\frac{1}{H}\mathcal{R}\big(W(x_{t+k|t})\big) + \alpha c_t^\top (u_{t+k}^+ + u_{t+k}^- + v_{t+k}^+ + v_{t+k}^-)\right)$$
+   其中 $k \ge 1$ 的未来展期日仅由当日确定性交易所合约剩余交易日（`ih_tte_days[t]` / `opt_tte_days[t]`）因果推算（零未来表行泄漏）。若 $t + k \in \mathcal{R}$ 为已知展期日，则**断开状态继承**，强制引入平仓变量 $v_{t+k}^+ - v_{t+k}^- = x_{t+k-1|t}$ 与从零开新仓 $x_{t+k|t} = u_{t+k}^+ - u_{t+k}^-$，两笔均计入交易成本。该形式具有精确数学性质：在非展期窗口与单步模型完全等价，而在展期前 $H-1$ 个交易日平滑分摊双边展期成本、提前收缩待展期仓位。
 3. **允许牛市多单对照（M6c）**：放宽约束至 $x_t^{\text{fut}} \in [-1, +0.3]$，并在目标函数引入期望收益项 $-\lambda \bar{W}(x_t)$（$\lambda \ge 0$），实证检验均值估计误差对样本外净值与换手的影响。
 
 ---
@@ -115,8 +117,9 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t}{S_t} x_t^{\text{put}} \le 0.30$$
 
 1. **逐日毛收益率（真实期货与期权盯市口径）**：
    $$R_t^{\text{gross}} = R_t^{\text{spot}} + x_{t-1}^{\text{fut}} \, r_t^{\text{fut, real}} + x_{t-1}^{\text{put}} \, \frac{P_{\text{mkt}, t}^{\text{held}} - P_{\text{mkt}, t-1}}{S_{t-1}}$$
-   其中 $R_t^{\text{spot}} = N_t^{\text{spot}} / N_{t-1}^{\text{spot}} - 1$ 为红利再投资总回报净值简单收益率；$r_t^{\text{fut, real}}$ 为中金所真实连续合约同合约收盘收益率（`ih_ret_1d` / `if_ret_1d`，展期日按同一旧合约当日收盘价结算）；$P_{\text{mkt}, t}^{\text{held}}$ 为昨日锁定旧期权合约 $(K_{t-1}, T_{t-1})$ 在今日的真实市场收盘价（仅在极少数缺失收盘价时回退结算价或 BS 定价，回退率 $0\%$）。
-2. **交易成本与净收益率**：
+   其中 $R_t^{\text{spot}} = N_t^{\text{spot}} / N_{t-1}^{\text{spot}} - 1$ 为红利再投资总回报净值简单收益率；$r_t^{\text{fut, real}}$ 为中金所真实连续合约同合约收盘收益率（`ih_ret_1d` / `if_ret_1d`，展期日按同一旧合约当日收盘价结算）；$P_{\text{mkt}, t}^{\text{held}}$ 为昨日锁定旧期权合约 $(K_{t-1}, T_{t-1})$ 在今日的真实市场收盘价——在 `atm_put_schedule` 合约选择本身 BS 回退率为 **`0.00%`（0/2,701 日）**，仅在少数展期日平仓旧实值合约且供应商缺失当日报价时触发结算价/BS 回退（全样本 **`0.42%`（11/2,649 日，即 11/140 次展期平仓）**）。
+2. **交易成本、合约乘数 `opt_unit` 与净收益率**：
+   - 合约乘数 `opt_unit`（`M`/`A` 分红除权调整合约为供应商回填的除权后乘数）用于将每张期权固定手续费折算为相对现货的线性成本率 $c_{\text{put}, t} = (\text{fee}_{\text{cny}} / \text{opt\_unit}_t + \text{slip\_px}) / S_t$，以及计算期权 ADV 参与度 $\text{part}_{\text{put}, t} = (\text{traded\_put}_t \cdot \text{notional}) / (S_t \cdot \text{opt\_unit}_t \cdot \text{ADV}_{\text{put}, t})$。
    - 若 $t \in \mathcal{R}$ 触发展期，先扣除平旧仓线性成本与平方根市场冲击 $\sum_j \big(c_{t,j} + \eta \sigma_{t}^{\text{daily}} \sqrt{\max(\text{part}_{t,j}, 0)}\big) |x_{t-1,j}|$，且令 $x_{t-1}^{\text{eff}} = \mathbf{0}$；否则 $x_{t-1}^{\text{eff}} = x_{t-1}$。
    - 求解今日最优仓位 $x_t$ 后扣除调仓线性成本与平方根市场冲击 $\sum_j \big(c_{t,j} + \eta \sigma_{t}^{\text{daily}} \sqrt{\max(\text{part}_{t,j}, 0)}\big) |x_{t,j} - x_{t-1,j}^{\text{eff}}|$。
    - 净收益率满足资金守恒恒等式 $R_t^{\text{net}} = R_t^{\text{gross}} - C_t^{\text{total}}$，复利净值递推为 $V_t = V_{t-1}(1 + R_t^{\text{net}})$。

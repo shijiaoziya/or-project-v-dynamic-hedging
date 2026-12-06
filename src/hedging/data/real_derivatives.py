@@ -304,17 +304,19 @@ def _build_continuous_futures(
         old_close = held_close
         if roll_flag:
             next_sym = _pick_front(ts, roll_days_before_expiry, after_sym=held_sym)
-            new_close, new_vol, _ = price_lookup[(ts, next_sym)]
+            new_close, new_vol, new_tte = price_lookup[(ts, next_sym)]
             active_sym = next_sym
             eod_sym = next_sym
             eod_close = new_close
             eod_vol = new_vol
+            eod_tte = new_tte
         else:
             next_sym = held_sym
             new_close = held_close
             eod_sym = held_sym
             eod_close = held_close
             eod_vol = held_vol
+            eod_tte = held_tte
 
         day_df = by_date[ts]
         back_cand = day_df[day_df["symbol"] > eod_sym]
@@ -335,6 +337,7 @@ def _build_continuous_futures(
                 f"{prefix}_ret_1d": float(ret_1d),
                 f"{prefix}_term_carry": float(term_carry),
                 f"{prefix}_volume": float(eod_vol),
+                f"{prefix}_tte_days": int(eod_tte),
             }
         )
 

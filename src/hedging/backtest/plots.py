@@ -184,7 +184,13 @@ def plot_efficient_frontiers(
     axes[1, 1].grid(True, alpha=0.3)
     axes[1, 1].legend(loc="lower right", fontsize=8.5)
 
-    fig.suptitle("图2：不同波动率预测模型与风险度量的有效前沿 (α ∈ [0, 20])", fontsize=13, fontweight="bold", y=1.01)
+    alpha_max = round(float(frontier_df["alpha"].max()))
+    fig.suptitle(
+        f"图2：不同波动率预测模型与风险度量的有效前沿 (α ∈ [0, {alpha_max}])",
+        fontsize=13,
+        fontweight="bold",
+        y=1.01,
+    )
     fig.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=300, bbox_inches="tight")
@@ -267,7 +273,7 @@ def plot_sensitivity_and_stress(
 ) -> None:
     """Plot sensitivity scenarios (left) and 5-regime MaxDD comparison (right)."""
     _configure_matplotlib()
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.5))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 5.8))
 
     # Left: Sensitivity on Chronos-Bolt + CVaR (or all sensitivity rows)
     sens = sensitivity_df.copy()
@@ -276,12 +282,13 @@ def plot_sensitivity_and_stress(
     ax1.barh(y_pos - 0.18, sens["ann_return"] * 100.0, height=0.34, label="年化净收益 (%)", color="#1f77b4")
     ax1.barh(y_pos + 0.18, sens["ann_cost_drag"] * 100.0, height=0.34, label="年化成本拖累 (%)", color="#ff7f0e")
     ax1.set_yticks(y_pos)
-    ax1.set_yticklabels(labels, fontsize=9)
+    ax1.set_yticklabels(labels, fontsize=8.5)
     ax1.axvline(0.0, color="black", linewidth=0.8)
-    ax1.set_title("敏感性分析：调仓频率 / 成本倍数 / 真实基差", fontsize=11, fontweight="bold")
+    ax1.set_title("敏感性分析：调仓频率 / 成本倍数 / VRP / 真实基差", fontsize=11, fontweight="bold")
     ax1.set_xlabel("百分比 (%)")
+    ax1.margins(y=0.14)
     ax1.grid(True, axis="x", alpha=0.3)
-    ax1.legend(fontsize=9)
+    ax1.legend(loc="upper right", fontsize=8.5, framealpha=0.92)
 
     # Right: 5-Regime MaxDD comparison for key strategies
     key_strats = ["No Hedge", "Dynamic Beta-Delta", "Chronos-Bolt + MV", "Chronos-Bolt + SemiVar", "Chronos-Bolt + CVaR"]
@@ -290,9 +297,11 @@ def plot_sensitivity_and_stress(
     x_idx = np.arange(len(regimes))
     width = 0.15
 
+    max_dd_val = 0.0
     for i, strat in enumerate(key_strats):
         sub = stress_df[stress_df["strategy"] == strat].set_index("regime")
         vals = [abs(float(sub.loc[r, "max_drawdown"])) * 100.0 for r in regimes]
+        max_dd_val = max(max_dd_val, max(vals))
         ax2.bar(
             x_idx + (i - 2) * width,
             vals,
@@ -304,9 +313,10 @@ def plot_sensitivity_and_stress(
     ax2.set_xticks(x_idx)
     ax2.set_xticklabels(short_regimes, fontsize=9)
     ax2.set_ylabel("最大回撤幅度 |MaxDD| (%)")
+    ax2.set_ylim(0.0, max_dd_val * 1.24)
     ax2.set_title("五大压力区间各策略最大回撤对比", fontsize=11, fontweight="bold")
     ax2.grid(True, axis="y", alpha=0.3)
-    ax2.legend(fontsize=8)
+    ax2.legend(loc="upper right", fontsize=8, framealpha=0.92)
 
     fig.suptitle("图4：交易摩擦敏感性分析与五大压力区间表现", fontsize=13, fontweight="bold", y=1.02)
     fig.tight_layout()
