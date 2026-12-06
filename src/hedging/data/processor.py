@@ -131,6 +131,7 @@ def validate_market_panel(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, An
         "ih_term_carry",
         "ih_adv_contracts_20d",
         "ih_roll_flag",
+        "ih_tte_days",
         "iv_atm_put",
         "iv_atm_call",
         "iv_atm_mid",
@@ -163,6 +164,7 @@ def validate_market_panel(df: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, An
         "if_term_carry",
         "if_adv_contracts_20d",
         "if_roll_flag",
+        "if_tte_days",
     ]
     present_if = [c for c in if_cols if c in bt_df.columns]
     if present_if:
@@ -211,6 +213,7 @@ def _merge_real_derivatives(panel: pd.DataFrame, processed_dir: Path) -> pd.Data
         "ih_term_carry",
         "ih_adv_contracts_20d",
         "ih_roll_flag",
+        "ih_tte_days",
     ]
     iv_cols = [
         "date",
@@ -252,6 +255,7 @@ def _merge_real_derivatives(panel: pd.DataFrame, processed_dir: Path) -> pd.Data
             "if_term_carry",
             "if_adv_contracts_20d",
             "if_roll_flag",
+            "if_tte_days",
         ]
         if_df = pd.read_parquet(if_path, columns=if_cols)
         if_df["date"] = pd.to_datetime(if_df["date"])

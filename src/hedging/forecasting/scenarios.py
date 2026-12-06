@@ -3,15 +3,20 @@
 import numpy as np
 import pandas as pd
 
-from hedging.forecasting.volatility import ewma_vol_5d_series
+from hedging.forecasting.volatility import (
+    ewma_vol_5d_series,
+    forecast_chronos_bolt_5d_vol,
+)
 
 
 def _extract_sigma_and_dlog(panel: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     """Use causal ATM Put IV anchor when available, else fallback to rv_20d_50_ann."""
     if "iv_atm_put" in panel.columns and panel["iv_atm_put"].notna().any():
-        sig_s = panel["iv_atm_put"].fillna(panel["rv_20d_50_ann"]).astype(float)
-        dlog_s = np.log(sig_s / sig_s.shift(5))
-        dlog_s = dlog_s.fillna(panel["dlog_vol_50"].astype(float))
+        iv_s = panel["iv_atm_put"].astype(float)
+        sig_s = iv_s.fillna(panel["rv_20d_50_ann"]).astype(float)
+        # Only compute IV log-change where both t and t-5 are real IV observations;
+        # fallback to dlog_vol_50 at the 5-day seam to avoid cross-series jumps.
+        dlog_s = np.log(iv_s / iv_s.shift(5)).fillna(panel["dlog_vol_50"].astype(float))
         return sig_s.to_numpy(dtype=float), dlog_s.to_numpy(dtype=float)
     return (
         panel["rv_20d_50_ann"].to_numpy(dtype=float),
@@ -97,12 +102,15 @@ def build_causal_if_scenarios(
     seed: int = 42,
     resid_window: int = 500,
     ewma_lambda: float = 0.94,
+    context_window: int = 252,
+    model_id: str = "amazon/chronos-bolt-tiny",
 ) -> np.ndarray:
     """Build strictly causal 5-day IF log-return scenarios via 3-asset Paired FHS.
 
-    2026-12-06 HIGH-2 定案：使用 5 日对数收益率与严格因果 EWMA 波动率标准化，
-    并与 scenarios_chronos_bolt.npz 采用完全相同的随机种子与历史残差索引池成对抽样，
-    确保 (r_spot, r_50, r_if) 跨资产相关性与严格因果截断不变性。
+    2026-12-06 MEDIUM-2 定案：与 IH/510880/510050 完全统一，采用 Chronos-Bolt-Tiny
+    对 IF 5 日已实现波动率 log_rv_5d_if 进行严格因果预测，结合 EWMA 事前标准化残差
+    与完全相同的随机种子和历史残差索引池成对抽样，确保 (r_spot, r_50, r_if)
+    跨资产相关性与严格因果截断不变性。
     """
     fp = full_panel.sort_values("date").reset_index(drop=True)
     fp_dates = pd.to_datetime(fp["date"]).to_numpy()
@@ -112,6 +120,15 @@ def build_causal_if_scenarios(
     r5_if_log = np.log1p(np.maximum(fp["if_ret_5d"].to_numpy(dtype=float), -0.99))
     r1_if_log = np.log1p(np.maximum(fp["if_ret_1d"].to_numpy(dtype=float), -0.99))
     ex_vol_if = ewma_vol_5d_series(r1_if_log, lam=ewma_lambda)
+
+    rv_5d_if = pd.Series(r1_if_log).pow(2).rolling(5).sum().pow(0.5).clip(lower=1e-4)
+    log_rv_5d_if = np.log(rv_5d_if).to_numpy(dtype=np.float32)
+    chronos_vol_if = forecast_chronos_bolt_5d_vol(
+        log_rv_5d_if,
+        bt_indices,
+        context_window=context_window,
+        model_id=model_id,
+    )
 
     z_if = np.full(len(fp), np.nan, dtype=float)
     z_if[5:] = np.clip(r5_if_log[5:] / np.maximum(ex_vol_if[:-5], 1e-4), -8.0, 8.0)
@@ -125,6 +142,6 @@ def build_causal_if_scenarios(
         pool_idx = np.arange(start, int(t) + 1)
         sampled = rng.choice(pool_idx, size=n_scen, replace=True)
         z_sampled = np.nan_to_num(z_if[sampled], nan=0.0)
-        if_scen[pos, :] = z_sampled * float(ex_vol_if[int(t)])
+        if_scen[pos, :] = z_sampled * float(chronos_vol_if[pos])
 
     return if_scen

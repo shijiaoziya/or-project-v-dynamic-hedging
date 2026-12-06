@@ -266,3 +266,43 @@ def test_high2_causal_if_scenarios_correlation_and_truncation() -> None:
     )
     max_err = float(np.max(np.abs(if_scen_full[:n_bt_trunc] - if_scen_trunc)))
     assert max_err == 0.0, f"Causal truncation leakage detected: max_err={max_err}"
+
+
+def test_high1_mpc_strict_causality_mutated_future_roll_flags() -> None:
+    """HIGH-1 regression: mutating future opt_roll_flag / ih_roll_flag at t+1, t+2 must not affect MPC <= t."""
+    cfg = load_config()
+    root = get_project_root()
+    processed_dir = root / cfg["paths"]["processed_dir"]
+    panel = pd.read_parquet(processed_dir / "market_panel.parquet")
+    options_df = pd.read_parquet(processed_dir / "options_50etf_clean.parquet")
+    bt_panel = prepare_backtest_panel(panel, options_df).iloc[:35].copy().reset_index(drop=True)
+    scen = np.load(processed_dir / "scenarios_chronos_bolt.npz")["scenarios"][:35]
+
+    res_orig = run_backtest(
+        bt_panel,
+        cfg,
+        mode="mpc",
+        scenarios=scen,
+        objective="cvar_lp",
+        alpha=10.0,
+    )
+
+    # Mutate future roll flags on t+1 and t+2 (e.g. t=15 -> mutate rows 16, 17)
+    t_cutoff = 15
+    bt_mut = bt_panel.copy()
+    for row_idx in (t_cutoff + 1, t_cutoff + 2):
+        bt_mut.loc[row_idx, "opt_roll_flag"] = not bool(bt_mut.loc[row_idx, "opt_roll_flag"])
+        bt_mut.loc[row_idx, "ih_roll_flag"] = not bool(bt_mut.loc[row_idx, "ih_roll_flag"])
+
+    res_mut = run_backtest(
+        bt_mut,
+        cfg,
+        mode="mpc",
+        scenarios=scen,
+        objective="cvar_lp",
+        alpha=10.0,
+    )
+
+    for col in ("x_fut", "x_put", "net_ret"):
+        diff = float(np.max(np.abs(res_orig[col].iloc[: t_cutoff + 1] - res_mut[col].iloc[: t_cutoff + 1])))
+        assert diff == 0.0, f"Future roll flag leakage in MPC column {col}: max_diff={diff}"

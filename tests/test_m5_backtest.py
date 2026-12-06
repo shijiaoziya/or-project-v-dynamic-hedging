@@ -191,3 +191,29 @@ def test_high3_option_scenario_iv_anchor_no_phantom_crush() -> None:
     scen_synth[:, :, 2] = 0.40
     res = run_backtest(bt_synth, cfg, mode="convex", scenarios=scen_synth, objective="cvar_lp", alpha=1.0)
     assert not res.isna().any().any()
+
+
+def test_medium3_unsupported_universe_mode_guards() -> None:
+    """MEDIUM-3 regression: unsupported beta_delta / zero_basis_mode + non-IH universe must raise ValueError."""
+    cfg = load_config()
+    root = get_project_root()
+    processed_dir = root / cfg["paths"]["processed_dir"]
+    panel = pd.read_parquet(processed_dir / "market_panel.parquet")
+    bt_panel = prepare_backtest_panel(panel, options_df=None).iloc[:10].reset_index(drop=True)
+    scen = np.zeros((10, 20, 3), dtype=float)
+    scen[:, :, 2] = 0.20
+    if_scen = np.zeros((10, 20), dtype=float)
+
+    for univ in ("if", "ih_if"):
+        with pytest.raises(ValueError, match="beta_delta"):
+            run_backtest(bt_panel, cfg, mode="beta_delta", futures_universe=univ)
+        with pytest.raises(ValueError, match="zero_basis_mode"):
+            run_backtest(
+                bt_panel,
+                cfg,
+                mode="convex",
+                scenarios=scen,
+                futures_universe=univ,
+                if_scenarios=if_scen,
+                zero_basis_mode=True,
+            )

@@ -192,6 +192,7 @@ def main() -> None:
 
     # 3/4 Sensitivity analysis on Chronos-Bolt + CVaR
     print("3/4 Running sensitivity scenarios...", flush=True)
+    vrp_grid = [float(v) for v in cfg["costs"]["vrp_grid"] if float(v) > 0.0]
     sens_specs = [
         (
             "Baseline (Daily, 1x Cost, Real IH)",
@@ -208,6 +209,19 @@ def main() -> None:
         (
             "2x Stress Cost",
             {"alpha": rep_alpha, "rebalance_every": 1, "cost_multiplier": 2.0, "zero_basis_mode": False},
+        ),
+        *(
+            (
+                f"VRP Spread (+{v * 100:.0f}% IV)",
+                {
+                    "alpha": rep_alpha,
+                    "rebalance_every": 1,
+                    "cost_multiplier": 1.0,
+                    "zero_basis_mode": False,
+                    "vrp_spread": v,
+                },
+            )
+            for v in vrp_grid
         ),
         (
             "Zero-Basis Theoretical Futures",

@@ -122,11 +122,13 @@ def main() -> None:
                 }
             )
 
-    # 4 M5 sensitivity trials
+    # M5 sensitivity trials (including VRP spread grid from setup.yaml)
+    vrp_grid = [float(v) for v in cfg["costs"]["vrp_grid"] if float(v) > 0.0]
     sens_list = [
         ("M5_Sens_Weekly_5D", {"rebalance_every": 5, "alpha": rep_alpha}),
         ("M5_Sens_Zero_Cost", {"cost_multiplier": 0.0, "alpha": 0.0}),
         ("M5_Sens_2x_Cost", {"cost_multiplier": 2.0, "alpha": rep_alpha}),
+        *((f"M5_Sens_VRP_{v:g}", {"vrp_spread": v, "alpha": rep_alpha}) for v in vrp_grid),
         ("M5_Sens_Zero_Basis", {"zero_basis_mode": True, "alpha": rep_alpha}),
     ]
     for sname, skw in sens_list:
@@ -161,8 +163,10 @@ def main() -> None:
             }
         )
 
-    # M6b MPC trials (H=3 across alpha_grid)
+    # M6b MPC trials (H=3 across alpha_grid; skip alpha=0.0, which is identical to M5_Frontier_Chronos_CVaR_alpha_0)
     for a in alpha_grid:
+        if a == 0.0:
+            continue
         specs.append(
             {
                 "name": f"M6b_MPC_H3_alpha_{a:g}",
@@ -253,10 +257,50 @@ def main() -> None:
     audit_df = pd.DataFrame(audit_rows)
     audit_df.to_csv(tables_dir / "gate5_statistical_audit.csv", index=False)
 
+    # Pure Real-Tradable Hedging Pool (exclude No Hedge, Zero-Cost, Zero-Basis)
+    non_tradable = {"M5_Baseline_No_Hedge", "M5_Sens_Zero_Cost", "M5_Sens_Zero_Basis"}
+    tradable_names = [nm for nm in ordered_names if nm not in non_tradable]
+    tradable_mat = np.column_stack([results_map[nm][1] for nm in tradable_names])
+    tradable_rows, tradable_summary = audit_trial_matrix(
+        trial_names=tradable_names,
+        return_matrix=tradable_mat,
+        n_groups=8,
+        n_test_groups=4,
+        embargo=5,
+        fdr_alpha=0.05,
+    )
+
+    pool_summary_df = pd.DataFrame(
+        [
+            {
+                "pool": "Full Pool",
+                "n_trials": int(audit_summary["n_trials"]),
+                "n_days": int(audit_summary["n_days"]),
+                "e_max_sr_ann": float(audit_rows[0]["e_max_sr_period"] * np.sqrt(252.0)),
+                "max_sr_ann": float(audit_summary["max_sr_ann"]),
+                "max_dsr": float(audit_summary["max_dsr"]),
+                "pbo": float(audit_summary["pbo"]),
+                "n_bh_rejected": int(audit_summary["n_bh_rejected"]),
+            },
+            {
+                "pool": "Pure Real-Tradable Hedging Pool",
+                "n_trials": int(tradable_summary["n_trials"]),
+                "n_days": int(tradable_summary["n_days"]),
+                "e_max_sr_ann": float(tradable_rows[0]["e_max_sr_period"] * np.sqrt(252.0)),
+                "max_sr_ann": float(tradable_summary["max_sr_ann"]),
+                "max_dsr": float(tradable_summary["max_dsr"]),
+                "pbo": float(tradable_summary["pbo"]),
+                "n_bh_rejected": int(tradable_summary["n_bh_rejected"]),
+            },
+        ]
+    )
+    pool_summary_df.to_csv(tables_dir / "gate5_pool_summary.csv", index=False)
+
     registry = {
         "n_trials": len(ordered_names),
         "n_days": int(ret_matrix.shape[0]),
         "summary": audit_summary,
+        "pure_tradable_summary": tradable_summary,
         "trials": [
             {
                 "name": nm,
@@ -269,7 +313,8 @@ def main() -> None:
         json.dumps(registry, indent=2, ensure_ascii=False), encoding="utf-8"
     )
 
-    print("Gate 5 Audit Summary:", json.dumps(audit_summary, indent=2), flush=True)
+    print("Gate 5 Audit Summary (Full Pool):", json.dumps(audit_summary, indent=2), flush=True)
+    print("Gate 5 Audit Summary (Pure Real-Tradable):", json.dumps(tradable_summary, indent=2), flush=True)
 
 
 if __name__ == "__main__":

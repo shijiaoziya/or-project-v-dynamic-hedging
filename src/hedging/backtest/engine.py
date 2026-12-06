@@ -14,7 +14,6 @@ from hedging.optimization.solvers import (
 )
 from hedging.pricing.black_scholes import (
     bs_put_price,
-    futures_theoretical_price,
     map_scenarios_to_payoffs,
 )
 
@@ -116,6 +115,14 @@ def run_backtest(
         raise ValueError(f"Unsupported backtest mode: {mode}")
     if futures_universe not in ("ih", "if", "ih_if"):
         raise ValueError(f"Unsupported futures_universe: {futures_universe}")
+    if mode == "beta_delta" and futures_universe != "ih":
+        raise ValueError(
+            f"mode='beta_delta' only supports futures_universe='ih', got {futures_universe!r}."
+        )
+    if zero_basis_mode and futures_universe != "ih":
+        raise ValueError(
+            f"zero_basis_mode=True only supports futures_universe='ih', got {futures_universe!r}."
+        )
     if rebalance_every < 1:
         raise ValueError("rebalance_every must be >= 1")
 
@@ -146,6 +153,11 @@ def run_backtest(
     ih_roll = bt_panel["ih_roll_flag"].to_numpy(dtype=bool)
     ih_close_raw = bt_panel["ih_close_raw"].to_numpy(dtype=float)
     ih_adv = bt_panel["ih_adv_contracts_20d"].to_numpy(dtype=float)
+    ih_tte_days = (
+        bt_panel["ih_tte_days"].to_numpy(dtype=float)
+        if "ih_tte_days" in bt_panel.columns
+        else None
+    )
 
     has_if = "if_ret_1d" in bt_panel.columns
     if futures_universe in ("if", "ih_if") and not has_if:
@@ -165,6 +177,11 @@ def run_backtest(
         bt_panel["if_adv_contracts_20d"].to_numpy(dtype=float)
         if has_if
         else np.ones(n_rows, dtype=float)
+    )
+    if_tte_days = (
+        bt_panel["if_tte_days"].to_numpy(dtype=float)
+        if "if_tte_days" in bt_panel.columns
+        else None
     )
 
     close_50 = bt_panel["close_50"].to_numpy(dtype=float)
@@ -227,6 +244,8 @@ def run_backtest(
     notional_cny = float(rd_cfg["portfolio_notional_cny"])
     horizon_days = int(hor_cfg["forecast_horizon_days"])
     tdpy = int(hor_cfg["trading_days_per_year"])
+    opt_roll_days = int(hor_cfg["roll_days_before_expiry"])
+    fut_roll_days = int(rd_cfg["ih_roll_days_before_expiry"])
 
     fut_bounds = (
         (float(opt_cfg["futures_bounds"][0]), float(opt_cfg["futures_bounds"][1]))
@@ -411,11 +430,8 @@ def run_backtest(
                 )
                 if futures_universe in ("if", "ih_if"):
                     assert if_scenarios is not None
-                    tau_next = max(tau_t - float(horizon_days) / float(tdpy), 0.0)
-                    if_payoff = (
-                        futures_theoretical_price(np.exp(if_scenarios[t, :]), tau_next, opt_rf[t])
-                        - futures_theoretical_price(1.0, tau_t, opt_rf[t])
-                    )
+                    # 2026-12-06 MEDIUM-2 定案：if_scenarios 已是真实 IF 期货 5 日对数收益，内含真实基差与展期贴水，直接 expm1 转为简单收益。
+                    if_payoff = np.expm1(if_scenarios[t, :])
                     if futures_universe == "if":
                         sigma_mat = np.column_stack([if_payoff, sigma_mat[:, 1]])
                     else:
@@ -439,14 +455,18 @@ def run_backtest(
                     x_t = res.x
                 else:  # mpc
                     assert mpc_optimizer is not None
-                    # Rollover dates are deterministic exchange expiry calendar metadata
-                    # known at listing (zero future price leakage). k=0 roll is already
-                    # settled into close_fut/close_put and x_prev_eff=0.
+                    # 2026-12-06 HIGH-1 定案：严格因果预测未来换仓日——仅使用当日 t 的确定性剩余交易日
+                    # (ih_tte_days[t] / opt_tte_days[t]) 推算 k_step >= 1 换仓，严禁读取 t + k_step 未来行。
                     roll_flags_mpc = np.zeros((h_mpc, 2), dtype=bool)
+                    fut_tte_active = if_tte_days if futures_universe == "if" else ih_tte_days
                     for k_step in range(1, h_mpc):
-                        if t + k_step < n_rows:
-                            roll_flags_mpc[k_step, 0] = bool(fut_roll_active[t + k_step])
-                            roll_flags_mpc[k_step, 1] = bool(opt_roll[t + k_step])
+                        if fut_tte_active is not None:
+                            roll_flags_mpc[k_step, 0] = (
+                                int(fut_tte_active[t]) - k_step == fut_roll_days
+                            )
+                        roll_flags_mpc[k_step, 1] = (
+                            int(opt_tte_days[t]) - k_step == opt_roll_days
+                        )
                     res_mpc = mpc_optimizer.solve(
                         h_t=h_t,
                         sigma_mat=sigma_mat,
