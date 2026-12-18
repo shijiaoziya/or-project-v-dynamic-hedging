@@ -183,7 +183,7 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
    $$F'_+(\eta) = 1 - \frac{\#\{s : L^{(s)} > \eta\}}{(1-\beta)S}, \qquad F'_-(\eta) = 1 - \frac{\#\{s : L^{(s)} \ge \eta\}}{(1-\beta)S}$$
    凸函数在 $\eta^*$ 处取得全局极小值的充要条件为左导数非正且右导数非负（$F'_-(\eta^*) \le 0 \le F'_+(\eta^*)$），移项整理即得：
    $$\frac{\#\{s : L^{(s)} > \eta^*\}}{S} \le 1 - \beta \le \frac{\#\{s : L^{(s)} \ge \eta^*\}}{S}$$
-   这正是**损失分布的 $\beta$-分位数（即 $\text{VaR}_\beta$）的精确定义**！当 $S = 300, \beta = 0.95$ 时，恰有 $(1-\beta)S = 15$ 个最差尾部情景满足 $L^{(s)} \ge \eta^*$，将其代回 $F(\eta^*)$ 得：
+   这正是**损失分布的 $\beta$-分位数（即 $\text{VaR}_\beta$）的精确定义**！当 $S = 300, \beta = 0.95$ 时，在无重复样本值（no ties）的连续分布下，恰有 $(1-\beta)S = 15$ 个最差尾部情景满足 $L^{(s)} \ge \eta^*$，将其代回 $F(\eta^*)$ 得：
    $$F(\eta^*) = \eta^* + \frac{1}{15}\sum_{\text{最差 } 15 \text{ 个情景}} (L^{(s)} - \eta^*) = \eta^* + \frac{1}{15}\sum_{\text{最差 } 15 \text{ 个情景}} L^{(s)} - \frac{15}{15}\eta^* = \frac{1}{15}\sum_{\text{最差 } 15 \text{ 个情景}} L^{(s)}$$
    即该线性规划的首项最小值精确等于 300 个情景中最差 15 个情景损失的算术平均（$\text{CVaR}_{0.95}$）。$\blacksquare$
 
@@ -203,7 +203,9 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
    其中 $k \ge 1$ 的未来展期日仅由当日确定性交易所合约剩余交易日数 **tte**（Time to Expiry，具体变量为 `ih_tte_days[t]` / `opt_tte_days[t]`，单位：交易日）因果推算（零未来表行泄漏）。
 
    **为什么非展期窗口退化为单步，而展期窗口能提前平滑减仓？（三行三角不等式与凸性证明）**：  
-   若未来 3 日均非展期日（$t, t+1, t+2 \notin \mathcal{R}$），则 3 步共享完全相同的可行域与情景矩阵。设任意轨迹 $(x_0, x_1, x_2)$ 的平均仓位为 $\bar{x} = \frac{1}{3}(x_0 + x_1 + x_2)$（或直接一步到位至终态），由风险泛函的凸性 $\frac{1}{3}\sum_{k=0}^2 \mathcal{R}(W(x_k)) \ge \mathcal{R}(W(\bar{x}))$ 与绝对值三角不等式 $|x_2 - x_{-1}| \le |x_2 - x_1| + |x_1 - x_0| + |x_0 - x_{-1}|$ 可知，恒定一步到位的轨迹风险更低且换手更少，故非展期 MPC 严格退化为单步模型。相反，若后日 $t+2 \in \mathcal{R}$ 为已知展期日：
+   若未来 3 日均非展期日（$t, t+1, t+2 \notin \mathcal{R}$），则 3 步共享完全相同的可行域与情景矩阵。设任意轨迹 $(x_0, x_1, x_2)$ 的平均仓位为 $\bar{x} = \frac{1}{3}(x_0 + x_1 + x_2)$，对比恒定平均轨迹 $(\bar{x}, \bar{x}, \bar{x})$（即当日一步调至 $\bar{x}$ 后后两日零换手），由风险泛函的凸性 $\frac{1}{3}\sum_{k=0}^2 \mathcal{R}(W(x_k)) \ge \mathcal{R}(W(\bar{x}))$ 与加权 $L_1$ 范数三角不等式：
+   $$\|\bar{x} - x_{-1}\|_1 = \left\|\frac{1}{3}\sum_{k=0}^2 (x_k - x_{-1})\right\|_1 \le \frac{1}{3}\Big(\|x_0 - x_{-1}\|_1 + \|x_1 - x_{-1}\|_1 + \|x_2 - x_{-1}\|_1\Big) \le \|x_0 - x_{-1}\|_1 + \|x_1 - x_0\|_1 + \|x_2 - x_1\|_1$$
+   可知恒定平均轨迹的风险更低且换手更少，故非展期 MPC 严格退化为单步模型。相反，若后日 $t+2 \in \mathcal{R}$ 为已知展期日：
    - 在 $k=0$（今日）与 $k=1$（明日）：状态连续继承，$v_t^\pm = v_{t+1}^\pm = \mathbf{0}$，满足 $x_{t|t} = x_{t-1}^{\text{eff}} + u_t^+ - u_t^-$ 与 $x_{t+1|t} = x_{t|t} + u_{t+1}^+ - u_{t+1}^-$；
    - 在 $k=2$（展期日）：**断开状态继承**，强制引入平仓变量 $v_{t+2}^+ - v_{t+2}^- = x_{t+1|t}$（全额平掉旧仓）与从零开新仓 $x_{t+2|t} = u_{t+2}^+ - u_{t+2}^-$，两笔换手均计入 $\alpha c_t^\top (\cdot)$ 成本。  
    此时目标函数在 $t+2$ 日强制对 $|x_{t+1|t}|$ 额外征收一次全额平仓费，因此优化器会在 $t$ 与 $t+1$ 日提前平滑收缩待展期仓位 $x_{t+1|t}$，从而降低 $t+2$ 日的双边强平重开成本。
@@ -238,8 +240,8 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
    - **CAGR**（Compound Annual Growth Rate，复合年化增长率，年化无量纲比例）：$\text{CAGR} = (V_{T_{\text{bt}}} / V_0)^{252 / T_{\text{bt}}} - 1$；
    - **$\sigma_{\text{ann}}$**（Annualized Volatility，年化波动率，年化无量纲比例）：$\sigma_{\text{ann}} = \sqrt{252}\,\mathrm{Std}(R_t^{\text{net}})$；
    - **MaxDD**（Maximum Drawdown，最大回撤，无量纲比例 $\le 0$）：$\text{MaxDD} = \min_{t} \big(V_t / \max_{\tau \le t} V_\tau - 1\big)$；
-   - **Sharpe**（Sharpe Ratio，夏普比率，无量纲）：年化超额收益与年化波动率之比 $\frac{\mathbb{E}[R_t^{\text{net}} - r_f\Delta t] \times 252}{\sigma_{\text{ann}}}$；
-   - **Sortino**（Sortino Ratio，索提诺比率，无量纲）：年化超额收益与下行年化波动率（仅统计 $R_t^{\text{net}} < 0$ 的平方偏差）之比；
+   - **Sharpe**（Sharpe Ratio，夏普比率，无量纲）：零基准年化算术收益率与年化波动率之比 $\frac{\mathbb{E}[R_t^{\text{net}}] \times 252}{\sigma_{\text{ann}}}$（与 `metrics.py` 一致，不扣除无风险利率 $r_f\Delta t$）；
+   - **Sortino**（Sortino Ratio，索提诺比率，无量纲）：零基准年化算术收益率与全样本下行半标准差（Downside Deviation，$\sqrt{252\,\mathbb{E}[\min(R_t^{\text{net}}, 0)^2]}$，对全体交易日而非仅负收益日取平均）之比；
    - **Calmar**（Calmar Ratio，卡玛比率，无量纲）：$\text{Calmar} = \text{CAGR} / |\text{MaxDD}|$；
    - 日 95% CVaR、年化换手率与累计成本，并通过扫描 $\alpha$ 绘制“年化净收益/成本 – 年化波动率”有效前沿。
 
