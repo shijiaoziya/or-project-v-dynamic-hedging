@@ -88,8 +88,8 @@ def build_fig1_lognormal_ito() -> None:
         arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.1},
     )
     ax.text(
-        0.0,
-        0.48,
+        0.42,
+        0.52,
         "对偶：$\\ln S$ 严格上凹，产生\nItô 修正项 $-\\frac{1}{2}\\sigma^2\\tau$",
         fontsize=8,
         color=SLATE,
@@ -151,6 +151,24 @@ def build_fig1_lognormal_ito() -> None:
     ax.axvline(k_strike, color=CRIMSON, lw=1.5, ls="--")
     e_st = s0 * np.exp(rf * tau)
     ax.axvline(e_st, color=TEAL, lw=1.4, ls=":", label=rf"$\mathbb{{E}}^{{\mathbb{{Q}}}}[S_T]={e_st:.3f}$")
+    ax.annotate(
+        r"$K=3.00$",
+        xy=(k_strike, 2.05),
+        xytext=(k_strike - 0.14, 2.15),
+        fontsize=8.2,
+        color=CRIMSON,
+        ha="right",
+        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 0.9},
+    )
+    ax.annotate(
+        rf"$\mathbb{{E}}^{{\mathbb{{Q}}}}[S_T]={e_st:.3f}$",
+        xy=(e_st, 1.80),
+        xytext=(e_st + 0.14, 1.80),
+        fontsize=8.2,
+        color=TEAL,
+        ha="left",
+        arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 0.9},
+    )
 
     d2 = (np.log(s0 / k_strike) + (rf - 0.5 * sigma**2) * tau) / sd_ln
     d2_disp = 0.0 if abs(d2) < 5e-5 else d2
@@ -250,7 +268,7 @@ def build_fig2_bs_payoff_greeks() -> None:
 
     lines = l1 + l2
     labels = [line.get_label() for line in lines]
-    ax.legend(lines, labels, loc="lower left", frameon=True, facecolor="white", framealpha=0.9)
+    ax.legend(lines, labels, loc="upper left", frameon=True, facecolor="white", framealpha=0.9)
     ax.set_title(r"(b) $\Delta_P$ 敏感度与 $\Gamma_P$ 凸性")
     ax.set_xlabel(r"标的现价 $S_t$ (元/份)")
 
@@ -570,8 +588,8 @@ def build_fig5_dro_and_mpc() -> None:
     pos_h3 = np.array([0.70, 0.48, 0.25, 0.00, 0.66, 0.70])
 
     # Shade H=3 lookahead window when standing at t = -2
-    ax.axvspan(-2.2, 0.2, color="#ebf5fb", alpha=0.8, label=r"$t$ 时刻 $H=3$ 窗口 ($k=0,1\notin\mathcal{R},\, k=2\in\mathcal{R}$)")
-    ax.axvline(0.0, color=CRIMSON, lw=1.6, ls="--", label=r"展期日 $t_{\mathrm{roll}}\in\mathcal{R}$ (断开继承)")
+    ax.axvspan(-2.2, 0.2, ymax=0.72, color="#ebf5fb", alpha=0.8, label=r"$t$ 时刻 $H=3$ 窗口 ($k=0,1\notin\mathcal{R},\, k=2\in\mathcal{R}$)")
+    ax.plot([0.0, 0.0], [-0.08, 0.80], color=CRIMSON, lw=1.6, ls="--", label=r"展期日 $t_{\mathrm{roll}}\in\mathcal{R}$ (断开继承)")
 
     ax.plot(days, pos_h1, color=AMBER, lw=2.0, ls="--", marker="s", ms=6, label="单步短视 $H=1$ (展期日断崖强平)")
     ax.plot(days, pos_h3, color=NAVY, lw=2.3, marker="o", ms=6, label="多步前瞻 $H=3$ (提前平滑减仓)")
@@ -591,8 +609,8 @@ def build_fig5_dro_and_mpc() -> None:
     ax.set_ylabel(r"旧合约持仓绝对值 $|x_t|$ (展期日平仓至 $0$)")
     ax.set_xticks(days)
     ax.set_xticklabels([r"$t-3$", r"$t-2$", r"$t-1$", r"$t_{\mathrm{roll}}$", r"$t_{\mathrm{roll}}+1$", r"$t_{\mathrm{roll}}+2$"])
-    ax.set_ylim(-0.08, 1.15)
-    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92)
+    ax.set_ylim(-0.08, 1.18)
+    ax.legend(loc="upper center", ncol=2, frameon=True, facecolor="white", framealpha=0.92, fontsize=8.0)
 
     fig.tight_layout(w_pad=2.2)
     fig.savefig(FIG_DIR / "sg_fig5_dro_and_mpc.png", bbox_inches="tight")
