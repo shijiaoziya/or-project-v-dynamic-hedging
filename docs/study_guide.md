@@ -51,23 +51,39 @@ $$\Sigma_{t,\text{fut}}^{(s)} = \frac{S_{t+h}^{(s)} e^{r_f \tau_{t+h}} - S_t e^{
    $$g(S_T) = \max(K - S_T, 0) = (K - S_T)\mathbf{1}_{\{S_T < K\}}$$
    其中 $\mathbf{1}_{\{\cdot\}}$ 为示性函数（Indicator Function，条件成立取 1、否则取 0，无量纲）。本项目取近月平值合约（$K = S_t$ 在月度建仓日锁定）。
 
-2. **无套利定价分布与对数收益率漂移项的初等证明**  
-   设当前时刻 $t$ 距到期日剩余年化时间为 $\tau = (T - t)/252 > 0$（单位：年），标的价格波动率为 $\sigma > 0$（Volatility，年化波动率，无量纲小数）。在连续复利无风险利率 $r_f$ 的无套利定价分布 $\mathbb{Q}$（Pricing Distribution，无量纲概率测度）下，假设对数收益率服从正态分布：
-   $$\ln\!\left(\frac{S_T}{S_t}\right) \sim \mathcal{N}\!\left(\Big(r_f - \frac{1}{2}\sigma^2\Big)\tau,\; \sigma^2 \tau\right)$$
-   **为什么均值漂移项必须是 $r_f - \frac{1}{2}\sigma^2$ 而非 $r_f$？**  
-   由初等概率论中的对数正态期望公式：若随机变量 $X \sim \mathcal{N}(\mu, v^2)$，通过配方法积分可得 $\mathbb{E}[e^X] = \int_{-\infty}^{+\infty} e^x \frac{1}{\sqrt{2\pi v^2}} e^{-\frac{(x-\mu)^2}{2v^2}}\mathrm{d}x = \exp\!\big(\mu + \frac{1}{2}v^2\big)$。代入 $\mu = (r_f - \frac{1}{2}\sigma^2)\tau$ 与 $v^2 = \sigma^2\tau$，立得：
-   $$\mathbb{E}^{\mathbb{Q}}[S_T] = S_t\,\mathbb{E}^{\mathbb{Q}}\!\left[\exp\!\left(\ln\frac{S_T}{S_t}\right)\right] = S_t \exp\!\left(\Big(r_f - \frac{1}{2}\sigma^2\Big)\tau + \frac{1}{2}\sigma^2\tau\right) = S_t e^{r_f \tau}$$
-   这恰好保证在定价分布 $\mathbb{Q}$ 下标的资产的期望回报率等于无风险利率 $r_f$（扣除 $-\frac{1}{2}\sigma^2$ 是对指数函数严格凸性带来的 Jensen 放大效应的精确抵消）。
+2. **无套利定价分布、四条第一性原理与 Itô 修正项的初等推导**  
+   设当前时刻 $t$ 距到期日剩余年化时间为 $\tau = (T - t)/252 > 0$（单位：年），标的价格波动率为 $\sigma > 0$（Volatility，年化波动率，无量纲小数）。在连续复利无风险利率 $r_f$ 的无套利定价分布 $\mathbb{Q}$（Pricing Distribution，无量纲概率测度）下，标的对数收益率与到期价格满足：
+   $$\ln\!\left(\frac{S_T}{S_t}\right) \sim \mathcal{N}\!\left(\Big(r_f - \frac{1}{2}\sigma^2\Big)\tau,\; \sigma^2 \tau\right), \qquad S_T = S_t \exp\!\left(\Big(r_f - \frac{1}{2}\sigma^2\Big)\tau + \sigma\sqrt{\tau}\,Z\right), \quad Z \sim \mathcal{N}(0, 1)$$
+   上述核心表达式背后的**四条数学与金融第一性原理**逐一推导如下：
+   - **① 几何复利与对数正态性**：将区间 $[t, T]$ 划分为 $n$ 个极短交易步 $\Delta t = \tau / n$，由复利累乘 $S_T = S_t \prod_{i=1}^n e^{r_i}$ 取对数得 $\ln(S_T/S_t) = \sum_{i=1}^n r_i$。由独立同分布小步长求和的**中心极限定理（CLT）**，$\ln(S_T/S_t)$ 趋近正态分布，再取指数还原得 $S_T = S_t \exp(\cdot) > 0$，从结构上保证资产价格严格非负。
+   - **② 方差的时间可加性与 $\sigma\sqrt{\tau}$ 尺度**：设 1 个交易年（252 日）对数收益率总方差为 $\sigma^2$，则每小步 $\Delta t$ 的独立方差为 $\sigma^2 \Delta t$。经过总时长 $\tau$ 年（共 $n = \tau / \Delta t$ 步），独立随机增量的方差直接相加：$\mathrm{Var}\!\left(\ln\frac{S_T}{S_t}\right) = n \cdot \sigma^2 \Delta t = \sigma^2 \tau$，因此对数收益率的标准差必然为 $\sigma\sqrt{\tau}$。
+   - **③ 配方法求期望、Itô 修正项与三大几何直觉**：先用初等积分配方法计算标准正态变量指数矩（对任意实数 $a \in \mathbb{R}$）：
+     $$\mathbb{E}[e^{aZ}] = \int_{-\infty}^{+\infty} e^{az}\frac{1}{\sqrt{2\pi}}e^{-\frac{1}{2}z^2}\,\mathrm{d}z = e^{\frac{1}{2}a^2} \int_{-\infty}^{+\infty}\frac{1}{\sqrt{2\pi}}e^{-\frac{1}{2}(z-a)^2}\,\mathrm{d}z = e^{\frac{1}{2}a^2}$$
+     令 $\ln(S_T/S_t) = \mu_\tau + \sigma\sqrt{\tau}\,Z$，代入 $a = \sigma\sqrt{\tau}$ 得 $\mathbb{E}^{\mathbb{Q}}[S_T] = S_t e^{\mu_\tau + \frac{1}{2}\sigma^2\tau}$。为使无套利定价分布下标的期望回报率等于无风险利率 $r_f$（即 $\mathbb{E}^{\mathbb{Q}}[S_T] = S_t e^{r_f \tau}$），必须令 $\mu_\tau + \frac{1}{2}\sigma^2\tau = r_f\tau$，解得漂移项 $\mu_\tau = (r_f - \frac{1}{2}\sigma^2)\tau$。  
+     **Itô 修正项 $-\frac{1}{2}\sigma^2\tau$ 的二阶 Taylor 推导**：对 $f(S) = \ln S$ 在 $S$ 处做二阶 Taylor 展开：$\Delta \ln S \approx \frac{\Delta S}{S} - \frac{1}{2}\left(\frac{\Delta S}{S}\right)^2$。当价格相对变动 $\frac{\Delta S}{S} = r_f\Delta t + \sigma\sqrt{\Delta t}\,Z_i$ 时，平方项期望为 $\mathbb{E}\!\left[\left(\frac{\Delta S}{S}\right)^2\right] = \sigma^2 \Delta t + o(\Delta t)$，与 $\Delta t$ 同阶；在 $\Delta t \to 0$ 累加 $n = \tau/\Delta t$ 步时该二阶项不会消失，而是精确收敛为 $-\frac{1}{2}\sigma^2\tau$。其背后有**三大纯数学/几何直觉**：
+     1. *波动率损耗（Volatility Drag）*：若资产先涨 $+\delta$ 再跌 $-\delta$（算术平均收益率为 $0$），两期复利净值为 $(1+\delta)(1-\delta) = 1 - \delta^2 < 1$，净亏损 $\delta^2$ 正比于波动率平方；
+     2. *凹凸性与弦中点（Jensen 不等式）*：$\ln S$ 严格上凹（$f''(S) = -1/S^2 < 0$），对称两点连线（弦）的中点必低于曲线；对偶地，$e^X$ 严格下凸，弦中点比曲线中点高出 $+\frac{1}{2}\sigma^2\tau$（如图 1(a)(b) 所示）；
+     3. *高频锯齿穿过弯曲函数与期权 $\Gamma_P$ 同源*：随机锯齿穿过二阶导数非零的弯曲函数时会产生系统性偏置 $\frac{1}{2}f''\sigma^2\tau$——这与后文欧式看跌期权二阶凸性 $\Gamma_P = \frac{\partial^2 P_{\text{BS}}}{\partial S_t^2} > 0$（波动率越大、期权买方因正凸性获得的期望超额保护越高）在数学上完全同源。
+   - **④ 动态局部对冲复制消去真实漂移率 $\mu_{\text{real}}$**：构造“1 份看跌期权空头/多头 + $-\Delta_P$ 份标的现货”的瞬时无风险对冲组合 $\Pi_t = P_{\text{BS}}(S_t, t) - \Delta_P S_t$，标的的随机涨跌项在瞬时精确相互抵消，组合确定性收益必等于无风险利率 $r_f$。因此标的资产的真实期望漂移率 $\mu_{\text{real}}$ 被对冲复制完全消去，BS 定价公式中仅出现 $r_f$ 与 $\sigma$。
 
 3. **Black–Scholes 看跌期权公式的五步初等积分推导**  
-   基于无套利折现定价原理，时刻 $t$ 基于 **BS**（Black–Scholes，布莱克–斯科尔斯期权定价模型）的期权公允价格等于到期期望损益按无风险利率折现：$P_{\text{BS}} = e^{-r_f\tau}\mathbb{E}^{\mathbb{Q}}[g(S_T)]$。下面仅用大一微积分与正态分布完成全部推导：
+   基于无套利折现定价原理，时刻 $t$ 基于 **BS**（Black–Scholes，布莱克–斯科尔斯期权定价模型）的期权公允价格等于到期期望损益按无风险利率折现：$P_{\text{BS}} = e^{-r_f\tau}\mathbb{E}^{\mathbb{Q}}[g(S_T)]$。下面仅用初等微积分与正态分布完成全部推导：
    - **第 1 步（标准化随机变量）**：引入标准正态变量 $Z \sim \mathcal{N}(0, 1)$（概率密度函数 $\phi(z) = \frac{1}{\sqrt{2\pi}}e^{-z^2/2}$，累积分布函数 $\Phi(z) = \int_{-\infty}^z \phi(u)\mathrm{d}u$，均无量纲），将 $S_T$ 写为：
-     $$S_T = S_t \exp\!\left(\Big(r_f - \frac{1}{2}\sigma^2\Big)\tau + \sigma\sqrt{\tau}\,Z\right)$$
+     $$S_T(z) = S_t \exp\!\left(\Big(r_f - \frac{1}{2}\sigma^2\Big)\tau + \sigma\sqrt{\tau}\,z\right)$$
    - **第 2 步（求解行权概率边界）**：求解行权条件 $S_T < K$ 等价于对数不等式 $\ln S_t + (r_f - \frac{1}{2}\sigma^2)\tau + \sigma\sqrt{\tau}Z < \ln K$，移项整理得：
      $$S_T < K \iff Z < -d_2, \quad \text{其中 } d_2 = \frac{\ln(S_t/K) + (r_f - \frac{1}{2}\sigma^2)\tau}{\sigma\sqrt{\tau}}$$
-     此处 $\Phi(-d_2) = \mathbb{Q}(Z < -d_2) = \mathbb{Q}(S_T < K)$ 的金融含义即为**定价分布下的期权到期行权概率**（无量纲实数 $d_2$）。
-   - **第 3 步（拆分期望积分）**：将 $g(S_T) = (K - S_T)\mathbf{1}_{\{Z < -d_2\}}$ 代入折现期望，拆成两项积分：
-     $$P_{\text{BS}} = e^{-r_f\tau}\int_{-\infty}^{-d_2} (K - S_T)\phi(z)\,\mathrm{d}z = K e^{-r_f\tau}\Phi(-d_2) - S_t \int_{-\infty}^{-d_2} e^{-\frac{1}{2}\sigma^2\tau + \sigma\sqrt{\tau}z}\,\frac{1}{\sqrt{2\pi}}e^{-\frac{1}{2}z^2}\,\mathrm{d}z$$
+     此处 $\Phi(-d_2) = \mathbb{Q}(Z < -d_2) = \mathbb{Q}(S_T < K)$ 的金融含义即为**定价分布下的期权到期行权概率**（无量纲实数 $d_2$，见图 1(c)）。
+   - **第 3 步（拆分期望积分与折现因子精确抵消）**：  
+     1. *丢弃零损益区域*：当 $Z \ge -d_2$ 时 $S_T \ge K$，期权损益 $g(S_T) = 0$，故积分上限可收紧至 $-d_2$；  
+     2. *线性拆分为两项积分 $I_1 - I_2$*：
+        $$P_{\text{BS}} = e^{-r_f\tau}\int_{-\infty}^{-d_2} \big(K - S_T(z)\big)\phi(z)\,\mathrm{d}z = \underbrace{e^{-r_f\tau}\int_{-\infty}^{-d_2} K\,\phi(z)\,\mathrm{d}z}_{I_1} - \underbrace{e^{-r_f\tau}\int_{-\infty}^{-d_2} S_T(z)\,\phi(z)\,\mathrm{d}z}_{I_2}$$
+     3. *将常数 $K$ 提出 $I_1$*：$I_1 = K e^{-r_f\tau}\int_{-\infty}^{-d_2} \phi(z)\,\mathrm{d}z = K e^{-r_f\tau}\Phi(-d_2)$；  
+     4. *将 $S_T(z) = S_t e^{+r_f\tau} e^{-\frac{1}{2}\sigma^2\tau + \sigma\sqrt{\tau}z}$ 代入 $I_2$ 并显式抵消折现因子*：注意折现因子 $e^{-r_f\tau}$ 与价格中的漂移因子 $e^{+r_f\tau}$ 乘积为 $1$（即 $e^{-r_f\tau} \cdot S_t \cdot e^{+r_f\tau} = S_t$），于是：
+        $$I_2 = e^{-r_f\tau} \cdot S_t \cdot e^{+r_f\tau} \int_{-\infty}^{-d_2} e^{-\frac{1}{2}\sigma^2\tau + \sigma\sqrt{\tau}z}\,\frac{1}{\sqrt{2\pi}}e^{-\frac{1}{2}z^2}\,\mathrm{d}z = S_t \int_{-\infty}^{-d_2} e^{-\frac{1}{2}\sigma^2\tau + \sigma\sqrt{\tau}z}\,\frac{1}{\sqrt{2\pi}}e^{-\frac{1}{2}z^2}\,\mathrm{d}z$$
+        即得 $P_{\text{BS}} = K e^{-r_f\tau}\Phi(-d_2) - S_t \int_{-\infty}^{-d_2} e^{-\frac{1}{2}\sigma^2\tau + \sigma\sqrt{\tau}z}\,\frac{1}{\sqrt{2\pi}}e^{-\frac{1}{2}z^2}\,\mathrm{d}z$。
+
+   ![图1：对数正态密度、Itô 修正间隙与波动率损耗原理图](figures/sg_fig1_lognormal_ito.png)
+
    - **第 4 步（指数内配平方）**：将第二项被积函数的指数合并并配成完全平方：
      $$-\frac{1}{2}\sigma^2\tau + \sigma\sqrt{\tau}z - \frac{1}{2}z^2 = -\frac{1}{2}\Big(z^2 - 2\sigma\sqrt{\tau}z + \sigma^2\tau\Big) = -\frac{1}{2}\big(z - \sigma\sqrt{\tau}\big)^2$$
    - **第 5 步（换元积分完成）**：令 $y = z - \sigma\sqrt{\tau}$（则 $\mathrm{d}y = \mathrm{d}z$，上限变为 $-d_2 - \sigma\sqrt{\tau} = -d_1$，其中 $d_1 = d_2 + \sigma\sqrt{\tau} = \frac{\ln(S_t/K) + (r_f + \frac{1}{2}\sigma^2)\tau}{\sigma\sqrt{\tau}}$），第二项积分化为 $\int_{-\infty}^{-d_1} \frac{1}{\sqrt{2\pi}}e^{-y^2/2}\mathrm{d}y = \Phi(-d_1)$。最终得到 BS 看跌期权解析定价公式：
@@ -83,7 +99,9 @@ $$\Sigma_{t,\text{fut}}^{(s)} = \frac{S_{t+h}^{(s)} e^{r_f \tau_{t+h}} - S_t e^{
    - 计算得 $\sigma\sqrt{\tau} = 0.0690$，$d_2 = 0.0000$（行权概率 $\Phi(-d_2) = 50.00\%$），$d_1 = 0.0690$（$\Phi(-d_1) = 47.25\%$）；
    - 公允权利金 $P_{\text{BS}} = 3.00 e^{-0.02\times 30/252}\times 0.5000 - 3.00 \times 0.4725 = 0.0790$ 元/份（约占现货现价 $2.63\%$）；
    - 敏感度：$\Delta_P = -0.4725$（现货跌 $0.10$ 元时一阶近似涨 $+0.0473$ 元），$\Gamma_P = 1.9225\ \text{元}^{-1}$，$\mathcal{V}_P = 0.4120$ 元/份（年化波动率上升 $+1\%$ 时权利金涨 $+0.00412$ 元）；
-   - **非对称凸性保护验证**：若标的瞬间下跌 $-5\%$（$S = 2.85$），精确重定价得 $P_{\text{BS}}(2.85) = 0.1712$ 元，期权盈利 $+0.0923$ 元（占名义本金 $+3.08\%$）；若标的瞬间上涨 $+5\%$（$S = 3.15$），得 $P_{\text{BS}}(3.15) = 0.0282$ 元，期权仅亏损 $-0.0508$ 元（占名义本金 $-1.69\%$）。相比线性一阶近似的对称盈亏 $\pm 2.36\%$，凸性 $\Gamma_P > 0$ 带来了“下跌多赚 $+0.72\%$、上涨少亏 $+0.67\%$”的天然尾部保护。
+   - **非对称凸性保护验证**：若标的瞬间下跌 $-5\%$（$S = 2.85$），精确重定价得 $P_{\text{BS}}(2.85) = 0.1712$ 元，期权盈利 $+0.0923$ 元（占名义本金 $+3.08\%$）；若标的瞬间上涨 $+5\%$（$S = 3.15$），得 $P_{\text{BS}}(3.15) = 0.0282$ 元，期权仅亏损 $-0.0508$ 元（占名义本金 $-1.69\%$）。相比线性一阶近似的对称盈亏 $\pm 2.36\%$，凸性 $\Gamma_P > 0$ 带来了“下跌多赚 $+0.72\%$、上涨少亏 $+0.67\%$”的天然尾部保护（见图 2）。
+
+   ![图2：Black–Scholes 看跌期权凸性、Greeks 敏感度与隐含波动率唯一性](figures/sg_fig2_bs_payoff_greeks.png)
 
    情景 $s$ 下单位名义本金看跌期权在 $t \to t+h$ 区间的无量纲损益 $\Sigma_{t,\text{put}}^{(s)}$（等价于 $\Sigma_{t,s,\text{put}}$，无量纲小数）为：
    $$\Sigma_{t,\text{put}}^{(s)} = \frac{P_{\text{BS}}\!\left(S_{t+h}^{(s)}, K, \tau_{t+h}, r_f, \sigma_{50, t+h}^{(s)} + \delta_{\text{VRP}}\right) - P_{\text{BS}}\!\left(S_t, K, \tau_t, r_f, \sigma_{50, t} + \delta_{\text{VRP}}\right)}{S_t}$$
@@ -136,7 +154,9 @@ $$\hat{\sigma}_{t+5|t} = \sqrt{\sum_{h=1}^5 \mathbb{E}_t[\sigma_{1, t+h}^2]} = \
    $$z_\tau^{\text{spot}} = \frac{r_\tau^{(5),\text{spot}}}{\hat{\sigma}_{\text{spot}, \tau|\tau-5}^{\text{ex-ante}}}, \quad z_\tau^{50} = \frac{r_\tau^{(5),50}}{\hat{\sigma}_{50, \tau|\tau-5}^{\text{ex-ante}}}, \quad \Delta \ln \sigma_{50,\tau} = \ln\!\left(\frac{\text{IV}_{\text{atm}, \tau}}{\text{IV}_{\text{atm}, \tau-5}}\right)$$
    其中 $z_\tau^{\text{spot}}, z_\tau^{50}$ 为无量纲标准化残差，$\Delta \ln \sigma_{50,\tau}$ 为平值隐含波动率 5 日对数变化（无量纲）。从过去 $W = 500$ 个交易日残差池（$\tau \in [t - W + 1, t]$，严格无前视泄漏）中**按同一历史日期成对有放回抽取** $S = 300$ 组三元组 $(z_\tau^{\text{spot}}, z_\tau^{50}, \Delta \ln \sigma_{50,\tau})$——**成对抽样**确保了历史危机日中“红利 ETF 暴跌、50ETF 暴跌、隐含波动率飙升”三者的联合尾部相关性被完整保留。还原平值波动率情景后，再通过 `compute_contract_scenario_iv` 按当日锁定合约自身隐含波动率 $\sigma_{\text{opt}, t}$（即 `opt_iv[t]`，无量纲年化小数）做乘性比例外推（避免用平值 IV 直接覆盖深度实值合约而产生虚构的波动率骤降 IV Crush）：
    $$r_{\text{spot}, t+5}^{(s)} = z_\tau^{\text{spot}} \hat{\sigma}_{\text{spot}, t+5|t}, \quad r_{50, t+5}^{(s)} = z_\tau^{50} \hat{\sigma}_{50, t+5|t}, \quad \sigma_{\text{contract}, t+5}^{(s)} = \text{clip}\!\left(\sigma_{\text{opt}, t} \cdot \frac{\text{IV}_{\text{atm}, t}\exp(\Delta \ln \sigma_{50,\tau})}{\text{IV}_{\text{atm}, t}},\; \sigma_{\text{floor}},\; \sigma_{\max}\right)$$
-   其中 $\sigma_{\text{contract}, t+5}^{(s)}$ 为情景 $s$ 下当日锁定合约在 $t+5$ 日的模拟隐含波动率（无量纲年化小数），$\text{clip}(v, a, b) = \min(\max(v, a), b)$ 为截断函数（将数值 $v$ 限制在上下界 $[a, b]$ 内），$\sigma_{\text{floor}}, \sigma_{\max}$ 为波动率上下界截断阈值（无量纲年化小数）。该方法使 SAA、GJR-GARCH 与 Chronos-Bolt 在完全相同的样本外残差池上公平对比。在 `M6d`（`IF` / `IH+IF`）拓展中，`IF` 期货情景采用与 `IH` 完全一致的 `Chronos-Bolt-Tiny + Paired FHS` 方法论（对 `IF` 5 日对数已实现波动率 $\ln \text{RV}_{5,\tau}^{\text{IF}}$ 因果预测并与 `scenarios_chronos_bolt.npz` 同种子成对抽样）。
+   其中 $\sigma_{\text{contract}, t+5}^{(s)}$ 为情景 $s$ 下当日锁定合约在 $t+5$ 日的模拟隐含波动率（无量纲年化小数），$\text{clip}(v, a, b) = \min(\max(v, a), b)$ 为截断函数（将数值 $v$ 限制在上下界 $[a, b]$ 内），$\sigma_{\text{floor}}, \sigma_{\max}$ 为波动率上下界截断阈值（无量纲年化小数）。该方法使 SAA、GJR-GARCH 与 Chronos-Bolt 在完全相同的样本外残差池上公平对比。在 `M6d`（`IF` / `IH+IF`）拓展中，`IF` 期货情景采用与 `IH` 完全一致的 `Chronos-Bolt-Tiny + Paired FHS` 方法论（对 `IF` 5 日对数已实现波动率 $\ln \text{RV}_{5,\tau}^{\text{IF}}$ 因果预测并与 `scenarios_chronos_bolt.npz` 同种子成对抽样）。如图 3 所示，日频拟合避开了 5 日重叠 $\rho_1=0.80$ 自相关陷阱，而 $S=300$ 成对残差抽样可稳定解析最差 $5\%$（15 个情景）联合左尾。
+
+   ![图3：5 日重叠收益率自相关陷阱与 S=9 分位退化 vs S=300 Paired FHS 对比](figures/sg_fig3_overlap_and_fhs.png)
 
 ---
 
@@ -187,6 +207,8 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
    $$F(\eta^*) = \eta^* + \frac{1}{15}\sum_{\text{最差 } 15 \text{ 个情景}} (L^{(s)} - \eta^*) = \eta^* + \frac{1}{15}\sum_{\text{最差 } 15 \text{ 个情景}} L^{(s)} - \frac{15}{15}\eta^* = \frac{1}{15}\sum_{\text{最差 } 15 \text{ 个情景}} L^{(s)}$$
    即该线性规划的首项最小值精确等于 300 个情景中最差 15 个情景损失的算术平均（$\text{CVaR}_{0.95}$）。$\blacksquare$
 
+   ![图4：MV、下行半方差与 95% CVaR 惩罚区域对比及 Rockafellar–Uryasev 凸函数](figures/sg_fig4_risk_measures_cvar.png)
+
 ### 3.3 拓展模型数学形式（M6a–M6c）
 1. **Wasserstein-1 分布鲁棒优化（M6a，DRO）**：  
    其中 **DRO**（Distributionally Robust Optimization，分布鲁棒优化）。假设未来真实情景分布相比经验样本存在未知的扰动偏差 $\delta \in \mathbb{R}^2$（与持仓同维，其欧氏范数受限于分布球半径 $\rho \ge 0$ [Wasserstein Ball Radius，无量纲]，即 $\|\delta\|_2 \le \rho$），最坏情况下的期望损失惩罚为 $\max_{\|\delta\|_2 \le \rho} \delta^\top x_t$。由线性代数中的 **Cauchy–Schwarz 不等式**：
@@ -208,7 +230,9 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
    可知恒定平均轨迹的风险更低且换手更少，故非展期 MPC 严格退化为单步模型。相反，若后日 $t+2 \in \mathcal{R}$ 为已知展期日：
    - 在 $k=0$（今日）与 $k=1$（明日）：状态连续继承，$v_t^\pm = v_{t+1}^\pm = \mathbf{0}$，满足 $x_{t|t} = x_{t-1}^{\text{eff}} + u_t^+ - u_t^-$ 与 $x_{t+1|t} = x_{t|t} + u_{t+1}^+ - u_{t+1}^-$；
    - 在 $k=2$（展期日）：**断开状态继承**，强制引入平仓变量 $v_{t+2}^+ - v_{t+2}^- = x_{t+1|t}$（全额平掉旧仓）与从零开新仓 $x_{t+2|t} = u_{t+2}^+ - u_{t+2}^-$，两笔换手均计入 $\alpha c_t^\top (\cdot)$ 成本。  
-   此时目标函数在 $t+2$ 日强制对 $|x_{t+1|t}|$ 额外征收一次全额平仓费，因此优化器会在 $t$ 与 $t+1$ 日提前平滑收缩待展期仓位 $x_{t+1|t}$，从而降低 $t+2$ 日的双边强平重开成本。
+   此时目标函数在 $t+2$ 日强制对 $|x_{t+1|t}|$ 额外征收一次全额平仓费，因此优化器会在 $t$ 与 $t+1$ 日提前平滑收缩待展期仓位 $x_{t+1|t}$，从而降低 $t+2$ 日的双边强平重开成本（如图 5 所示）。
+
+   ![图5：Wasserstein-1 DRO 零仓位死区效应与 MPC (H=3) 展期提前平滑减仓](figures/sg_fig5_dro_and_mpc.png)
 
 3. **允许牛市多单对照（M6c）**：  
    放宽约束至 $x_t^{\text{fut}} \in [-1, +0.3]$，并在目标函数引入期望收益项 $-\lambda \bar{W}(x_t)$（其中 $\lambda \ge 0$ 为期望收益偏好权重，无量纲），实证检验均值估计误差对样本外净值与换手的影响。
@@ -217,7 +241,9 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
 
 ## 第 4 章 逐日盯市回测会计恒等式与评价指标
 
-在真实回测中，每日严格按以下三步时间顺序执行：**（1）盘中/收盘盯市**：按昨日锁定合约 $(K_{t-1}, T_{t-1})$ 与持仓 $x_{t-1}$ 结算当日 1 日真实市场盈亏 $R_t^{\text{gross}}$；（2）**盘后展期判定**：若 $t \in \mathcal{R}$，全额平掉旧合约并扣除展期成本 $C_t^{\text{roll}}$，重置 $x_{t-1}^{\text{eff}} = \mathbf{0}$ 并锁定新合约；（3）**盘后调仓**：求解当日优化问题得到新持仓 $x_t$，扣除调仓成本 $C_t^{\text{rebal}}$，结算净收益率 $R_t^{\text{net}}$ 并更新复利净值 $V_t$。
+在真实回测中，每日严格按以下三步时间顺序执行：**（1）盘中/收盘盯市**：按昨日锁定合约 $(K_{t-1}, T_{t-1})$ 与持仓 $x_{t-1}$ 结算当日 1 日真实市场盈亏 $R_t^{\text{gross}}$；（2）**盘后展期判定**：若 $t \in \mathcal{R}$，全额平掉旧合约并扣除展期成本 $C_t^{\text{roll}}$，重置 $x_{t-1}^{\text{eff}} = \mathbf{0}$ 并锁定新合约；（3）**盘后调仓**：求解当日优化问题得到新持仓 $x_t$，扣除调仓成本 $C_t^{\text{rebal}}$，结算净收益率 $R_t^{\text{net}}$ 并更新复利净值 $V_t$（完整流程见图 6）。
+
+![图6：逐日盯市回测（Daily MTM）严格时序执行与资金守恒流程](figures/sg_fig6_daily_mtm_and_roll.png)
 
 1. **逐日毛收益率（真实期货与期权盯市口径）**：  
    记上标 `gross`（Gross Return，扣费前毛收益率，无量纲），则第 $t$ 日组合毛收益率 $R_t^{\text{gross}}$ 为：
