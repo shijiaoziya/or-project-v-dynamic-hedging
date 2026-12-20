@@ -338,11 +338,9 @@ def evaluate_all_models(
         loss_store[model_name] = (res.pop("_qlike_series"), res.pop("_mse_series"))
         rows.append({"sample": sample_name, "asset": asset, "model": model_name, **res})
 
-    dm_pairs = [
-        ("Chronos-Bolt", "SAA"),
-        ("Chronos-Bolt", "GJR-GARCH"),
-        ("GJR-GARCH", "SAA"),
-    ]
+    from itertools import combinations
+
+    dm_pairs = list(combinations(loss_store.keys(), 2))
     dm_rows: list[dict[str, Any]] = []
     for m_a, m_b in dm_pairs:
         if m_a in loss_store and m_b in loss_store:

@@ -331,6 +331,7 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
 | **M4** | `feat/m4-copt-optimizers` | `src/hedging/optimization/solvers.py` | DPP 编译、COPT/CLARABEL 与 `skfolio` 单期截面交叉校验误差 $<10^{-4}$ |
 | **M5** | `feat/m5-backtest-frontier` | `src/hedging/backtest/`, `scripts/run_m5_backtest.py` | 资金守恒 $<10^{-10}$、7 策略回测、50 点有效前沿与图 1–4 |
 | **M6 & Gate 5** | `feat/m6-extensions` | `optimization/mpc.py`, `backtest/overfitting_audit.py`, `scripts/run_m6_extensions.py`, `scripts/run_gate5_audit.py` | DRO 单调性、MPC 展期断链双边计费、牛市多单、IH vs IF 对比、DSR/CSCV-PBO/BH-FDR 审计与图 5–8 |
+| **M7** | `feat/m7-chronos2-lora` | `data/option_surface.py`, `forecasting/chronos2_finetune.py`, `scripts/run_m7_chronos2_lora.py` | 11 维因果期权曲面特征截断误差 `0.0`、9 折严格 `purge=5, embargo=1` 滚动 LoRA 微调、预测与回测消融及图 9 |
 
 ### 5.3 Git 版本控制工作流
 `main` 分支仅保留全量 `pytest` 与 `ruff` 通过的稳定提交。每个里程碑独立从 `main` 创建 `feat/*` 分支开发，通过测试后执行 `git merge --no-ff` 并打上语义化标签推送远端。

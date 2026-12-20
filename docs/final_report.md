@@ -610,6 +610,23 @@ $$
 
 ![图8：M6d IH、IF 与 IH+IF 跨品种期货对冲对比](../outputs/figures/fig8_ih_vs_if_comparison.png)
 
+### 8.5 M7：多变量 Chronos-2 Zero-Shot 与 9 折滚动 LoRA 微调消融（2018–2026）
+
+为验证多变量外生协变量与参数高效微调（LoRA）对 5 日条件波动率预测及下游对冲绩效的增量价值，我们在 [`src/hedging/data/option_surface.py`](../src/hedging/data/option_surface.py) 与 [`src/hedging/forecasting/chronos2_finetune.py`](../src/hedging/forecasting/chronos2_finetune.py) 中构建了基于 `amazon/chronos-2` 的多变量时序实验：
+
+1. **13 维严格因果特征面板（`option_surface_features.parquet`，2,649 行，0 NaN，1,000 日因果截断误差 `0.0`）**：
+   - **2 维联合目标**：`log_rv_5d_spot`、`log_rv_5d_50`。
+   - **6 维期权曲面与情绪协变量**：`iv_atm_put`、`iv_put_call_spread`、近月虚值认沽偏度 `iv_otm_put_skew`、期限斜率 `iv_term_slope`、成交量认沽认购比 `log_pcr_vol` 与持仓量认沽认购比 `log_pcr_oi`（缺失日严格仅用向后 `.ffill()`）。
+   - **5 维期货与宏观协变量**：`ih_term_carry`、`if_term_carry`、`rf`、`log_vol_50`、`rv_20d_50_ann`。
+2. **严格防泄漏 9 折扩展窗口 LoRA 方案（2018–2026 共 1,995 个交易日）**：
+   - 对每个测试年份 $Y \in \{2018, \dots, 2026\}$，训练集起自 `2015-05-04`，验证集取测试年前约 60 个交易日，训练—验证与验证—测试之间均强制施加 `purge = 5, embargo = 1`（间隔 $\ge 6$ 个交易日）；LoRA 超参为 `r = 8, lora_alpha = 16, lora_dropout = 0.1, num_steps = 60, batch_size = 32, lr = 1e-4`。
+3. **预测层与下游回测消融结果（`outputs/tables/m7_forecast_ablation.csv`、`m7_backtest_ablation.csv`、`fig9_chronos2_lora_ablation.png`）**：
+   - **预测精度提升**：在 `2018–2026` 公共窗口及 `2024–2026` 严格样本外窗口下，`Chronos-2 Zero-Shot` 与 `Chronos-2 LoRA` 在 `510880` 现货的 5 日方差 QLIKE 分别降至 `0.5907` / `0.5907`（全样本）与 `0.7457` / `0.7431`（严格 OOS），显著优于单变量 `Chronos-Bolt`（全样本 `0.6274`，严格 OOS `0.8263`）；在 `510050` 上同样由 `0.9632`（Bolt）降至 `0.8583`（LoRA）。
+   - **下游对冲绩效（`default_alpha = 10.0`，资金守恒误差 `2.89e-15`）**：在 `MV`、`CVaR` 与 `CVaR + DRO (rho = 0.05)` 三类优化器上，`Chronos-2 LoRA` 在 `2018–2026` 公共窗口取得全面领先的年化夏普比率（分别为 `0.1275`、`0.1221`、`0.4609`；其中 `CVaR + DRO (rho = 0.05)` 年化收益 `5.87%`，最大回撤 `-19.41%`，优于 `Chronos-2 Zero-Shot` 的 `0.4390` 与 `Chronos-Bolt` 的 `0.4067`）；在 `2024–2026` 严格 OOS 中，`Chronos-2 LoRA + CVaR + DRO (rho = 0.05)` 取得年化夏普 **`0.8754`**（年化收益 `13.29%`，Calmar `0.9548`）。
+   - **M7 Gate 5 统计审计（`m7_gate5_audit.csv`）**：在 17 项策略试验池中，CSCV 回测过拟合概率 $\text{PBO} = 0.2429 < 0.50$，最高紧缩夏普比率 $\text{DSR} = 0.7164$，表明多变量期权曲面特征与 LoRA 微调的组合增益在样本内外排序一致。
+
+![图9：M7 多变量 Chronos-2 Zero-Shot 与 9 折滚动 LoRA 消融对比](../outputs/figures/fig9_chronos2_lora_ablation.png)
+
 ---
 
 ## 第 9 章 Gate 5 统计过拟合审计（DSR / CSCV-PBO / BH-FDR）与工程质量闭环
@@ -678,6 +695,7 @@ $$
 | [`src/hedging/backtest/engine.py`](../src/hedging/backtest/engine.py), [`metrics.py`](../src/hedging/backtest/metrics.py), [`plots.py`](../src/hedging/backtest/plots.py) | 第 6, 7, 8 章 | 逐日 MTM 会计引擎、`ml4t-cost-model` 冲击成本、绩效指标与 `fig1`–`fig8` 绘图 |
 | [`scripts/run_m5_backtest.py`](../scripts/run_m5_backtest.py), [`scripts/run_m6_extensions.py`](../scripts/run_m6_extensions.py) | 第 7, 8 章 | M5 主线前沿/敏感性/压力区间与 M6a/M6b/M6c/M6d 四项深度拓展执行脚本 |
 | [`src/hedging/backtest/overfitting_audit.py`](../src/hedging/backtest/overfitting_audit.py), [`scripts/run_gate5_audit.py`](../scripts/run_gate5_audit.py) | 第 9 章 | Gate 5 统计过拟合审计（DSR、CSCV-PBO、BH-FDR） |
+| [`src/hedging/data/option_surface.py`](../src/hedging/data/option_surface.py), [`src/hedging/forecasting/chronos2_finetune.py`](../src/hedging/forecasting/chronos2_finetune.py), [`scripts/run_m7_chronos2_lora.py`](../scripts/run_m7_chronos2_lora.py) | 第 8.5 节 | M7：11 维期权曲面因果特征、`Chronos-2` Zero-Shot 与 9 折滚动 LoRA 消融 |
 
 ### 10.2 一键复现与验证命令（Windows PowerShell）
 
@@ -701,4 +719,7 @@ uv run python scripts/run_m6_extensions.py
 
 # 5. Gate 5：运行 77 项全试验池的 DSR / CSCV-PBO / BH-FDR 统计过拟合审计
 uv run python scripts/run_gate5_audit.py
+
+# 6. M7：运行多变量 Chronos-2 Zero-Shot 与 9 折滚动 LoRA 消融
+uv run python scripts/run_m7_chronos2_lora.py
 ```
