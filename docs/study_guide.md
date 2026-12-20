@@ -125,38 +125,77 @@ $$\Sigma_{t,\text{fut}}^{(s)} = \frac{S_{t+h}^{(s)} e^{r_f \tau_{t+h}} - S_t e^{
 
 ## 第 2 章 条件波动率预测与无泄漏情景生成
 
-### 2.1 为什么 GJR-GARCH 必须拟合在日频收益率上？
-设历史日频交易日索引为 $\tau \in \mathbb{Z}_+$（Historical Day Index，离散整数，单位：交易日），日频对数收益率为 $r_\tau^{(1)} = \ln(N_\tau / N_{\tau-1})$（无量纲小数），5 日重叠对数收益率为 $r_\tau^{(5)} = \sum_{k=0}^4 r_{\tau-k}^{(1)}$（其中 $k \in \{0, 1, 2, 3, 4\}$ 为日滞后索引，无量纲整数）。将 $\tau$ 日与 $\tau-1$ 日的 5 日重叠对数收益率显式展开并列对比：
-$$r_\tau^{(5)} = r_\tau^{(1)} + \underbrace{r_{\tau-1}^{(1)} + r_{\tau-2}^{(1)} + r_{\tau-3}^{(1)} + r_{\tau-4}^{(1)}}_{\text{4 个完全相同的日频重叠项}}$$
-$$r_{\tau-1}^{(5)} = \underbrace{r_{\tau-1}^{(1)} + r_{\tau-2}^{(1)} + r_{\tau-3}^{(1)} + r_{\tau-4}^{(1)}}_{\text{4 个完全相同的日频重叠项}} + r_{\tau-5}^{(1)}$$
-即便 $r_\tau^{(1)}$ 为独立同分布的白噪声（方差 $\mathrm{Var}(r_\tau^{(1)}) = \sigma_0^2$，不同交易日之间 $\mathrm{Cov}(r_i^{(1)}, r_j^{(1)}) = 0\ (i \ne j)$），利用协方差的双线性展开：
-$$\mathrm{Cov}\big(r_\tau^{(5)}, r_{\tau-1}^{(5)}\big) = \mathrm{Cov}\!\left(r_\tau^{(1)} + \sum_{k=1}^4 r_{\tau-k}^{(1)},\; \sum_{k=1}^4 r_{\tau-k}^{(1)} + r_{\tau-5}^{(1)}\right) = \sum_{k=1}^4 \mathrm{Var}\big(r_{\tau-k}^{(1)}\big) = 4\sigma_0^2$$
-而 $\mathrm{Var}(r_\tau^{(5)}) = 5\sigma_0^2$，因此其一阶理论自相关系数 $\rho_1$（First-Order Autocorrelation，无量纲系数 $\in [-1, 1]$）恒为：
-$$\rho_1(r_\tau^{(5)}) = \frac{\mathrm{Cov}(r_\tau^{(5)}, r_{\tau-1}^{(5)})}{\mathrm{Var}(r_\tau^{(5)})} = \frac{4\sigma_0^2}{5\sigma_0^2} = \frac{4}{5} = 0.80$$
-即重叠 5 日序列必然呈现强 **MA(4)**（Moving Average of order 4，4 阶移动平均过程）伪自相关，直接喂给 GARCH 模型会导致极大似然估计参数严重偏误及不收敛。因此，**GJR-GARCH**（Glosten–Jagannathan–Runkle Generalized Autoregressive Conditional Heteroskedasticity，GJR 广义自回归条件异方差模型，具体为 GJR-GARCH(1,1)-$t$）必须拟合在日频序列 $r_\tau^{(1)}$ 上：
-$$\sigma_{1,\tau}^2 = \omega + \left(\alpha + \gamma \mathbf{1}_{\{r_{\tau-1}^{(1)} < 0\}}\right) (r_{\tau-1}^{(1)})^2 + \beta \sigma_{1,\tau-1}^2$$
-其中 $\sigma_{1,\tau}^2$ 为第 $\tau$ 日的 1 日条件方差（无量纲），$\omega > 0$ 为条件方差常数项（无量纲），$\alpha \ge 0$ 为滞后平方收益率冲击系数（无量纲），$\gamma > 0$ 为负向收益率冲击的非对称放大系数（杠杆效应，无量纲），$\beta \ge 0$ 为条件方差一阶自回归滞后系数（无量纲）。
+### 2.0 问题背景与三大预测模型概览
+在第 3 章的凸优化模型中，我们需要在每个调仓日 $t$ 为未来 5 个交易日（$[t+1, t+5]$）的持仓做决策。由于金融市场未来走势不确定，优化器不能只看单一的“点预测”，而必须输入 $S = 300$ 组关于未来 5 日资产收益率与隐含波动率的联合情景（Scenario），才能评估组合在各种市场环境（尤其是极端暴跌尾部）下的风险。
 
-**平稳性条件 $\alpha + \frac{1}{2}\gamma + \beta < 1$ 与 5 步方差递推的初等推导**：设 $r_{\tau-1}^{(1)} = \sigma_{1,\tau-1} z_{\tau-1}$，其中标准化扰动 $z_{\tau-1}$ 与 $\sigma_{1,\tau-1}$ 独立且关于零对称分布（$\mathbb{E}[z_{\tau-1}^2] = 1$）。由于对称性，负冲击占一半概率且不改变 $z_{\tau-1}^2$ 的大小，故 $\mathbb{E}[\mathbf{1}_{\{z_{\tau-1} < 0\}} z_{\tau-1}^2] = \frac{1}{2}\mathbb{E}[z_{\tau-1}^2] = \frac{1}{2}$。对 GJR-GARCH 方程取条件期望得单步方差递推公式：
-$$\mathbb{E}_t[\sigma_{1, t+h}^2] = \omega + \left(\alpha + \frac{1}{2}\gamma + \beta\right)\mathbb{E}_t[\sigma_{1, t+h-1}^2], \quad h = 1, 2, 3, 4, 5$$
-仅当收缩因子 $\alpha + \frac{1}{2}\gamma + \beta < 1$ 时，该一阶线性递推方程才不会发散至无穷大（即过程平稳）。在调仓日 $t$，对未来 5 个交易日递归计算 $\mathbb{E}_t[\sigma_{1, t+h}^2]$ 并累加，得到 5 日条件波动率预测 $\hat{\sigma}_{t+5|t}$（无量纲小数），其求和号显式展开为：
-$$\hat{\sigma}_{t+5|t} = \sqrt{\sum_{h=1}^5 \mathbb{E}_t[\sigma_{1, t+h}^2]} = \sqrt{\mathbb{E}_t[\sigma_{1,t+1}^2] + \mathbb{E}_t[\sigma_{1,t+2}^2] + \mathbb{E}_t[\sigma_{1,t+3}^2] + \mathbb{E}_t[\sigma_{1,t+4}^2] + \mathbb{E}_t[\sigma_{1,t+5}^2]}$$
-当单次极大似然不收敛或平稳性条件 $\alpha + \frac{1}{2}\gamma + \beta \ge 0.999$ 被违背时，自动回退至严格因果 **EWMA**（Exponentially Weighted Moving Average，指数加权移动平均，衰减系数 $\lambda_{\text{ewma}} = 0.94$，无量纲）：$\hat{\sigma}_{t+5|t}^{\text{ewma}} = \sqrt{5\,\sigma_{1,t}^2}$。
+然而，直接把历史数据原封不动地拿来当未来情景会遇到一个核心统计规律——**波动率聚集**（Volatility Clustering，即异方差性）：在数学上，资产日收益率的条件方差 $\sigma_{1,t}^2$ 并非常数，而是随时间剧烈变化且具有强持续性——昨天市场发生剧烈震荡（$(r_{t-1}^{(1)})^2$ 很大），今天和未来几天继续剧烈震荡的概率也显著更高（即 $\mathrm{Cov}((r_t^{(1)})^2, (r_{t-1}^{(1)})^2) > 0$）；反之平静期之后往往仍是平静期。因此，在构造情景前，必须先预测“未来 5 天的波动率尺度究竟有多大”。
 
-### 2.2 Chronos-Bolt 与 9 分位网格退化问题
-1. **9 分位点网格无法支撑 95% CVaR 的数学原因**：  
-   **CVaR**（Conditional Value at Risk，条件在险价值，无量纲损失率）在置信水平 $\beta = 0.95$ 下度量最坏 $1 - \beta = 5\%$ 尾部的条件期望损失。若直接取 `Chronos-Bolt` 原生 9 个等概率分位点（$S = 9$，单点概率 $p_s = 1/9 \approx 11.11\%$），由于单个分位点所占概率质量 $11.11\% > 1 - \beta = 5\%$，Rockafellar–Uryasev 目标中的“最差 5% 尾部平均”被迫完全落在唯一的最差样本点上，退化为单一边界分位点（约 10% 分位数），无法刻画 5% 极端左尾；而扩展至 $S = 300$ 后，最差 $5\%$ 尾部包含 $(1 - 0.95) \times 300 = 15$ 个独立样本点，能够稳定解析期权非线性凸性区间。
+本项目严格在相同的无前视泄漏因果框架下对比三大预测与情景生成模型（在给出任何公式前，先用大白话概括三者的本质区别）：
+- **SAA**（Sample Average Approximation，样本均值近似/历史经验抽样法）：**不建任何波动率模型**，直接从过去 500 个交易日的历史样本中，等概率有放回地抽取原始 5 日收益率作为未来情景（默认“过去 500 天里任何一天的涨跌幅幅度在今天都等可能重现”）。
+- **GJR-GARCH(1,1)-$t$**：经典参数化计量经济模型，用一条显式递推方差方程描述波动率聚集——今日条件方差由常数基准、昨日收益率冲击平方（若昨日为负收益则额外触发杠杆放大系数）与昨日条件方差加权构成，并假设标准化扰动服从厚尾的 Student-$t$ 分布。
+- **Chronos-Bolt-Tiny**：亚马逊开源的预训练 Transformer 时序基础模型（参数量约 900 万），**零样本推理（Zero-Shot Inference，不在本地重新训练权重）**——直接将过去 252 个交易日的对数已实现波动率序列输入神经网络，一步输出未来第 5 步的条件波动率分位数预测。
 
-2. **Chronos-Bolt 条件波动尺度 + 成对历史标准化残差自助法（Paired FHS，$S=300$）**：  
-   其中 **FHS**（Filtered Historical Simulation，滤波历史模拟法）与 **SAA**（Sample Average Approximation，样本均值近似/历史经验抽样法）共同构成多模型情景池。在每个调仓日 $t$，对 `510880` 与 `510050` 分别输入过去 252 个交易日的对数 5 日实现波动率序列 $\ln \text{RV}_{5,\tau}$（5-Day Realized Volatility，无量纲），由 `Chronos-Bolt` 输出第 5 步条件中位数并取指数还原得到 $\hat{\sigma}_{\text{spot}, t+5|t}$ 与 $\hat{\sigma}_{50, t+5|t}$（5 日条件波动率预测，无量纲小数）。
+### 2.1 GJR-GARCH(1,1)-$t$、EWMA 递推与 5 日重叠收益率陷阱
+1. **GJR-GARCH(1,1)-$t$ 模型、平稳性条件与 EWMA 回退机制**  
+   **GJR-GARCH**（Glosten–Jagannathan–Runkle Generalized Autoregressive Conditional Heteroskedasticity，GJR 广义自回归条件异方差模型，具体型号为 GJR-GARCH(1,1)-$t$）中，括号内的 `(1,1)` 表示模型只依赖 **1 阶滞后收益率冲击**与 **1 阶滞后条件方差**，后缀 `-$t$` 表示标准化随机扰动服从比正态分布更厚尾的 **Student-$t$ 分布**（以刻画股市暴涨暴跌的极端尾部）。设历史日频交易日索引为 $\tau \in \mathbb{Z}_+$（Historical Day Index，离散整数，单位：交易日），日频对数收益率为 $r_\tau^{(1)} = \ln(N_\tau / N_{\tau-1})$（无量纲小数），则第 $\tau$ 日的 1 日条件方差 $\sigma_{1,\tau}^2$（无量纲）满足：
+   $$\sigma_{1,\tau}^2 = \omega + \left(\alpha + \gamma \mathbf{1}_{\{r_{\tau-1}^{(1)} < 0\}}\right) (r_{\tau-1}^{(1)})^2 + \beta \sigma_{1,\tau-1}^2$$
+   其中 $\omega > 0$ 为条件方差常数项（无量纲），$\alpha \ge 0$ 为滞后平方收益率冲击系数（无量纲），$\gamma > 0$ 为负向收益率冲击的非对称放大系数（杠杆效应，即利空消息比同等幅度的利好消息更能推高波动率，无量纲），$\mathbf{1}_{\{\cdot\}}$ 为示性函数，$\beta \ge 0$ 为条件方差一阶自回归滞后系数（刻画波动率自身的记忆惯性，无量纲）。
 
-   随后计算历史向后 5 日收益率的事前标准化残差（上标 `ex-ante`：Before the Event，严格基于 $\tau - 5$ 日信息的事前条件预测口径）。**为什么要除以事前条件波动率？**因为金融收益率存在显著的“波动率聚集”效应（异方差性）：危机时期 5 日波动率可能是平静时期的 3–5 倍，直接抽样原始历史收益率会把不同尺度的时期混为一谈；除以事前预测尺度 $\hat{\sigma}_{\tau|\tau-5}^{\text{ex-ante}}$ 后，所得标准化残差近似同方差平稳，方可跨时期公平抽样再乘以当前预测波动率。同时，**以真实平值看跌期权隐含波动率 `iv_atm_put` 的 5 日对数变化为主锚**（下标 `atm`：At-The-Money，平值合约；仅在 `2015-02-10` 之前无期权上市历史及 5 日衔接过渡期回退至 `dlog_vol_50`，消除跨序列阶跃跳变）：
-   $$z_\tau^{\text{spot}} = \frac{r_\tau^{(5),\text{spot}}}{\hat{\sigma}_{\text{spot}, \tau|\tau-5}^{\text{ex-ante}}}, \quad z_\tau^{50} = \frac{r_\tau^{(5),50}}{\hat{\sigma}_{50, \tau|\tau-5}^{\text{ex-ante}}}, \quad \Delta \ln \sigma_{50,\tau} = \ln\!\left(\frac{\text{IV}_{\text{atm}, \tau}}{\text{IV}_{\text{atm}, \tau-5}}\right)$$
-   其中 $z_\tau^{\text{spot}}, z_\tau^{50}$ 为无量纲标准化残差，$\Delta \ln \sigma_{50,\tau}$ 为平值隐含波动率 5 日对数变化（无量纲）。从过去 $W = 500$ 个交易日残差池（$\tau \in [t - W + 1, t]$，严格无前视泄漏）中**按同一历史日期成对有放回抽取** $S = 300$ 组三元组 $(z_\tau^{\text{spot}}, z_\tau^{50}, \Delta \ln \sigma_{50,\tau})$——**成对抽样**确保了历史危机日中“红利 ETF 暴跌、50ETF 暴跌、隐含波动率飙升”三者的联合尾部相关性被完整保留。还原平值波动率情景后，再通过 `compute_contract_scenario_iv` 按当日锁定合约自身隐含波动率 $\sigma_{\text{opt}, t}$（即 `opt_iv[t]`，无量纲年化小数）做乘性比例外推（避免用平值 IV 直接覆盖深度实值合约而产生虚构的波动率骤降 IV Crush）：
-   $$r_{\text{spot}, t+5}^{(s)} = z_\tau^{\text{spot}} \hat{\sigma}_{\text{spot}, t+5|t}, \quad r_{50, t+5}^{(s)} = z_\tau^{50} \hat{\sigma}_{50, t+5|t}, \quad \sigma_{\text{contract}, t+5}^{(s)} = \text{clip}\!\left(\sigma_{\text{opt}, t} \cdot \frac{\text{IV}_{\text{atm}, t}\exp(\Delta \ln \sigma_{50,\tau})}{\text{IV}_{\text{atm}, t}},\; \sigma_{\text{floor}},\; \sigma_{\max}\right)$$
-   其中 $\sigma_{\text{contract}, t+5}^{(s)}$ 为情景 $s$ 下当日锁定合约在 $t+5$ 日的模拟隐含波动率（无量纲年化小数），$\text{clip}(v, a, b) = \min(\max(v, a), b)$ 为截断函数（将数值 $v$ 限制在上下界 $[a, b]$ 内），$\sigma_{\text{floor}}, \sigma_{\max}$ 为波动率上下界截断阈值（无量纲年化小数）。该方法使 SAA、GJR-GARCH 与 Chronos-Bolt 在完全相同的样本外残差池上公平对比。在 `M6d`（`IF` / `IH+IF`）拓展中，`IF` 期货情景采用与 `IH` 完全一致的 `Chronos-Bolt-Tiny + Paired FHS` 方法论（对 `IF` 5 日对数已实现波动率 $\ln \text{RV}_{5,\tau}^{\text{IF}}$ 因果预测并与 `scenarios_chronos_bolt.npz` 同种子成对抽样）。如图 3 所示，日频拟合避开了 5 日重叠 $\rho_1=0.80$ 自相关陷阱，而 $S=300$ 成对残差抽样可稳定解析最差 $5\%$（15 个情景）联合左尾。
+   **平稳性条件 $\alpha + \frac{1}{2}\gamma + \beta < 1$ 与 5 步方差递推的初等推导**：设 $r_{\tau-1}^{(1)} = \sigma_{1,\tau-1} z_{\tau-1}$，其中标准化扰动 $z_{\tau-1}$ 与 $\sigma_{1,\tau-1}$ 独立且关于零对称分布（$\mathbb{E}[z_{\tau-1}^2] = 1$）。由于对称性，负冲击占一半概率且不改变 $z_{\tau-1}^2$ 的大小，故 $\mathbb{E}[\mathbf{1}_{\{z_{\tau-1} < 0\}} z_{\tau-1}^2] = \frac{1}{2}\mathbb{E}[z_{\tau-1}^2] = \frac{1}{2}$。对 GJR-GARCH 方程取条件期望得单步方差递推公式：
+   $$\mathbb{E}_t[\sigma_{1, t+h}^2] = \omega + \left(\alpha + \frac{1}{2}\gamma + \beta\right)\mathbb{E}_t[\sigma_{1, t+h-1}^2], \quad h = 1, 2, 3, 4, 5$$
+   仅当收缩因子 $\alpha + \frac{1}{2}\gamma + \beta < 1$ 时，该一阶线性递推方程才不会发散至无穷大（即过程平稳）。在调仓日 $t$，对未来 5 个交易日递归计算 $\mathbb{E}_t[\sigma_{1, t+h}^2]$ 并累加，得到 5 日条件波动率预测 $\hat{\sigma}_{t+5|t}$（无量纲小数），其求和号显式展开为：
+   $$\hat{\sigma}_{t+5|t} = \sqrt{\sum_{h=1}^5 \mathbb{E}_t[\sigma_{1, t+h}^2]} = \sqrt{\mathbb{E}_t[\sigma_{1,t+1}^2] + \mathbb{E}_t[\sigma_{1,t+2}^2] + \mathbb{E}_t[\sigma_{1,t+3}^2] + \mathbb{E}_t[\sigma_{1,t+4}^2] + \mathbb{E}_t[\sigma_{1,t+5}^2]}$$
 
-   ![图3：5 日重叠收益率自相关陷阱与 S=9 分位退化 vs S=300 Paired FHS 对比](figures/sg_fig3_overlap_and_fhs.png)
+   当极大似然估计不收敛或平稳性条件 $\alpha + \frac{1}{2}\gamma + \beta \ge 0.999$ 被违背时，系统自动回退至严格因果 **EWMA**（Exponentially Weighted Moving Average，指数加权移动平均，衰减系数 $\lambda_{\text{ewma}} = 0.94$，无量纲）。其显式递推式为：
+   $$\sigma_{1,\tau}^2 = 0.94\,\sigma_{1,\tau-1}^2 + 0.06\,(r_{\tau-1}^{(1)})^2$$
+   将该递推式逐层展开，第 $\tau - 1 - k$ 日平方收益率所获权重为 $0.06 \times 0.94^k$——**指数衰减机制赋予近期市场冲击更高的权重、同时让陈旧冲击随时间指数淡出**，且无需参数拟合、永不发散。对应的 5 日波动率回退预测为 $\hat{\sigma}_{t+5|t}^{\text{ewma}} = \sqrt{5\,\sigma_{1,t}^2}$。
+
+2. **为什么 GJR-GARCH 必须拟合在日频收益率上？（5 日重叠与 MA(4) 伪自相关陷阱）**  
+   直观上，既然优化目标是未来 5 日收益，为什么不直接把历史 5 日重叠对数收益率 $r_\tau^{(5)} = \sum_{k=0}^4 r_{\tau-k}^{(1)}$（其中 $k \in \{0, 1, 2, 3, 4\}$ 为日滞后索引，无量纲整数）喂给 GARCH？将 $\tau$ 日与 $\tau-1$ 日的 5 日重叠对数收益率显式展开并列对比：
+   $$r_\tau^{(5)} = r_\tau^{(1)} + \underbrace{r_{\tau-1}^{(1)} + r_{\tau-2}^{(1)} + r_{\tau-3}^{(1)} + r_{\tau-4}^{(1)}}_{\text{4 个完全相同的日频重叠项}}$$
+   $$r_{\tau-1}^{(5)} = \underbrace{r_{\tau-1}^{(1)} + r_{\tau-2}^{(1)} + r_{\tau-3}^{(1)} + r_{\tau-4}^{(1)}}_{\text{4 个完全相同的日频重叠项}} + r_{\tau-5}^{(1)}$$
+   即便 $r_\tau^{(1)}$ 为独立同分布的白噪声（方差 $\mathrm{Var}(r_\tau^{(1)}) = \sigma_0^2$，不同交易日之间 $\mathrm{Cov}(r_i^{(1)}, r_j^{(1)}) = 0\ (i \ne j)$），利用协方差的双线性展开：
+   $$\mathrm{Cov}\big(r_\tau^{(5)}, r_{\tau-1}^{(5)}\big) = \mathrm{Cov}\!\left(r_\tau^{(1)} + \sum_{k=1}^4 r_{\tau-k}^{(1)},\; \sum_{k=1}^4 r_{\tau-k}^{(1)} + r_{\tau-5}^{(1)}\right) = \sum_{k=1}^4 \mathrm{Var}\big(r_{\tau-k}^{(1)}\big) = 4\sigma_0^2$$
+   而 $\mathrm{Var}(r_\tau^{(5)}) = 5\sigma_0^2$，因此其一阶理论自相关系数 $\rho_1$（First-Order Autocorrelation，无量纲系数 $\in [-1, 1]$）恒为：
+   $$\rho_1(r_\tau^{(5)}) = \frac{\mathrm{Cov}(r_\tau^{(5)}, r_{\tau-1}^{(5)})}{\mathrm{Var}(r_\tau^{(5)})} = \frac{4\sigma_0^2}{5\sigma_0^2} = \frac{4}{5} = 0.80$$
+   在时间序列中，当前值由当期及前 4 期独立白噪声线性叠加而成的过程称为 **MA(4)**（Moving Average of order 4，4 阶移动平均过程）。可见 5 日重叠序列天然携带 $\rho_1 = 0.80$ 的强 MA(4) 伪自相关，直接喂给 GARCH 会把“窗口重叠”误认为“均值可预测性”，导致极大似然估计参数严重偏误及不收敛。因此，GJR-GARCH 必须拟合在无重叠的日频序列 $r_\tau^{(1)}$ 上，再按上文 5 步方差累加还原至 5 日尺度。
+
+### 2.2 从波动率预测到 $S = 300$ 联合情景生成（六步全流程拆解）
+本节严格对照 `src/hedging/forecasting/volatility.py` 与 `src/hedging/forecasting/scenarios.py` 的逐行实现，将 `Chronos-Bolt-Tiny` 预测与成对滤波历史模拟法（Paired FHS）拆解为六个清晰步骤：
+
+- **步骤 1：`Chronos-Bolt-Tiny` 的输入构造、对数变换与第 5 步中位数输出**  
+  首先基于日频对数收益率 $r_\tau^{(1)}$ 构造第 $\tau$ 日向后 5 日的**已实现波动率** $\text{RV}_{5,\tau}$（5-Day Realized Volatility，无量纲小数），其求和号显式展开为：
+  $$\text{RV}_{5,\tau} = \sqrt{\sum_{k=0}^4 \left(r_{\tau-k}^{(1)}\right)^2} = \sqrt{\left(r_\tau^{(1)}\right)^2 + \left(r_{\tau-1}^{(1)}\right)^2 + \left(r_{\tau-2}^{(1)}\right)^2 + \left(r_{\tau-3}^{(1)}\right)^2 + \left(r_{\tau-4}^{(1)}\right)^2}$$
+  在送入神经网络前，先对其取自然对数 $\ln \text{RV}_{5,\tau}$。**为什么要做对数变换？**因为波动率严格为正（$\text{RV}_{5,\tau} \in (0, +\infty)$），而神经网络输出为无界实数 $(-\infty, +\infty)$；取对数将正半轴映射至整个实数轴，预测结束后再取指数 $\exp(\cdot)$ 还原，从而在结构上彻底杜绝预测出负波动率。  
+  在每个调仓日 $t$，分别将 `510880` 与 `510050` 过去 252 个交易日的对数已实现波动率序列输入 `Chronos-Bolt-Tiny`（`prediction_length=5, quantile_levels=[0.5]`），并只取**第 5 步的条件中位数**（代码对应 `quantiles[:, 4, 0]`）再取指数截断得到 $\hat{\sigma}_{\text{spot}, t+5|t}$ 与 $\hat{\sigma}_{50, t+5|t}$。之所以取第 5 步而非第 1 步，是因为 $\text{RV}_{5, t+5} = \sqrt{\sum_{k=1}^5 (r_{t+k}^{(1)})^2}$ 恰好完整覆盖未来 5 个交易日 $[t+1, t+5]$（与 $[t-4, t]$ 零重叠）；之所以取中位数（`0.5` 分位点）而非均值，是因为对数波动率在危机期呈右偏尖峰分布，中位数对极端异常值更具稳健性。
+
+- **步骤 2：为什么不能直接拿 `Chronos-Bolt` 原生 9 分位点当情景？（两条独立数学原因）**  
+  既然 `Chronos-Bolt` 本身能直接输出 9 个等概率分位点（$0.1, 0.2, \dots, 0.9$），为何还要大费周章构造 $S = 300$ 情景？原因有两条完全独立的数学硬伤：  
+  1. **95% CVaR 尾部退化**：**CVaR**（Conditional Value at Risk，条件在险价值，无量纲损失率）在置信水平 $\beta = 0.95$ 下度量“将所有可能亏损从最惨到最好排序，取最惨 5% 情景的平均亏损”（其完整线性规划推导见第 3.2 节）。若直接取 $S = 9$ 个等概率分位点，单点概率质量为 $p_s = 1/9 \approx 11.11\% > 1 - \beta = 5\%$，导致“最惨 5% 尾部平均”被迫完全塌缩在唯一的最差样本点上（退化为约 10% 分位数），无法刻画 5% 极端左尾；而扩展至 $S = 300$ 后，最差 5% 尾部包含 $(1 - 0.95) \times 300 = 15$ 个独立样本点，能够稳定解析期权非线性凸性区间。  
+  2. **单变量边际预测丢失跨资产联合尾部相关性**：`Chronos-Bolt` 对 `510880` 与 `510050` 是分别独立做单变量预测的，即便各取 9 个分位点，也无法知道“当 `510880` 暴跌时，`510050` 是否同时暴跌且期权隐含波动率同时飙升”。
+
+- **步骤 3：严格事前标准化（去尺度化，消除异方差性与零前视泄漏）**  
+  为解决跨时期尺度不可比问题，我们对历史每一天 $\tau$ 的向后 5 日收益率计算**事前标准化残差**（上标 `ex-ante`：Before the Event，严格基于 $\tau - 5$ 日信息的事前条件预测口径），对应 `scenarios.py` 中的 `z_spot[5:] = clip(r_spot[5:] / max(ex_spot[:-5], 1e-4), -8, 8)`（`z_50` 同理）：
+  $$z_\tau^{\text{spot}} = \text{clip}\!\left(\frac{r_\tau^{(5),\text{spot}}}{\max(\hat{\sigma}_{\text{spot}, \tau|\tau-5}^{\text{ex-ante}}, 10^{-4})},\; -8,\; 8\right), \quad z_\tau^{50} = \text{clip}\!\left(\frac{r_\tau^{(5),50}}{\max(\hat{\sigma}_{50, \tau|\tau-5}^{\text{ex-ante}}, 10^{-4})},\; -8,\; 8\right)$$
+  **为什么分母必须是第 $\tau - 5$ 日的 EWMA 事前波动率 `ex_spot[:-5]`？**因为 $r_\tau^{(5)}$ 覆盖区间 $[\tau - 4, \tau]$，所以 $\tau - 5$ 日收盘是该 5 日窗口开启前的最后一个已知时点——用 $\tau - 5$ 日的事前波动率去归一化 $[\tau - 4, \tau]$ 的事后收益，既去除了波动率聚集带来的异方差性，又保证零前视泄漏；分母下界 $10^{-4}$ 防止除零，截断区间 $[-8, 8]$ 则防止极端数据毛刺污染抽样池。
+
+- **步骤 4：500 日池同日成对有放回抽样 + 按今日预测波动率还原（附完整数字演练）**  
+  在调仓日 $t$，从过去 $W = 500$ 个交易日残差池（$\tau \in [\max(25, t - 499), t]$，严格截止至今日 $t$）中，以固定随机种子（`seed=42`）**按同一历史日期 $\tau_s$ 成对有放回抽取** $S = 300$ 组三元组 $(z_{\tau_s}^{\text{spot}}, z_{\tau_s}^{50}, \Delta\ln\sigma_{50,\tau_s})$，其中 $\Delta\ln\sigma_{50,\tau} = \ln(\text{IV}_{\text{atm}, \tau} / \text{IV}_{\text{atm}, \tau-5})$ 为平值看跌期权隐含波动率 5 日对数变化。**成对抽样**把历史同一天里“红利 ETF 暴跌、50ETF 暴跌、隐含波动率飙升”三者的联合尾部相关性完整锁在了一起。随后，用今日预测波动率 $\hat{\sigma}_{t+5|t}$ 将标准残差重新放缩回今日市场尺度：
+  $$r_{\text{spot}, t+5}^{(s)} = z_{\tau_s}^{\text{spot}} \, \hat{\sigma}_{\text{spot}, t+5|t}, \qquad r_{50, t+5}^{(s)} = z_{\tau_s}^{50} \, \hat{\sigma}_{50, t+5|t}$$
+  **直观数字演练（FHS vs SAA）**：假设历史某平静日 $\tau_s$ 的 5 日事前波动率为 `2.0%`，当日 5 日跌了 `-2.0%`，则其去尺度化标准残差为 $z_{\tau_s} = -2.0\% / 2.0\% = -1.0$（即 1 个标准差下跌）。若今日（如 2015 年股灾期）`Chronos-Bolt` 预测未来 5 日波动率高达 `5.0%`：
+  - **Paired FHS** 将 $-1.0$ 还原至今日尺度，生成 $-1.0 \times 5.0\% = -5.0\%$ 的危机跌幅情景；
+  - **SAA** 无条件地把历史原始 `-2.0%` 直接当成今日情景，严重低估当前高波动环境下的尾部风险。
+
+- **步骤 5：锁定合约 IV 乘性外推 `compute_contract_scenario_iv` 与 5 日接缝回退**  
+  抽样得到平值波动率变化 $\Delta\ln\sigma_{50,\tau_s}$ 后，代码先生成参考波动率情景 $\sigma_{50, t+5}^{(s)} = \text{clip}(\text{IV}_{\text{atm}, t} \exp(\Delta\ln\sigma_{50,\tau_s}),\, 0.05,\, 1.5)$；但在对当日实际持有的期权合约定价时，回测引擎调用 `compute_contract_scenario_iv` 按该锁定合约自身的隐含波动率 $\sigma_{\text{opt}, t}$（即 `opt_iv[t]`，无量纲年化小数）做**乘性比例外推**：
+  $$\sigma_{\text{contract}, t+5}^{(s)} = \text{clip}\!\left(\sigma_{\text{opt}, t} \cdot \frac{\text{IV}_{\text{atm}, t}\exp(\Delta \ln \sigma_{50,\tau_s})}{\text{IV}_{\text{atm}, t}},\; \sigma_{\text{floor}},\; \sigma_{\max}\right) = \text{clip}\!\left(\sigma_{\text{opt}, t} \exp(\Delta \ln \sigma_{50,\tau_s}),\; 0.05,\; 2.0\right)$$
+  **真实市场数据例证（`2015-07-08`）**：在 `market_panel.parquet` 中，2015 年 7 月 8 日 `510050` 收盘价为 `2.604` 元/份，当日锁定的深度实值看跌期权合约 `10000212.XSHG`（行权价 $K = 3.10$ 元/份）自身隐含波动率为 `opt_iv = 1.4138`（`141.38%`），而当日平值看跌隐含波动率 `iv_atm_put = 0.8820`（`88.20%`）。若直接拿平值情景 `0.8820 * exp(Δlnσ)` 覆盖该深度实值合约，即使市场波动率毫无变化（$\Delta\ln\sigma = 0$），合约 IV 也会凭空从 `141.38%` 暴跌至 `88.20%`，制造虚假的**波动率骤降（Phantom IV Crush）**并导致优化器严重低估期权价值；而上述比值消元公式把基准 `iv_atm_put` 精确抵消，既保留合约自身的 `141.38%` 起始水平，又忠实传递相对冲击 $\exp(\Delta\ln\sigma_{50,\tau_s})$。  
+  **5 日接缝回退规则**：在 `2015-02-10` 上证 50ETF 期权上市前，市场无 `iv_atm_put` 数据；且上市后前 5 个交易日（`2015-02-10` 至 `2015-02-16`），5 日滞后项 `iv_atm_put.shift(5)` 仍为缺失值 `NaN`。为避免跨口径跳变，`_extract_sigma_and_dlog` 在任一端缺失的接缝期自动回退至同口径的 `dlog_vol_50`（即 $\ln(\text{RV}_{20,\tau} / \text{RV}_{20,\tau-5})$）。
+
+- **步骤 6：`M6d` 三资产无缝扩展原理（`build_causal_if_scenarios`）**  
+  在 `M6d`（`IF` / `IH+IF` 跨品种对冲）拓展中，`build_causal_if_scenarios` 完全复用上述框架：对沪深 300 股指期货 `IF` 的 5 日对数已实现波动率 $\ln\text{RV}_{5,\tau}^{\text{IF}}$ 运行 `Chronos-Bolt-Tiny` 因果预测，计算 `IF` 的 EWMA 事前标准化残差 `z_if[5:]`，并以**完全相同的 `seed=42` 与相同的 500 日残差索引池 $[\max(25, t - 499), t]$** 进行抽样。由于伪随机数生成器序列与历史日期池完全一致，第 $s$ 个情景的采样日期 $\tau_s$ 在四维向量 $(r_{\text{spot}, t+5}^{(s)}, r_{50, t+5}^{(s)}, r_{\text{IF}, t+5}^{(s)}, \sigma_{\text{contract}, t+5}^{(s)})$ 上实现**逐元素严格同日对齐**，从而无缝保留三资产联合尾部相关性。如图 3 所示，日频拟合避开了 5 日重叠 $\rho_1=0.80$ 自相关陷阱，而 $S=300$ 成对残差抽样可稳定解析最差 $5\%$（15 个情景）联合左尾。
+
+![图3：5 日重叠收益率自相关陷阱与 S=9 分位退化 vs S=300 Paired FHS 对比](figures/sg_fig3_overlap_and_fhs.png)
 
 ---
 
@@ -211,12 +250,12 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
 
 ### 3.3 拓展模型数学形式（M6a–M6c）
 1. **Wasserstein-1 分布鲁棒优化（M6a，DRO）**：  
-   其中 **DRO**（Distributionally Robust Optimization，分布鲁棒优化）。假设未来真实情景分布相比经验样本存在未知的扰动偏差 $\delta \in \mathbb{R}^2$（与持仓同维，其欧氏范数受限于分布球半径 $\rho \ge 0$ [Wasserstein Ball Radius，无量纲]，即 $\|\delta\|_2 \le \rho$），最坏情况下的期望损失惩罚为 $\max_{\|\delta\|_2 \le \rho} \delta^\top x_t$。由线性代数中的 **Cauchy–Schwarz 不等式**：
+   由于预测情景分布本身可能存在估计误差，**DRO**（Distributionally Robust Optimization，分布鲁棒优化）不再只针对单一经验分布做优化，而是在以经验分布为中心、Wasserstein-1 最小搬运距离不超过 $\rho$ 的分布球内，针对最坏情况的分布偏移进行最小化防御。假设未来真实情景分布相比经验样本存在未知的扰动偏差 $\delta \in \mathbb{R}^2$（与持仓同维，其欧氏范数受限于分布球半径 $\rho \ge 0$ [Wasserstein Ball Radius，无量纲]，即 $\|\delta\|_2 \le \rho$），最坏情况下的期望损失惩罚为 $\max_{\|\delta\|_2 \le \rho} \delta^\top x_t$。由线性代数中的 **Cauchy–Schwarz 不等式**：
    $$\delta^\top x_t \le \|\delta\|_2 \|x_t\|_2 \le \rho \|x_t\|_2$$
    当扰动方向取与持仓同向的 $\delta^* = \rho \frac{x_t}{\|x_t\|_2}$（$x_t \ne \mathbf{0}$）时等号精确成立，因此最坏情况分布偏移等价于在 CVaR 目标中引入持仓 $\ell_2$ 范数正则惩罚项 $\rho \|x_t\|_2 = \rho \sqrt{(x_t^{\text{fut}})^2 + (x_t^{\text{put}})^2}$（实现中由参数 `dro_rho` 直接控制正则强度）。由于 $\|x_t\|_2$ 在原点 $x_t = \mathbf{0}$ 处存在一个不可微的“尖角”（沿任意单位方向 $v$ 的单侧方向导数恒为 $+\rho > 0$），当对冲带来的尾部风险降幅小于 $\rho$ 时，最优解会精确锁死在 $x_t = \mathbf{0}$（零仓位死区阈值效应），天然抑制无意义的微弱噪声建仓。
 
 2. **多步前瞻滚动优化 MPC（M6b，$H = 3$）**：  
-   其中 **MPC**（Model Predictive Control，模型预测控制），前瞻步数 $H = 3$（Horizon Steps，离散交易日步数）。以 1 交易日为步长同时决策路径 $(x_{t|t}, x_{t+1|t}, x_{t+2|t})$ 并仅执行当日步 $x_{t|t}$，记 $\mathcal{R}(\cdot)$ 为 95% CVaR 风险泛函（与第 1.4 节展期集合 $\mathcal{R}$ 按语境区分），$v_{t+k}^+, v_{t+k}^- \in \mathbb{R}_+^2$ 为第 $t+k$ 步因强制展期产生的平仓买入/卖出非负变量（无量纲比例）。将目标函数 $\sum_{k=0}^{H-1}$ 按 $k = 0$（今日 $t$）、$k = 1$（明日 $t+1$）与 $k = 2$（后日 $t+2$）显式展开为：
+   单步优化只看当下，容易在临近合约强制展期前才被动大额平仓并承受高额双边换手成本。**MPC**（Model Predictive Control，模型预测控制）在每个调仓日 $t$ 向前规划未来 $H = 3$ 步（Horizon Steps，离散交易日步数）的完整持仓路径，但今日只执行第 0 步 $x_{t|t}$，明日获得新市场信息后再向后滚动重解。以 1 交易日为步长同时决策路径 $(x_{t|t}, x_{t+1|t}, x_{t+2|t})$ 并仅执行当日步 $x_{t|t}$，记 $\mathcal{R}(\cdot)$ 为 95% CVaR 风险泛函（与第 1.4 节展期集合 $\mathcal{R}$ 按语境区分），$v_{t+k}^+, v_{t+k}^- \in \mathbb{R}_+^2$ 为第 $t+k$ 步因强制展期产生的平仓买入/卖出非负变量（无量纲比例）。将目标函数 $\sum_{k=0}^{H-1}$ 按 $k = 0$（今日 $t$）、$k = 1$（明日 $t+1$）与 $k = 2$（后日 $t+2$）显式展开为：
    $$\begin{aligned}
    \min_{\{x_{t+k|t}, u_{t+k}^\pm, v_{t+k}^\pm\}_{k=0}^{2}} \;\; &\left[\frac{1}{3}\mathcal{R}\big(W(x_{t|t})\big) + \alpha c_t^\top (u_t^+ + u_t^- + v_t^+ + v_t^-)\right] && (k=0\text{：今日 } t) \\
    + &\left[\frac{1}{3}\mathcal{R}\big(W(x_{t+1|t})\big) + \alpha c_t^\top (u_{t+1}^+ + u_{t+1}^- + v_{t+1}^+ + v_{t+1}^-)\right] && (k=1\text{：明日 } t+1) \\
