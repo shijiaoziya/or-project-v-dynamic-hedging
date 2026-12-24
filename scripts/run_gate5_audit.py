@@ -1,4 +1,4 @@
-"""Run Gate 5 statistical overfitting audit (DSR, CSCV-PBO, BH-FDR) across all M5+M6 trials."""
+"""Run Gate 5 statistical overfitting audit (DSR, CSCV-PBO, BH-FDR) across all M5+M6+M7 trials (70 trials)."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def _run_trial_worker(spec: dict[str, Any]) -> tuple[str, dict[str, Any], np.nda
 
 
 def main() -> None:
-    """Collect all M5 + M6 trial return series and run Gate 5 statistical audit."""
+    """Collect all M5 + M6 + M7 trial return series (70 trials) and run Gate 5 statistical audit."""
     cfg = load_config()
     root = get_project_root()
     processed_dir = root / cfg["paths"]["processed_dir"]
@@ -216,7 +216,7 @@ def main() -> None:
             )
 
     n_workers = min(4, os.cpu_count() or 4)
-    print(f"Running Gate 5 statistical audit over N={len(specs)} M5+M6 trials (workers={n_workers})...", flush=True)
+    print(f"Running Gate 5 statistical audit over N={len(specs)} M5+M6+M7 trials (workers={n_workers})...", flush=True)
     results_map: dict[str, tuple[dict[str, Any], np.ndarray]] = {}
     with ProcessPoolExecutor(
         max_workers=n_workers,

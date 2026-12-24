@@ -29,19 +29,19 @@ Pre-registered per `ml4t-strategy-workflow` (Stage 1) and `ml4t-case-study-pipel
 ### Gate 2: Real Derivatives Data Cleaning & Alignment (`ml4t-canonical-schema`, `ml4t-continuous-futures`, `ml4t-data-leakage`)
 - `1,995` backtest days (`2018-01-02` – `2026-03-26`) with **0 missing days**, **0 NaNs**, **0% IV seam fallback**, and no calendar gaps > 2 trading days.
 - Continuous IH futures return `ih_ret_1d` free of rollover price-jump artifacts (`|ih_ret_1d| < 0.12`, computed on same-contract close on roll days).
-- 50ETF option `M`/`A` ex-dividend adjusted contracts tracked via `option_close_price * contract_unit`; `opt_unit` (vendor-backfilled ex-dividend multiplier, ~`0.004%/yr` micro-impact) is used for `c_put` fee normalization and `part_put` ADV capacity calculation. BS fallback rate `< 1%`: `0.00%` (`0/2,701`) on `atm_put_schedule` and `0.42%` (`11/2,649` days, `11/140` roll exits) when closing old ITM contracts on vendor missing-quote days.
+- 50ETF option `M`/`A` ex-dividend adjusted contracts tracked via `option_close_price * contract_unit`; `opt_unit` (vendor-backfilled ex-dividend multiplier, ~`0.004%/yr` micro-impact) is used for `c_put` fee normalization and `part_put` ADV capacity calculation. BS fallback rate `< 1%`: `0.00%` (`0/1,995`) on `atm_put_schedule` daily closes and `0.55%` (`11/1,995` days, `11/108` roll exits; `97/108` real closes) when closing old ITM contracts on vendor missing-quote days.
 - Strict causal backward-only rolling features/ADV (zero look-ahead leakage).
 
 ### Gate 3: Independent Forecast Validation (`ml4t-walk-forward-cv`, `ml4t-purging-embargo`)
 - Evaluated at 5-day horizon (`purge = 5`, `embargo = 1`, Newey-West HAC `lags = 5` / non-overlapping blocks).
 - Report MSE, MAE, QLIKE + Diebold-Mariano test vs `SAA` & `GJR-GARCH` against realized 5-day variance $\text{RV}_{5,t+5}^2$.
-- Report 95% VaR exceedance rate + Kupiec POF & Christoffersen independence tests, 95% CVaR calibration ratio, CRPS, and cross-asset correlation error across full sample, 5 regimes, and strict 2024–2026 OOS.
+- Report 95% VaR exceedance rate + Kupiec POF & Christoffersen independence tests, 95% CVaR calibration ratio, CRPS, and cross-asset correlation error across full sample, 4 regimes, and strict 2024–2026 OOS.
 
 ### Gate 4: Backtest, Cost Model & Extensions (`ml4t-cost-model`, `ml4t-risk-metrics`)
-- Full transaction + half-spread + square-root market impact ($\eta \sigma_t \sqrt{\max(\text{participation}, 0)}$), plus zero-cost, 2x-cost, and VRP (`vrp_spread in {0.02, 0.04}`) sensitivity runs. Under 100M CNY notional, `IH` futures max ADV participation is `<= 9.6%` (0 violations full-sample), and Strict OOS (`2024–2026`) max ADV participation across ALL instruments is `<= 5.3%` at representative `alpha=10.0` and `<= 8.8%` across the entire frontier `alpha in [0, 200]` (always `< 10%`, 0 violations); in the 2015–2017 early 50ETF option market (`atm_put_adv_20d` ~1,143–3,467 contracts), 100M CNY notional exceeds 10% ADV (realistic early-market capacity ~10M CNY).
+- Full transaction + half-spread + square-root market impact ($\eta \sigma_t \sqrt{\max(\text{participation}, 0)}$), plus zero-cost, 2x-cost, and VRP (`vrp_spread in {0.02, 0.04}`) sensitivity runs. Across the clean `2018–2026` window (`atm_put_adv_20d >= 13,494` contracts, mean `153,097` contracts), under 100M CNY notional, ALL core mainline strategies at representative `alpha=10.0` achieve 0 ADV capacity violations (`max_adv <= 5.65%`; `Chronos-2 LoRA + DRO-CVaR(0.05)` `3.32%` full / `0.83%` Strict OOS).
 - Fund conservation error `< 1e-10`; No-Hedge exact match with `510880` `< 1e-10`; 0 solver failures or NaNs across all 8 mainline strategies, efficient frontier, M6a/M6d extensions, and M7 ablation.
 - Report Sharpe, Sortino, Calmar, Max DD & duration, historical VaR(95%), CVaR(95%), turnover, and cost drag.
 
 ### Gate 5: Overfitting & Statistical Audit (`ml4t-backtest-overfitting`, `ml4t-deflated-sharpe`, `ml4t-data-leakage`)
-- Log all trials `N` across M5 + M6; compute per-period **Deflated Sharpe Ratio (DSR)** and $E[\max\text{SR}]$ Haircut, CSCV **Probability of Backtest Overfitting (PBO)** (`n_groups = 8, n_test_groups = 4, embargo = 5`, target `PBO < 0.50`), and Benjamini-Hochberg FDR (`alpha = 0.05`).
+- Log all trials `N` across M5 + M6 + M7 (`N = 70` full pool / `67` pure real-tradable pool); compute per-period **Deflated Sharpe Ratio (DSR)** and $E[\max\text{SR}]$ Haircut, CSCV **Probability of Backtest Overfitting (PBO)** (`n_groups = 8, n_test_groups = 4, embargo = 5`, target `PBO < 0.50`), and Benjamini-Hochberg FDR (`alpha = 0.05`).
 - Red-flag investigation triggered if any daily strategy exhibits annualized Sharpe > 2.0 or IS/OOS performance gap < 5%.

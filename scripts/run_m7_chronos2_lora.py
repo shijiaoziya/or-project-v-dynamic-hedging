@@ -338,7 +338,7 @@ def main() -> None:
         np.savez_compressed(zs_scen_path, scenarios=scen_c2_zs)
         np.savez_compressed(lora_scen_path, scenarios=scen_c2_lora)
 
-    # Slice baseline scenarios (2015-2026 -> 2018-2026)
+    # Align unified 2018-2026 baseline scenarios to common_dates
     bt_all_dates = pd.to_datetime(panel.loc[panel["is_backtest"].to_numpy(dtype=bool), "date"]).to_numpy()
     slice_mask_2018 = np.isin(bt_all_dates, common_dates)
     assert int(slice_mask_2018.sum()) == len(common_dates)
