@@ -25,18 +25,20 @@
 | **`Chronos-2 LoRA + DRO-CVaR(0.05)`** | **+5.87%** | 14.74% | **-19.41%** | **0.4609** | 2.17% | +13.29% | 15.66% | **0.8754** |
 
 - **Gate 5 防过拟合审计**：纯真实可交易池 `N = 67`（Full Pool `N = 70`）实现 **`PBO = 0.2571 < 0.50`**、**`max_DSR = 0.6888`**（最高夏普 `0.4609` 显著超过零假设噪声门槛 `0.2850`）。
-- **自动化质量门禁**：`57 passed` 全量单元测试通过（含 Gate 2 五项因果/零跳空不变量与资金守恒校验），`ruff` 静态检查零警告。
+- **Birge–Louveaux 随机规划价值与 Champion DRO 前沿**：全样本 `1,995` 日严格满足 `WS <= RP <= EEV`（`0` 违约），`Chronos-2 LoRA + CVaR` 平均 `VSS = 1.47%`（占 EEV `28.61%`，2018 熊市达 `51.82%`），而确定性均值解 `EV` 在 `rho=0` 下于 Strict OOS 崩盘至 `-6.87%`、在 `rho=0.05` 下退化为零对冲；扫描 Champion `Chronos-2 LoRA + DRO-CVaR`（$\rho \in [0, 0.08]$）确认 $\rho = 0.05$ 为精确内部夏普（`0.4609`）与最大回撤（`-19.41%`）帕累托最优点（`rho = 0.08` 时回撤恶化至 `-26.73%`）。
+- **自动化质量门禁**：`60 passed` 全量单元测试通过（含 Gate 2 五项因果/零跳空不变量与资金守恒校验），`ruff` 静态检查零警告。
 
 ## 核心实证图表清单（`outputs/figures/`）
 
 - `fig0_forecast_validation.png`：Gate 3 波动率预测精度（QLIKE）与 5 日非重叠尾部校准
 - `fig1_equity_curves.png`：M5 主线策略 2018–2026 净值曲线与动态回撤
-- `fig2_efficient_frontier.png`：五大优化家族换手惩罚 $\alpha \in [0, 200]$ 有效前沿
+- `fig2_efficient_frontier.png`：五大优化家族（$\alpha \in [0, 200]$）与 Champion `DRO-CVaR`（$\rho \in [0, 0.08]$）有效前沿
 - `fig3_weights_structure.png`：DRO-CVaR 动态对冲权重结构与换手演化
 - `fig4_sensitivity_and_stress.png`：成本/基差/VRP 敏感性与四大市场周期压力测试
 - `fig5_dro_robustness.png`：Wasserstein-1 DRO 鲁棒半径 $\rho$ 单调效应与组稀疏门控
 - `fig6_ih_vs_if_comparison.png`：`IH` vs `IF` vs `IH + IF` 跨品种期货对冲对比
 - `fig7_chronos2_lora_ablation.png`：M7 多变量 `Chronos-2` Zero-Shot 与 9 折滚动 LoRA 消融对比
+- `fig8_vss_evpi_analysis.png`：Birge–Louveaux 随机规划价值（VSS / EVPI）与确定性均值解实盘对比
 
 ## 目录结构
 
@@ -45,7 +47,7 @@ project-v-hedging/
 ├── configs/                 # 唯一配置真源（setup.yaml）
 ├── data/                    # 原始与处理后数据（默认 gitignore）
 ├── docs/                    # 技术讲义（study_guide.md）、技术报告（final_report.md）与原理图
-├── outputs/                 # 实证结果 CSV（tables/）与核心图表 fig0–fig7（figures/）
+├── outputs/                 # 实证结果 CSV（tables/）与核心图表 fig0–fig8（figures/）
 ├── scripts/                 # 数据清洗、情景构建、回测、消融、审计与绘图脚本
 ├── src/hedging/             # 核心代码包
 │   ├── data/                # 真实期货/期权清洗与 11 维期权曲面因果特征
@@ -53,7 +55,7 @@ project-v-hedging/
 │   ├── pricing/             # Black-Scholes 定价、Greeks 与月度合约展期调度
 │   ├── optimization/        # CVXPY DPP + COPT 四代凸优化求解器（含 DRO-CVaR）
 │   └── backtest/            # Daily MTM 会计引擎、冲击成本、指标、绘图与 Gate 5 审计
-└── tests/                   # 57 项自动化单元测试与不变量门禁
+└── tests/                   # 60 项自动化单元测试与不变量门禁
 ```
 
 ## 环境安装

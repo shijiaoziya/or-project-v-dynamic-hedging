@@ -107,6 +107,7 @@ def run_backtest(
     futures_bounds: tuple[float, float] | None = None,
     futures_universe: str = "ih",
     if_scenarios: np.ndarray | None = None,
+    ev_deterministic: bool = False,
 ) -> pd.DataFrame:
     """Run daily MTM backtest with exact fund conservation and ML4T cost model."""
     if mode not in ("no_hedge", "beta_delta", "convex"):
@@ -246,8 +247,9 @@ def run_backtest(
 
     optimizer: ConvexHedgingOptimizer | None = None
     if mode == "convex":
+        opt_n_scen = 1 if ev_deterministic else int(scenarios.shape[1])
         optimizer = ConvexHedgingOptimizer(
-            n_scenarios=int(scenarios.shape[1]),
+            n_scenarios=opt_n_scen,
             objective=objective,
             cvar_beta=float(opt_cfg["cvar_beta"]),
             semivariance_target=float(opt_cfg["semivariance_target"]),
@@ -406,9 +408,15 @@ def run_backtest(
                     else np.array([c_fut, c_put], dtype=float)
                 )
                 assert optimizer is not None
+                if ev_deterministic:
+                    h_opt = np.array([float(np.mean(h_t))], dtype=float)
+                    sigma_opt = np.mean(sigma_mat, axis=0, keepdims=True)
+                else:
+                    h_opt = h_t
+                    sigma_opt = sigma_mat
                 res = optimizer.solve(
-                    h_t=h_t,
-                    sigma_mat=sigma_mat,
+                    h_t=h_opt,
+                    sigma_mat=sigma_opt,
                     x_prev_eff=x_prev_eff,
                     costs=costs_vec,
                     alpha=alpha,
