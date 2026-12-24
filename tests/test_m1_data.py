@@ -100,8 +100,8 @@ def test_real_cached_market_panel_gate() -> None:
     df["date"] = pd.to_datetime(df["date"])
     summary = validate_market_panel(df, cfg)
 
-    assert summary["backtest_start"] <= "2015-05-05"
+    assert summary["backtest_start"] == "2018-01-02"
     assert summary["end_date"] == cfg["dates"]["backtest_end"]
-    assert summary["backtest_rows"] == 2649
+    assert summary["backtest_rows"] == 1995
     assert 0.0 < summary["rf_min"] <= summary["rf_max"] < 0.15
     assert 0.65 < summary["corr_1d_spot_50"] < 0.98

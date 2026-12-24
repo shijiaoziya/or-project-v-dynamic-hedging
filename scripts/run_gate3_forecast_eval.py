@@ -25,7 +25,6 @@ ASSET_LABELS = {
 }
 
 REGIME_LABELS_ZH = {
-    "crash_2015": "2015股灾",
     "bear_2018": "2018熊市",
     "covid_divergence_2020": "2020疫情分化",
     "dividend_alpha_2022_2023": "2022-23红利牛",

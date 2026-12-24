@@ -544,76 +544,99 @@ def build_fig4_risk_measures_cvar() -> None:
     plt.close(fig)
 
 
-def build_fig5_dro_and_mpc() -> None:
-    """Fig 5: (a) Wasserstein-1 DRO cone corner & deadzone, (b) MPC H=3 rollover vs H=1."""
+def build_fig5_dro_deadzone() -> None:
+    """Fig 5: (a) Wasserstein-1 DRO cone corner & deadzone, (b) Volatility-gated hedging activation."""
     fig, axes = plt.subplots(1, 2, figsize=(13.5, 5.0))
 
     # --- Panel (a): Wasserstein-1 DRO cone corner & deadzone ---
     ax = axes[0]
     x = np.linspace(-0.6, 0.6, 400)
     rho = 1.2
-    # Weak signal: |R'(0)| = 0.7 < rho = 1.2 -> locked at x*=0
+    # Weak signal: |R'(0)| = 0.7 <= rho = 1.2 -> locked at x*=0
     obj_weak = 1.0 + 0.7 * x + 0.5 * x**2 + rho * np.abs(x)
-    # Strong signal: |R'(0)| = 2.0 > rho = 1.2 -> escapes to x* < 0
+    # Strong crisis signal: |R'(0)| = 2.0 > rho = 1.2 -> escapes deadzone to x* < 0
     obj_strong = 1.0 + 2.0 * x + 1.4 * x**2 + rho * np.abs(x)
 
     ax.plot(x, rho * np.abs(x), color=SLATE, lw=1.5, ls="--", label=r"DRO 锥惩罚 $\rho\|x\|_2$ (原点尖角)")
-    ax.plot(x, obj_weak, color=TEAL, lw=2.2, label=r"弱信号 $|R'(0)| \leq \rho \Rightarrow x^* = 0$ (零仓位死区)")
-    ax.plot(x, obj_strong, color=NAVY, lw=2.2, label=r"强信号 $|R'(0)| > \rho \Rightarrow x^* \neq 0$")
+    ax.plot(x, obj_weak, color=TEAL, lw=2.2, label=r"平静低波信号 $|R'(0)| \leq \rho \Rightarrow x^* = 0$ (零仓位死区)")
+    ax.plot(x, obj_strong, color=NAVY, lw=2.2, label=r"高波危机信号 $|R'(0)| > \rho \Rightarrow x^* \neq 0$ (触发对冲)")
 
-    ax.scatter([0.0], [1.0], color=TEAL, s=60, zorder=6)
+    ax.scatter([0.0], [1.0], color=TEAL, s=65, zorder=6)
     idx_s = int(np.argmin(obj_strong))
-    ax.scatter([x[idx_s]], [obj_strong[idx_s]], color=NAVY, s=60, zorder=6)
+    ax.scatter([x[idx_s]], [obj_strong[idx_s]], color=CRIMSON, s=65, zorder=6)
 
     ax.annotate(
-        r"尖角方向导数 $+\rho$" + "\n抑制噪声微弱建仓",
+        r"原点尖角方向导数 $+\rho$" + "\n完全锁死微弱噪声建仓",
         xy=(0.0, 1.0),
-        xytext=(0.12, 0.55),
+        xytext=(0.14, 0.48),
         fontsize=8.3,
         color=TEAL,
         arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 1.1},
+        bbox={"boxstyle": "round,pad=0.25", "fc": "white", "ec": TEAL, "alpha": 0.92},
+    )
+    ax.annotate(
+        r"突破死区阈值" + "\n激活危机对冲 $x^*$",
+        xy=(x[idx_s], obj_strong[idx_s]),
+        xytext=(-0.54, 0.25),
+        fontsize=8.3,
+        color=CRIMSON,
+        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.1},
+        bbox={"boxstyle": "round,pad=0.25", "fc": "white", "ec": CRIMSON, "alpha": 0.92},
     )
 
     ax.set_title("(a) Wasserstein-1 DRO 尖角正则与零仓位死区")
     ax.set_xlabel("衍生品持仓 $x$")
     ax.set_ylabel("DRO 目标函数值")
     ax.set_ylim(-0.05, 2.55)
-    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.9)
+    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92)
 
-    # --- Panel (b): MPC H=3 vs H=1 rollover smoothing ---
+    # --- Panel (b): Volatility-gated hedging activation mechanism ---
     ax = axes[1]
-    days = np.array([-3, -2, -1, 0, 1, 2])
-    pos_h1 = np.array([0.70, 0.70, 0.70, 0.00, 0.70, 0.70])
-    # At day -2, t+2 = 0 is in R, so MPC begins tapering at -2 and -1
-    pos_h3 = np.array([0.70, 0.48, 0.25, 0.00, 0.66, 0.70])
+    vol_ann = np.linspace(10.0, 46.0, 360)
+    vol_crit = 22.0
 
-    # Shade H=3 lookahead window when standing at t = -2
-    ax.axvspan(-2.2, 0.2, ymax=0.72, color="#ebf5fb", alpha=0.8, label=r"$t$ 时刻 $H=3$ 窗口 ($k=0,1\notin\mathcal{R},\, k=2\in\mathcal{R}$)")
-    ax.plot([0.0, 0.0], [-0.08, 0.80], color=CRIMSON, lw=1.6, ls="--", label=r"展期日 $t_{\mathrm{roll}}\in\mathcal{R}$ (断开继承)")
+    # Nominal CVaR (rho=0): stays heavily hedged even in calm markets -> continuous carry/theta drag
+    norm_nominal = 0.56 + 0.24 * (1.0 - np.exp(-(vol_ann - 10.0) / 14.0))
+    # Wasserstein-1 DRO-CVaR (rho=0.05): exact zero deadzone below vol_crit, rapid activation above
+    excess = np.maximum(vol_ann - vol_crit, 0.0)
+    norm_dro = 0.78 * (1.0 - np.exp(-excess / 9.5))
 
-    ax.plot(days, pos_h1, color=AMBER, lw=2.0, ls="--", marker="s", ms=6, label="单步短视 $H=1$ (展期日断崖强平)")
-    ax.plot(days, pos_h3, color=NAVY, lw=2.3, marker="o", ms=6, label="多步前瞻 $H=3$ (提前平滑减仓)")
+    ax.axvspan(10.0, vol_crit, color="#e8f8f5", alpha=0.65, label=r"低波平静休眠区 ($\|\nabla\mathcal{R}(0)\|_2 \leq \rho$)")
+    ax.axvspan(vol_crit, 46.0, color="#fdedec", alpha=0.55, label=r"高波危机激活区 ($\|\nabla\mathcal{R}(0)\|_2 > \rho$)")
+    ax.axvline(vol_crit, color=CRIMSON, lw=1.5, ls="--")
 
+    ax.plot(vol_ann, norm_nominal, color=AMBER, lw=2.0, ls="--", label=r"名义 CVaR ($\rho=0$，全天候高仓位)")
+    ax.plot(vol_ann, norm_dro, color=NAVY, lw=2.5, label=r"Wasserstein-1 DRO-CVaR ($\rho=0.05$)")
+
+    ax.scatter([vol_crit], [0.0], color=CRIMSON, s=60, zorder=6)
     ax.annotate(
-        "提前平滑减仓\n降低双边展期费\n" + r"($v_{t+2}^\pm$ 与 $u_{t+2}^\pm$)",
-        xy=(-1.0, 0.25),
-        xytext=(-2.8, 0.16),
+        r"休眠期 $\|x^*\|_2 = 0$" + "\n零贴水与零权利金拖累",
+        xy=(16.0, 0.02),
+        xytext=(11.2, 0.28),
+        fontsize=8.3,
+        color=TEAL,
+        arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 1.1},
+        bbox={"boxstyle": "round,pad=0.25", "fc": "white", "ec": TEAL, "alpha": 0.92},
+    )
+    ax.annotate(
+        "危机高波迅速激活对冲\n锁定极端左尾回撤保护",
+        xy=(33.0, float(norm_dro[np.searchsorted(vol_ann, 33.0)])),
+        xytext=(27.5, 0.22),
         fontsize=8.3,
         color=NAVY,
         arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 1.1},
-        bbox={"boxstyle": "round,pad=0.25", "fc": "white", "ec": NAVY, "alpha": 0.9},
+        bbox={"boxstyle": "round,pad=0.25", "fc": "white", "ec": NAVY, "alpha": 0.92},
     )
 
-    ax.set_title("(b) MPC ($H=3$) 展期断链与提前平滑减仓轨迹")
-    ax.set_xlabel(r"相对展期日时间步 ($0 = t_{\mathrm{roll}}$)")
-    ax.set_ylabel(r"旧合约持仓绝对值 $|x_t|$ (展期日平仓至 $0$)")
-    ax.set_xticks(days)
-    ax.set_xticklabels([r"$t-3$", r"$t-2$", r"$t-1$", r"$t_{\mathrm{roll}}$", r"$t_{\mathrm{roll}}+1$", r"$t_{\mathrm{roll}}+2$"])
-    ax.set_ylim(-0.08, 1.18)
-    ax.legend(loc="upper center", ncol=2, frameon=True, facecolor="white", framealpha=0.92, fontsize=8.0)
+    ax.set_title("(b) DRO 波动率自动门控机制：平时休眠、危机激活")
+    ax.set_xlabel(r"预测年化波动率水平 $\hat{\sigma}_{\mathrm{ann}}$ (%)")
+    ax.set_ylabel(r"最优对冲仓位范数 $\|x_t^*\|_2$")
+    ax.set_xlim(10.0, 46.0)
+    ax.set_ylim(-0.05, 1.05)
+    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, fontsize=8.0)
 
     fig.tight_layout(w_pad=2.2)
-    fig.savefig(FIG_DIR / "sg_fig5_dro_and_mpc.png", bbox_inches="tight")
+    fig.savefig(FIG_DIR / "sg_fig5_dro_deadzone.png", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -642,14 +665,14 @@ def build_fig6_daily_mtm_and_roll() -> None:
         (
             6.25,
             "③ 凸优化求解新仓位",
-            "基于当日因果情景 $(h_t, \\Sigma_t)$\n求解 COPT LP / QP / SOCP\n输出最优目标持仓 $x_t$",
+            "基于当日因果情景 $(h_t, \\Sigma_t)$\n求解凸优化模型 (LP / QP / SOCP)\n输出最优目标持仓 $x_t$",
             "#e8f8f5",
             TEAL,
         ),
         (
             9.25,
-            "④ 扣除调仓与冲击成本",
-            "计算线性成本 $c_{t,j}|x_{t,j}-x_{t-1,j}^{\\mathrm{eff}}|$\n+ $\\sqrt{\\mathrm{ADV}_{20}}$ 市场冲击\n汇总调仓成本 $C_t^{\\mathrm{rebal}}$",
+            "④ 扣除线性调仓成本",
+            "按线性费率 $c_{t,j}|x_{t,j}-x_{t-1,j}^{\\mathrm{eff}}|$\n计算当日调仓成本 $C_t^{\\mathrm{rebal}}$\n汇总两类衍生品换手摩擦",
             "#fdedec",
             CRIMSON,
         ),
@@ -735,7 +758,7 @@ def main() -> None:
     build_fig2_bs_payoff_greeks()
     build_fig3_overlap_and_fhs()
     build_fig4_risk_measures_cvar()
-    build_fig5_dro_and_mpc()
+    build_fig5_dro_deadzone()
     build_fig6_daily_mtm_and_roll()
     print(f"Generated 6 figures in {FIG_DIR}")
 

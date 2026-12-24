@@ -98,7 +98,7 @@ def test_gate3_outputs_exist_and_no_nans() -> None:
     regime_df = pd.read_csv(regime_csv)
 
     assert len(eval_df) == 12  # 2 samples x 2 assets x 3 models
-    assert len(regime_df) == 30  # 5 regimes x 2 assets x 3 models
+    assert len(regime_df) == 24  # 4 regimes x 2 assets x 3 models
 
     key_cols = [
         "n_obs",

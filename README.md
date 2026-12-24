@@ -1,33 +1,59 @@
-# Project V: 基于时序情景预测的衍生品动态对冲与最小方差组合优化
+# Project V: 基于时序情景预测的衍生品动态对冲与分布鲁棒凸优化
 
-运筹学通论期末小组作业工程仓库。
+运筹学通论期末小组作业工程仓库。面向低利率资产荒下险企 FVOCI 红利锁仓底仓与央行互换便利（SFISF）红利资产风控需求，以华泰柏瑞上证红利 ETF（`510880`）为不可卖出底仓，构建严格因果、全真实衍生品市场数据驱动的四代凸优化动态对冲系统。
 
-> 📖 **技术讲义**：[Project V 技术讲义（docs/study_guide.md）](docs/study_guide.md) —— 面向数学专业读者的第一性原理技术讲义，涵盖形式化定义、凸对偶与等价证明、离散化数值实现及 M1–M6 模块契约。
+> 📖 **核心文档**：
+> - [Project V 数学与建模技术讲义（docs/study_guide.md）](docs/study_guide.md) —— 纯数学第一性原理讲义（无代码黑话），涵盖 BS 定价、Paired FHS 情景生成、四代凸优化演进（`MV → SemiVar → CVaR → DRO-CVaR`）与 Daily MTM 会计恒等式。
+> - [Project V 完整实证技术报告（docs/final_report.md）](docs/final_report.md) —— 2018–2026 完整实证表格、2018 实盘逐日手工核算、M7 多变量 `Chronos-2 LoRA` 消融、延伸证伪实验与 Gate 5 防过拟合审计。
 
 ## 研究与数据规格
 
-- **现货与衍生品数据**：以华泰柏瑞上证红利 ETF（`510880`）分红再投资总回报净值（TR NAV）为现货底仓，结合 `510050` TR NAV、中金所真实 `IH` / `IF` 股指期货合约日线（同合约收盘收益率、展期零跳变、20 日滚动 ADV）、上交所 50ETF 期权真实日线与隐含波动率（含 `M`/`A` 除权合约追踪）及 SHIBOR/国债利率。
-- **样本区间**：全量对齐面板 3,453 个交易日（`2012-01-04` 起）；四源真实衍生品全覆盖回测区间 `2015-05-04` 至 `2026-03-26` 共 **2,649 个交易日**，其中 `2024-01-02` 至 `2026-03-26` 共 **538 个交易日**为严格样本外留出集（Strict OOS）。
-- **核心模型与拓展路线**：`SAA` / `GJR-GARCH(1,1)-t` / `Chronos-Bolt-Tiny` / 多变量 `Chronos-2 Zero-Shot` & `9 折滚动 LoRA 微调`（引入全期权曲面偏度、期限结构、PCR 情绪与期货展期基差等 11 维严格因果协变量，$S=300$ 成对历史标准化残差联合情景）+ `Black-Scholes` 定价映射 + `CVXPY`（DPP）调用 **COPT**（回退 `CLARABEL`）求解 `Min-Variance` / `Lower Semi-Variance` / `95% CVaR`；拓展模块包含 Wasserstein DRO（M6a）、3 步前瞻严格展期断链 MPC（M6b）、牛市允许期货多头对照（M6c）、`IH` vs `IF` vs `IH+IF` 跨品种对比（M6d）、M7 多变量 Chronos-2 LoRA 消融及 Gate 5 多重检验过拟合审计（DSR / CSCV-PBO / BH-FDR）。
-- **仓库隔离**：代码仓库独立建于 `project-v-hedging/`，与课程 PDF 课件及作业文档分离。
-- **环境策略**：使用 `uv` + Python 3.11 管理依赖。求解器优先使用 `COPT`（未安装时自动回退 `CLARABEL`）。
-- **远程仓库**：GitHub 私有仓库 `shijiaoziya/or-project-v-dynamic-hedging`。
+- **现货与真实衍生品数据**：以 `510880` 分红再投资总回报净值（TR NAV）为现货底仓，结合 `510050` TR NAV、中金所真实 `IH` / `IF` 股指期货全合约日线（同合约收盘收益率、展期零跳变、20 日滚动 ADV）、上交所 50ETF 期权真实收盘/结算隐含波动率与日线（含除权合约乘数追踪）及 SHIBOR/国债利率。
+- **统一纯真实回测窗口**：`2018-01-02` 至 `2026-03-26` 共 **1,995 个交易日（约 8.2 年）**，实现 **100% 真实期权平值 IV 池、0% IV 接缝回退、主合约 0.00% / 换仓旧合约 0.55%（11/1,995）BS 兜底、核心策略 0% ADV 容量违约**；其中 `2024-01-02` 至 `2026-03-26` 共 **538 个交易日**为单次使用严格样本外留出集（Strict OOS），完整覆盖 2018 熊市、2020 疫情分化、2022–2023 红利独涨与 2024–2026 样本外牛市四大周期。
+- **四代凸优化与多变量基础模型主线**：预测层对比 `SAA` / `GJR-GARCH(1,1)-t` / `Chronos-Bolt-Tiny` / 多变量 `Chronos-2 Zero-Shot` & `9 折滚动 LoRA 微调`（11 维期权曲面与期货基差严格因果协变量，$S=300$ Paired FHS 联合情景）；优化层沿 `Min-Variance (SOCP) → Lower Semi-Variance (SOCP) → 95% CVaR (LP) → Wasserstein-1 DRO-CVaR (SOCP)` 演进，采用 `CVXPY`（DPP）调用 **COPT**（回退 `CLARABEL`）求解；同步开展 `IH` vs `IF` vs `IH+IF` 跨品种对比（M6d）与 Gate 5 多重检验过拟合审计（DSR / CSCV-PBO / BH-FDR）。
+
+## 核心实证表现一览（2018–2026 全样本 & 2024–2026 Strict OOS）
+
+| 策略（默认 $\alpha = 10.0$） | 全样本 CAGR | 全样本波动 | 全样本 MaxDD | 全样本 Sharpe | 全样本 CVaR95 | OOS CAGR | OOS 波动 | OOS Sharpe |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `No Hedge`（红利底仓基准） | +5.74% | 17.10% | -23.63% | 0.4124 | 2.54% | +12.28% | 16.30% | 0.7927 |
+| `SAA + MV` | +2.60% | 12.30% | -34.30% | 0.2702 | **1.72%** | +4.70% | **12.08%** | 0.4408 |
+| `Chronos-Bolt + MV` | +0.64% | 12.79% | -39.41% | 0.1141 | 1.85% | +1.66% | 12.32% | 0.1948 |
+| `Chronos-Bolt + SemiVar` | +0.32% | 12.65% | -38.04% | 0.0884 | 1.85% | -0.27% | 12.54% | 0.0410 |
+| `Chronos-Bolt + CVaR` | -0.09% | 12.71% | -40.37% | 0.0565 | 1.84% | +0.88% | 12.58% | 0.1329 |
+| `Chronos-Bolt + DRO-CVaR(0.05)` | +5.60% | 14.98% | -21.63% | 0.4390 | 2.21% | **+13.39%** | 16.00% | 0.8656 |
+| **`Chronos-2 LoRA + DRO-CVaR(0.05)`** | **+5.87%** | 14.74% | **-19.41%** | **0.4609** | 2.17% | +13.29% | 15.66% | **0.8754** |
+
+- **Gate 5 防过拟合审计**：纯真实可交易池 `N = 67`（Full Pool `N = 70`）实现 **`PBO = 0.2571 < 0.50`**、**`max_DSR = 0.6888`**（最高夏普 `0.4609` 显著超过零假设噪声门槛 `0.2850`）。
+- **自动化质量门禁**：`57 passed` 全量单元测试通过（含 Gate 2 五项因果/零跳空不变量与资金守恒校验），`ruff` 静态检查零警告。
+
+## 核心实证图表清单（`outputs/figures/`）
+
+- `fig0_forecast_validation.png`：Gate 3 波动率预测精度（QLIKE）与 5 日非重叠尾部校准
+- `fig1_equity_curves.png`：M5 主线策略 2018–2026 净值曲线与动态回撤
+- `fig2_efficient_frontier.png`：五大优化家族换手惩罚 $\alpha \in [0, 200]$ 有效前沿
+- `fig3_weights_structure.png`：DRO-CVaR 动态对冲权重结构与换手演化
+- `fig4_sensitivity_and_stress.png`：成本/基差/VRP 敏感性与四大市场周期压力测试
+- `fig5_dro_robustness.png`：Wasserstein-1 DRO 鲁棒半径 $\rho$ 单调效应与组稀疏门控
+- `fig6_ih_vs_if_comparison.png`：`IH` vs `IF` vs `IH + IF` 跨品种期货对冲对比
+- `fig7_chronos2_lora_ablation.png`：M7 多变量 `Chronos-2` Zero-Shot 与 9 折滚动 LoRA 消融对比
 
 ## 目录结构
 
 ```text
 project-v-hedging/
-├── configs/                 # 实验与模型配置文件
+├── configs/                 # 唯一配置真源（setup.yaml）
 ├── data/                    # 原始与处理后数据（默认 gitignore）
-├── notebooks/               # 探索性分析与实验记录
-├── scripts/                 # 训练、回测与绘图脚本
+├── docs/                    # 技术讲义（study_guide.md）、技术报告（final_report.md）与原理图
+├── outputs/                 # 实证结果 CSV（tables/）与核心图表 fig0–fig7（figures/）
+├── scripts/                 # 数据清洗、情景构建、回测、消融、审计与绘图脚本
 ├── src/hedging/             # 核心代码包
-│   ├── data/                # 行情数据获取与预处理
-│   ├── forecasting/         # 时序预测与情景生成
-│   ├── pricing/             # 衍生品定价映射（如 BS 公式）
-│   ├── optimization/        # 滚动时域凸二次规划与交易成本优化
-│   └── backtest/            # 样本外滚动回测与基线对比
-└── tests/                   # 单元测试与冒烟测试
+│   ├── data/                # 真实期货/期权清洗与 11 维期权曲面因果特征
+│   ├── forecasting/         # EWMA、GJR-GARCH、Chronos-Bolt、Chronos-2 LoRA 与 Paired FHS
+│   ├── pricing/             # Black-Scholes 定价、Greeks 与月度合约展期调度
+│   ├── optimization/        # CVXPY DPP + COPT 四代凸优化求解器（含 DRO-CVaR）
+│   └── backtest/            # Daily MTM 会计引擎、冲击成本、指标、绘图与 Gate 5 审计
+└── tests/                   # 57 项自动化单元测试与不变量门禁
 ```
 
 ## 环境安装
@@ -46,7 +72,7 @@ uv sync --python 3.11 --extra copt
 uv sync --python 3.11 --extra dl
 ```
 
-## 复现实验与测试命令
+## 复现实验与测试命令（Windows PowerShell）
 
 ```powershell
 uv run python scripts/build_data.py
@@ -57,6 +83,7 @@ uv run python scripts/run_m5_backtest.py
 uv run python scripts/run_m6_extensions.py
 uv run python scripts/run_m7_chronos2_lora.py
 uv run python scripts/run_gate5_audit.py
+uv run python scripts/build_study_guide_figures.py
 uv run pytest -v
 uv run ruff check src tests scripts
 ```

@@ -42,9 +42,9 @@ def test_gate2_market_panel_real_derivatives() -> None:
 
     bt = mp[mp["is_backtest"]]
     oos = mp[mp["is_strict_oos"]]
-    assert len(bt) == 2649
+    assert len(bt) == 1995
     assert len(oos) == 538
-    assert str(bt["date"].iloc[0].date()) == "2015-05-04"
+    assert str(bt["date"].iloc[0].date()) == "2018-01-02"
     assert str(bt["date"].iloc[-1].date()) == "2026-03-26"
     assert str(oos["date"].iloc[0].date()) == "2024-01-02"
     assert str(oos["date"].iloc[-1].date()) == "2026-03-26"

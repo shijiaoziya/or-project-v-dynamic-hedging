@@ -182,6 +182,7 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=1e-4, help="LoRA learning rate.")
     parser.add_argument("--num-threads", type=int, default=16, help="CPU threads for PyTorch.")
     parser.add_argument("--force-retrain", action="store_true", help="Ignore cached fold predictions.")
+    parser.add_argument("--reuse-scenarios", action="store_true", help="Reuse cached 2018-2026 Chronos-2 scenarios if valid.")
     args = parser.parse_args()
 
     t_start = time.time()
@@ -249,83 +250,95 @@ def main() -> None:
         print(f"[DRY-RUN] Passed in {time.time() - t_start:.1f}s (ZS={zs_spot[:2]}, LoRA={lora_spot[:2]}).")
         return
 
-    # 1. Chronos-2 Zero-Shot on 2018-01-02..2026-03-26
+    # 1-3. Obtain Chronos-2 Zero-Shot & LoRA 2018-2026 scenarios
     test_indices_feat = np.arange(splits[0].test_start, splits[-1].test_end + 1, dtype=int)
-    zs_cache = fold_cache_dir / "zeroshot_2018_2026.npz"
-    pipe = None
-    if zs_cache.exists() and not args.force_retrain:
-        z_npz = np.load(zs_cache)
-        zs_spot, zs_50 = z_npz["vol_spot"], z_npz["vol_50"]
-        print(f"[Zero-Shot] Loaded cached predictions ({len(zs_spot)} days).", flush=True)
-    else:
-        print(f"[Zero-Shot] Running Chronos-2 Zero-Shot on {len(test_indices_feat)} days...", flush=True)
-        pipe = load_chronos2_pipeline(num_threads=args.num_threads)
-        zs_spot, zs_50 = run_chronos2_zeroshot(
-            feat_df,
-            test_indices_feat,
-            context_length=ctx_win,
-            horizon=horizon,
-            batch_size=64,
-            num_threads=args.num_threads,
-            pipeline=pipe,
-        )
-        np.savez_compressed(zs_cache, indices=test_indices_feat, vol_spot=zs_spot, vol_50=zs_50)
-
-    # 2. Chronos-2 9-Fold Rolling LoRA on 2018..2026
-    print(f"[LoRA] Running 9-fold rolling LoRA (steps={args.num_steps}, bs={args.batch_size})...", flush=True)
-    lora_idx, lora_spot, lora_50 = run_chronos2_rolling_lora(
-        feat_df,
-        splits=splits,
-        fold_cache_dir=fold_cache_dir,
-        context_length=ctx_win,
-        horizon=horizon,
-        num_steps=args.num_steps,
-        batch_size=args.batch_size,
-        learning_rate=args.lr,
-        predict_batch_size=64,
-        num_threads=args.num_threads,
-        seed=seed,
-        force_retrain=args.force_retrain,
-    )
-    assert np.array_equal(lora_idx, test_indices_feat), "Fold indices mismatch."
-
-    # 3. Map 2018-2026 dates onto market_panel indices and generate Paired FHS scenarios
     common_dates = pd.to_datetime(feat_df.iloc[test_indices_feat]["date"]).to_numpy()
     panel_dates = pd.to_datetime(panel["date"]).to_numpy()
-    mp_2018_idx = np.searchsorted(panel_dates, common_dates)
-    assert np.array_equal(panel_dates[mp_2018_idx], common_dates), "Calendar alignment mismatch."
+    zs_scen_path = processed_dir / "scenarios_chronos2_zeroshot.npz"
+    lora_scen_path = processed_dir / "scenarios_chronos2_lora.npz"
 
-    ex_vol_spot = ewma_vol_5d_series(panel["ret_1d_spot"].to_numpy(dtype=float), lam=lam)
-    ex_vol_50 = ewma_vol_5d_series(panel["ret_1d_50"].to_numpy(dtype=float), lam=lam)
+    if args.reuse_scenarios and zs_scen_path.exists() and lora_scen_path.exists():
+        scen_c2_zs = np.load(zs_scen_path)["scenarios"]
+        scen_c2_lora = np.load(lora_scen_path)["scenarios"]
+        expected_shape = (len(common_dates), n_scen, 3)
+        assert scen_c2_zs.shape == expected_shape, f"ZS shape {scen_c2_zs.shape} != {expected_shape}"
+        assert scen_c2_lora.shape == expected_shape, f"LoRA shape {scen_c2_lora.shape} != {expected_shape}"
+        assert np.isfinite(scen_c2_zs).all() and np.isfinite(scen_c2_lora).all()
+        print(f"[Reuse] Loaded cached Chronos-2 scenarios {expected_shape} (0 NaNs).", flush=True)
+    else:
+        zs_cache = fold_cache_dir / "zeroshot_2018_2026.npz"
+        pipe = None
+        if zs_cache.exists() and not args.force_retrain:
+            z_npz = np.load(zs_cache)
+            zs_spot, zs_50 = z_npz["vol_spot"], z_npz["vol_50"]
+            print(f"[Zero-Shot] Loaded cached predictions ({len(zs_spot)} days).", flush=True)
+        else:
+            print(f"[Zero-Shot] Running Chronos-2 Zero-Shot on {len(test_indices_feat)} days...", flush=True)
+            pipe = load_chronos2_pipeline(num_threads=args.num_threads)
+            zs_spot, zs_50 = run_chronos2_zeroshot(
+                feat_df,
+                test_indices_feat,
+                context_length=ctx_win,
+                horizon=horizon,
+                batch_size=64,
+                num_threads=args.num_threads,
+                pipeline=pipe,
+            )
+            np.savez_compressed(zs_cache, indices=test_indices_feat, vol_spot=zs_spot, vol_50=zs_50)
 
-    scen_c2_zs = generate_paired_fhs_scenarios(
-        panel,
-        mp_2018_idx,
-        vol_spot_pred=zs_spot,
-        vol_50_pred=zs_50,
-        ex_ante_vol_spot=ex_vol_spot,
-        ex_ante_vol_50=ex_vol_50,
-        n_scenarios=n_scen,
-        residual_window=res_win,
-        seed=seed,
-        vol_floor=vol_floor,
-    )
-    scen_c2_lora = generate_paired_fhs_scenarios(
-        panel,
-        mp_2018_idx,
-        vol_spot_pred=lora_spot,
-        vol_50_pred=lora_50,
-        ex_ante_vol_spot=ex_vol_spot,
-        ex_ante_vol_50=ex_vol_50,
-        n_scenarios=n_scen,
-        residual_window=res_win,
-        seed=seed,
-        vol_floor=vol_floor,
-    )
-    np.savez_compressed(processed_dir / "scenarios_chronos2_zeroshot.npz", scenarios=scen_c2_zs)
-    np.savez_compressed(processed_dir / "scenarios_chronos2_lora.npz", scenarios=scen_c2_lora)
+        # 2. Chronos-2 9-Fold Rolling LoRA on 2018..2026
+        print(f"[LoRA] Running 9-fold rolling LoRA (steps={args.num_steps}, bs={args.batch_size})...", flush=True)
+        lora_idx, lora_spot, lora_50 = run_chronos2_rolling_lora(
+            feat_df,
+            splits=splits,
+            fold_cache_dir=fold_cache_dir,
+            context_length=ctx_win,
+            horizon=horizon,
+            num_steps=args.num_steps,
+            batch_size=args.batch_size,
+            learning_rate=args.lr,
+            predict_batch_size=64,
+            num_threads=args.num_threads,
+            seed=seed,
+            force_retrain=args.force_retrain,
+        )
+        assert np.array_equal(lora_idx, test_indices_feat), "Fold indices mismatch."
 
-    # Slice baseline scenarios (2015-2026 -> 2018-2026)
+        # 3. Map 2018-2026 dates onto market_panel indices and generate Paired FHS scenarios
+        mp_2018_idx = np.searchsorted(panel_dates, common_dates)
+        assert np.array_equal(panel_dates[mp_2018_idx], common_dates), "Calendar alignment mismatch."
+
+        ex_vol_spot = ewma_vol_5d_series(panel["ret_1d_spot"].to_numpy(dtype=float), lam=lam)
+        ex_vol_50 = ewma_vol_5d_series(panel["ret_1d_50"].to_numpy(dtype=float), lam=lam)
+
+        scen_c2_zs = generate_paired_fhs_scenarios(
+            panel,
+            mp_2018_idx,
+            vol_spot_pred=zs_spot,
+            vol_50_pred=zs_50,
+            ex_ante_vol_spot=ex_vol_spot,
+            ex_ante_vol_50=ex_vol_50,
+            n_scenarios=n_scen,
+            residual_window=res_win,
+            seed=seed,
+            vol_floor=vol_floor,
+        )
+        scen_c2_lora = generate_paired_fhs_scenarios(
+            panel,
+            mp_2018_idx,
+            vol_spot_pred=lora_spot,
+            vol_50_pred=lora_50,
+            ex_ante_vol_spot=ex_vol_spot,
+            ex_ante_vol_50=ex_vol_50,
+            n_scenarios=n_scen,
+            residual_window=res_win,
+            seed=seed,
+            vol_floor=vol_floor,
+        )
+        np.savez_compressed(zs_scen_path, scenarios=scen_c2_zs)
+        np.savez_compressed(lora_scen_path, scenarios=scen_c2_lora)
+
+    # Align unified 2018-2026 baseline scenarios to common_dates
     bt_all_dates = pd.to_datetime(panel.loc[panel["is_backtest"].to_numpy(dtype=bool), "date"]).to_numpy()
     slice_mask_2018 = np.isin(bt_all_dates, common_dates)
     assert int(slice_mask_2018.sum()) == len(common_dates)
@@ -432,7 +445,7 @@ def main() -> None:
     pd.DataFrame(trial_rows).to_csv(tables_dir / "m7_gate5_trials.csv", index=False)
     pd.DataFrame([audit_summary]).to_csv(tables_dir / "m7_gate5_audit.csv", index=False)
 
-    # 7. Publication figure fig9
+    # 7. Publication figure fig7
     curves_oos = {
         m_name: bt_results[(m_name, "CVaR+DRO(0.05)")].loc[bt_oos_mask].copy()
         for m_name in scenarios_2018
@@ -441,7 +454,7 @@ def main() -> None:
         forecast_ablation,
         bt_ablation,
         curves_oos,
-        figures_dir / "fig9_chronos2_lora_ablation.png",
+        figures_dir / "fig7_chronos2_lora_ablation.png",
     )
 
     print(f"[M7] Completed all evaluations in {time.time() - t_start:.1f}s.", flush=True)

@@ -11,17 +11,32 @@ from hedging.forecasting.volatility import (
 
 def _extract_sigma_and_dlog(panel: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     """Use causal ATM Put IV anchor when available, else fallback to rv_20d_50_ann."""
-    if "iv_atm_put" in panel.columns and panel["iv_atm_put"].notna().any():
+    if "iv_atm_put" in panel.columns:
         iv_s = panel["iv_atm_put"].astype(float)
-        sig_s = iv_s.fillna(panel["rv_20d_50_ann"]).astype(float)
-        # Only compute IV log-change where both t and t-5 are real IV observations;
-        # fallback to dlog_vol_50 at the 5-day seam to avoid cross-series jumps.
-        dlog_s = np.log(iv_s / iv_s.shift(5)).fillna(panel["dlog_vol_50"].astype(float))
-        return sig_s.to_numpy(dtype=float), dlog_s.to_numpy(dtype=float)
+        dlog_s = np.log(iv_s / iv_s.shift(5))
+        return iv_s.to_numpy(dtype=float), dlog_s.to_numpy(dtype=float)
     return (
         panel["rv_20d_50_ann"].to_numpy(dtype=float),
         panel["dlog_vol_50"].to_numpy(dtype=float),
     )
+
+
+def _validate_scenario_vol_pool(
+    sig_50: np.ndarray,
+    dlog_vol: np.ndarray,
+    bt_idx: np.ndarray,
+    residual_window: int,
+) -> None:
+    """Enforce zero NaN / zero seam fallback across every 500-day backtest pool."""
+    for t in bt_idx:
+        t_int = int(t)
+        start = max(25, t_int - residual_window + 1)
+        if not np.isfinite(sig_50[t_int]):
+            raise ValueError(f"Non-finite sig_50 at backtest index {t_int} (zero IV fallback enforced).")
+        if not np.isfinite(dlog_vol[start : t_int + 1]).all():
+            raise ValueError(
+                f"Non-finite dlog_vol in pool [{start}, {t_int}] (zero IV seam fallback enforced)."
+            )
 
 
 def generate_saa_scenarios(
@@ -38,6 +53,7 @@ def generate_saa_scenarios(
     sig_50, dlog_vol = _extract_sigma_and_dlog(panel)
 
     bt_idx = np.asarray(backtest_indices, dtype=int)
+    _validate_scenario_vol_pool(sig_50, dlog_vol, bt_idx, residual_window)
     rng = np.random.default_rng(seed)
     out = np.empty((len(bt_idx), n_scenarios, 3), dtype=np.float32)
 
@@ -80,6 +96,7 @@ def generate_paired_fhs_scenarios(
     z_50[5:] = np.clip(r_50[5:] / np.maximum(ex_50[:-5], 1e-4), -8.0, 8.0)
 
     bt_idx = np.asarray(backtest_indices, dtype=int)
+    _validate_scenario_vol_pool(sig_50, dlog_vol, bt_idx, residual_window)
     rng = np.random.default_rng(seed)
     out = np.empty((len(bt_idx), n_scenarios, 3), dtype=np.float32)
 

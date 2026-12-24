@@ -1,4 +1,4 @@
-"""Run Gate 5 statistical overfitting audit (DSR, CSCV-PBO, BH-FDR) across all M5+M6 trials."""
+"""Run Gate 5 statistical overfitting audit (DSR, CSCV-PBO, BH-FDR) across all M5+M6+M7 trials (70 trials)."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def _run_trial_worker(spec: dict[str, Any]) -> tuple[str, dict[str, Any], np.nda
 
 
 def main() -> None:
-    """Collect all M5 + M6 trial return series and run Gate 5 statistical audit."""
+    """Collect all M5 + M6 + M7 trial return series (70 trials) and run Gate 5 statistical audit."""
     cfg = load_config()
     root = get_project_root()
     processed_dir = root / cfg["paths"]["processed_dir"]
@@ -74,6 +74,12 @@ def main() -> None:
         "gjr_garch": np.load(processed_dir / "scenarios_gjr_garch.npz")["scenarios"],
         "chronos_bolt": np.load(processed_dir / "scenarios_chronos_bolt.npz")["scenarios"],
     }
+    c2_zs_path = processed_dir / "scenarios_chronos2_zeroshot.npz"
+    c2_lora_path = processed_dir / "scenarios_chronos2_lora.npz"
+    if c2_zs_path.exists() and c2_lora_path.exists():
+        scenarios_map["chronos2_zs"] = np.load(c2_zs_path)["scenarios"]
+        scenarios_map["chronos2_lora"] = np.load(c2_lora_path)["scenarios"]
+
     seed = int(cfg["project"]["seed"])
     if_scen = build_causal_if_scenarios(
         panel, bt_panel, scenarios_map["chronos_bolt"], seed=seed
@@ -81,10 +87,7 @@ def main() -> None:
 
     rep_alpha = float(cfg["optimization"]["default_alpha"])
     alpha_grid = [float(a) for a in cfg["optimization"]["alpha_grid"]]
-    ext_cfg = cfg["optimization"]["extensions"]
-    dro_rho_grid = [float(r) for r in ext_cfg["dro_rho_grid"]]
-    bull_upper = float(ext_cfg["bull_futures_upper"])
-    bull_lambda_grid = [float(lam) for lam in ext_cfg["bull_return_lambda_grid"]]
+    dro_rho_grid = [float(r) for r in cfg["optimization"]["dro_rho_grid"]]
 
     specs: list[dict[str, Any]] = [
         {
@@ -163,40 +166,6 @@ def main() -> None:
             }
         )
 
-    # M6b MPC trials (H=3 across alpha_grid; skip alpha=0.0, which is identical to M5_Frontier_Chronos_CVaR_alpha_0)
-    for a in alpha_grid:
-        if a == 0.0:
-            continue
-        specs.append(
-            {
-                "name": f"M6b_MPC_H3_alpha_{a:g}",
-                "meta": {"stage": "M6b", "group": "mpc", "alpha": a},
-                "kwargs": {
-                    "mode": "mpc",
-                    "scen_key": "chronos_bolt",
-                    "objective": "cvar_lp",
-                    "alpha": a,
-                },
-            }
-        )
-
-    # M6c Bull-Long trials
-    for lam in bull_lambda_grid:
-        specs.append(
-            {
-                "name": f"M6c_Bull_Upper_{bull_upper:g}_lambda_{lam:g}",
-                "meta": {"stage": "M6c", "group": "bull_long", "lambda": lam},
-                "kwargs": {
-                    "mode": "convex",
-                    "scen_key": "chronos_bolt",
-                    "objective": "cvar_lp",
-                    "alpha": rep_alpha,
-                    "futures_bounds": (-1.0, bull_upper),
-                    "return_lambda": lam,
-                },
-            }
-        )
-
     # M6d IF & IH+IF trials
     specs.append(
         {
@@ -227,8 +196,27 @@ def main() -> None:
         }
     )
 
-    n_workers = min(8, os.cpu_count() or 4)
-    print(f"Running Gate 5 statistical audit over N={len(specs)} M5+M6 trials (workers={n_workers})...", flush=True)
+    # M7 Chronos-2 Zero-Shot & LoRA trials (MV, CVaR, CVaR+DRO(0.05))
+    for c2_key, c2_label in [("chronos2_zs", "Chronos2_ZS"), ("chronos2_lora", "Chronos2_LoRA")]:
+        if c2_key not in scenarios_map:
+            continue
+        for opt_label, obj, dro_r in [("MV", "mv_socp", 0.0), ("CVaR", "cvar_lp", 0.0), ("DRO_0.05", "cvar_lp", 0.05)]:
+            specs.append(
+                {
+                    "name": f"M7_{c2_label}_{opt_label}",
+                    "meta": {"stage": "M7", "group": "chronos2_ablation", "model": c2_label},
+                    "kwargs": {
+                        "mode": "convex",
+                        "scen_key": c2_key,
+                        "objective": obj,
+                        "alpha": rep_alpha,
+                        "dro_rho": dro_r,
+                    },
+                }
+            )
+
+    n_workers = min(4, os.cpu_count() or 4)
+    print(f"Running Gate 5 statistical audit over N={len(specs)} M5+M6+M7 trials (workers={n_workers})...", flush=True)
     results_map: dict[str, tuple[dict[str, Any], np.ndarray]] = {}
     with ProcessPoolExecutor(
         max_workers=n_workers,
