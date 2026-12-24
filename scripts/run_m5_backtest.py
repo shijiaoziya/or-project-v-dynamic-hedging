@@ -77,6 +77,7 @@ def main() -> None:
     tdpy = int(cfg["horizon"]["trading_days_per_year"])
     alpha_grid = [float(a) for a in cfg["optimization"]["alpha_grid"]]
     rep_alpha = float(cfg["optimization"]["default_alpha"])
+    dro_rho_default = float(cfg["optimization"]["dro_rho_default"])
     stress_periods: dict[str, list[str]] = cfg["stress_periods"]
 
     panel = pd.read_parquet(processed_dir / "market_panel.parquet")
@@ -89,7 +90,7 @@ def main() -> None:
         "chronos_bolt": np.load(processed_dir / "scenarios_chronos_bolt.npz")["scenarios"],
     }
 
-    print(f"1/4 Running 7 core mainline strategies (alpha={rep_alpha})...", flush=True)
+    print(f"1/4 Running 8 core mainline strategies (alpha={rep_alpha}, dro_rho={dro_rho_default})...", flush=True)
     curves: dict[str, pd.DataFrame] = {}
     curves["No Hedge"] = run_backtest(bt_panel, cfg, mode="no_hedge")
     curves["Dynamic Beta-Delta"] = run_backtest(
@@ -113,6 +114,17 @@ def main() -> None:
             alpha=rep_alpha,
         )
         print(f"  Completed {name}", flush=True)
+
+    curves["Chronos-Bolt + DRO-CVaR"] = run_backtest(
+        bt_panel,
+        cfg,
+        mode="convex",
+        scenarios=scenarios_map["chronos_bolt"],
+        objective="cvar_lp",
+        alpha=rep_alpha,
+        dro_rho=dro_rho_default,
+    )
+    print("  Completed Chronos-Bolt + DRO-CVaR", flush=True)
 
     # Sanity check: mv_qp vs mv_socp on Chronos-Bolt at rep_alpha
     mv_qp_df = run_backtest(

@@ -5,7 +5,7 @@ project:
 
 dates:
   fetch_start: "2012-01-01"
-  backtest_start: "2015-05-04"
+  backtest_start: "2018-01-02"
   backtest_end: "2026-03-26"
   strict_oos_start: "2024-01-02"
 
@@ -52,11 +52,8 @@ optimization:
   max_margin_usage: 0.30
   default_alpha: 10.0
   alpha_grid: [0.0, 0.25, 1.0, 2.5, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0]
-  extensions:
-    dro_rho_grid: [0.0, 0.005, 0.01, 0.02, 0.05]
-    mpc_horizon: 3
-    bull_futures_upper: 0.3
-    bull_return_lambda_grid: [0.0, 0.05, 0.1, 0.2]
+  dro_rho_default: 0.05
+  dro_rho_grid: [0.0, 0.005, 0.01, 0.02, 0.05]
 
 paths:
   raw_dir: "data/raw"
@@ -64,7 +61,6 @@ paths:
   outputs_dir: "outputs"
 
 stress_periods:
-  crash_2015: ["2015-06-01", "2016-02-29"]
   bear_2018: ["2018-01-02", "2018-12-28"]
   covid_divergence_2020: ["2020-01-02", "2020-12-31"]
   dividend_alpha_2022_2023: ["2022-01-04", "2023-12-29"]

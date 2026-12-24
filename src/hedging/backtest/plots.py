@@ -24,6 +24,7 @@ STRATEGY_COLORS = {
     "Chronos-Bolt + MV": "#2ca02c",
     "Chronos-Bolt + SemiVar": "#9467bd",
     "Chronos-Bolt + CVaR": "#d62728",
+    "Chronos-Bolt + DRO-CVaR": "#17becf",
 }
 
 
@@ -61,7 +62,7 @@ def plot_equity_and_drawdown(
         ax1.axvspan(oos_start, oos_end, color="#e6f2ff", alpha=0.6, label="2024–2026 严格样本外 (OOS)")
         ax2.axvspan(oos_start, oos_end, color="#e6f2ff", alpha=0.6)
 
-    ax1.set_title("图1：七大策略累计净值与动态回撤对比 (2015–2026 真实衍生品日频对冲)", fontsize=13, fontweight="bold")
+    ax1.set_title("图1：核心策略累计净值与动态回撤对比 (2018–2026 真实衍生品日频对冲)", fontsize=13, fontweight="bold")
     ax1.set_ylabel("累计净值 (NAV)", fontsize=11)
     ax1.grid(True, alpha=0.3)
     ax1.legend(loc="upper left", ncol=2, fontsize=9, frameon=True)
@@ -246,14 +247,20 @@ def plot_weights_structure(
         axes[1, 0].bar(x_idx + (i - 1) * width, fut_means, width=width, label=name, color=c)
         axes[1, 1].bar(x_idx + (i - 1) * width, put_means, width=width, label=name, color=c)
 
-    short_labels = ["2015股灾", "2018熊市", "2020分化", "22-23红利", "24-26OOS"]
-    axes[1, 0].set_title("五大行情区间的期货均仓 x_F", fontsize=11, fontweight="bold")
+    short_labels_map = {
+        "bear_2018": "2018熊市",
+        "covid_divergence_2020": "2020分化",
+        "dividend_alpha_2022_2023": "22-23红利",
+        "rally_and_oos_2024_2026": "24-26OOS",
+    }
+    short_labels = [short_labels_map.get(r, r) for r in regime_names]
+    axes[1, 0].set_title("四大行情区间的期货均仓 x_F", fontsize=11, fontweight="bold")
     axes[1, 0].set_xticks(x_idx)
     axes[1, 0].set_xticklabels(short_labels, fontsize=9)
     axes[1, 0].set_ylabel("平均权重 x_F")
     axes[1, 0].grid(True, axis="y", alpha=0.3)
 
-    axes[1, 1].set_title("五大行情区间的认沽期权均仓 x_P", fontsize=11, fontweight="bold")
+    axes[1, 1].set_title("四大行情区间的认沽期权均仓 x_P", fontsize=11, fontweight="bold")
     axes[1, 1].set_xticks(x_idx)
     axes[1, 1].set_xticklabels(short_labels, fontsize=9)
     axes[1, 1].set_ylabel("平均权重 x_P")
@@ -290,10 +297,16 @@ def plot_sensitivity_and_stress(
     ax1.grid(True, axis="x", alpha=0.3)
     ax1.legend(loc="upper right", fontsize=8.5, framealpha=0.92)
 
-    # Right: 5-Regime MaxDD comparison for key strategies
-    key_strats = ["No Hedge", "Dynamic Beta-Delta", "Chronos-Bolt + MV", "Chronos-Bolt + SemiVar", "Chronos-Bolt + CVaR"]
-    regimes = ["crash_2015", "bear_2018", "covid_divergence_2020", "dividend_alpha_2022_2023", "rally_and_oos_2024_2026"]
-    short_regimes = ["2015股灾", "2018熊市", "2020分化", "22-23红利", "24-26OOS"]
+    # Right: 4-Regime MaxDD comparison for key strategies
+    key_strats = [
+        "No Hedge",
+        "Dynamic Beta-Delta",
+        "Chronos-Bolt + MV",
+        "Chronos-Bolt + CVaR",
+        "Chronos-Bolt + DRO-CVaR",
+    ]
+    regimes = ["bear_2018", "covid_divergence_2020", "dividend_alpha_2022_2023", "rally_and_oos_2024_2026"]
+    short_regimes = ["2018熊市", "2020分化", "22-23红利", "24-26OOS"]
     x_idx = np.arange(len(regimes))
     width = 0.15
 
@@ -314,11 +327,11 @@ def plot_sensitivity_and_stress(
     ax2.set_xticklabels(short_regimes, fontsize=9)
     ax2.set_ylabel("最大回撤幅度 |MaxDD| (%)")
     ax2.set_ylim(0.0, max_dd_val * 1.24)
-    ax2.set_title("五大压力区间各策略最大回撤对比", fontsize=11, fontweight="bold")
+    ax2.set_title("四大压力区间各策略最大回撤对比", fontsize=11, fontweight="bold")
     ax2.grid(True, axis="y", alpha=0.3)
     ax2.legend(loc="upper right", fontsize=8, framealpha=0.92)
 
-    fig.suptitle("图4：交易摩擦敏感性分析与五大压力区间表现", fontsize=13, fontweight="bold", y=1.02)
+    fig.suptitle("图4：交易摩擦敏感性分析与四大压力区间表现", fontsize=13, fontweight="bold", y=1.02)
     fig.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=300, bbox_inches="tight")
@@ -391,125 +404,6 @@ def plot_dro_robustness(dro_df: pd.DataFrame, out_path: Path) -> None:
     plt.close(fig)
 
 
-def plot_mpc_frontier(mpc_df: pd.DataFrame, out_path: Path) -> None:
-    """Plot M6b Single-Step vs Multi-Step MPC (H=3) efficient frontier."""
-    _configure_matplotlib()
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 5.2))
-
-    full_df = mpc_df[mpc_df["sample"] == "full_sample"]
-    styles = {
-        "Single-Step (H=1)": ("#1f77b4", "o", "-"),
-        "MPC Look-Ahead (H=3)": ("#d62728", "s", "-"),
-    }
-
-    for mode_label, (color, marker, ls) in styles.items():
-        sub = full_df[full_df["policy"] == mode_label].sort_values("alpha")
-        ax1.plot(
-            sub["ann_vol"] * 100.0,
-            sub["ann_cost_drag"] * 100.0,
-            marker=marker,
-            color=color,
-            linestyle=ls,
-            linewidth=2.0,
-            label=mode_label,
-        )
-        ax2.plot(
-            sub["hist_cvar_95"] * 100.0,
-            sub["ann_return"] * 100.0,
-            marker=marker,
-            color=color,
-            linestyle=ls,
-            linewidth=2.0,
-            label=mode_label,
-        )
-
-    ax1.set_title("年化波动率 vs 年化交易成本拖累", fontsize=11, fontweight="bold")
-    ax1.set_xlabel("年化波动率 (%)")
-    ax1.set_ylabel("年化交易成本拖累 (%)")
-    ax1.grid(True, alpha=0.3)
-    ax1.legend(fontsize=9)
-
-    ax2.set_title("日95% CVaR 损失 vs 年化净收益", fontsize=11, fontweight="bold")
-    ax2.set_xlabel("日度 95% CVaR 损失 (%)")
-    ax2.set_ylabel("年化净收益 (%)")
-    ax2.grid(True, alpha=0.3)
-    ax2.legend(fontsize=9)
-
-    fig.suptitle("图6：M6b 多步前瞻 MPC (H=3, 严格展期断链) vs 单步有效前沿", fontsize=13, fontweight="bold", y=1.02)
-    fig.tight_layout()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=300, bbox_inches="tight")
-    plt.close(fig)
-
-
-def plot_bull_long_comparison(bull_df: pd.DataFrame, out_path: Path) -> None:
-    """Plot M6c defensive [-1.0, 0.0] vs bull-long [-1.0, 0.3] comparison."""
-    _configure_matplotlib()
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5.2))
-
-    full_sub = bull_df[bull_df["sample"] == "full_sample"].reset_index(drop=True)
-    oos_sub = bull_df[bull_df["sample"] == "strict_oos"].reset_index(drop=True)
-    labels = full_sub["config_label"].tolist()
-    x_idx = np.arange(len(labels))
-    width = 0.36
-
-    ax1.bar(
-        x_idx - width / 2,
-        full_sub["ann_return"] * 100.0,
-        width=width,
-        color="#1f77b4",
-        label="全样本 (2015–2026)",
-    )
-    ax1.bar(
-        x_idx + width / 2,
-        oos_sub["ann_return"] * 100.0,
-        width=width,
-        color="#ff7f0e",
-        label="严格OOS (2024–2026)",
-    )
-    ax1.axhline(0.0, color="black", linewidth=0.8)
-    ax1.set_xticks(x_idx)
-    ax1.set_xticklabels(labels, rotation=18, ha="right", fontsize=8.5)
-    ax1.set_ylabel("年化净收益率 (%)")
-    ax1.set_title("年化净收益对比：纯防守 vs 允许期货做多", fontsize=11, fontweight="bold")
-    ax1.grid(True, axis="y", alpha=0.3)
-    y1_lo, y1_hi = ax1.get_ylim()
-    if y1_hi > 0:
-        ax1.set_ylim(y1_lo, y1_hi * 1.28)
-    ax1.legend(loc="upper center", ncol=2, fontsize=8.5)
-
-    ax2.bar(
-        x_idx - width / 2,
-        full_sub["sharpe"],
-        width=width,
-        color="#2ca02c",
-        label="全样本 Sharpe",
-    )
-    ax2.bar(
-        x_idx + width / 2,
-        oos_sub["sharpe"],
-        width=width,
-        color="#9467bd",
-        label="严格OOS Sharpe",
-    )
-    ax2.axhline(0.0, color="black", linewidth=0.8)
-    ax2.set_xticks(x_idx)
-    ax2.set_xticklabels(labels, rotation=18, ha="right", fontsize=8.5)
-    ax2.set_ylabel("年化 Sharpe 比率")
-    ax2.set_title("风险调整收益对比：期望收益项 λ 的样本外表现", fontsize=11, fontweight="bold")
-    ax2.grid(True, axis="y", alpha=0.3)
-    y2_lo, y2_hi = ax2.get_ylim()
-    if y2_hi > 0:
-        ax2.set_ylim(y2_lo, y2_hi * 1.28)
-    ax2.legend(loc="upper center", ncol=2, fontsize=8.5)
-
-    fig.suptitle("图7：M6c 牛市允许适度期货多头对照实验 ([-1, 0] vs [-1, 0.3])", fontsize=13, fontweight="bold", y=1.02)
-    fig.tight_layout()
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=300, bbox_inches="tight")
-    plt.close(fig)
-
-
 def plot_ih_vs_if_comparison(
     ih_if_df: pd.DataFrame,
     curves: dict[str, pd.DataFrame],
@@ -571,7 +465,7 @@ def plot_ih_vs_if_comparison(
     ax2.grid(True, axis="y", alpha=0.3)
     ax2.legend(fontsize=9)
 
-    fig.suptitle("图8：M6d 股指期货标的对比实验 (IH vs IF vs IH+IF + 50ETF Put)", fontsize=13, fontweight="bold", y=1.02)
+    fig.suptitle("图6：M6d 股指期货标的对比实验 (IH vs IF vs IH+IF + 50ETF Put)", fontsize=13, fontweight="bold", y=1.02)
     fig.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=300, bbox_inches="tight")

@@ -7,7 +7,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from hedging.optimization.mpc import MultiStepLookaheadOptimizer
 from hedging.optimization.solvers import (
     ConvexHedgingOptimizer,
     compute_dynamic_beta_delta_hedge,
@@ -106,12 +105,11 @@ def run_backtest(
     dro_rho: float = 0.0,
     return_lambda: float = 0.0,
     futures_bounds: tuple[float, float] | None = None,
-    mpc_horizon: int | None = None,
     futures_universe: str = "ih",
     if_scenarios: np.ndarray | None = None,
 ) -> pd.DataFrame:
     """Run daily MTM backtest with exact fund conservation and ML4T cost model."""
-    if mode not in ("no_hedge", "beta_delta", "convex", "mpc"):
+    if mode not in ("no_hedge", "beta_delta", "convex"):
         raise ValueError(f"Unsupported backtest mode: {mode}")
     if futures_universe not in ("ih", "if", "ih_if"):
         raise ValueError(f"Unsupported futures_universe: {futures_universe}")
@@ -127,14 +125,14 @@ def run_backtest(
         raise ValueError("rebalance_every must be >= 1")
 
     n_rows = len(bt_panel)
-    if mode in ("convex", "mpc"):
+    if mode == "convex":
         if scenarios is None:
-            raise ValueError("scenarios must be provided when mode in ('convex', 'mpc').")
+            raise ValueError("scenarios must be provided when mode == 'convex'.")
         if scenarios.shape[0] != n_rows:
             raise ValueError(
                 f"Scenario length {scenarios.shape[0]} != backtest rows {n_rows}."
             )
-    if futures_universe in ("if", "ih_if") and mode in ("convex", "mpc") and if_scenarios is None:
+    if futures_universe in ("if", "ih_if") and mode == "convex" and if_scenarios is None:
         raise ValueError("if_scenarios must be provided when futures_universe includes 'if'.")
 
     dates = pd.to_datetime(bt_panel["date"]).to_numpy()
@@ -153,11 +151,6 @@ def run_backtest(
     ih_roll = bt_panel["ih_roll_flag"].to_numpy(dtype=bool)
     ih_close_raw = bt_panel["ih_close_raw"].to_numpy(dtype=float)
     ih_adv = bt_panel["ih_adv_contracts_20d"].to_numpy(dtype=float)
-    ih_tte_days = (
-        bt_panel["ih_tte_days"].to_numpy(dtype=float)
-        if "ih_tte_days" in bt_panel.columns
-        else None
-    )
 
     has_if = "if_ret_1d" in bt_panel.columns
     if futures_universe in ("if", "ih_if") and not has_if:
@@ -177,11 +170,6 @@ def run_backtest(
         bt_panel["if_adv_contracts_20d"].to_numpy(dtype=float)
         if has_if
         else np.ones(n_rows, dtype=float)
-    )
-    if_tte_days = (
-        bt_panel["if_tte_days"].to_numpy(dtype=float)
-        if "if_tte_days" in bt_panel.columns
-        else None
     )
 
     close_50 = bt_panel["close_50"].to_numpy(dtype=float)
@@ -244,8 +232,6 @@ def run_backtest(
     notional_cny = float(rd_cfg["portfolio_notional_cny"])
     horizon_days = int(hor_cfg["forecast_horizon_days"])
     tdpy = int(hor_cfg["trading_days_per_year"])
-    opt_roll_days = int(hor_cfg["roll_days_before_expiry"])
-    fut_roll_days = int(rd_cfg["ih_roll_days_before_expiry"])
 
     fut_bounds = (
         (float(opt_cfg["futures_bounds"][0]), float(opt_cfg["futures_bounds"][1]))
@@ -257,17 +243,8 @@ def run_backtest(
     max_margin = float(opt_cfg["max_margin_usage"])
 
     n_fut_assets = 2 if futures_universe == "ih_if" else 1
-    if mode == "mpc" and n_fut_assets != 1:
-        raise ValueError("MPC mode currently supports 1 futures asset ('ih' or 'if').")
-
-    h_mpc = (
-        int(opt_cfg["extensions"]["mpc_horizon"])
-        if mpc_horizon is None
-        else int(mpc_horizon)
-    )
 
     optimizer: ConvexHedgingOptimizer | None = None
-    mpc_optimizer: MultiStepLookaheadOptimizer | None = None
     if mode == "convex":
         optimizer = ConvexHedgingOptimizer(
             n_scenarios=int(scenarios.shape[1]),
@@ -281,20 +258,6 @@ def run_backtest(
             dro_rho=float(dro_rho),
             return_lambda=float(return_lambda),
             n_futures=n_fut_assets,
-        )
-    elif mode == "mpc":
-        mpc_optimizer = MultiStepLookaheadOptimizer(
-            n_scenarios=int(scenarios.shape[1]),
-            horizon=h_mpc,
-            objective=objective,
-            cvar_beta=float(opt_cfg["cvar_beta"]),
-            semivariance_target=float(opt_cfg["semivariance_target"]),
-            futures_bounds=fut_bounds,
-            put_bounds=put_bounds,
-            futures_margin_rate=fut_margin_rate,
-            max_margin_usage=max_margin,
-            dro_rho=float(dro_rho),
-            return_lambda=float(return_lambda),
         )
 
     gross_ret = np.zeros(n_rows, dtype=float)
@@ -404,7 +367,7 @@ def run_backtest(
                     x_t[0] = np.sign(x_t[0]) * max_fut_mag
             else:
                 x_t = x_prev_eff.copy()
-        else:  # convex or mpc
+        else:  # convex
             if is_rebal:
                 tau_t = max(opt_tte_days[t] / float(tdpy), 1.0 / float(tdpy))
                 # 2026-12-06 HIGH-3 定案：按锁定合约自身 opt_iv[t] 乘性外推情景波动率，避免深度实值期权产生虚构 IV Crush。
@@ -442,41 +405,16 @@ def run_backtest(
                     if futures_universe == "ih_if"
                     else np.array([c_fut, c_put], dtype=float)
                 )
-                if mode == "convex":
-                    assert optimizer is not None
-                    res = optimizer.solve(
-                        h_t=h_t,
-                        sigma_mat=sigma_mat,
-                        x_prev_eff=x_prev_eff,
-                        costs=costs_vec,
-                        alpha=alpha,
-                        put_price_ratio=opt_close[t] / close_50[t],
-                    )
-                    x_t = res.x
-                else:  # mpc
-                    assert mpc_optimizer is not None
-                    # 2026-12-06 HIGH-1 定案：严格因果预测未来换仓日——仅使用当日 t 的确定性剩余交易日
-                    # (ih_tte_days[t] / opt_tte_days[t]) 推算 k_step >= 1 换仓，严禁读取 t + k_step 未来行。
-                    roll_flags_mpc = np.zeros((h_mpc, 2), dtype=bool)
-                    fut_tte_active = if_tte_days if futures_universe == "if" else ih_tte_days
-                    for k_step in range(1, h_mpc):
-                        if fut_tte_active is not None:
-                            roll_flags_mpc[k_step, 0] = (
-                                int(fut_tte_active[t]) - k_step == fut_roll_days
-                            )
-                        roll_flags_mpc[k_step, 1] = (
-                            int(opt_tte_days[t]) - k_step == opt_roll_days
-                        )
-                    res_mpc = mpc_optimizer.solve(
-                        h_t=h_t,
-                        sigma_mat=sigma_mat,
-                        x_prev_eff=x_prev_eff,
-                        costs=costs_vec,
-                        alpha=alpha,
-                        put_price_ratio=opt_close[t] / close_50[t],
-                        roll_flags=roll_flags_mpc,
-                    )
-                    x_t = res_mpc.x
+                assert optimizer is not None
+                res = optimizer.solve(
+                    h_t=h_t,
+                    sigma_mat=sigma_mat,
+                    x_prev_eff=x_prev_eff,
+                    costs=costs_vec,
+                    alpha=alpha,
+                    put_price_ratio=opt_close[t] / close_50[t],
+                )
+                x_t = res.x
             else:
                 if futures_universe == "ih_if":
                     x_t = np.array(

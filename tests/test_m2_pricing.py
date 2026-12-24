@@ -178,4 +178,4 @@ def test_monthly_rollover_schedule_invariants() -> None:
             assert int(sched.loc[i, "tau_days"]) == int(sched.loc[i - 1, "tau_days"]) - 1
 
     n_rolls = int(sched["is_roll_day"].sum())
-    assert 130 <= n_rolls <= 145
+    assert 95 <= n_rolls <= 105

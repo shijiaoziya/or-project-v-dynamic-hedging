@@ -24,8 +24,8 @@ def test_option_surface_causal_truncation_and_no_nans() -> None:
     op = pd.read_parquet(pdir / "options_50etf_clean.parquet")
 
     feat_full = build_option_surface_features(mp, op)
-    assert len(feat_full) == 2649
-    assert str(pd.to_datetime(feat_full["date"]).min().date()) == "2015-05-04"
+    assert len(feat_full) == 1995
+    assert str(pd.to_datetime(feat_full["date"]).min().date()) == "2018-01-02"
     assert str(pd.to_datetime(feat_full["date"]).max().date()) == "2026-03-26"
     assert not feat_full[list(ALL_FEATURE_COLS)].isna().any().any()
 
