@@ -288,6 +288,40 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
 
    ![图5：Wasserstein-1 DRO 尖角正则死区与波动率自动门控机制](figures/sg_fig5_dro_deadzone.png)
 
+### 3.3 有效前沿与随机规划的价值（VSS 与 EVPI）
+
+1. **有效前沿（Efficient Frontier，帕累托最优权衡曲线）**  
+   在多目标动态对冲决策中，机构同时追求风险压缩、净收益留存与摩擦成本控制。通过系统性扫描换手成本惩罚权重 $\alpha \ge 0$（Turnover Penalty Weight，换手惩罚权重，无量纲）与 Wasserstein 分布球半径 $\rho \ge 0$（Wasserstein Ball Radius，鲁棒半径，无量纲），可在风险指标（年化波动率 $\sigma_{\text{ann}}$，无量纲年化小数；或 $95\%$ 条件风险价值 $\text{CVaR}_{0.95}$，无量纲日度损失率）、组合净收益率（Net Return，无量纲）与交易成本拖累（Transaction Cost Drag，无量纲）之间描摹出一条**帕累托最优（Pareto-Optimal）有效前沿**。增大 $\alpha$ 沿时间维度抑制高频换仓噪音，而增大 $\rho$ 则激活原点尖角死区门控，使优化器仅在极端左尾风险突破不确定性阈值时才开启保护，从而在“回撤压缩”与“贴水/权利金损耗”之间锁定内部最优权衡点。
+
+2. **随机规划价值（Birge–Louveaux 经典评价框架）**  
+   在任意交易日 $t$，记当日纯防守与保证金可行域为 $\mathcal{X}_t \subset \mathbb{R}^2$（Feasible Hedging Set，无量纲权重空间，由 $x_t^{\text{fut}} \in [-1, 0]$、$x_t^{\text{put}} \in [0, 1]$ 与线性保证金上限 $0.12|x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.30$ 共同界定）。对于第 $s \in \{1, 2, \dots, 300\}$ 个联合情景 $\xi_t^{(s)} := (h_t^{(s)}, \Sigma_{t,s})$，定义情景组合净损失函数与确定性正则惩罚项分别为：
+   $$f_t(x; \xi_t^{(s)}) := -\big(h_t^{(s)} + \Sigma_{t,s} x\big), \qquad g_t(x) := \alpha c_t^\top |x - x_{t-1}^{\text{eff}}| + \rho \|x\|_2$$
+   其中 $f_t(x; \xi_t^{(s)})$ 为情景 $s$ 下的日度或持仓期组合净损失（Portfolio Loss，无量纲收益率），$g_t(x)$ 为换手摩擦与分布鲁棒联合正则项（Regularizer，无量纲损失惩罚）。据此构造 Birge–Louveaux 框架下的四个核心优化与评估问题：
+   - **EV**（Expected Value Problem，确定性均值问题）：将 $S = 300$ 个条件情景压缩为单一的点期望 $(\bar{h}_t, \bar{\Sigma}_t) := \frac{1}{300}\sum_{s=1}^{300} (h_t^{(s)}, \Sigma_{t,s})$（Conditional Expectation，条件均值，无量纲），求解确定性点预测优化问题：
+     $$x_{\text{EV}}^* \in \arg\min_{x \in \mathcal{X}_t} \big\{-(\bar{h}_t + \bar{\Sigma}_t x) + g_t(x)\big\}$$
+   - **RP**（Recourse / Stochastic Problem，300 情景随机规划问题）：直接在全部 300 个情景分布上最小化一致性左尾风险与正则惩罚：
+     $$\text{RP}_t = \min_{x \in \mathcal{X}_t} \big\{\text{CVaR}_{0.95}\big(-(h_t + \Sigma_t x)\big) + g_t(x)\big\}$$
+     并记其全局最优解为 $x_{\text{RP}}^* \in \mathcal{X}_t$（Stochastic Optimal Hedge，随机规划最优对冲权重，无量纲）。
+   - **EEV**（Expected Result of Using the EV Solution，确定性解在随机世界中的真实目标值）：将确定性均值解 $x_{\text{EV}}^*$ 代入真实的 300 情景随机目标函数中进行事后评估：
+     $$\text{EEV}_t = \text{CVaR}_{0.95}\big(-(h_t + \Sigma_t x_{\text{EV}}^*)\big) + g_t(x_{\text{EV}}^*)$$
+   - **WS**（Wait-and-See，完美信息先知下界）：假设决策者在下单前已确知未来究竟实现哪一个情景 $s$，定义逐情景最优最小损失 $L_t^*(s) := \min_{x \in \mathcal{X}_t} \big\{-(h_t^{(s)} + \Sigma_{t,s} x) + g_t(x)\big\}$（Scenario-wise Oracle Loss，单情景先知最小损失，无量纲），并对所有情景取 $95\%$ 条件风险价值：
+     $$\text{WS}_t = \text{CVaR}_{0.95}(L_t^*)$$
+
+3. **四行初等证明（$\text{WS}_t \le \text{RP}_t \le \text{EEV}_t$）**  
+   1. 由于确定性均值解 $x_{\text{EV}}^* \in \mathcal{X}_t$ 同样满足随机规划问题 RP 的全部可行域约束，依据 $x_{\text{RP}}^*$ 在 $\mathcal{X}_t$ 上的全局最优性，立得 $\text{RP}_t \le \text{EEV}_t$，从而定义**随机解的价值**：
+      $$\text{VSS}_t := \text{EEV}_t - \text{RP}_t \ge 0$$
+      （**VSS**，Value of the Stochastic Solution，随机解的价值，无量纲损失差值）。
+   2. 对每一个情景 $s \in \{1, 2, \dots, 300\}$，因 $x_{\text{RP}}^* \in \mathcal{X}_t$，由逐情景极小值 $L_t^*(s) = \min_{x \in \mathcal{X}_t} \{-(h_t^{(s)} + \Sigma_{t,s} x) + g_t(x)\}$ 的定义必有逐情景不等式：
+      $$L_t^*(s) \le -(h_t^{(s)} + \Sigma_{t,s} x_{\text{RP}}^*) + g_t(x_{\text{RP}}^*)$$
+   3. 由一致性风险度量 $\text{CVaR}_{0.95}$ 的**单调性**（Monotonicity：若 $A^{(s)} \le B^{(s)}$ 对所有情景成立，则 $\text{CVaR}_{0.95}(A) \le \text{CVaR}_{0.95}(B)$）与**平移等变性**（Translation Equivariance：与情景无关的非负确定性常数 $g_t(x_{\text{RP}}^*)$ 可直接提出 $\text{CVaR}_{0.95}$ 算子之外），对上式两边同取 $\text{CVaR}_{0.95}$ 得：
+      $$\text{WS}_t = \text{CVaR}_{0.95}(L_t^*) \le \text{CVaR}_{0.95}\big(-(h_t + \Sigma_t x_{\text{RP}}^*)\big) + g_t(x_{\text{RP}}^*) = \text{RP}_t$$
+   4. 移项即得**完美信息期望价值**：
+      $$\text{EVPI}_t := \text{RP}_t - \text{WS}_t \ge 0$$
+      （**EVPI**，Expected Value of Perfect Information，完美信息期望价值，无量纲损失差值）。综合第 1 步与第 3 步，恒有 $\text{WS}_t \le \text{RP}_t \le \text{EEV}_t$ 严格成立。$\blacksquare$
+
+4. **金融直觉总结（为什么点预测对冲必然失效？）**  
+   将 300 个联合情景坍缩为单一均值 $(\bar{h}_t, \bar{\Sigma}_t)$ 会彻底抹除收益率分布的方差与 $5\%$ 极端左尾，同时令优化器对欧式看跌期权的二阶凸性 $\Gamma_P > 0$（Option Convexity，期权凸性，无量纲；由 Jensen 不等式 $\mathbb{E}[\max(K - S_T, 0)] > \max(K - \mathbb{E}[S_T], 0)$ 可知，点期望会低估甚至归零虚值期权的非线性尾部保护价值）完全“失明”。由此导致确定性解 $x_{\text{EV}}^*$ 在不同门控下呈现两种极端病态：当 $\rho = 0$ 时，$x_{\text{EV}}^*$ 退化为仅追逐微弱均值漂移的方向性投机，造成过度做空与显著负携带拖累；而当 $\rho = 0.05$ 时，点均值抹平左尾风险使原点边际降险斜率低于门槛 $\rho$，$x_{\text{EV}}^*$ 被原点尖角彻底锁死在零仓位死区（完全放弃对冲）。只有保留完整情景分布的随机规划（RP）与分布鲁棒门控（$\rho > 0$）协同作用，才能在危机左尾中及时激活非线性保护并在平静期优雅休眠。
+
 ---
 
 ## 第 4 章 逐日盯市回测会计恒等式与评价指标
