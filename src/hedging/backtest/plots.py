@@ -81,6 +81,7 @@ def plot_efficient_frontiers(
     frontier_df: pd.DataFrame,
     summary_df: pd.DataFrame,
     out_path: Path,
+    champion_frontier_df: pd.DataFrame | None = None,
 ) -> None:
     """Plot 2x2 efficient frontier panels: Forecast Models (top) & Risk Measures (bottom)."""
     _configure_matplotlib()
@@ -183,7 +184,47 @@ def plot_efficient_frontiers(
     axes[1, 1].set_xlabel("日度 95% CVaR 损失 (%)")
     axes[1, 1].set_ylabel("年化净收益 (%)")
     axes[1, 1].grid(True, alpha=0.3)
-    axes[1, 1].legend(loc="lower right", fontsize=8.5)
+
+    if champion_frontier_df is not None and not champion_frontier_df.empty:
+        champ = champion_frontier_df.copy()
+        if "sample" in champ.columns:
+            champ = champ[champ["sample"] == "full_sample"]
+        champ = champ.sort_values("dro_rho")
+        champ_label = "Chronos-2 LoRA + DRO-CVaR (ρ∈[0,0.08])"
+        star_row = champ.loc[(champ["dro_rho"] - 0.05).abs().idxmin()]
+        champ_color = "#111111"
+
+        panel_specs = [
+            (axes[0, 0], "ann_vol", "ann_cost_drag"),
+            (axes[0, 1], "ann_vol", "ann_return"),
+            (axes[1, 0], "hist_cvar_95", "ann_cost_drag"),
+            (axes[1, 1], "hist_cvar_95", "ann_return"),
+        ]
+        for ax, x_col, y_col in panel_specs:
+            ax.plot(
+                champ[x_col] * 100.0,
+                champ[y_col] * 100.0,
+                marker="D",
+                markersize=4.5,
+                color=champ_color,
+                linewidth=2.5,
+                label=champ_label,
+                zorder=6,
+            )
+            ax.scatter(
+                float(star_row[x_col]) * 100.0,
+                float(star_row[y_col]) * 100.0,
+                marker="*",
+                s=220,
+                color="#ffd700",
+                edgecolors="#b2182b",
+                linewidths=1.2,
+                label="Champion ρ=0.05",
+                zorder=7,
+            )
+            ax.legend(fontsize=8.0, loc="best")
+    else:
+        axes[1, 1].legend(loc="lower right", fontsize=8.5)
 
     alpha_max = round(float(frontier_df["alpha"].max()))
     fig.suptitle(
@@ -466,6 +507,137 @@ def plot_ih_vs_if_comparison(
     ax2.legend(fontsize=9)
 
     fig.suptitle("图6：M6d 股指期货标的对比实验 (IH vs IF vs IH+IF + 50ETF Put)", fontsize=13, fontweight="bold", y=1.02)
+    fig.tight_layout()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_vss_evpi_analysis(
+    daily_cvar_df: pd.DataFrame,
+    daily_dro_df: pd.DataFrame,
+    vss_summary_df: pd.DataFrame,
+    realized_bt_df: pd.DataFrame,
+    out_path: Path,
+    model_name: str = "Chronos-2 LoRA",
+) -> None:
+    """Plot 3-panel 300-DPI Birge-Louveaux VSS/EVPI and EV vs RP realized comparison."""
+    _configure_matplotlib()
+    fig, axes = plt.subplots(1, 3, figsize=(18.0, 5.4), dpi=300)
+
+    # Panel (a): Daily VSS_t (% 5d CVaR reduction) across 2018-2026
+    ax0 = axes[0]
+    dates = pd.to_datetime(daily_cvar_df["date"])
+    vss_cvar = daily_cvar_df["vss"].to_numpy(dtype=float) * 100.0
+    vss_dro = daily_dro_df["vss"].to_numpy(dtype=float) * 100.0
+    ax0.plot(dates, vss_cvar, color="#d62728", linewidth=0.9, alpha=0.85, label="CVaR (ρ=0.00)")
+    ax0.plot(dates, vss_dro, color="#1f77b4", linewidth=0.9, alpha=0.80, label="DRO-CVaR (ρ=0.05)")
+    ax0.axhline(0.0, color="#333333", linewidth=0.7, linestyle="--")
+
+    # Highlight crisis spikes (top peaks)
+    peak_idx = int(np.argmax(vss_cvar))
+    ax0.scatter(dates.iloc[peak_idx], vss_cvar[peak_idx], color="#b2182b", s=35, zorder=5)
+    ax0.annotate(
+        f"峰值 {vss_cvar[peak_idx]:.2f}%\n({dates.iloc[peak_idx].strftime('%Y-%m-%d')})",
+        xy=(dates.iloc[peak_idx], vss_cvar[peak_idx]),
+        xytext=(12, -18),
+        textcoords="offset points",
+        fontsize=7.5,
+        color="#b2182b",
+        arrowprops={"arrowstyle": "->", "color": "#b2182b", "lw": 0.8},
+    )
+    ax0.set_title(f"(a) {model_name} 逐日随机解价值 VSS_t", fontsize=10.5, fontweight="bold")
+    ax0.set_ylabel("VSS_t = EEV_t - RP_t (% 5日CVaR)")
+    ax0.set_xlabel("交易日期")
+    ax0.grid(True, alpha=0.3)
+    ax0.legend(fontsize=8.5, loc="upper right", frameon=True)
+
+    # Panel (b): Birge-Louveaux Sandwich (WS <= RP <= EEV) across Full & 4 Regimes
+    ax1 = axes[1]
+    regimes = [
+        ("full_sample", "全样本"),
+        ("bear_2018", "2018熊市"),
+        ("covid_divergence_2020", "2020分化"),
+        ("dividend_alpha_2022_2023", "22-23红利"),
+        ("rally_and_oos_2024_2026", "24-26OOS"),
+    ]
+    sub_b = vss_summary_df[
+        (vss_summary_df["model"] == model_name) & (vss_summary_df["dro_rho"] == 0.0)
+    ].set_index("regime")
+    x_idx = np.arange(len(regimes))
+    w = 0.25
+    ws_vals = [float(sub_b.loc[r, "ws_mean"]) * 100.0 for r, _ in regimes]
+    rp_vals = [float(sub_b.loc[r, "rp_mean"]) * 100.0 for r, _ in regimes]
+    eev_vals = [float(sub_b.loc[r, "eev_mean"]) * 100.0 for r, _ in regimes]
+
+    ax1.bar(x_idx - w, ws_vals, width=w, color="#2ca02c", label="WS (完全信息)")
+    ax1.bar(x_idx, rp_vals, width=w, color="#1f77b4", label="RP (300情景随机解)")
+    ax1.bar(x_idx + w, eev_vals, width=w, color="#ff7f0e", label="EEV (均值解评估)")
+    for i, (ws_v, rp_v, eev_v) in enumerate(zip(ws_vals, rp_vals, eev_vals, strict=True)):
+        vss_v = eev_v - rp_v
+        evpi_v = rp_v - ws_v
+        ax1.text(
+            i,
+            max(ws_v, rp_v, eev_v) + 0.08,
+            f"VSS={vss_v:.2f}%\nEVPI={evpi_v:.2f}%",
+            ha="center",
+            va="bottom",
+            fontsize=6.8,
+        )
+    ax1.set_xticks(x_idx)
+    ax1.set_xticklabels([lbl for _, lbl in regimes], fontsize=8.5, rotation=15, ha="right")
+    ax1.set_ylim(0.0, max(eev_vals) * 1.25)
+    ax1.set_ylabel("5日目标函数值 (% CVaR+摩擦)")
+    ax1.set_title("(b) Birge-Louveaux 三明治不等式 (WS ≤ RP ≤ EEV)", fontsize=10.5, fontweight="bold")
+    ax1.grid(True, axis="y", alpha=0.3)
+    ax1.legend(fontsize=8.0, loc="upper left", frameon=True)
+
+    # Panel (c): Realized 2018-2026 & Strict OOS Sharpe / MaxDD (EV vs RP vs No Hedge)
+    ax2 = axes[2]
+    comp_rows = [
+        ("No Hedge", "No Hedge"),
+        (f"{model_name} EV (ρ=0.05)", "EV (ρ=0.05)"),
+        (f"{model_name} RP (ρ=0.05)", "RP (ρ=0.05)"),
+        (f"{model_name} EV (ρ=0.00)", "EV (ρ=0.00)"),
+        (f"{model_name} RP (ρ=0.00)", "RP (ρ=0.00)"),
+    ]
+    full_r = realized_bt_df[realized_bt_df["sample"] == "full_sample"].set_index("strategy")
+    oos_r = realized_bt_df[realized_bt_df["sample"] == "strict_oos"].set_index("strategy")
+
+    labels_c = [lbl for _, lbl in comp_rows]
+    xc = np.arange(len(labels_c))
+    wc = 0.34
+    sh_full = [float(full_r.loc[k, "sharpe"]) for k, _ in comp_rows]
+    sh_oos = [float(oos_r.loc[k, "sharpe"]) for k, _ in comp_rows]
+    dd_full = [abs(float(full_r.loc[k, "max_drawdown"])) * 100.0 for k, _ in comp_rows]
+
+    b1 = ax2.bar(xc - wc / 2, sh_full, width=wc, color="#4c72b0", label="2018–2026 Sharpe")
+    ax2.bar(xc + wc / 2, sh_oos, width=wc, color="#dd8452", label="严格OOS Sharpe")
+    ax2.axhline(0.0, color="#333333", linewidth=0.8)
+    for bar, dd_v in zip(b1, dd_full, strict=True):
+        ax2.text(
+            bar.get_x() + bar.get_width() / 2,
+            max(bar.get_height(), 0.0) + 0.02,
+            f"DD:{dd_v:.1f}%",
+            ha="center",
+            va="bottom",
+            fontsize=6.8,
+            color="#333333",
+        )
+    ax2.set_xticks(xc)
+    ax2.set_xticklabels(labels_c, fontsize=8.0, rotation=18, ha="right")
+    ax2.set_ylim(min(0.0, min(sh_full + sh_oos)) - 0.08, max(sh_full + sh_oos) * 1.22)
+    ax2.set_ylabel("年化 Sharpe 比率")
+    ax2.set_title("(c) 确定性均值解 (EV) vs 随机解 (RP) 实盘表现", fontsize=10.5, fontweight="bold")
+    ax2.grid(True, axis="y", alpha=0.3)
+    ax2.legend(fontsize=8.0, loc="upper left", frameon=True)
+
+    fig.suptitle(
+        f"图8：随机规划价值 (VSS / EVPI) 与确定性均值解实盘对比 ({model_name})",
+        fontsize=13,
+        fontweight="bold",
+        y=1.02,
+    )
     fig.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=300, bbox_inches="tight")
