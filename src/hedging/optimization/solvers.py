@@ -196,3 +196,165 @@ def compute_dynamic_beta_delta_hedge(
             beta = cov / var_50
     x_fut = float(np.clip(-beta, futures_bounds[0], futures_bounds[1]))
     return np.array([x_fut, 0.0], dtype=float)
+
+
+def apply_asymmetric_hysteresis(
+    x_raw: np.ndarray,
+    x_prev_eff: np.ndarray,
+    theta_enter: float = 0.15,
+    delta_inc: float = 0.03,
+    delta_dec: float = 0.20,
+    theta_exit: float = 0.03,
+) -> np.ndarray:
+    """Apply asymmetric deadzone hysteresis to raw target weights [x_fut, x_put]."""
+    x_out = np.asarray(x_prev_eff, dtype=float).copy()
+    x_raw_arr = np.asarray(x_raw, dtype=float)
+    for j in range(len(x_out)):
+        mag_raw = abs(float(x_raw_arr[j]))
+        mag_prev = abs(float(x_out[j]))
+        if mag_prev < 1e-6:
+            x_out[j] = float(x_raw_arr[j]) if mag_raw >= theta_enter else 0.0
+        elif mag_raw >= mag_prev:
+            if (mag_raw - mag_prev) >= delta_inc:
+                x_out[j] = float(x_raw_arr[j])
+        else:
+            if mag_raw <= theta_exit:
+                x_out[j] = 0.0
+            elif (mag_prev - mag_raw) >= delta_dec:
+                x_out[j] = float(x_raw_arr[j])
+    return x_out
+
+
+class LookAheadHedgingOptimizer:
+    """2-Period (10-day) deterministic-recourse look-ahead CVaR+DRO optimizer."""
+
+    def __init__(
+        self,
+        n_scenarios: int,
+        cvar_beta: float = 0.95,
+        futures_bounds: tuple[float, float] = (-1.0, 0.0),
+        put_bounds: tuple[float, float] = (0.0, 1.0),
+        futures_margin_rate: float = 0.12,
+        max_margin_usage: float = 0.30,
+        dro_rho: float = 0.05,
+        w_10d: float = 0.75,
+        beta_cost2: float = 0.80,
+        beta_roll: float = 1.00,
+        solver: str = "CLARABEL",
+    ) -> None:
+        self.n_scenarios = int(n_scenarios)
+        self.cvar_beta = float(cvar_beta)
+        self.futures_bounds = futures_bounds
+        self.put_bounds = put_bounds
+        self.futures_margin_rate = float(futures_margin_rate)
+        self.max_margin_usage = float(max_margin_usage)
+        self.dro_rho = float(dro_rho)
+        self.w_10d = float(w_10d)
+        self.beta_cost2 = float(beta_cost2)
+        self.beta_roll = float(beta_roll)
+        self.solver = solver
+
+    def solve(
+        self,
+        h1: np.ndarray,
+        sig1: np.ndarray,
+        h2: np.ndarray,
+        sig2: np.ndarray,
+        x_prev_eff: np.ndarray,
+        costs: np.ndarray,
+        alpha: float,
+        roll_flags_soon: np.ndarray,
+        put_price_ratio: float,
+        fixed_x1: np.ndarray | None = None,
+    ) -> OptimizationResult:
+        """Solve one 2-period look-ahead hedging step."""
+        s_cnt = len(h1)
+        n_assets = 2
+        w_c = np.maximum(float(alpha) * np.asarray(costs, dtype=float), 0.0)
+        r_fut = bool(roll_flags_soon[0] > 0.5)
+        r_put = bool(roll_flags_soon[1] > 0.5)
+        p_ratio = max(float(put_price_ratio), 0.0)
+
+        x1 = cp.Variable(n_assets)
+        x2 = cp.Variable(n_assets)
+        u1_plus = cp.Variable(n_assets, nonneg=True)
+        u1_minus = cp.Variable(n_assets, nonneg=True)
+        u2_plus = cp.Variable(n_assets, nonneg=True)
+        u2_minus = cp.Variable(n_assets, nonneg=True)
+        x1_fp = cp.Variable(nonneg=True)
+        x1_fn = cp.Variable(nonneg=True)
+        x2_fp = cp.Variable(nonneg=True)
+        x2_fn = cp.Variable(nonneg=True)
+
+        w1 = np.asarray(h1, dtype=float) + np.asarray(sig1, dtype=float) @ x1
+        w2 = np.asarray(h2, dtype=float) + np.asarray(sig2, dtype=float) @ x2
+        w10 = w1 + w2
+        x1_after_roll = cp.hstack([0.0 if r_fut else x1[0], 0.0 if r_put else x1[1]])
+
+        constraints: list[cp.Constraint] = [
+            x1 == np.asarray(x_prev_eff, dtype=float) + u1_plus - u1_minus,
+            x1[0] == x1_fp - x1_fn,
+            x1[0] >= self.futures_bounds[0],
+            x1[0] <= self.futures_bounds[1],
+            x1[1] >= self.put_bounds[0],
+            x1[1] <= self.put_bounds[1],
+            self.futures_margin_rate * (x1_fp + x1_fn) + p_ratio * x1[1]
+            <= self.max_margin_usage,
+            x2 == x1_after_roll + u2_plus - u2_minus,
+            x2[0] == x2_fp - x2_fn,
+            x2[0] >= self.futures_bounds[0],
+            x2[0] <= self.futures_bounds[1],
+            x2[1] >= self.put_bounds[0],
+            x2[1] <= self.put_bounds[1],
+            self.futures_margin_rate * (x2_fp + x2_fn) + p_ratio * x2[1]
+            <= self.max_margin_usage,
+        ]
+        if fixed_x1 is not None:
+            constraints.append(x1 == np.asarray(fixed_x1, dtype=float))
+
+        eta1 = cp.Variable()
+        z1 = cp.Variable(s_cnt, nonneg=True)
+        constraints.append(z1 >= -w1 - eta1)
+        cvar1 = eta1 + cp.sum(z1) / ((1.0 - self.cvar_beta) * s_cnt)
+
+        eta10 = cp.Variable()
+        z10 = cp.Variable(s_cnt, nonneg=True)
+        constraints.append(z10 >= -w10 - eta10)
+        cvar10 = eta10 + cp.sum(z10) / ((1.0 - self.cvar_beta) * s_cnt)
+
+        risk_expr = (1.0 - self.w_10d) * cvar1 + self.w_10d * cvar10
+        tx1 = w_c @ (u1_plus + u1_minus)
+        tx2 = self.beta_cost2 * (w_c @ (u2_plus + u2_minus))
+        roll_terms = []
+        if r_fut:
+            roll_terms.append(w_c[0] * (x1_fp + x1_fn))
+        if r_put:
+            roll_terms.append(w_c[1] * x1[1])
+        roll_liq = self.beta_roll * cp.sum(roll_terms) if roll_terms else 0.0
+        dro_expr = self.dro_rho * (cp.norm2(x1) + self.beta_cost2 * cp.norm2(x2))
+
+        prob = cp.Problem(
+            cp.Minimize(risk_expr + tx1 + tx2 + roll_liq + dro_expr), constraints
+        )
+        used_solver = self.solver
+        try:
+            prob.solve(solver=used_solver)
+        except cp.SolverError:
+            used_solver = cp.CLARABEL
+            prob.solve(solver=used_solver)
+
+        if prob.status not in (cp.OPTIMAL, cp.OPTIMAL_INACCURATE) or x1.value is None:
+            used_solver = cp.CLARABEL
+            prob.solve(solver=used_solver)
+
+        if prob.status not in (cp.OPTIMAL, cp.OPTIMAL_INACCURATE) or x1.value is None:
+            raise RuntimeError(f"Look-ahead solve failed with status {prob.status}")
+
+        return OptimizationResult(
+            x=np.asarray(x1.value, dtype=float).copy(),
+            u_plus=np.maximum(np.asarray(u1_plus.value, dtype=float), 0.0),
+            u_minus=np.maximum(np.asarray(u1_minus.value, dtype=float), 0.0),
+            status=str(prob.status),
+            objective_value=float(prob.value),
+            solver_used=str(used_solver),
+        )
