@@ -55,6 +55,17 @@ optimization:
   dro_rho_default: 0.05
   dro_rho_grid: [0.0, 0.005, 0.01, 0.02, 0.05]
 
+lookahead:
+  w_10d: 0.75
+  beta_cost2: 0.80
+  beta_roll: 1.00
+
+hysteresis:
+  theta_enter: 0.15
+  delta_inc: 0.03
+  delta_dec: 0.20
+  theta_exit: 0.03
+
 paths:
   raw_dir: "data/raw"
   processed_dir: "data/processed"

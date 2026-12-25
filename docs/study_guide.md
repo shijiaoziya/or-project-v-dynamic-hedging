@@ -227,121 +227,94 @@ $$\Sigma_{t,\text{fut}}^{(s)} = \frac{S_{t+h}^{(s)} e^{r_f \tau_{t+h}} - S_t e^{
 
 ---
 
-## 第 3 章 四代凸优化对冲模型演进
+## 第 3 章 两期前瞻分布鲁棒凸优化与非对称滞回执行框架
 
-### 3.1 $L_1$ 换手成本的线性化与互补性条件
-引入非负买入增量向量 $u_t^+ = [u_{t,\text{fut}}^+, u_{t,\text{put}}^+]^\top \ge \mathbf{0}$ 与非负卖出增量向量 $u_t^- = [u_{t,\text{fut}}^-, u_{t,\text{put}}^-]^\top \ge \mathbf{0}$（Turnover Increment Vectors，无量纲比例，$u_t^+, u_t^- \in \mathbb{R}_+^2$），令持仓状态转移满足：
+### 3.1 $L_1$ 换手成本的线性化、展期耦合与 30% 保证金可行域
+在两期前瞻滚动决策中，设当前第 1 期（未来 $5$ 个交易日，$[t, t+5]$）与第 2 期（随后 $5$ 个交易日，$[t+5, t+10]$）的衍生品目标权重向量分别为 $x_t = [x_t^{\text{fut}},\, x_t^{\text{put}}]^\top \in \mathbb{R}^2$ 与 $x_{t+1} = [x_{t+1}^{\text{fut}},\, x_{t+1}^{\text{put}}]^\top \in \mathbb{R}^2$。为精确刻画双边交易摩擦，为每一期引入非负买入增量与卖出增量向量 $u_k^+, u_k^- \in \mathbb{R}_+^2$（$k \in \{t, t+1\}$），令第 1 期持仓状态转移满足：
 $$x_t = x_{t-1}^{\text{eff}} + u_t^+ - u_t^-, \quad u_t^+, u_t^- \in \mathbb{R}_+^2$$
-设换手成本惩罚权重为 $\alpha \ge 0$（Turnover Penalty Weight，无量纲，用于扫描有效前沿；注意此处 $\alpha$ 与第 2.1 节 GARCH 参数语义独立）。将 $L_1$ 换手惩罚项 $\alpha \sum_{j=1}^2 c_{t,j} (u_{t,j}^+ + u_{t,j}^-)$ 按 $j = 1$（$\text{fut}$）与 $j = 2$（$\text{put}$）显式展开为：
-$$\alpha \sum_{j=1}^2 c_{t,j} (u_{t,j}^+ + u_{t,j}^-) = \alpha c_t^\top (u_t^+ + u_t^-) = \alpha c_{t,\text{fut}} (u_{t,\text{fut}}^+ + u_{t,\text{fut}}^-) + \alpha c_{t,\text{put}} (u_{t,\text{put}}^+ + u_{t,\text{put}}^-)$$
+设换手成本惩罚权重为 $\alpha \ge 0$（本项目主线固定取 $\alpha = 10.0$）。将第 1 期 $L_1$ 换手惩罚项按期货与期权显式展开为：
+$$\alpha c_t^\top (u_t^+ + u_t^-) = \alpha c_{t,\text{fut}} (u_{t,\text{fut}}^+ + u_{t,\text{fut}}^-) + \alpha c_{t,\text{put}} (u_{t,\text{put}}^+ + u_{t,\text{put}}^-)$$
 
 **命题 2（互补性条件）**：当目标函数包含 $\alpha \sum_{j=1}^2 c_{t,j} (u_{t,j}^+ + u_{t,j}^-)$ 且 $\alpha c_{t,j} > 0$ 时，任何全局最优解必满足 $u_{t,j}^+ \cdot u_{t,j}^- = 0$，从而 $u_{t,j}^+ + u_{t,j}^- = |x_{t,j} - x_{t-1,j}^{\text{eff}}|$。  
 *证明*：若存在分量满足 $\delta = \min(u_{t,j}^+, u_{t,j}^-) > 0$（无量纲扰动量），则构造新解 $\tilde{u}_{t,j}^+ = u_{t,j}^+ - \delta \ge 0,\; \tilde{u}_{t,j}^- = u_{t,j}^- - \delta \ge 0$。新解保持 $x_t$ 与所有组合收益及约束完全不变，而目标函数严格下降 $2 \alpha c_{t,j} \delta > 0$，与最优性矛盾。$\blacksquare$
 
-### 3.2 四代主线凸优化模型演进
-按目标与约束的几何结构，本项目所涉凸优化模型涵盖三类标准凸规划：**LP**（Linear Programming，线性规划：线性目标函数与线性不等式约束）、**QP**（Quadratic Programming，二次规划：凸二次目标函数与线性约束）与 **SOCP**（Second-Order Cone Programming，二阶锥规划：线性目标函数与欧氏范数锥约束 $\|Ax+b\|_2 \le c^\top x + d$）。
+两期决策向量 $x_k$（$k \in \{t, t+1\}$）共同服从纯防守仓位边界与 30% 线性保证金/权利金上限约束：
+$$x_k^{\text{fut}} \in [-1, 0], \quad x_k^{\text{put}} \in [0, 1], \quad 0.12 |x_k^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_k^{\text{put}} \le 0.30$$
+其中 $P_t^{\text{opt}}$ 为当日锁定看跌期权市场价格（单位：元/份），$P_t^{\text{opt}} / S_t$ 为单位名义本金权利金比率（无量纲），$0.12$ 为期货初始保证金率，$0.30$ 为衍生品总保证金与权利金占用上限（在 $x_k^{\text{fut}} \le 0$ 下，$|x_k^{\text{fut}}| = -x_k^{\text{fut}}$ 天然为线性项）。
 
-在固定名义本金口径下，情景 $s \in \{1, 2, \dots, 300\}$ 的组合收益率为 $W^{(s)}(x_t) = h_t^{(s)} + \Sigma_{t,s} x_t = h_t^{(s)} + \Sigma_{t,s,\text{fut}} x_t^{\text{fut}} + \Sigma_{t,s,\text{put}} x_t^{\text{put}}$，其 300 个情景样本均值 $\bar{W}(x_t)$（无量纲小数）显式展开为：
-$$\bar{W}(x_t) = \frac{1}{300}\sum_{s=1}^{300} W^{(s)}(x_t) = \frac{1}{300}\Big(W^{(1)}(x_t) + W^{(2)}(x_t) + \dots + W^{(300)}(x_t)\Big)$$
-四代主线模型严格共用纯防守仓位约束与线性保证金上限约束：
-$$x_t = x_{t-1}^{\text{eff}} + u_t^+ - u_t^-, \quad u_t^+, u_t^- \ge \mathbf{0}, \quad x_t^{\text{fut}} \in [-1, 0], \quad x_t^{\text{put}} \in [0, 1]$$
-$$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.30$$
-其中 $P_t^{\text{opt}}$（Option Market Price，当日锁定看跌期权市场价格，单位：元/份）与 $S_t$ 之比 $P_t^{\text{opt}} / S_t$ 为单位名义本金期权权利金占现货名义本金比例（无量纲），$0.12$ 为期货初始保证金比例，$0.30$ 为组合衍生品总保证金与权利金占用上限。（在纯防守约束 $x_t^{\text{fut}} \le 0$ 下，$|x_t^{\text{fut}}| = -x_t^{\text{fut}}$ 天然为线性项。）
+**$T-5$ 展期跨期耦合算子**：若资产 $j \in \{\text{fut}, \text{put}\}$ 在未来 5 日内即将触发到期前 5 个交易日强制展期（记示性标量 $r_j \in \{0, 1\}$），则第 1 期期末该资产必须清仓平旧，第 2 期继承仓位满足 $x_{t,j}^{\text{after\_roll}} = (1 - r_j) x_{t,j}$。由此第 2 期调仓平衡方程为：
+$$x_{t+1} = x_t^{\text{after\_roll}} + u_{t+1}^+ - u_{t+1}^-, \quad u_{t+1}^+, u_{t+1}^- \in \mathbb{R}_+^2$$
+同时在目标函数中显式计入即将发生的展期平仓成本 $\beta_{\text{roll}} \sum_{j=1}^2 r_j \, \alpha c_{t,j} |x_{t,j}|$（展期耦合系数 $\beta_{\text{roll}} = 1.00$），使优化器在临近换月前主动权衡建仓收益与展期摩擦。
 
-1. **第一代：最小方差（MV）QP / 标准差 SOCP**（对称风险度量）  
-   记 **MV**（Minimum Variance，最小方差），其在 $S = 300$ 情景下显式展开为：
-   $$\min_{x_t, u_t^+, u_t^-} \;\; \frac{1}{300}\Big[\big(W^{(1)}(x_t) - \bar{W}(x_t)\big)^2 + \big(W^{(2)}(x_t) - \bar{W}(x_t)\big)^2 + \dots + \big(W^{(300)}(x_t) - \bar{W}(x_t)\big)^2\Big] + \alpha c_{t,\text{fut}}(u_{t,\text{fut}}^+ + u_{t,\text{fut}}^-) + \alpha c_{t,\text{put}}(u_{t,\text{put}}^+ + u_{t,\text{put}}^-)$$
-   为与一阶 $L_1$ 换手成本对齐量纲，实际采用一阶齐次的标准差 SOCP 形式，将首项替换为 $\frac{1}{\sqrt{300}}\|W(x_t) - \bar{W}(x_t)\mathbf{1}\|_2$（其中 $\mathbf{1} \in \mathbb{R}^{300}$ 为全 $1$ 列向量）。MV 的核心局限在于**对称误罚上行收益**：只要组合盈利偏离均值，同样会被当作“风险”加以惩罚，因此天然排斥非对称保护工具。
+### 3.2 单步基石与两期前瞻 Wasserstein-1 DRO-CVaR 二阶锥规划
+在置信水平 $\beta = 0.95$ 与 $S = 300$ 个联合情景下，95% 条件在险价值 $\text{CVaR}_{0.95}$ 度量组合最差 $5\%$（即 $(1 - 0.95) \times 300 = 15$ 个）情景损失的算术平均。依据 Rockafellar–Uryasev 变分表示，对任意情景损失向量 $L = [L^{(1)}, \dots, L^{(300)}]^\top \in \mathbb{R}^{300}$，引入标量阈值变量 $\eta \in \mathbb{R}$ 与非负超额尾损向量 $z \in \mathbb{R}_+^{300}$：
+$$\text{CVaR}_{0.95}(L) = \min_{\eta \in \mathbb{R},\, z \ge \mathbf{0}} \left\{ \eta + \frac{1}{15}\sum_{s=1}^{300} z_s \;\middle|\; z_s \ge L^{(s)} - \eta,\; s = 1, \dots, 300 \right\}$$
+*初等极值验证*：固定 $L$ 时内层最优必取 $z_s^*(\eta) = \max(L^{(s)} - \eta, 0)$，外层关于 $\eta$ 的左右导数符号变化条件恰好将 $\eta^*$ 锚定在损失分布的 $95\%$ 分位数（$\text{VaR}_{0.95}$）处，代回目标函数即得最差 15 个情景损失的精确算术平均。
 
-2. **第二代：目标下行半方差（SemiVar）QP / 下行标准差 SOCP**（非对称左尾二阶惩罚）  
-   记 **SemiVar**（Lower Semi-Variance，目标下行半方差，目标阈值 $\tau = 0$）。引入情景 $s$ 的下行亏损辅助变量 $d_s \ge 0$（Downside Shortfall，无量纲收益率，$s = 1, \dots, 300$），显式展开为：
-   $$\min_{x_t, u_t^+, u_t^-, d} \;\; \frac{1}{300}\left(d_1^2 + d_2^2 + \dots + d_{300}^2\right) + \alpha c_{t,\text{fut}}(u_{t,\text{fut}}^+ + u_{t,\text{fut}}^-) + \alpha c_{t,\text{put}}(u_{t,\text{put}}^+ + u_{t,\text{put}}^-)$$
-   $$\text{s.t.} \;\; d_s \ge -W^{(s)}(x_t), \quad d_s \ge 0, \quad s = 1, 2, \dots, 300$$
-   实际同样采用一阶齐次的下行标准差 SOCP 形式 $\frac{1}{\sqrt{300}}\|d\|_2$。由于目标函数对 $d_s \ge 0$ 严格递增，最优解必紧致于 $d_s^* = \max(0, -W^{(s)}(x_t))$，彻底消除了对上行盈利的误罚。
+作为迈向两期前瞻主线的唯一基石基线，单步模型 Chronos-2 LoRA + DRO-CVaR（$\rho = 0.05$）通过在名义 95% CVaR 上叠加 Wasserstein-1 分布鲁棒惩罚 $\rho \|x_t\|_2$，在全样本上将年化夏普比率由无对冲基准的 $0.4124$ 提升至 $0.4609$、最大回撤由 $-23.63\%$ 压缩至 $-19.41\%$。在此基础上，本项目终极主线进一步构建**两期前瞻 Wasserstein-1 DRO-CVaR 二阶锥规划（SOCP）**，同时联合优化 $(x_t, x_{t+1})$：
 
-3. **第三代：Rockafellar–Uryasev 95% CVaR LP**（一致性极端左尾风险度量）  
-   下行半方差对一切微幅亏损（如 $-0.2\%$）与极端暴跌（如 $-8\%$）一视同仁地施加惩罚，而机构风控最关心的是极端左尾崩盘。在置信水平 $\beta = 0.95$ 下，引入 **VaR**（Value at Risk，在险价值，无量纲损失率）辅助标量变量 $\eta \in \mathbb{R}$ 及超额尾损辅助变量 $z_s \ge 0$（Tail Exceedance，无量纲损失率，$s = 1, \dots, 300$）。在本项目 $S = 300,\, \beta = 0.95$ 下，尾部情景等效样本数分母为 $(1 - \beta) S = 0.05 \times 300 = 15$，LP 目标显式展开为：
-   $$\min_{x_t, u_t^+, u_t^-, \eta, z} \;\; \eta + \frac{1}{15}\left(z_1 + z_2 + \dots + z_{300}\right) + \alpha c_{t,\text{fut}}(u_{t,\text{fut}}^+ + u_{t,\text{fut}}^-) + \alpha c_{t,\text{put}}(u_{t,\text{put}}^+ + u_{t,\text{put}}^-)$$
-   $$\text{s.t.} \;\; z_s \ge -W^{(s)}(x_t) - \eta, \quad z_s \ge 0, \quad s = 1, 2, \dots, 300$$
-   **初等微积分证明（为什么最优化 $\eta$ 恰好得到 95% VaR 与最差 15 个情景的平均损失？）**：  
-   记情景 $s$ 的组合损失为 $L^{(s)} = -W^{(s)}(x_t)$。由于目标对 $z_s$ 严格递增，内层最优必取 $z_s^*(\eta) = \max(L^{(s)} - \eta, 0)$。固定持仓 $x_t$ 后，首项关于 $\eta$ 构成一维凸分段线性函数：
-   $$F(\eta) = \eta + \frac{1}{(1-\beta)S}\sum_{s=1}^S \max(L^{(s)} - \eta, 0)$$
-   对 $\eta$ 分别求右导数与左导数（$\#\{\cdot\}$ 表示满足条件的样本个数）：
-   $$F'_+(\eta) = 1 - \frac{\#\{s : L^{(s)} > \eta\}}{(1-\beta)S}, \qquad F'_-(\eta) = 1 - \frac{\#\{s : L^{(s)} \ge \eta\}}{(1-\beta)S}$$
-   凸函数在 $\eta^*$ 处取得全局极小值的充要条件为 $F'_-(\eta^*) \le 0 \le F'_+(\eta^*)$，移项整理即得：
-   $$\frac{\#\{s : L^{(s)} > \eta^*\}}{S} \le 1 - \beta \le \frac{\#\{s : L^{(s)} \ge \eta^*\}}{S}$$
-   这正是**损失分布的 $\beta$-分位数（$\text{VaR}_\beta$）的精确定义**。当 $S = 300,\, \beta = 0.95$ 且无重复值时，恰有 $15$ 个最差尾部情景满足 $L^{(s)} \ge \eta^*$，代回 $F(\eta^*)$ 得：
-   $$F(\eta^*) = \eta^* + \frac{1}{15}\sum_{\text{最差 } 15 \text{ 个情景}} (L^{(s)} - \eta^*) = \eta^* + \frac{1}{15}\sum_{\text{最差 } 15 \text{ 个情景}} L^{(s)} - \frac{15}{15}\eta^* = \frac{1}{15}\sum_{\text{最差 } 15 \text{ 个情景}} L^{(s)}$$
-   即线性规划首项的最小值精确等于 300 个情景中最差 15 个情景损失的算术平均（$\text{CVaR}_{0.95}$）。$\blacksquare$
+1. **两期与十日累计收益向量**：记第 1 期（$[t, t+5]$）组合收益为 $W_1^{(s)}(x_t) = h_{1,t}^{(s)} + \Sigma_{1,t,s} x_t$，第 2 期（$[t+5, t+10]$）组合收益为 $W_2^{(s)}(x_{t+1}) = h_{2,t}^{(s)} + \Sigma_{2,t,s} x_{t+1}$，十日累计组合收益为 $W_{10}^{(s)}(x_t, x_{t+1}) = W_1^{(s)}(x_t) + W_2^{(s)}(x_{t+1})$。
+2. **多视界风险与前瞻成本耦合目标**：
+   $$\min_{x_t, x_{t+1}, u_t^\pm, u_{t+1}^\pm, \eta_1, z_1, \eta_{10}, z_{10}} \;\; (1 - w_{10\text{d}})\,\text{CVaR}_{0.95}\!\big(-W_1(x_t)\big) + w_{10\text{d}}\,\text{CVaR}_{0.95}\!\big(-W_{10}(x_t, x_{t+1})\big) + \alpha c_t^\top (u_t^+ + u_t^-) + \beta_{\text{cost2}}\,\alpha c_t^\top (u_{t+1}^+ + u_{t+1}^-) + \beta_{\text{roll}}\sum_{j=1}^2 r_j\,\alpha c_{t,j} |x_{t,j}| + \rho\Big(\|x_t\|_2 + \beta_{\text{cost2}}\|x_{t+1}\|_2\Big)$$
+   其中十日风险权重 $w_{10\text{d}} = 0.75$（即 $0.25 \times \text{5日 CVaR} + 0.75 \times \text{10日 CVaR}$），第 2 期成本与鲁棒折扣系数 $\beta_{\text{cost2}} = 0.80$，展期平仓耦合系数 $\beta_{\text{roll}} = 1.00$，Wasserstein 分布球半径 $\rho = 0.05$。每次滚动求解后，仅取出当期建议权重 $x_t^{\text{raw}} = x_t^*$ 送入执行滤波，次日重新观测最新信息并滚动更新。
 
-   ![图4：MV、下行半方差与 95% CVaR 惩罚区域对比及 Rockafellar–Uryasev 凸函数](figures/sg_fig4_risk_measures_cvar.png)
+![图4：95% CVaR 尾部风险度量与 Rockafellar–Uryasev 凸函数](figures/sg_fig4_risk_measures_cvar.png)
 
-4. **第四代（终极主线）：Wasserstein-1 分布鲁棒 CVaR（DRO-CVaR）SOCP**  
-   名义 CVaR 虽然精准聚焦左尾，但它把经验情景分布当作绝对真理——哪怕市场处于极度平静的慢牛期，只要略微配仓能压低一点点名义尾损，优化器就会全天候维持高仓位，从而长期承受期货贴水与期权时间价值衰减（Theta）的双重拖累。  
-   **DRO**（Distributionally Robust Optimization，分布鲁棒优化）正视预测分布的估计误差：在以经验情景分布为中心、Wasserstein-1 最优传输距离不超过半径 $\rho \ge 0$（Wasserstein Ball Radius，无量纲鲁棒半径）的分布球内，针对最坏情况的分布偏移进行最小化防御。设未来真实情景分布相比经验样本存在未知的扰动偏差向量 $\delta \in \mathbb{R}^2$（与持仓同维，满足 $\|\delta\|_2 \le \rho$），最坏情况下的期望损失惩罚为 $\max_{\|\delta\|_2 \le \rho} \delta^\top x_t$。由线性代数中的 **Cauchy–Schwarz 不等式**：
-   $$\delta^\top x_t \le \|\delta\|_2 \|x_t\|_2 \le \rho \|x_t\|_2$$
-   当最坏扰动取与持仓同向的 $\delta^* = \rho \frac{x_t}{\|x_t\|_2}$（$x_t \ne \mathbf{0}$）时等号精确成立！由此，无限维分布球内的最坏情况 CVaR 严格等价于一个简洁的有限维 SOCP：
-   $$\min_{x_t, u_t^+, u_t^-, \eta, z} \;\; \eta + \frac{1}{15}\sum_{s=1}^{300} z_s + \alpha c_t^\top (u_t^+ + u_t^-) + \rho \sqrt{(x_t^{\text{fut}})^2 + (x_t^{\text{put}})^2}$$
-   **原点尖角正则与波动率自动门控机制**：欧氏范数 $\rho\|x_t\|_2$ 在原点 $x_t = \mathbf{0}$ 处存在一个不可微的圆锥“尖角”（沿任意单位方向 $v$ 的单侧方向导数恒为 $+\rho > 0$）。记名义风险函数在原点的边际降险斜率为 $R'(0)$（多维情形为次梯度范数 $\|\nabla \mathcal{R}(0)\|_2$）：
-   - **低波平静休眠区（$|R'(0)| \le \rho$）**：市场风平浪静时，对冲带来的边际左尾降幅不足以抵消分布不确定性门槛 $\rho$，最优解被原点尖角**精确锁死在 $x_t^* = \mathbf{0}$**（零仓位死区），彻底免除震荡与慢牛期的期货贴水与期权权利金拖累；
-   - **高波危机激活区（$|R'(0)| > \rho$）**：一旦市场波动率飙升、极端左尾威胁突破阈值 $\rho$，最优解迅速逃离死区并激活期货与期权保护，锁定危机左尾回撤（见图 5）。
+### 3.3 Wasserstein $L_2$ 死区定理与非对称滞回执行带
+1. **Wasserstein-1 $L_2$ 死区定理（KKT 组稀疏门控）**  
+   在以经验情景分布为中心、Wasserstein-1 最优传输距离不超过 $\rho \ge 0$ 的分布球内，最坏情况分布偏移 $\delta \in \mathbb{R}^2$（$\|\delta\|_2 \le \rho$）导致的额外期望损失上界由 Cauchy–Schwarz 不等式精确给出：$\max_{\|\delta\|_2 \le \rho} \delta^\top x_t = \rho \|x_t\|_2$。由于欧氏范数 $\rho \|x_t\|_2$ 在原点 $x_t = \mathbf{0}$ 处的次微分为闭欧氏单位球放大 $\rho$ 倍，即 $\partial(\rho\|0\|_2) = \{v \in \mathbb{R}^2 : \|v\|_2 \le \rho\}$，由凸优化一阶 KKT 最优性条件可知：原点 $x_t^* = \mathbf{0}$ 成为全局最优解的**精确充要条件**是存在风险项次梯度 $g \in \partial \mathcal{R}(0)$ 与换手成本次梯度 $u \in \partial\big(\alpha c_t^\top |x - x_{t-1}^{\text{eff}}|\big)\big|_{x=0}$，使得：
+   $$\|g + u\|_2 \le \rho$$
+   **金融门控机制**：在低波平静与慢牛期，组合左尾边际风险梯度 $\|g\|_2$ 远低于门槛 $\rho = 0.05$，优化器被原点尖角精确锁死在零仓位死区（$x_t^* = \mathbf{0}$），彻底免除股指期货贴水收敛与期权时间价值衰减（Theta）的双重拖累；一旦市场进入高波动危机期、左尾边际降险斜率突破 $\rho$，最优解迅速逃离死区并激活期货与期权联合防御（见图 5）。
 
-   ![图5：Wasserstein-1 DRO 尖角正则死区与波动率自动门控机制](figures/sg_fig5_dro_deadzone.png)
+![图5：Wasserstein-1 DRO 尖角正则死区与波动率自动门控机制](figures/sg_fig5_dro_deadzone.png)
 
-### 3.3 有效前沿与随机规划的价值（VSS 与 EVPI）
+2. **非对称滞回执行带（Asymmetric Hysteresis Execution Band）**  
+   在实盘滚动决策中，若优化器原始输出 $x_t^{\text{raw}}$ 在阈值边缘轻微抖动，直接全额跟随会产生无谓的“拉锯换手”。为此，主线系统在优化器输出端叠加一层**非对称滞回执行滤波算子**，将原始建议权重 $x_{t,j}^{\text{raw}}$ 与有效继承仓位 $x_{t-1,j}^{\text{eff}}$ 映射为最终执行权重 $x_{t,j}^{\text{exec}}$（参数固定为入场门槛 $\theta_{\text{enter}} = 0.15$、加仓步长 $\delta_{\text{inc}} = 0.03$、减仓步长 $\delta_{\text{dec}} = 0.20$、清仓门槛 $\theta_{\text{exit}} = 0.03$）：
+   $$x_{t,j}^{\text{exec}} = \begin{cases} x_{t,j}^{\text{raw}}, & |x_{t-1,j}^{\text{eff}}| < 10^{-6} \text{ 且 } |x_{t,j}^{\text{raw}}| \ge \theta_{\text{enter}}, \\ 0, & |x_{t-1,j}^{\text{eff}}| < 10^{-6} \text{ 且 } |x_{t,j}^{\text{raw}}| < \theta_{\text{enter}}, \\ x_{t,j}^{\text{raw}}, & |x_{t-1,j}^{\text{eff}}| \ge 10^{-6},\; |x_{t,j}^{\text{raw}}| \ge |x_{t-1,j}^{\text{eff}}| \text{ 且 } |x_{t,j}^{\text{raw}}| - |x_{t-1,j}^{\text{eff}}| \ge \delta_{\text{inc}}, \\ 0, & |x_{t-1,j}^{\text{eff}}| \ge 10^{-6},\; |x_{t,j}^{\text{raw}}| < |x_{t-1,j}^{\text{eff}}| \text{ 且 } |x_{t,j}^{\text{raw}}| \le \theta_{\text{exit}}, \\ x_{t,j}^{\text{raw}}, & |x_{t-1,j}^{\text{eff}}| \ge 10^{-6},\; \theta_{\text{exit}} < |x_{t,j}^{\text{raw}}| < |x_{t-1,j}^{\text{eff}}| \text{ 且 } |x_{t-1,j}^{\text{eff}}| - |x_{t,j}^{\text{raw}}| \ge \delta_{\text{dec}}, \\ x_{t-1,j}^{\text{eff}}, & \text{其余情形（维持原仓位不动）.} \end{cases}$$
+   **非对称设计直觉**：“严进（$0.15$）、快加（$0.03$）、慢减（$0.20$）、净退（$0.03$）”。平时空仓时，只有当危机信号足够强（$|x^{\text{raw}}| \ge 15\%$）才果断进场，过滤微弱噪声；一旦进入危机防守状态，加仓响应极快（$3\%$ 即可补仓），而减仓则极其稳健（需回调幅度达 $20\%$ 才部分减仓，或待危机彻底解除 $|x^{\text{raw}}| \le 3\%$ 时一次性干净归零），避免在震荡底部过早撤防而承受二次下杀。
 
-1. **有效前沿（Efficient Frontier，帕累托最优权衡曲线）**  
-   在多目标动态对冲决策中，机构同时追求风险压缩、净收益留存与摩擦成本控制。通过系统性扫描换手成本惩罚权重 $\alpha \ge 0$（Turnover Penalty Weight，换手惩罚权重，无量纲）与 Wasserstein 分布球半径 $\rho \ge 0$（Wasserstein Ball Radius，鲁棒半径，无量纲），可在风险指标（年化波动率 $\sigma_{\text{ann}}$，无量纲年化小数；或 $95\%$ 条件风险价值 $\text{CVaR}_{0.95}$，无量纲日度损失率）、组合净收益率（Net Return，无量纲）与交易成本拖累（Transaction Cost Drag，无量纲）之间描摹出一条**帕累托最优（Pareto-Optimal）有效前沿**。增大 $\alpha$ 沿时间维度抑制高频换仓噪音，而增大 $\rho$ 则激活原点尖角死区门控，使优化器仅在极端左尾风险突破不确定性阈值时才开启保护，从而在“回撤压缩”与“贴水/权利金损耗”之间锁定内部最优权衡点。
+### 3.4 两期 Birge–Louveaux 随机规划价值（$\text{WS} \le \text{RP} \le \text{EEV}$）与 1 亿元账户保证金核算
+1. **两期 Birge–Louveaux 随机规划价值定理**  
+   在任意交易日 $t$，记两期联合纯防守与 30% 保证金可行域为 $\mathcal{X}_t^{(2)} \subset \mathbb{R}^4$，两期联合目标泛函记为 $\mathcal{J}_t(x_1, x_2; \xi_t)$（即第 3.2 节中加权 5 日/10 日 CVaR 与成本、DRO 惩罚之和）。据此构造两期随机规划的四个基准量：
+   - **EV（确定性均值问题）**：将 300 组联合情景压缩为条件均值 $(\bar{h}_1, \bar{\Sigma}_1, \bar{h}_2, \bar{\Sigma}_2)$ 后求得确定性最优解 $(x_{1,\text{EV}}^*, x_{2,\text{EV}}^*)$；
+   - **EEV（确定性解的随机评估）**：将 $(x_{1,\text{EV}}^*, x_{2,\text{EV}}^*)$ 代入真实 300 情景两期随机目标函数中评估，$\text{EEV}_t = \mathcal{J}_t(x_{1,\text{EV}}^*, x_{2,\text{EV}}^*)$；
+   - **RP（两期随机规划最优解）**：直接在 300 情景分布上最小化两期随机目标，$\text{RP}_t = \min_{(x_1, x_2) \in \mathcal{X}_t^{(2)}} \mathcal{J}_t(x_1, x_2)$；
+   - **WS（Wait-and-See 完美信息下界）**：对第 1 期和第 2 期条件损失逐情景先知优化后取 $\text{CVaR}_{0.95}$ 并叠加确定性正则项，得 $\text{WS}_t$。
 
-2. **随机规划价值（Birge–Louveaux 经典评价框架）**  
-   在任意交易日 $t$，记当日纯防守与保证金可行域为 $\mathcal{X}_t \subset \mathbb{R}^2$（Feasible Hedging Set，无量纲权重空间，由 $x_t^{\text{fut}} \in [-1, 0]$、$x_t^{\text{put}} \in [0, 1]$ 与线性保证金上限 $0.12|x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.30$ 共同界定）。对于第 $s \in \{1, 2, \dots, 300\}$ 个联合情景 $\xi_t^{(s)} := (h_t^{(s)}, \Sigma_{t,s})$，定义情景组合净损失函数与确定性正则惩罚项分别为：
-   $$f_t(x; \xi_t^{(s)}) := -\big(h_t^{(s)} + \Sigma_{t,s} x\big), \qquad g_t(x) := \alpha c_t^\top |x - x_{t-1}^{\text{eff}}| + \rho \|x\|_2$$
-   其中 $f_t(x; \xi_t^{(s)})$ 为情景 $s$ 下的日度或持仓期组合净损失（Portfolio Loss，无量纲收益率），$g_t(x)$ 为换手摩擦与分布鲁棒联合正则项（Regularizer，无量纲损失惩罚）。据此构造 Birge–Louveaux 框架下的四个核心优化与评估问题：
-   - **EV**（Expected Value Problem，确定性均值问题）：将 $S = 300$ 个条件情景压缩为单一的点期望 $(\bar{h}_t, \bar{\Sigma}_t) := \frac{1}{300}\sum_{s=1}^{300} (h_t^{(s)}, \Sigma_{t,s})$（Conditional Expectation，条件均值，无量纲），求解确定性点预测优化问题：
-     $$x_{\text{EV}}^* \in \arg\min_{x \in \mathcal{X}_t} \big\{-(\bar{h}_t + \bar{\Sigma}_t x) + g_t(x)\big\}$$
-   - **RP**（Recourse / Stochastic Problem，300 情景随机规划问题）：直接在全部 300 个情景分布上最小化一致性左尾风险与正则惩罚：
-     $$\text{RP}_t = \min_{x \in \mathcal{X}_t} \big\{\text{CVaR}_{0.95}\big(-(h_t + \Sigma_t x)\big) + g_t(x)\big\}$$
-     并记其全局最优解为 $x_{\text{RP}}^* \in \mathcal{X}_t$（Stochastic Optimal Hedge，随机规划最优对冲权重，无量纲）。
-   - **EEV**（Expected Result of Using the EV Solution，确定性解在随机世界中的真实目标值）：将确定性均值解 $x_{\text{EV}}^*$ 代入真实的 300 情景随机目标函数中进行事后评估：
-     $$\text{EEV}_t = \text{CVaR}_{0.95}\big(-(h_t + \Sigma_t x_{\text{EV}}^*)\big) + g_t(x_{\text{EV}}^*)$$
-   - **WS**（Wait-and-See，完美信息先知下界）：假设决策者在下单前已确知未来究竟实现哪一个情景 $s$，定义逐情景最优最小损失 $L_t^*(s) := \min_{x \in \mathcal{X}_t} \big\{-(h_t^{(s)} + \Sigma_{t,s} x) + g_t(x)\big\}$（Scenario-wise Oracle Loss，单情景先知最小损失，无量纲），并对所有情景取 $95\%$ 条件风险价值：
-     $$\text{WS}_t = \text{CVaR}_{0.95}(L_t^*)$$
+   **四行初等证明（$\text{WS}_t \le \text{RP}_t \le \text{EEV}_t$）**：  
+   1. 因 $(x_{1,\text{EV}}^*, x_{2,\text{EV}}^*) \in \mathcal{X}_t^{(2)}$ 亦为 RP 的可行解，由 RP 的全局最优性立得 $\text{RP}_t \le \text{EEV}_t$，定义两期随机解价值 $\text{VSS}_t := \text{EEV}_t - \text{RP}_t \ge 0$；  
+   2. 对每一情景 $s \in \{1, \dots, 300\}$，RP 最优解 $(x_{1,\text{RP}}^*, x_{2,\text{RP}}^*)$ 所实现的逐情景损失不低于该情景下无前视先知逐情景最小损失；  
+   3. 由 $\text{CVaR}_{0.95}$ 的单调性与平移等变性（非负确定性成本与 DRO 范数项可直接提出风险算子外），对逐情景下界取加权 $\text{CVaR}_{0.95}$ 立得 $\text{WS}_t \le \text{RP}_t$；  
+   4. 移项即得完美信息期望价值 $\text{EVPI}_t := \text{RP}_t - \text{WS}_t \ge 0$，故恒有 $\text{WS}_t \le \text{RP}_t \le \text{EEV}_t$。$\blacksquare$
 
-3. **四行初等证明（$\text{WS}_t \le \text{RP}_t \le \text{EEV}_t$）**  
-   1. 由于确定性均值解 $x_{\text{EV}}^* \in \mathcal{X}_t$ 同样满足随机规划问题 RP 的全部可行域约束，依据 $x_{\text{RP}}^*$ 在 $\mathcal{X}_t$ 上的全局最优性，立得 $\text{RP}_t \le \text{EEV}_t$，从而定义**随机解的价值**：
-      $$\text{VSS}_t := \text{EEV}_t - \text{RP}_t \ge 0$$
-      （**VSS**，Value of the Stochastic Solution，随机解的价值，无量纲损失差值）。
-   2. 对每一个情景 $s \in \{1, 2, \dots, 300\}$，因 $x_{\text{RP}}^* \in \mathcal{X}_t$，由逐情景极小值 $L_t^*(s) = \min_{x \in \mathcal{X}_t} \{-(h_t^{(s)} + \Sigma_{t,s} x) + g_t(x)\}$ 的定义必有逐情景不等式：
-      $$L_t^*(s) \le -(h_t^{(s)} + \Sigma_{t,s} x_{\text{RP}}^*) + g_t(x_{\text{RP}}^*)$$
-   3. 由一致性风险度量 $\text{CVaR}_{0.95}$ 的**单调性**（Monotonicity：若 $A^{(s)} \le B^{(s)}$ 对所有情景成立，则 $\text{CVaR}_{0.95}(A) \le \text{CVaR}_{0.95}(B)$）与**平移等变性**（Translation Equivariance：与情景无关的非负确定性常数 $g_t(x_{\text{RP}}^*)$ 可直接提出 $\text{CVaR}_{0.95}$ 算子之外），对上式两边同取 $\text{CVaR}_{0.95}$ 得：
-      $$\text{WS}_t = \text{CVaR}_{0.95}(L_t^*) \le \text{CVaR}_{0.95}\big(-(h_t + \Sigma_t x_{\text{RP}}^*)\big) + g_t(x_{\text{RP}}^*) = \text{RP}_t$$
-   4. 移项即得**完美信息期望价值**：
-      $$\text{EVPI}_t := \text{RP}_t - \text{WS}_t \ge 0$$
-      （**EVPI**，Expected Value of Perfect Information，完美信息期望价值，无量纲损失差值）。综合第 1 步与第 3 步，恒有 $\text{WS}_t \le \text{RP}_t \le \text{EEV}_t$ 严格成立。$\blacksquare$
+   **全样本实证检验（零违约）**：在 2018–2026 年全部 $1{,}995$ 个交易日上，$\text{WS}_t \le \text{RP}_t \le \text{EEV}_t$ 严格 **0 次违约**（$0 / 1{,}995$）。两期随机解相对确定性均值解带来显著的尾部目标改善（全样本 $\text{VSS} = 0.16\%$，2020 年疫情危机期达 $0.63\%$ / 占 $\text{EEV}$ 的 $7.86\%$）；在实盘逐日盯市回测中，点期望解 EV 因抹除左尾分布信息而被 DRO 死区锁死为零仓位（退化为无对冲基准，全样本夏普 $0.4124$、年化 $+5.74\%$），而两期随机规划与非对称滞回带协同将全样本夏普跃升至 **$0.6137$**（年化 **$+8.73\%$**、最大回撤 **$-20.31\%$**），严格样本外（2024–2026）夏普由 $0.7927$ 跃升至 **$0.8867$**（年化 **$+13.61\%$**）。
 
-4. **金融直觉总结（为什么点预测对冲必然失效？）**  
-   将 300 个联合情景坍缩为单一均值 $(\bar{h}_t, \bar{\Sigma}_t)$ 会彻底抹除收益率分布的方差与 $5\%$ 极端左尾，同时令优化器对欧式看跌期权的二阶凸性 $\Gamma_P > 0$（Option Convexity，期权凸性，无量纲；由 Jensen 不等式 $\mathbb{E}[\max(K - S_T, 0)] > \max(K - \mathbb{E}[S_T], 0)$ 可知，点期望会低估甚至归零虚值期权的非线性尾部保护价值）完全“失明”。由此导致确定性解 $x_{\text{EV}}^*$ 在不同门控下呈现两种极端病态：当 $\rho = 0$ 时，$x_{\text{EV}}^*$ 退化为仅追逐微弱均值漂移的方向性投机，造成过度做空与显著负携带拖累；而当 $\rho = 0.05$ 时，点均值抹平左尾风险使原点边际降险斜率低于门槛 $\rho$，$x_{\text{EV}}^*$ 被原点尖角彻底锁死在零仓位死区（完全放弃对冲）。只有保留完整情景分布的随机规划（RP）与分布鲁棒门控（$\rho > 0$）协同作用，才能在危机左尾中及时激活非线性保护并在平静期优雅休眠。
+2. **1 亿元账户叠加（Overlay）保证金与流动性审计**  
+   将主线策略部署于 $N_0 = 1\text{ 亿元}$（$10^8$ 元）高股息红利底仓叠加账户，期货按 $12\%$ 初始保证金计提、期权按全额权利金计提，全样本 $1{,}995$ 个交易日实现**零保证金违约、零流动性容量违约**：
+   - **保证金占用率（制度上限 $30.00\%$）**：全样本均值仅 **$0.76\%$**，$95\%$ 分位数 **$5.36\%$**，$99\%$ 分位数 **$7.98\%$**，历史峰值仅 **$11.46\%$**（$0 / 1{,}995$ 违约），留有超过 $18\%$ 的现金安全垫；
+   - **市场流动性参与率（制度上限 $10.00\%$ 日均成交量 ADV）**：全样本最高 ADV 参与率仅 **$2.86\%$**（其中股指期货最高 $0.76\%$，平值认沽期权最高 $2.86\%$，$0 / 1{,}995$ 违约）；
+   - **休眠–激活纪律**：全样本中期货仅在 $16.34\%$ 的交易日持有非零仓位、认沽期权仅在 $13.13\%$ 的交易日激活，其余逾八成交易日安静休眠于零仓位死区，年化换手摩擦成本拖累低至 **$0.28\%$**。
 
 ---
 
 ## 第 4 章 逐日盯市回测会计恒等式与评价指标
 
-在真实回测中，每日严格按以下三步时间顺序执行：**（1）盘中/收盘盯市**：按昨日锁定合约 $(K_{t-1}, T_{t-1})$ 与持仓 $x_{t-1}$ 结算当日 1 日真实市场盈亏 $R_t^{\text{gross}}$；（2）**盘后展期判定**：若 $t \in \mathcal{R}$，全额平掉旧合约并扣除展期成本 $C_t^{\text{roll}}$，重置 $x_{t-1}^{\text{eff}} = \mathbf{0}$ 并锁定新合约；（3）**盘后调仓**：求解当日凸优化问题得到新持仓 $x_t$，扣除调仓成本 $C_t^{\text{rebal}}$，结算净收益率 $R_t^{\text{net}}$ 并更新复利净值 $V_t$（完整流程见图 6）。
+在真实回测中，每日严格按以下三步时间顺序执行：**（1）盘中/收盘盯市**：按昨日锁定合约 $(K_{t-1}, T_{t-1})$ 与持仓 $x_{t-1}^{\text{exec}}$ 结算当日 1 日真实市场盈亏 $R_t^{\text{gross}}$；（2）**盘后展期判定**：若 $t \in \mathcal{R}$，全额平掉旧合约并扣除展期成本 $C_t^{\text{roll}}$，重置 $x_{t-1}^{\text{eff}} = \mathbf{0}$ 并锁定新合约；（3）**盘后调仓**：求解当日两期前瞻 DRO-CVaR 问题并经非对称滞回带滤波得到最终执行仓位 $x_t^{\text{exec}}$，扣除调仓成本 $C_t^{\text{rebal}}$，结算净收益率 $R_t^{\text{net}}$ 并更新复利净值 $V_t$（完整流程见图 6）。
 
 ![图6：逐日盯市回测（Daily MTM）严格时序执行与资金守恒流程](figures/sg_fig6_daily_mtm_and_roll.png)
 
 1. **逐日毛收益率（真实期货与期权盯市口径）**：  
    记上标 $\text{gross}$（Gross Return，扣费前毛收益率，无量纲），则第 $t$ 日组合毛收益率 $R_t^{\text{gross}}$ 为：
-   $$R_t^{\text{gross}} = R_t^{\text{spot}} + x_{t-1}^{\text{fut}} \, r_t^{\text{fut, real}} + x_{t-1}^{\text{put}} \, \frac{P_{\text{mkt}, t}^{\text{held}} - P_{\text{mkt}, t-1}^{\text{opt}}}{S_{t-1}}$$
+   $$R_t^{\text{gross}} = R_t^{\text{spot}} + x_{t-1}^{\text{exec, fut}} \, r_t^{\text{fut, real}} + x_{t-1}^{\text{exec, put}} \, \frac{P_{\text{mkt}, t}^{\text{held}} - P_{\text{mkt}, t-1}^{\text{opt}}}{S_{t-1}}$$
    其中 $R_t^{\text{spot}} = N_t^{\text{spot}} / N_{t-1}^{\text{spot}} - 1$ 为红利再投资总回报净值简单收益率（无量纲小数）；$r_t^{\text{fut, real}}$ 为中金所真实股指期货同合约收盘收益率（展期日按同一旧合约当日收盘价结算，杜绝换月价差伪跳空，无量纲小数）；$P_{\text{mkt}, t}^{\text{held}}$ 为昨日锁定旧期权合约 $(K_{t-1}, T_{t-1})$ 在今日的交易所收盘价（单位：元/份；主合约日度行情 $100\%$ 采用交易所真实收盘价；仅极少数换仓日旧合约缺少行情时按 Black–Scholes 理论价无套利补齐，占全样本 $0.55\%$，不足 $1\%$）。
 
 2. **线性展期/调仓成本与资金守恒恒等式**：  
    - 若 $t \in \mathcal{R}$ 触发展期，先扣除平旧仓线性成本 $C_t^{\text{roll}}$（无量纲成本率），显式展开为期货与期权两项之和：
-     $$C_t^{\text{roll}} = c_{t,\text{fut}} |x_{t-1,\text{fut}}| + c_{t,\text{put}} |x_{t-1,\text{put}}|$$
-     且令继承仓位重置为 $x_{t-1}^{\text{eff}} = \mathbf{0}$；否则 $C_t^{\text{roll}} = 0$ 且 $x_{t-1}^{\text{eff}} = x_{t-1}$。
-   - 求解今日最优仓位 $x_t$ 后，扣除当日线性调仓成本 $C_t^{\text{rebal}}$（无量纲成本率），显式展开为：
-     $$C_t^{\text{rebal}} = c_{t,\text{fut}} |x_{t,\text{fut}} - x_{t-1,\text{fut}}^{\text{eff}}| + c_{t,\text{put}} |x_{t,\text{put}} - x_{t-1,\text{put}}^{\text{eff}}|$$
-     （注：大额机构实盘回测结算还会在此线性成本基础上附加与成交量参与度相关的流动性市场冲击项。）
+     $$C_t^{\text{roll}} = c_{t,\text{fut}} |x_{t-1,\text{fut}}^{\text{exec}}| + c_{t,\text{put}} |x_{t-1,\text{put}}^{\text{exec}}|$$
+     且令继承仓位重置为 $x_{t-1}^{\text{eff}} = \mathbf{0}$；否则 $C_t^{\text{roll}} = 0$ 且 $x_{t-1}^{\text{eff}} = x_{t-1}^{\text{exec}}$。
+   - 经优化与非对称滞回带滤波确定今日执行仓位 $x_t^{\text{exec}}$ 后，扣除当日线性调仓成本 $C_t^{\text{rebal}}$（无量纲成本率），显式展开为：
+     $$C_t^{\text{rebal}} = c_{t,\text{fut}} |x_{t,\text{fut}}^{\text{exec}} - x_{t-1,\text{fut}}^{\text{eff}}| + c_{t,\text{put}} |x_{t,\text{put}}^{\text{exec}} - x_{t-1,\text{put}}^{\text{eff}}|$$
+     （注：1 亿元机构实盘回测结算还会在此线性成本基础上附加与成交量参与率平方根相关的市场冲击成本。）
    - 记当日总成本率为 $C_t^{\text{total}} = C_t^{\text{roll}} + C_t^{\text{rebal}}$（无量纲小数），上标 $\text{net}$（Net Return，扣费后净收益率，无量纲），则净收益率 $R_t^{\text{net}}$ 严格满足资金守恒恒等式：
      $$R_t^{\text{net}} = R_t^{\text{gross}} - C_t^{\text{total}}$$
      复利累计净值 $V_t$（Backtest NAV，无量纲，初始 $V_0 = 1$）递推为 $V_t = V_{t-1}(1 + R_t^{\text{net}})$。
@@ -364,7 +337,7 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
 ## 第 5 章 实验数据范围与核心验证框架
 
 ### 5.1 纯有数据实盘区间与四大市场周期
-为彻底杜绝任何数据回退或跨口径拼凑，本项目全部主线预测、优化与回测统一运行于**100% 真实期权平值隐含波动率池、零回退、零缺口**的纯有数据实盘窗口：
+为彻底杜绝任何数据回退或跨口径拼凑，本项目主线预测、优化与回测统一运行于**100% 真实期权平值隐含波动率池、零回退、零缺口**的纯有数据实盘窗口：
 - **统一主回测窗口**：**2018 年 1 月 2 日至 2026 年 3 月 26 日**，共 **1,995 个交易日（约 8.2 年）**；历史预热数据起自 2012 年 1 月 4 日（其中期权隐含波动率真实池自 2015 年 2 月 10 日上市起完整累积逾 500 个交易日后，方可于 2018 年初进入纯真实零回退主回测）。
 - **严格样本外留出集（Strict OOS，Out-of-Sample）**：**2024 年 1 月 2 日至 2026 年 3 月 26 日**，共 **538 个交易日**，全程作为单次最终检验窗口，严禁参与模型结构与超参数挑选。
 - **完整覆盖四大市场周期**：
@@ -376,11 +349,11 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
 ### 5.2 五阶段核心研究脉络表
 | 研究阶段 | 核心建模任务 | 定量验收与数学门禁 |
 | :--- | :--- | :--- |
-| **阶段一：多源对齐与无前视基准** | 构造 510880 / 510050 红利再投资总回报净值（TR NAV）、实盘 IH/IF 零跳变连续期货与纯真实期权 IV 池 | 1,995 个主回测交易日零缺口、零回退；跨合约展期收益率误差 $< 10^{-12}$；严格因果截断不变 |
+| **阶段一：多源对齐与无前视基准** | 构造 510880 / 510050 红利再投资总回报净值（TR NAV）、实盘 IH 零跳变连续期货与纯真实期权 IV 池 | 1,995 个主回测交易日零缺口、零回退；跨合约展期收益率误差 $< 10^{-12}$；严格因果截断不变 |
 | **阶段二：期权定价与展期建模** | 推导 Black–Scholes 欧式看跌定价与 Greeks，折算线性交易摩擦，定义月度强制展期算子 | 定价与解析偏导一致，全部月度锁定合约严格满足剩余交易日数阈值（$T_{\text{active}} - t > 5$） |
-| **阶段三：条件波动率预测与情景生成** | 对比 SAA、GJR-GARCH(1,1)-$t$、Chronos-Bolt-Tiny 与 Chronos-2 LoRA，经 Paired FHS 生成 $S = 300$ 联合情景 | 消除 5 日重叠 $\rho_1 = 0.80$ 伪自相关、解析 95% 左尾 15 个样本、通过 QLIKE 波动率损失检验 |
-| **阶段四：四代凸优化演进与跨品种对比** | 沿 MV → SemiVar → 95% CVaR → Wasserstein-1 DRO-CVaR 演进，并对比 IH / IF / IH+IF 跨品种期货对冲 | 满足互补松弛与强对偶性，DRO 零仓位死区精确实现“低波休眠、高波激活”的波动率门控 |
-| **阶段五：逐日盯市回测与防过拟合验证** | 执行严格时序资金守恒回测、扫描换手惩罚权重 $\alpha$ 绘制有效前沿，并在 538 日 Strict OOS 独立检验 | 资金守恒恒等式误差 $< 10^{-10}$，全策略池通过回测过拟合概率 $\text{PBO} < 0.50$ 安全防线 |
+| **阶段三：多变量波动率预测与情景生成** | 基于 9 折滚动 LoRA 微调的多变量 Chronos-2 与 Paired FHS 生成 $S = 300$ 联合情景 | 消除 5 日重叠 $\rho_1 = 0.80$ 伪自相关、解析 95% 左尾 15 个样本、通过 QLIKE 波动率损失检验 |
+| **阶段四：两期前瞻 DRO-CVaR 与滞回带** | 求解 5 日与 10 日加权（$w_{10\text{d}} = 0.75$）Wasserstein-1 DRO-CVaR（$\rho = 0.05$），叠加非对称滞回带（$0.15 / 0.03 / 0.20 / 0.03$） | 满足 $\text{WS} \le \text{RP} \le \text{EEV}$ 零违约（$0/1{,}995$），保证金峰值 $11.46\% < 30\%$，ADV 峰值 $2.86\% < 10\%$ |
+| **阶段五：逐日盯市回测与防过拟合验证** | 执行严格时序资金守恒回测、$\pm 20\%$ 参数高原检验，并在 538 日 Strict OOS 与 Gate 5 审计中独立验真 | 资金守恒误差 $< 10^{-10}$，参数高原夏普稳居 $0.587$–$0.614$，合规池 $\text{PBO} = 0.3571 < 0.50$、$\text{DSR} = 0.6959$ |
 
 ### 5.3 极简双指标核心验证框架
 为在有限历史样本上严格防范预测失真与策略过拟合，本项目重点守住**预测端**与**策略端**两条核心统计防线：
@@ -396,7 +369,7 @@ $$0.12 |x_t^{\text{fut}}| + \frac{P_t^{\text{opt}}}{S_t} x_t^{\text{put}} \le 0.
 ## 参考文献
 
 1. Alexander, S., Coleman, T. F., & Li, Y. (2006). *Minimizing CVaR and VaR for a portfolio of derivatives*. Journal of Banking & Finance, 30(2), 583–605.
-2. Ansari, A. F., et al. (2024). *Chronos: Learning the Language of Time Series*. Transactions on Machine Learning Research (`arXiv:2403.07815`).
+2. Ansari, A. F., et al. (2024). *Chronos: Learning the Language of Time Series*. Transactions on Machine Learning Research (arXiv:2403.07815).
 3. Barkhagen, M., & Blomvall, J. (2016). *Modeling and evaluation of the option book hedging problem using stochastic programming*. Quantitative Finance, 16(2), 259–273.
 4. Bertsimas, D., Shtern, S., & Sturt, B. (2023). *A Data-Driven Approach to Multistage Stochastic Linear Optimization*. Management Science, 69(1), 51–74.
 5. Esfahani, P. M., & Kuhn, D. (2018). *Data-driven distributionally robust optimization using the Wasserstein metric: performance guarantees and tractable reformulations*. Mathematical Programming, 171(1–2), 115–166; Gao, R., & Kleywegt, A. J. (2023). *Distributionally Robust Stochastic Optimization with Wasserstein Distance*. Mathematics of Operations Research, 48(2), 603–655.
