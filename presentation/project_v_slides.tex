@@ -18,7 +18,7 @@
 \title[$\mathcal{OR}@2026$]{基于时序情景预测的衍生品\\动态对冲与鲁棒组合优化}
 \subtitle{Project V: 两期前瞻 Wasserstein DRO-CVaR 与非对称滞回带执行}
 \author[Project V 汇报组]{Project V 汇报组}
-\institute[UCAS-SEM]{School of Economics \& Management \\ University of Chinese Academy of Sciences \\ Email: \texttt{projectv@ucas.ac.cn}}
+\institute[UCAS-SEM]{School of Economics \& Management \\ University of Chinese Academy of Sciences \\ 中国科学院大学经济与管理学院}
 \date{}
 \titlegraphic{}
 
@@ -72,15 +72,15 @@
   \end{flushleft}
 \end{frame}
 
-% ==================== Frame 4: Rolling-Horizon Closed Loop (TikZ v3) ====================
+% ==================== Frame 4: Rolling-Horizon Closed Loop ====================
 \begin{frame}{问题直觉与滚动闭环}
   \framesubtitle{Rolling-Horizon Look-Ahead DRO-CVaR \& Hysteresis Architecture}
   \small
-  系统在每个交易日收盘严格因果地联立求解 5 日与 10 日前瞻风险，再经非对称滞回带滤波输出当日执行权重。
+  系统在每个交易日收盘仅利用当期及历史信息联立求解 5 日与 10 日前瞻风险，再经非对称调仓滞回区间输出当日执行权重。
 
-  \vspace{0.14cm}
+  \vspace{0.08cm}
   \centering
-  \resizebox{0.84\linewidth}{!}{%
+  \resizebox{0.80\linewidth}{!}{%
     \input{C:/Users/Lenovo/.gemini/antigravity/brain/f816e7b7-bb31-4c3e-a87b-77e312a750d7/scratch/tikz_v3_loop.tex}
   }
 \end{frame}
@@ -93,7 +93,7 @@
   \framesubtitle{100M RMB Worked Example: Overlay Margin \& Option Premium}
   \small
   \begin{itemize}\setlength{\itemsep}{0.18cm}
-    \item 机构将全部 $1$ 亿元名义本金买入并锁仓红利 ETF \texttt{510880}（含 9 次年度分红全复权），实盘通过持有的 ETF 现货冲抵期货保证金，全程不减持现货底仓。
+    \item 机构将全部 $1$ 亿元名义本金买入并锁仓红利 ETF \texttt{510880}（含 9 次年度分红全复权），实际交易中通过持有的 ETF 现货冲抵期货保证金，全程不减持现货底仓。
     \item 期货权重 $\textcolor{red}{x_t^{\text{fut}}} \in [-1, 0]$ 表示做空 \texttt{IH} 合约名义面值占现货本金的比例，例如 $x_t^{\text{fut}} = -0.5$ 即做空 $5,000$ 万元面值，按 $12\%$ 初始保证金率仅占用 \textcolor{blue}{$600$ 万元} 保证金。
     \item 期权权重 $\textcolor{red}{x_t^{\text{put}}} \in [0, 1]$ 表示买入 50ETF 平值认沽期权覆盖的名义面值比例，例如 $x_t^{\text{put}} = 0.5$ 对应覆盖 $5,000$ 万元面值并支付权利金 $\frac{P_t}{S_t^{50}} \times 5000$ 万元（通常约 \textcolor{blue}{$75$ 至 $150$ 万元}），总资金占用满足 $m_t = 0.12|\textcolor{red}{x_t^{\text{fut}}}| + \frac{P_t}{S_t^{50}}\textcolor{red}{x_t^{\text{put}}} \le 30\%$。
   \end{itemize}
@@ -109,7 +109,7 @@
       r_t^{\text{net}} = r_t^{\text{spot}} + x_{t-1}^{\text{fut}} r_t^{\text{IH}} + n_{t-1}^{\text{put}}(P_t - P_{t-1}) - \mathrm{Cost}_t, \qquad n_{t-1}^{\text{put}} = \frac{x_{t-1}^{\text{put}}}{S_{t-1}^{50}}.
     \]
     \item 成本项 $\mathrm{Cost}_t$ 已严格扣除期货双边佣金与滑点（$0.4+0.75\text{ bps}$）、期权双边手续费与滑点（$2\text{ 元/张}+1.5\text{ tick}$）、平方根市场冲击（$\eta=0.10$）以及到期前 5 日强制换月双边成本，未单独扣减极少量现金缓冲或质押融资机会成本。
-    \item 实盘引擎统计表明，新冠军全样本日均保证金占用仅 \textcolor{red}{$0.76\%$}（峰值 $11.46\%$、$83.4\%$ 交易日零对冲、最大 ADV 占比 $2.86\%$），严格样本外均值仅 \textcolor{red}{$0.07\%$}（$98.0\%$ 交易日零对冲），资金机会成本微乎其微。
+    \item 模拟回测统计表明，本文模型全样本日均保证金占用仅 \textcolor{red}{$0.76\%$}（峰值 $11.46\%$、$83.4\%$ 交易日零对冲、最大 ADV 占比 $2.86\%$），严格样本外均值仅 \textcolor{red}{$0.07\%$}（$98.0\%$ 交易日零对冲），资金机会成本微乎其微。
   \end{itemize}
 \end{frame}
 
@@ -120,7 +120,7 @@
   \textbf{Indices \& Sets:}
   \begin{itemize}\setlength{\itemsep}{0.04cm}
     \item $t \in \{1,\dots,T\}$ 表示日度调仓交易日下标，$j \in \{\text{IH},\,\text{Put}\}$ 表示衍生品对冲工具。
-    \item $\omega \in \Omega = \{1,\dots,S\}$ 表示由历史信息 $\mathcal{F}_t$ 严格因果生成的联合情景下标（$S = 300$）。
+    \item $\omega \in \Omega = \{1,\dots,S\}$ 表示基于历史信息集 $\mathcal{F}_t$ 生成的联合情景下标（$S = 300$）。
   \end{itemize}
 
   \vspace{0.06cm}
@@ -164,7 +164,7 @@
   \small
   \begin{flushleft}
   \begin{itemize}\setlength{\itemsep}{0.14cm}
-    \item 在每个交易日 $t$，系统严格因果地利用多变量 Chronos-2 LoRA 预测条件波动率中位数，并从近 $500$ 个交易日成对重采样标准化残差与隐波变动，经 Black--Scholes 定价映射为 $S=300$ 条 5 日与 10 日联合情景（主合约 $0\%$ 隐波填补）。
+    \item 在每个交易日 $t$，系统仅用当期及历史数据驱动多变量 Chronos-2 LoRA 预测条件波动率中位数，并从近 $500$ 个交易日成对重采样标准化残差与隐波变动，经 Black--Scholes 定价映射为 $S=300$ 条 5 日与 10 日联合情景（主合约 $0\%$ 隐波填补）。
     \item 在 \texttt{510880} 波动率预测评估中（QLIKE 越低代表预测越准确），Chronos-2 LoRA 将全样本 QLIKE 从单变量 Chronos-Bolt 的 $0.648$ 显著降至 $0.591$（Diebold--Mariano 检验 $p = 0.039$）。
   \end{itemize}
   \end{flushleft}
@@ -199,7 +199,7 @@
 \end{frame}
 
 % ==================== Frame 10: Asymmetric Hysteresis Execution Band ====================
-\begin{frame}{非对称滞回带执行滤波}
+\begin{frame}{非对称调仓滞回区间}
   \framesubtitle{Asymmetric Hysteresis Execution Band ($\bm{x}_t^* \rightarrow \bm{x}_t^{\mathrm{exec}}$)}
   \small
   求得两期前瞻优化目标权重 $\bm{x}_t^*$ 后，系统将其与前日实际持仓 $\bm{x}_{t-1}^{\mathrm{eff}}$ 比较，按四参数非对称滞回规则确定当日最终执行权重 $\bm{x}_t^{\mathrm{exec}}$：
@@ -210,7 +210,7 @@
     \begin{itemize}\setlength{\itemsep}{0.06cm}
       \item 当上期为空仓（$x_{t-1,j}^{\mathrm{eff}} = 0$）时，仅当目标权重满足 $|x_{t,j}^*| \ge \theta_{\mathrm{enter}} = 0.15$ 才开仓，过滤常态下微弱的对冲信号。
       \item 当优化器给出的目标信号降至 $|x_{t,j}^*| \le \theta_{\mathrm{exit}} = 0.03$ 时，立即彻底清仓至 $0$，避免残留小额头寸持续消耗权利金。
-      \item 危机加仓时仅设 $\delta_{\mathrm{inc}} = 0.03$ 的窄死区以快速响应尾部风险，而减仓时设 $\delta_{\mathrm{dec}} = 0.20$ 的宽死区以防止震荡期频繁来回洗盘。
+      \item 危机加仓时仅设 $\delta_{\mathrm{inc}} = 0.03$ 的窄死区以快速响应尾部风险，而减仓时设 $\delta_{\mathrm{dec}} = 0.20$ 的宽死区以防止震荡期频繁往返换手。
     \end{itemize}
   \end{block}
 
@@ -218,16 +218,16 @@
   \vspace{0.08cm}
   \footnotesize
   \begin{flushleft}
-    上述非对称执行滤波与两期前瞻 SOCP 协同作用，将全样本年化换手率从单步模型的 $27.11\times$ 进一步压缩至 $14.25\times$，年化交易成本拖累降至 $0.28\%$。
+    上述非对称滞回区间与两期前瞻 SOCP 协同作用，将全样本年化换手率从单期模型的 $27.11\times$ 进一步压缩至 $14.25\times$，年化交易成本降至 $0.28\%$。
   \end{flushleft}
 \end{frame}
 
 % ==================== Section 3 ====================
 \section{实证检验、稳健性高原与随机解价值 (VSS)}
 
-% ==================== Frame 11: Clean Results Table (ONLY Champion v3 vs No Hedge) ====================
+% ==================== Frame 11: Clean Results Table (ONLY Proposed Model vs No Hedge) ====================
 \begin{frame}{Empirical Results}
-  \framesubtitle{Out-of-Sample Performance: Champion v3 vs No-Hedge (2018--2026 \& 2024--2026)}
+  \framesubtitle{Out-of-Sample Performance: Proposed Model vs No-Hedge (2018--2026 \& 2024--2026)}
   \centering
   \scriptsize
   \setlength{\tabcolsep}{3.5pt}
@@ -237,10 +237,10 @@
     \textbf{样本区间} & \textbf{策略模型} & \textbf{CAGR (\%)} & \textbf{Ann. Vol (\%)} & \textbf{Sharpe} & \textbf{MaxDD (\%)} & \textbf{Cost Drag (\%)} \\
     \midrule
     Full Sample & No-Hedge (100\% \texttt{510880}) & $+5.74$ & $17.10$ & $0.412$ & $-23.63$ & $0.00$ \\
-    ($T=1,995$) & \textcolor{red}{\textbf{Champion v3 (LA-DRO + Hyst)}} & \textcolor{red}{\textbf{$+8.73$}} & \textcolor{red}{\textbf{$15.63$}} & \textcolor{red}{\textbf{$0.614$}} & \textcolor{red}{\textbf{$-20.31$}} & \textcolor{red}{\textbf{$0.28$}} \\
+    ($T=1,995$) & \textcolor{red}{\textbf{本文模型 (LA-DRO + Hyst)}} & \textcolor{red}{\textbf{$+8.73$}} & \textcolor{red}{\textbf{$15.63$}} & \textcolor{red}{\textbf{$0.614$}} & \textcolor{red}{\textbf{$-20.31$}} & \textcolor{red}{\textbf{$0.28$}} \\
     \midrule
     Strict OOS & No-Hedge (100\% \texttt{510880}) & $+12.28$ & $16.30$ & $0.793$ & $-13.92$ & $0.00$ \\
-    ($T=538$) & \textcolor{red}{\textbf{Champion v3 (LA-DRO + Hyst)}} & \textcolor{red}{\textbf{$+13.61$}} & \textcolor{red}{\textbf{$15.81$}} & \textcolor{red}{\textbf{$0.887$}} & \textcolor{red}{\textbf{$-13.92$}} & \textcolor{red}{\textbf{$0.02$}} \\
+    ($T=538$) & \textcolor{red}{\textbf{本文模型 (LA-DRO + Hyst)}} & \textcolor{red}{\textbf{$+13.61$}} & \textcolor{red}{\textbf{$15.81$}} & \textcolor{red}{\textbf{$0.887$}} & \textcolor{red}{\textbf{$-13.92$}} & \textcolor{red}{\textbf{$0.02$}} \\
     \bottomrule
   \end{tabular}}
 
@@ -248,8 +248,8 @@
   \small
   \begin{flushleft}
   \begin{itemize}\setlength{\itemsep}{0.14cm}
-    \item 扣除全部真实市场交易摩擦后，\textcolor{red}{Champion v3} 相比未对冲底仓将全样本年化收益从 $+5.74\%$ 提升至 $+8.73\%$、夏普比率从 $0.412$ 跃升至 $0.614$、最大回撤从 $-23.63\%$ 收窄至 $-20.31\%$，并在严格样本外区间取得 $0.887$ 的夏普比率与仅 $0.02\%$ 的年化磨耗。
-    \item 作为演进垫脚石，同样跑赢未对冲底仓的单步 \texttt{DRO-CVaR ($\rho=0.05$)} 在全样本取得夏普 $0.461$（样本外 $0.875$），而两期前瞻与非对称滞回带将其进一步推升 $+0.153$ 夏普。
+    \item 扣除全部真实市场交易摩擦后，\textcolor{red}{本文模型} 相比无对冲（红利 ETF）将全样本年化收益从 $+5.74\%$ 提升至 $+8.73\%$、夏普比率从 $0.412$ 提升至 $0.614$、最大回撤从 $-23.63\%$ 收窄至 $-20.31\%$，并在严格样本外区间取得 $0.887$ 的夏普比率与仅 $0.02\%$ 的年化交易成本。
+    \item 作为单期基准对照，同样跑赢无对冲底仓的单期 \texttt{DRO-CVaR ($\rho=0.05$)} 在全样本取得夏普 $0.461$（样本外 $0.875$），而两期前瞻与非对称滞回区间将其进一步提升 $+0.153$。
   \end{itemize}
   \end{flushleft}
 \end{frame}
@@ -263,13 +263,13 @@
   \vspace{0.08cm}
   \footnotesize
   \begin{flushleft}
-    Figure 1: 2018 至 2026 年间 Champion v3、单步 DRO-CVaR ($\rho=0.05$) 与 No-Hedge 的累计净值及水下回撤轨迹对比。
+    Figure 1: 2018 至 2026 年间本文模型、单期 DRO-CVaR ($\rho=0.05$) 与 No-Hedge 的累计净值及水下回撤轨迹对比。
   \end{flushleft}
 \end{frame}
 
 % ==================== Frame 13: Robustness Plateau (±20% Parameter Stability) ====================
 \begin{frame}{Empirical Results}
-  \framesubtitle{Parameter Plateau Stability ($\pm 20\%$ Neighborhood around Champion v3)}
+  \framesubtitle{Parameter Plateau Stability ($\pm 20\%$ Neighborhood around Proposed Setting)}
   \centering
   \includegraphics[width=0.90\linewidth,height=0.52\textheight,keepaspectratio]{figures/fig_v3_robustness_plateau.pdf}
 
@@ -278,8 +278,8 @@
   \footnotesize
   \begin{flushleft}
   \begin{itemize}\setlength{\itemsep}{0.04cm}
-    \item 在前瞻权重 $w_{10\mathrm{d}} \in [0.50, 0.90]$ 与滞回带参数 $\pm 20\%$ 邻域内，全样本夏普稳定在 $0.576$ 至 $0.614$、样本外夏普稳定在 $0.849$ 至 $0.898$，呈现出平坦稳健的参数高原而非孤立过拟合尖峰。
-    \item 在跨全部 $105$ 组真实可交易试验的 Gate 5 多重检验审计中，组合对称交叉验证过拟合概率 $\mathrm{PBO} = 0.3571 < 0.50$（全合并池 $108$ 组为 $0.4286$），紧缩夏普比率 $\mathrm{DSR} = 0.6959$（$\mathrm{PSR} = 0.9570$）。
+    \item 在前瞻权重 $w_{10\mathrm{d}} \in [0.50, 0.90]$ 与滞回参数 $\pm 20\%$ 邻域内，全样本夏普稳定在 $0.576$ 至 $0.614$、样本外夏普稳定在 $0.849$ 至 $0.898$，形成平坦稳健的参数高原而非孤立过拟合尖峰。
+    \item 在跨 $105$ 组参数组合的样本外过拟合检验（CSCV-PBO）中，过拟合概率 $\mathrm{PBO} = 0.3571 < 0.50$（全部 $108$ 组试验为 $0.4286$），紧缩夏普比率 $\mathrm{DSR} = 0.6959$（$\mathrm{PSR} = 0.9570$）。
   \end{itemize}
   \end{flushleft}
 \end{frame}
@@ -299,12 +299,12 @@
   \resizebox{0.98\linewidth}{!}{%
   \begin{tabular}{lcc}
     \toprule
-    \textbf{两期前瞻随机规划对比指标} & \textbf{Mean-Value Solution (EV)} & \textbf{Champion v3 (RP)} \\
+    \textbf{两期前瞻随机规划对比指标} & \textbf{Mean-Value Solution (EV)} & \textbf{Proposed Model (RP)} \\
     \midrule
     全样本理论界违约 ($\mathrm{WS}_t \le \mathrm{RP}_t \le \mathrm{EEV}_t$) & \multicolumn{2}{c}{\textbf{0 / 1,995 个交易日（100\% 满足理论不等式）}} \\
     两期理论期望目标值（$\mathrm{WS}_t = -0.62\%$） & $\mathrm{EEV}_t = 6.03\%$ & $\mathrm{RP}_t = \mathbf{5.87\%}$（$\mathrm{VSS}=0.16\%$） \\
-    全样本实盘夏普与年化收益 & $0.412$（$+5.74\%$，坍缩为零对冲） & $\mathbf{0.614}$（$\mathbf{+8.73\%}$） \\
-    严格样本外实盘夏普与年化收益 & $0.793$（$+12.28\%$，坍缩为零对冲） & $\mathbf{0.887}$（$\mathbf{+13.61\%}$） \\
+    全样本实际模拟夏普与年化收益 & $0.412$（$+5.74\%$，坍缩为零对冲） & $\mathbf{0.614}$（$\mathbf{+8.73\%}$） \\
+    严格样本外模拟夏普与年化收益 & $0.793$（$+12.28\%$，坍缩为零对冲） & $\mathbf{0.887}$（$\mathbf{+13.61\%}$） \\
     \bottomrule
   \end{tabular}}
 
@@ -313,8 +313,8 @@
   \footnotesize
   \begin{flushleft}
   \begin{itemize}\setlength{\itemsep}{0.08cm}
-    \item 若在决策中退回均值确定性解，单点均值在鲁棒正则与入场门槛下完全坍缩为零对冲，导致组合在实盘中损失 \textcolor{red}{全样本每年 $2.99\%$ 年化收益与 $0.201$ 夏普比率}（2020 年疫情期回撤更由 $-9.38\%$ 恶化至 $-17.13\%$）！
-    \item 这一实盘与理论价值差距被称为 \textcolor{red}{value of stochastic solution} {\color{gray}(随机解的价值)} (VSS)。
+    \item 若在决策中退回均值确定性解，单点均值在鲁棒正则与入场门槛下完全坍缩为零对冲，导致组合在历史模拟中损失 \textcolor{red}{全样本每年 $2.99\%$ 年化收益与 $0.201$ 夏普比率}（2020 年疫情期回撤更由 $-9.38\%$ 恶化至 $-17.13\%$）！
+    \item 这一模拟绩效与理论目标差距被称为 \textcolor{red}{value of stochastic solution} {\color{gray}(随机解的价值)} (VSS)。
   \end{itemize}
   \end{flushleft}
 \end{frame}
@@ -328,7 +328,7 @@
   \vspace{0.08cm}
   \footnotesize
   \begin{flushleft}
-    Figure 2: 两期前瞻目标函数下的 Birge--Louveaux 理论风险瀑布图及实盘均值解与随机冠军解绩效对比。
+    Figure 2: 两期前瞻目标函数下的 Birge--Louveaux 理论风险瀑布图及历史模拟中均值解与随机规划解绩效对比。
   \end{flushleft}
 \end{frame}
 
@@ -339,9 +339,9 @@
 \begin{frame}{Conclusion}
   \vspace{0.25cm}
   \begin{itemize}\setlength{\itemsep}{0.45cm}
-    \item 我们将高股息机构底仓的跨品种衍生品对冲构建为基于时序情景预测的两期前瞻 Wasserstein 分布鲁棒凸优化问题，并结合非对称滞回带执行滤波有效管理换手摩擦。
-    \item 实证结果表明，新冠军策略在 2018 至 2026 年全样本将夏普比率由未对冲底仓的 $0.412$ 提升至 $0.614$（年化收益 $+8.73\%$、年磨耗仅 $0.28\%$），并在严格样本外达到 $0.887$ 夏普比率。
-    \item 该框架在 $1,995$ 个交易日内零违约满足随机规划理论边界，并在 $\pm 20\%$ 参数高原与 Gate 5 多重检验审计（$\mathrm{PBO}=0.3571$）下保持稳健可扩展性 {\color{gray}(scalability)}。
+    \item 我们将高股息机构底仓的跨品种衍生品对冲构建为基于时序情景预测的两期前瞻 Wasserstein 分布鲁棒凸优化问题，并结合非对称调仓滞回区间有效管理换手摩擦。
+    \item 实证结果表明，本文模型在 2018 至 2026 年全样本将夏普比率由未对冲底仓的 $0.412$ 提升至 $0.614$（年化收益 $+8.73\%$、年化交易成本仅 $0.28\%$），并在严格样本外达到 $0.887$ 夏普比率。
+    \item 该框架在 $1,995$ 个交易日内零违约满足随机规划理论边界，并在 $\pm 20\%$ 参数高原与样本外过拟合检验（$\mathrm{PBO}=0.3571$）下保持实用性与稳健性。
   \end{itemize}
 \end{frame}
 
