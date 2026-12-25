@@ -1,416 +1,385 @@
-\documentclass[10pt,aspectratio=43]{beamer}
+\documentclass[11pt,aspectratio=43]{beamer}
 \usetheme{Madrid}
 \usecolortheme{beaver}
 \usefonttheme{serif}
 \setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{items}[ball]
 
 \usepackage{xeCJK}
-\setCJKmainfont[BoldFont=FandolSong-Bold]{FandolSong-Regular}
-\usepackage{amsmath,amssymb,bm,booktabs,tikz,graphicx,appendixnumberbeamer}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+\setCJKmainfont[Path=C:/Windows/Fonts/, BoldFont=simhei.ttf, ItalicFont=STKAITI.TTF]{STSONG.TTF}
+\setCJKsansfont[Path=C:/Windows/Fonts/]{simhei.ttf}
+\usepackage{amsmath,amssymb,bm,booktabs,array,tikz,graphicx}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
 
-% 2SSP.pdf / ROI / CPII / L6 palette
-\definecolor{navy}{HTML}{1F4E79}
-\definecolor{navybg}{HTML}{EEF4FA}
-\definecolor{crimson}{HTML}{991B1B}
-\definecolor{stageone}{HTML}{CC0000}
-\definecolor{stagetwo}{HTML}{1E40AF}
-\definecolor{crimsonbg}{HTML}{FDF2F2}
-\definecolor{amber}{HTML}{B45309}
-\definecolor{amberbg}{HTML}{FEF8EC}
-\definecolor{forest}{HTML}{166534}
-\definecolor{forestbg}{HTML}{E8F5EC}
+\definecolor{ForestGreen}{HTML}{166534}
 \definecolor{glossgray}{HTML}{595959}
-\definecolor{titlebox}{HTML}{D9D9D9}
-\definecolor{slatebox}{HTML}{E9E9F3}
-
 \newcommand{\gloss}[1]{\textcolor{glossgray}{\footnotesize(#1)}}
-\newcommand{\takeaway}[1]{\vfill\begin{flushleft}\footnotesize\textcolor{crimson}{\textbf{核心结论：}}#1\end{flushleft}}
 
-\setbeamertemplate{itemize item}{\textcolor{navy}{$\blacktriangleright$}}
-\setbeamertemplate{itemize subitem}{\textcolor{crimson}{$\bullet$}}
+\title[$\mathcal{OR}@2026$]{基于时序情景预测的衍生品\\动态对冲与鲁棒组合优化}
+\subtitle{Project V: 滚动时域情景预测与 Wasserstein 分布鲁棒凸优化}
+\author[Project V 汇报组]{Project V 汇报组}
+\institute[UCAS-SEM]{School of Economics \& Management \\ University of Chinese Academy of Sciences \\ Email: \texttt{projectv@ucas.ac.cn}}
+\date{}
+\titlegraphic{}
 
-\title[$\mathcal{OR}@2026$]{基于时序情景预测的衍生品动态对冲与鲁棒组合优化}
-\subtitle{Project V: Chronos-2 LoRA 与 Wasserstein DRO-CVaR}
-\author[Project V 汇报组]{运筹学通论汇报组}
-\institute[UCAS]{中国科学院大学}
-\date{$\mathcal{OR}@2026$}
+\AtBeginSection[]{
+  \begin{frame}{Outline}
+    \tableofcontents[currentsection]
+  \end{frame}
+}
 
 \begin{document}
 
-% ==================== P1: Cover (2SSP p01) ====================
-\begin{frame}[plain]
-\vfill
-\begin{center}
-\begin{tikzpicture}
-  \fill[black!22, rounded corners=6pt] (0.12,-0.12) rectangle (10.72,4.38);
-  \fill[titlebox, rounded corners=6pt] (0,0) rectangle (10.6,4.5);
-  \node[text width=9.8cm, align=center] at (5.3,2.25) {
-    {\Large\bfseries\textcolor{crimson}{基于时序情景预测的衍生品动态对冲与鲁棒组合优化}}\\[0.45cm]
-    {\normalsize\textcolor{navy}{Project V: Chronos-2 LoRA 与 Wasserstein DRO-CVaR}}\\[0.55cm]
-    {\small\textcolor{black!85}{运筹学通论汇报组 \quad ($\mathcal{OR}@2026$)}}
-  };
-\end{tikzpicture}
-\end{center}
-\vfill
+% ==================== Frame 1: Cover ====================
+\begin{frame}
+  \titlepage
 \end{frame}
 
-% ==================== P2: Motivation (ROI p04/05 Split Hook) ====================
-\begin{frame}{研究动机：高股息险资的“锁仓困局”}
-\begin{columns}[T,onlytextwidth]
-  \begin{column}{0.52\textwidth}
-    \vspace{0.15cm}
-    \begin{itemize}\setlength{\itemsep}{0.30cm}
-      \item \textbf{政策入市：}2025 国有险企新增保费 30\% 入市 + 5000 亿 SFISF
-      \item \textbf{锁仓痛点：}\texttt{510880} 受 FVOCI 锁仓；传统 \texttt{Beta-Delta} 年化仅 \textbf{+1.22\%}、MaxDD \textbf{-35.5\%}
-    \end{itemize}
-    \vspace{0.40cm}
-    \begin{tikzpicture}
-      \node[draw=crimson, line width=1.1pt, fill=crimsonbg, rounded corners=5pt,
-            text width=0.86\linewidth, inner sep=7pt, align=left] {
-        \small\textbf{\textcolor{crimson}{核心研究问题：}}\\[0.10cm]
-        \footnotesize\textcolor{black!90}{“暴跌与隐波飙升共振时，如何锁住尾部且常态不拖累红利复利？”}
-      };
-    \end{tikzpicture}
-  \end{column}
-  \begin{column}{0.46\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{figures/fig_p0_crisis_hook.pdf}\\[0.06cm]
-    {\scriptsize\textcolor{glossgray}{2020 疫情冲击：最大回撤 -17.13\%，IV 由 13.55\% 飙至 50.93\%}}
-  \end{column}
-\end{columns}
+% ==================== Frame 2: Background / Visual Hook 1 ====================
+\begin{frame}{高股息机构底仓与跨品种对冲}
+  \framesubtitle{Background: Institutional Mandate \& Cross-Asset Tail Risk}
+  \small
+  \begin{itemize}\setlength{\itemsep}{0.16cm}
+    \item 保险与年金等机构投资者 {\color{gray}(Institutional Investors)} 长期重仓高股息红利 ETF（\texttt{510880}），受会计锁仓与战略配置约束，无法通过频繁抛售现货来规避 \textcolor{red}{100\% 底仓下行敞口}。
+    \item 由于国内尚无红利指数期货或期权，机构只能借助上证 50 股指期货（\texttt{IH}）与 50ETF 平值认沽期权实施 \textcolor{blue}{跨品种动态对冲} {\color{gray}(Cross-Asset Hedging)}，但两者间的基差与相关性漂移正是引入分布鲁棒优化的核心动因。
+  \end{itemize}
+
+  \vspace{0.20cm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{photos/inst_insurance.jpg}\\[0.08cm]
+      {\footnotesize (a) 中国保险机构长期高股息资产配置}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{photos/market_crash.jpg}\\[0.08cm]
+      {\footnotesize (b) 极端行情下的市场下跌与波动率跃升}
+    \end{column}
+  \end{columns}
 \end{frame}
 
-% ==================== P3: Outline (2SSP p08) ====================
-\begin{frame}{汇报大纲}
-\vspace{0.2cm}
-\tableofcontents
+% ==================== Frame 3: 510880 Full History (2007-2026) ====================
+\begin{frame}{研究对象与样本窗口}
+  \framesubtitle{510880 Historical Performance (2007--2026) \& Option Data Window}
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.65\textheight,keepaspectratio]{figures/fig_v3_510880_history.pdf}
+
+  \vspace{0.10cm}
+  \footnotesize
+  \begin{flushleft}
+    红利 ETF（\texttt{510880}）自 2007 年上市至 2026 年全收益累计达 $2.96\times$（除权仅 $1.63\times$），而本研究选取 2018 至 2026 年共 $1,995$ 个交易日（含 2024 至 2026 年 $538$ 天严格样本外），正是为了确保主合约 $100\%$ 采用真实期权隐含波动率且实现 $0\%$ 数据填补。
+  \end{flushleft}
+\end{frame}
+
+% ==================== Frame 4: Rolling-Horizon Closed Loop (TikZ) ====================
+\begin{frame}{问题直觉与滚动闭环}
+  \framesubtitle{Rolling-Horizon DRO-CVaR Closed-Loop Architecture}
+  \small
+  系统在每个交易日收盘严格因果地重算当日执行权重，以 5 日情景视野匹配短周期尾部风险释放并通过日频调仓及时响应市场突变。
+
+  \vspace{0.16cm}
+  \centering
+  \resizebox{0.84\linewidth}{!}{%
+    \input{C:/Users/Lenovo/.gemini/antigravity/brain/f816e7b7-bb31-4c3e-a87b-77e312a750d7/scratch/tikz_p03_fixed.tex}
+  }
 \end{frame}
 
 % ==================== Section 1 ====================
-\section{问题建模与闭环框架}
+\section{问题设定、资金核算与基准模型}
 
-% ==================== P4: Rolling 2-Stage Loop (2SSP p15/17 Native TikZ) ====================
-\begin{frame}{滚动两阶段随机规划闭环框架}
-\centering
-\begin{tikzpicture}[
-  card/.style={rounded corners=4pt, line width=0.9pt, inner sep=4.5pt, align=center, font=\scriptsize},
-  scen/.style={rounded corners=3pt, line width=0.7pt, inner sep=3.5pt, align=center, font=\scriptsize},
-  arr/.style={-{Stealth[length=5pt]}, line width=0.9pt, color=navy}
-]
-  % Row 1: 3 stage cards
-  \node[card, draw=crimson, fill=crimsonbg, text width=2.85cm, minimum height=1.35cm] (s1) {
-    \textbf{\textcolor{crimson}{Stage 1: Here-and-Now}}\\[2pt]
-    调仓决策 $\bm{x}_t = (w_t^{\text{fut}}, w_t^{\text{put}})$\\
-    \gloss{12\% 保证金 + 滑点佣金}
-  };
-  \node[card, draw=amber, fill=amberbg, text width=3.05cm, minimum height=1.35cm, right=0.38cm of s1] (unc) {
-    \textbf{\textcolor{amber}{Uncertainty \& Ambiguity}}\\[2pt]
-    Chronos-2 LoRA + Paired FHS\\
-    \gloss{生成 $S=300$ 联合情景}
-  };
-  \node[card, draw=navy, fill=navybg, text width=2.85cm, minimum height=1.35cm, right=0.38cm of unc] (s2) {
-    \textbf{\textcolor{navy}{Stage 2: Wait-and-See}}\\[2pt]
-    Wasserstein DRO-CVaR\\
-    \gloss{5 日尾部损失 + 鲁棒罚项}
-  };
-  \draw[arr] (s1) -- (unc);
-  \draw[arr] (unc) -- (s2);
+% ==================== Frame 5: Margin Accounting Worked Example ====================
+\begin{frame}{操作机制与资金核算}
+  \framesubtitle{100M RMB Worked Example: Overlay Margin \& Option Premium}
+  \small
+  \begin{itemize}\setlength{\itemsep}{0.18cm}
+    \item 机构将全部 $1$ 亿元名义本金买入并锁仓红利 ETF \texttt{510880}（含 9 次年度分红全复权），实盘通过持有的 ETF 现货冲抵期货保证金，全程不减持现货底仓。
+    \item 期货权重 $\textcolor{red}{x_t^{\text{fut}}} \in [-1, 0]$ 表示做空 \texttt{IH} 合约名义面值占现货本金的比例，例如 $x_t^{\text{fut}} = -0.5$ 即做空 $5,000$ 万元面值，按 $12\%$ 初始保证金率仅占用 \textcolor{blue}{$600$ 万元} 保证金。
+    \item 期权权重 $\textcolor{red}{x_t^{\text{put}}} \in [0, 1]$ 表示买入 50ETF 平值认沽期权覆盖的名义面值比例，例如 $x_t^{\text{put}} = 0.5$ 对应覆盖 $5,000$ 万元面值并支付权利金 $\frac{P_t}{S_t^{50}} \times 5000$ 万元（通常约 \textcolor{blue}{$75$ 至 $150$ 万元}），总资金占用满足 $m_t = 0.12|\textcolor{red}{x_t^{\text{fut}}}| + \frac{P_t}{S_t^{50}}\textcolor{red}{x_t^{\text{put}}} \le 30\%$。
+  \end{itemize}
+\end{frame}
 
-  % Row 2: 3-scenario branching tree
-  \node[scen, draw=forest, fill=forestbg, text width=2.75cm, below=0.38cm of s1, xshift=0.25cm] (sc1) {
-    \textbf{\textcolor{forest}{情景 1：平稳上行}}\\
-    死区锁仓，吃满红利复利
-  };
-  \node[scen, draw=navy, fill=navybg, text width=2.75cm, below=0.38cm of unc] (sc2) {
-    \textbf{\textcolor{navy}{情景 2：宽幅震荡}}\\
-    抑制噪音换仓，省去摩擦
-  };
-  \node[scen, draw=crimson, fill=crimsonbg, text width=2.75cm, below=0.38cm of s2, xshift=-0.25cm] (sc3) {
-    \textbf{\textcolor{crimson}{情景 3：暴跌 + IV 飙升}}\\
-    自动开闸，Put 凸性护尾
-  };
-  \draw[arr, color=forest] (unc.south) -- ++(0,-0.14) -| (sc1.north);
-  \draw[arr, color=navy] (unc.south) -- (sc2.north);
-  \draw[arr, color=crimson] (unc.south) -- ++(0,-0.14) -| (sc3.north);
+% ==================== Frame 6: Return Denominator, Costs & Realized Margin ====================
+\begin{frame}{操作机制与资金核算}
+  \framesubtitle{Return Denominator, Friction Deductions \& Realized Margin}
+  \small
+  \begin{itemize}\setlength{\itemsep}{0.14cm}
+    \item 在叠加套保 {\color{gray}(Overlay)} 口径下，组合净值收益率分母始终固定为 $1$ 亿元现货本金，日度净收益按以下公式复利计算：
+    \[
+      r_t^{\text{net}} = r_t^{\text{spot}} + x_{t-1}^{\text{fut}} r_t^{\text{IH}} + n_{t-1}^{\text{put}}(P_t - P_{t-1}) - \mathrm{Cost}_t, \qquad n_{t-1}^{\text{put}} = \frac{x_{t-1}^{\text{put}}}{S_{t-1}^{50}}.
+    \]
+    \item 成本项 $\mathrm{Cost}_t$ 已严格扣除期货双边佣金与滑点（$0.4+0.75\text{ bps}$）、期权双边手续费与滑点（$2\text{ 元/张}+1.5\text{ tick}$）、平方根市场冲击（$\eta=0.10$）以及到期前 5 日强制换月双边成本，未单独扣减极少量现金缓冲或现货质押融资的机会成本。
+    \item 实盘引擎导出的统计表明，DRO-CVaR（$\rho=0.05$）全样本日均保证金占用仅 \textcolor{red}{$1.42\%$}（中位数 $0.00\%$、95 分位 $6.25\%$、最大 $11.78\%$），且 $59.7\%$ 交易日为零对冲（样本外均值仅 $0.08\%$、$95.5\%$ 零对冲），资金机会成本微乎其微。
+  \end{itemize}
+\end{frame}
 
-  % Row 3: Unified objective bar + causal feedback arrow
-  \node[card, draw=navy, fill=slatebox, text width=9.4cm, below=0.32cm of sc2] (obj) {
-    \textbf{\textcolor{navy}{日度滚动凸优化：}}
-    $\min_{\bm{x}_t, \bm{u}_t} \; \text{CVaR}_{95}\!\left(-\tilde{\bm{r}}_{t,\omega}^\top \bm{x}_t\right) + \rho \|\bm{x}_t\|_2 + c(\bm{u}_t)$
-    $\;\Longrightarrow\;$ 实盘执行 $\bm{x}_t^*$
-  };
-  \draw[arr, dashed, color=crimson, line width=0.95pt] (obj.west) -- ++(-0.30,0) |- node[pos=0.25, left, font=\scriptsize, color=crimson]{$t \to t+1$} (s1.west);
-\end{tikzpicture}
+% ==================== Frame 7: Notation ====================
+\begin{frame}{符号体系与模型参数}
+  \framesubtitle{Indices, Parameters \& Decision Variables}
+  \footnotesize
+  \textbf{Indices \& Sets:}
+  \begin{itemize}\setlength{\itemsep}{0.04cm}
+    \item $t \in \{1,\dots,T\}$ 表示日度调仓交易日下标，$j \in \{\text{IH},\,\text{Put}\}$ 表示衍生品对冲工具。
+    \item $\omega \in \Omega = \{1,\dots,S\}$ 表示未来 5 日联合市场情景下标（$S = 300$）。
+  \end{itemize}
 
-\vspace{0.12cm}
-{\footnotesize\textbf{数据基石：}严格真实数据 2018–2026（1,995 天，\textbf{0\% IV 填补}，含 9 次年度分红全复权）。}
+  \vspace{0.06cm}
+  \textbf{Parameters:}
+  \begin{itemize}\setlength{\itemsep}{0.04cm}
+    \item $\bm{c} = (c_{\text{fut}}, c_{\text{put}})^\top$ 表示线性交易成本率，$\alpha = 10.0$ 表示目标函数中的交易成本惩罚权重，$\rho \ge 0$ 表示 Wasserstein 模糊球半径，$\beta = 0.95$ 为置信水平。
+    \item $m_{\text{fut}} = 12\%$ 与 $\bar{m} = 30\%$ 为期货保证金率与总占用上限，$p_t = P_t/S_t^{50}$ 为期权权利金比。
+    \item $\textcolor{blue}{\tilde{\bm{\xi}}_{t,\omega}} = (\textcolor{blue}{\tilde{r}_{t,\omega}^{\text{spot}}}, \textcolor{blue}{\tilde{r}_{t,\omega}^{\text{IH}}}, \textcolor{blue}{\tilde{r}_{t,\omega}^{\text{put}}})^\top$ 表示情景 $\omega$ 下现货与衍生品的 \textcolor{blue}{\textbf{随机 5 日收益}}。
+  \end{itemize}
+
+  \vspace{0.06cm}
+  \textbf{Decisions \& Auxiliary Variables:}
+  \begin{itemize}\setlength{\itemsep}{0.04cm}
+    \item $\textcolor{red}{\bm{x}_t} = (\textcolor{red}{x_t^{\text{fut}}}, \textcolor{red}{x_t^{\text{put}}})^\top$ 与 $\textcolor{red}{\bm{u}_t^+, \bm{u}_t^-} \ge \bm{0}$ 为当日决定的目标权重与正负调仓量。
+    \item $\textcolor{red}{\eta} \in \mathbb{R}$ 为风险阈值，$\textcolor{blue}{z_\omega} \ge 0$ 为 Rockafellar--Uryasev (2000) 线性化 $\mathrm{CVaR}_{95}$ 时引入的辅助松弛变量。
+  \end{itemize}
+\end{frame}
+
+% ==================== Frame 8: Deterministic-Risk Baseline QP ====================
+\begin{frame}{基准模型与局限}
+  \framesubtitle{Rolling Minimum-Variance QP Baseline}
+  \small
+  在引入尾部风险与分布鲁棒性之前，我们首先考察基于未来 5 日多情景协方差矩阵 $\Sigma_t$ 构建的滚动最小方差二次规划（注意该基准仍使用全情景分布而非单点均值）：
+
+  \vspace{0.10cm}
+  \begin{block}{Rolling Minimum-Variance QP}
+    \footnotesize
+    \[
+      \begin{aligned}
+        \min_{\textcolor{red}{\bm{x}_t,\,\bm{u}_t^+,\,\bm{u}_t^-}} \quad & \frac{1}{S}\sum_{\omega=1}^S \big(L(\textcolor{red}{\bm{x}_t},\textcolor{blue}{\tilde{\bm{\xi}}_{t,\omega}}) - \bar{L}\big)^2 + \alpha\,\bm{c}^\top(\textcolor{red}{\bm{u}_t^+} + \textcolor{red}{\bm{u}_t^-}) \\
+        \text{s.t.} \quad & L(\textcolor{red}{\bm{x}_t},\textcolor{blue}{\tilde{\bm{\xi}}_{t,\omega}}) = -\big(\textcolor{blue}{\tilde{r}_{t,\omega}^{\text{spot}}} + \textcolor{blue}{\tilde{\bm{r}}_{t,\omega}}^\top \textcolor{red}{\bm{x}_t}\big), \qquad \bar{L} = \frac{1}{S}\sum_{\omega=1}^S L(\textcolor{red}{\bm{x}_t},\textcolor{blue}{\tilde{\bm{\xi}}_{t,\omega}}), \\
+        & \textcolor{red}{\bm{x}_t} = \bm{x}_{t-1} + \textcolor{red}{\bm{u}_t^+} - \textcolor{red}{\bm{u}_t^-}, \qquad \textcolor{red}{\bm{u}_t^+},\;\textcolor{red}{\bm{u}_t^-} \ge \bm{0}, \\
+        & 0.12|\textcolor{red}{x_t^{\text{fut}}}| + p_t\,\textcolor{red}{x_t^{\text{put}}} \le \bar{m}, \qquad \textcolor{red}{x_t^{\text{fut}}} \in [-1,0], \quad \textcolor{red}{x_t^{\text{put}}} \in [0,1].
+      \end{aligned}
+    \]
+  \end{block}
+
+  \vspace{0.08cm}
+  \footnotesize
+  对称方差目标会同时惩罚上行红利收益波动，且无法识别认沽期权的右偏凸性，导致模型在非危机期持续做空期货并拖累红利复利。
 \end{frame}
 
 % ==================== Section 2 ====================
-\section{情景生成与四代凸优化}
+\section{情景生成、CVaR 线性化与分布鲁棒优化}
 
-% ==================== P5: Scenario Generation (2SSP p12 Clean Table) ====================
-\begin{frame}{情景生成：Chronos-2 LoRA 与 Paired FHS}
-\begin{itemize}\setlength{\itemsep}{0.14cm}
-  \item \textbf{条件预测：}Chronos-2 LoRA 预测 5 日条件波动率中位数 $\hat{\sigma}_{t+5|t}$
-  \item \textbf{成对重采样：}Paired FHS 近 500 天保留跨品种相关性与真实 IV 变动
-  \item \textbf{期权映射：}Black--Scholes 定价映射生成 $S=300$ 联合情景
-\end{itemize}
+% ==================== Frame 9: Scenario Generation & 3-Regime Table ====================
+\begin{frame}{时序情景生成与波动率预测}
+  \framesubtitle{Chronos-2 LoRA + Paired FHS \& Market Regime Distribution}
+  \scriptsize
+  \centering
+  \resizebox{0.96\linewidth}{!}{%
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{市场状态（Regime）} & \textbf{现货年化收益} & \textbf{现货年化波动} & \textbf{No-Hedge CVaR$_{95}$} & \textbf{样本天数} \\
+    \midrule
+    \textcolor{ForestGreen}{bull / rally (2024--2026)} & $+12.28\%$ & $16.30\%$ & $2.35\%$ & $538$ \\
+    \textcolor{blue}{normal / dividend (2022--2023)} & $+5.11\%$ & $16.05\%$ & $2.40\%$ & $484$ \\
+    \textcolor{red}{crash / bear (2018)} & $-14.42\%$ & $18.05\%$ & $2.71\%$ & $243$ \\
+    \midrule
+    Full Sample Mean (2018--2026) & $+5.74\%$ & $17.10\%$ & $2.54\%$ & $1,995$ \\
+    \bottomrule
+  \end{tabular}}
 
-\vspace{0.25cm}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{lccc}
-\toprule
-\textbf{波动率模型（\texttt{510880}）} & \textbf{全样本 QLIKE} & \textbf{样本外 QLIKE} & \textbf{DM vs Bolt} \\
-\midrule
-SAA（历史经验基准） & 0.594 & 0.741 & — \\
-Chronos-Bolt（单变量） & 0.648 & 0.857 & 基准 \\
-\textbf{Chronos-2 LoRA（多变量）} & \textbf{0.591} & \textbf{0.743} & \textbf{$p = 0.039$} \\
-\bottomrule
-\end{tabular}
-
-\takeaway{多变量期权曲面特征与 9 折防泄漏 LoRA 微调显著降低波动率预测 QLIKE。}
+  \vspace{0.20cm}
+  \small
+  \begin{flushleft}
+  \begin{itemize}\setlength{\itemsep}{0.14cm}
+    \item 在每个交易日 $t$，系统严格因果地利用多变量 Chronos-2 LoRA 预测未来 5 日条件波动率中位数，并从近 $500$ 个交易日成对重采样标准化残差与隐波变动，经 Black--Scholes 定价映射为 $S=300$ 条联合收益情景（主合约实现 $0\%$ 隐波填补）。
+    \item 在 \texttt{510880} 波动率预测评估中（QLIKE 越低代表预测越准确），Chronos-2 LoRA 将全样本 QLIKE 从单变量 Chronos-Bolt 的 $0.648$ 显著降至 $0.591$（Diebold--Mariano 检验 $p = 0.039$）。
+  \end{itemize}
+  \end{flushleft}
 \end{frame}
 
-% ==================== P6: 4-Gen Convex Optimization (L6 p09 + 2SSP p34) ====================
-\begin{frame}{四代凸优化演进与 DRO-CVaR 几何机制}
-\begin{columns}[T,onlytextwidth]
-  \begin{column}{0.58\textwidth}
-    \vspace{0.05cm}
-    {\scriptsize
+% ==================== Frame 10: Single-Step CVaR Linear Program ====================
+\begin{frame}{条件风险价值线性规划}
+  \framesubtitle{Sample Average Approximation \& Rockafellar--Uryasev (2000) LP}
+  \small
+  给定 $S=300$ 条联合情景 $\{\hat{\bm{\xi}}_t^\omega, \omega \in [S]\}$，引入风险阈值 $\textcolor{red}{\eta}$ 与辅助松弛变量 $\textcolor{blue}{z_\omega} \ge 0$（Simple Recourse），将单步 $\mathrm{CVaR}_{95}$ 最小化等价写为线性规划：
+
+  \vspace{0.06cm}
+  \begin{block}{SAA-CVaR Linear Program ($\beta = 0.95$)}
+    \small
     \[
-      \min_{\textcolor{stageone}{\bm{x}_t,\,\bm{u}_t}} \;
-      \underbrace{\text{CVaR}_{95}\!\left(-\textcolor{stagetwo}{\tilde{\bm{r}}_{t,\omega}}^\top \textcolor{stageone}{\bm{x}_t}\right)}_{\text{经验 }\text{CVaR}_{95}}
-      + \underbrace{\rho\,\|\textcolor{stageone}{\bm{x}_t}\|_2}_{\text{Wasserstein DRO}}
-      + \underbrace{c(\textcolor{stageone}{\bm{u}_t})}_{\text{真实滑点佣金}}
+      \begin{aligned}
+        \min_{\textcolor{red}{\bm{x}_t,\,\bm{u}_t^\pm,\,\eta},\;\textcolor{blue}{\bm{z}}} \quad & \textcolor{red}{\eta} + \frac{1}{(1-\beta)S}\sum_{\omega=1}^S \textcolor{blue}{z_\omega} + \alpha\,\bm{c}^\top(\textcolor{red}{\bm{u}_t^+} + \textcolor{red}{\bm{u}_t^-}) \\
+        \text{s.t.} \quad & \textcolor{blue}{z_\omega} \ge -\big(\textcolor{blue}{\tilde{r}_{t,\omega}^{\text{spot}}} + \textcolor{blue}{\tilde{\bm{r}}_{t,\omega}}^\top \textcolor{red}{\bm{x}_t}\big) - \textcolor{red}{\eta}, \qquad \textcolor{blue}{z_\omega} \ge 0, \quad \forall \omega \in [S], \\
+        & \textcolor{red}{\bm{x}_t} = \bm{x}_{t-1} + \textcolor{red}{\bm{u}_t^+} - \textcolor{red}{\bm{u}_t^-}, \qquad 0.12|\textcolor{red}{x_t^{\text{fut}}}| + p_t\,\textcolor{red}{x_t^{\text{put}}} \le \bar{m}.
+      \end{aligned}
     \]
-    }
-    \vspace{0.15cm}
-    \begin{itemize}\setlength{\itemsep}{0.18cm}
-      \item \textbf{四代演进：}MV $\to$ SemiVar $\to$ CVaR $\to$ DRO-CVaR
-      \item \textbf{硬性约束：}12\% 期货保证金 + $\le 5.65\%$ ADV 容量
-      \item \textbf{行为机制：}常态零换仓死区，危机自动推向边界
-    \end{itemize}
-  \end{column}
-  \begin{column}{0.40\textwidth}
-    \centering
-    \begin{tikzpicture}[scale=0.72]
-      % Stripped-down 2D geometry (L6 p09 style: ZERO ticks/grid)
-      \fill[navybg, opacity=0.9] (0,0) circle (1.35cm);
-      \draw[navy, line width=1.1pt] (0,0) circle (1.35cm);
-      \fill[navy] (0,0) circle (1.8pt);
-      \node[font=\scriptsize, text=navy, align=center] at (0,-0.45) {常态零换仓\\死区 $\|\bm{x}_t\|_2$};
+  \end{block}
 
-      % Fading concentric Crimson CVaR loss contours
-      \draw[crimson!30, line width=0.8pt] (2.05,1.65) ellipse (1.65cm and 1.15cm);
-      \draw[crimson!55, line width=0.9pt] (2.05,1.65) ellipse (1.30cm and 0.90cm);
-      \draw[crimson!85, line width=1.0pt] (2.05,1.65) ellipse (0.98cm and 0.68cm);
-      \node[font=\tiny, text=crimson, align=center] at (2.05,1.65) {CVaR 损失\\等高线};
+  \pause
+  \vspace{0.10cm}
+  \begin{itemize}\setlength{\itemsep}{0.10cm}
+    \item 上述 SAA-CVaR 模型是包含 $O(S)$ 个辅助松弛变量的 \textcolor{blue}{线性规划 (LP)} {\color{gray}(Linear Program)}，而动态自适应通过每日收盘的滚动重算（$t \to t+1$）实现。
+    \item 然而，该模型假定经验分布 $\hat{\mathbb{P}}_S$ 完全精确，\textcolor{red}{在有限样本尾部噪音下极易产生过拟合换手}。
+  \end{itemize}
+\end{frame}
 
-      % Single tangency dot x*
-      \fill[crimson] (0.93,0.97) circle (2.8pt);
-      \node[font=\scriptsize\bfseries, text=crimson, anchor=south east] at (0.86,1.06) {$\bm{x}^*$};
-      \draw[-{Stealth[length=4pt]}, crimson, dashed, line width=0.8pt] (0.2,0.18) -- (0.87,0.89);
-      \node[font=\scriptsize, text=crimson, anchor=west] at (1.02,0.42) {危机推向边界};
-    \end{tikzpicture}
-  \end{column}
-\end{columns}
+% ==================== Frame 11: Wasserstein DRO SOCP ====================
+\begin{frame}{分布鲁棒凸优化}
+  \framesubtitle{Wasserstein Ambiguity Set \& Dual SOCP}
+  \small
+  为应对跨品种基差漂移与情景分布误设，我们在 2-Wasserstein 模糊球 $\mathcal{B}_{\rho}(\hat{\mathbb{P}}_S) = \{\mathbb{Q} : W_2(\mathbb{Q},\hat{\mathbb{P}}_S) \le \rho\}$ 上优化最坏情况条件风险价值：
+
+  \vspace{0.04cm}
+  \begin{block}{DRO-CVaR Tractable SOCP Reformulation}
+    \footnotesize
+    \[
+      \begin{aligned}
+        & \min_{\textcolor{red}{\bm{x}_t,\,\bm{u}_t^\pm,\,\eta},\;\textcolor{blue}{\bm{z}}} \; \sup_{\mathbb{Q} \in \mathcal{B}_{\rho}(\hat{\mathbb{P}}_S)} \mathrm{CVaR}_{95}^{\mathbb{Q}}\big(L(\textcolor{red}{\bm{x}_t}, \tilde{\bm{\xi}}_t)\big) + \alpha\,\bm{c}^\top(\textcolor{red}{\bm{u}_t^+} + \textcolor{red}{\bm{u}_t^-}) \\
+        =\; & \min_{\textcolor{red}{\bm{x}_t,\,\bm{u}_t^\pm,\,\eta},\;\textcolor{blue}{\bm{z}}} \; \Bigg\{ \underbrace{\textcolor{red}{\eta} + \frac{1}{(1-\beta)S}\sum_{\omega=1}^S \textcolor{blue}{z_\omega}}_{\text{经验 }\mathrm{CVaR}_{95}} + \underbrace{\textcolor{red}{\rho\,\|\bm{x}_t\|_2}}_{\text{Wasserstein 鲁棒罚项}} + \alpha\,\bm{c}^\top(\textcolor{red}{\bm{u}_t^+} + \textcolor{red}{\bm{u}_t^-}) \Bigg\}.
+      \end{aligned}
+    \]
+  \end{block}
+
+  \pause
+  \vspace{0.06cm}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{0.06cm}
+    \item 由 Blanchet et al.\ (2022) 强对偶定理，模糊球半径 $\rho$ {\color{gray}(Ambiguity Radius)} 在目标函数中诱导出对对冲权重 $\bm{x}_t$ 的精确二阶锥范数惩罚。
+    \item 当原点次梯度满足 $\|\nabla \mathrm{CVaR}_{95}(\bm{0})\|_2 \le \rho$ 时，最优权重严格坍缩为零（零换仓死区），从而在常态温和波动下保留红利复利并在危机时自动开闸护尾。
+  \end{itemize}
 \end{frame}
 
 % ==================== Section 3 ====================
-\section{实证表现与随机解价值 (VSS)}
+\section{实证检验与随机解价值 (VSS)}
 
-% ==================== P7: Mainline Results (CPII p12) ====================
-\begin{frame}{主线实证：净值轨迹与回撤对比}
-\centering
-\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{lcccccc}
-\toprule
-\textbf{策略（2018–2026）} & \textbf{全期年化} & \textbf{波动} & \textbf{夏普} & \textbf{最大回撤} & \textbf{OOS 年化} & \textbf{OOS 夏普} \\
-\midrule
-No Hedge（裸持红利） & +5.74\% & 17.10\% & 0.412 & -23.63\% & +12.28\% & 0.793 \\
-Dynamic Beta-Delta & +1.22\% & 12.29\% & 0.160 & -35.53\% & +2.82\% & 0.287 \\
-Chronos-2 LoRA + CVaR ($\rho=0$) & +0.75\% & 12.62\% & 0.122 & -37.33\% & +0.72\% & 0.120 \\
-\textbf{DRO-CVaR ($\rho=0.05$)} & \textbf{+5.87\%} & \textbf{14.74\%} & \textbf{0.461} & \textbf{-19.41\%} & \textbf{+13.29\%} & \textbf{0.875} \\
-\bottomrule
-\end{tabular}
+% ==================== Frame 12: Clean Results Table ====================
+\begin{frame}{Empirical Results}
+  \framesubtitle{Out-of-Sample Performance (2018--2026 Full Sample \& 2024--2026 Strict OOS)}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \resizebox{0.98\linewidth}{!}{%
+  \begin{tabular}{llccccc}
+    \toprule
+    \textbf{样本区间} & \textbf{策略模型} & \textbf{CAGR (\%)} & \textbf{Ann. Vol (\%)} & \textbf{Sharpe} & \textbf{MaxDD (\%)} & \textbf{Cost Drag (\%)} \\
+    \midrule
+    Full Sample & No-Hedge (100\% Spot) & $+5.74$ & $17.10$ & $0.412$ & $-23.63$ & $0.00$ \\
+    ($T=1,995$) & Mean-Value (EV, $\rho=0$) & $+3.05$ & $17.77$ & $0.258$ & $-31.59$ & $0.83$ \\
+    & SAA-CVaR ($\rho=0$) & $+0.75$ & $12.62$ & $0.122$ & $-37.33$ & $1.05$ \\
+    & \textcolor{red}{\textbf{DRO-CVaR ($\rho=0.05$)}} & \textcolor{red}{\textbf{$+5.87$}} & \textcolor{red}{\textbf{$14.74$}} & \textcolor{red}{\textbf{$0.461$}} & \textcolor{red}{\textbf{$-19.41$}} & \textcolor{red}{$0.48$} \\
+    \midrule
+    Strict OOS & No-Hedge (100\% Spot) & $+12.28$ & $16.30$ & $0.793$ & $-13.92$ & $0.00$ \\
+    ($T=538$) & Mean-Value (EV, $\rho=0$) & $-6.87$ & $15.89$ & $-0.368$ & $-29.89$ & $0.87$ \\
+    & SAA-CVaR ($\rho=0$) & $+0.72$ & $12.76$ & $0.120$ & $-21.02$ & $0.89$ \\
+    & \textcolor{red}{\textbf{DRO-CVaR ($\rho=0.05$)}} & \textcolor{red}{\textbf{$+13.29$}} & \textcolor{red}{\textbf{$15.66$}} & \textcolor{red}{\textbf{$0.875$}} & \textcolor{red}{\textbf{$-13.92$}} & \textcolor{red}{\textbf{$0.03$}} \\
+    \bottomrule
+  \end{tabular}}
 
-\vspace{0.12cm}
-\includegraphics[width=0.94\linewidth,height=0.43\textheight,keepaspectratio]{figures/fig_p1_nav_dd.pdf}
-
-\takeaway{DRO-CVaR 在全期与样本外均实现最高夏普与最小回撤，打破“对冲必亏”魔咒。}
+  \vspace{0.20cm}
+  \small
+  \begin{flushleft}
+    在扣除全部真实市场交易摩擦后，\textcolor{red}{DRO-CVaR ($\rho = 0.05$)} 在全样本将夏普比率提升至 $0.461$ 且将最大回撤收窄至 $-19.41\%$，并在严格样本外区间取得 $0.875$ 的夏普比率与仅 $0.03\%$ 的年化成本拖累。
+  \end{flushleft}
 \end{frame}
 
-% ==================== P8: Efficient Frontier & Price of Robustness ====================
-\begin{frame}{鲁棒半径扫描：有效前沿与稳健性代价}
-\centering
-\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{figures/fig_p2_frontier_robustness.pdf}
+% ==================== Frame 13: Full-Slide Chart: NAV & Drawdown ====================
+\begin{frame}{Empirical Results}
+  \framesubtitle{Cumulative Net Asset Value \& Drawdown Trajectory}
+  \centering
+  \includegraphics[width=0.96\linewidth,height=0.69\textheight,keepaspectratio]{figures/fig_v2_nav_dd.pdf}
 
-\vspace{0.16cm}
-\begin{flushleft}
-\begin{itemize}\setlength{\itemsep}{0.12cm}
-  \item \textbf{两极失效：}$\rho=0$ 过拟合噪音（回撤 \textbf{-37.3\%}）；$\rho=0.08$ 保护滞后（回撤 \textbf{-26.7\%}）
-  \item \textbf{内点最优：}$\rho=0.05$ 获全期 \textbf{0.461} 与样本外 \textbf{0.875} 双峰，样本外年化磨耗仅 \textbf{0.03\%}
-\end{itemize}
-\end{flushleft}
+  \vspace{0.08cm}
+  \footnotesize
+  \begin{flushleft}
+    Figure 1: 2018 至 2026 年间 No-Hedge 与 DRO-CVaR ($\rho=0.05$) 的累计净值与水下回撤轨迹对比。
+  \end{flushleft}
 \end{frame}
 
-% ==================== P9: Cross-Cycle & Strict OOS Stability ====================
-\begin{frame}{跨周期与严格样本外（2024–2026）表现}
-\centering
-\includegraphics[width=0.96\linewidth,height=0.55\textheight,keepaspectratio]{figures/fig_p3_calendar.pdf}
+% ==================== Frame 14: Price of Robustness ====================
+\begin{frame}{Empirical Results}
+  \framesubtitle{Price of Robustness: Sensitivity to Ambiguity Radius $\rho$}
+  \centering
+  \includegraphics[width=0.88\linewidth,height=0.58\textheight,keepaspectratio]{figures/fig_v2_rho_tradeoff.pdf}
 
-\vspace{0.16cm}
-\begin{flushleft}
-\begin{itemize}\setlength{\itemsep}{0.12cm}
-  \item \textbf{熊市护城河：}最差单年仅 \textbf{-6.77\%}（2018），远胜裸持 \textbf{-13.95\%} 与 CVaR \textbf{-21.41\%}（2020）
-  \item \textbf{严格样本外：}2024–2026 年化 \textbf{+13.29\%}、夏普 \textbf{0.875}，充分兑现高股息主升浪
-\end{itemize}
-\end{flushleft}
+  \pause
+  \vspace{0.08cm}
+  \footnotesize
+  \begin{flushleft}
+  \begin{itemize}\setlength{\itemsep}{0.06cm}
+    \item 当 $\rho = 0$（SAA）时，模型对样本内噪音过拟合，导致年化换手率高达 $52.58\times$ 且最大回撤扩大至 $-37.33\%$。
+    \item 当 $\rho = 0.05$ 时，DRO 模型在尾部保护与权利金磨耗间取得平衡，相比未对冲底仓将样本外夏普比率提升 $+0.082$。
+  \end{itemize}
+  \end{flushleft}
 \end{frame}
 
-% ==================== P10: Value of Stochastic Solution (2SSP p24 + CPII p07) ====================
-\begin{frame}{随机解价值（VSS）：为何不能退回均值解？}
-\centering
-\scriptsize
-\setlength{\tabcolsep}{2.2pt}
-\begin{tabular}{lcccc}
-\toprule
-\textbf{优化器（Chronos-2 LoRA）} & \textbf{WS $\le$ RP $\le$ EEV 违约} & \textbf{全期 VSS} & \textbf{占 EEV 比} & \textbf{2018 熊市 VSS} \\
-\midrule
-CVaR（$\rho=0$） & \textbf{0 / 1,995 天} & 1.47\% & 28.6\% & 2.47\%（51.8\%） \\
-DRO-CVaR（$\rho=0.05$） & \textbf{0 / 1,995 天} & 0.32\% & 3.95\% & 0.68\%（10.1\%） \\
-\bottomrule
-\end{tabular}
+% ==================== Frame 15: VSS Definition & Table ====================
+\begin{frame}{Value of Stochastic Solution}
+  \framesubtitle{Single-Step Stochastic Program Evaluation (WS, RP, EEV \& VSS)}
+  \footnotesize
+  \begin{itemize}
+    \item 在单步随机规划评估中，我们对比事后完美信息解 $\mathrm{WS}_t$、基于 $S=300$ 情景的随机解 $\mathrm{RP}_t$ 以及仅用情景均值求解再在真实分布上评估的期望值解 $\mathrm{EEV}_t$（满足 $\mathrm{WS}_t \le \mathrm{RP}_t \le \mathrm{EEV}_t$）：
+  \end{itemize}
 
-\vspace{0.10cm}
-\begin{columns}[T,onlytextwidth]
-  \begin{column}{0.49\textwidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.39\textheight,keepaspectratio]{figures/fig_p4_vss_waterfall.pdf}
-  \end{column}
-  \begin{column}{0.49\textwidth}
-    \centering
-    \includegraphics[width=\linewidth,height=0.39\textheight,keepaspectratio]{figures/fig_p5_ev_vs_rp.pdf}
-  \end{column}
-\end{columns}
+  \vspace{0.08cm}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{0.98\linewidth}{!}{%
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{单步决策对比指标} & \textbf{Mean-Value Solution (EV)} & \textbf{Stochastic / DRO Solution (RP)} \\
+    \midrule
+    全样本理论界违约 ($\mathrm{WS}_t \le \mathrm{RP}_t \le \mathrm{EEV}_t$) & \multicolumn{2}{c}{\textbf{0 / 1,995 个交易日（100\% 满足理论不等式）}} \\
+    全样本 / 2018 熊市理论 VSS（$\rho=0$） & \multicolumn{2}{c}{$1.47\%$ 均值损失（占 EEV 损失 $28.61\%$ / 熊市 $51.82\%$）} \\
+    严格样本外夏普比率（$\rho=0$ 对比） & $-0.368$ & $+0.120$ \\
+    严格样本外年化收益与成本（$\rho=0.05$） & $+12.28\%$（坍缩为 $0\%$ 对冲） & $\mathbf{+13.29\%}$（夏普 $\mathbf{0.875}$） \\
+    \bottomrule
+  \end{tabular}}
 
-\takeaway{退回均值解 EV，$\rho=0$ 样本外崩至 SR -0.37，$\rho=0.05$ 退化为 0 对冲——实盘验证随机规划价值。}
+  \pause
+  \vspace{0.12cm}
+  \footnotesize
+  \begin{flushleft}
+  \begin{itemize}\setlength{\itemsep}{0.08cm}
+    \item 若在决策中退回均值确定性解，我们在 $\rho=0$ 下将损失 \textcolor{red}{每年 $0.488$ 的样本外夏普比率与 $1.47\%$ 的条件尾部价值}，而在 $\rho=0.05$ 下均值解直接坍缩为零对冲！
+    \item 这一实盘与理论价值差距被称为 \textcolor{red}{value of stochastic solution} {\color{gray}(随机解的价值)} (VSS)。
+  \end{itemize}
+  \end{flushleft}
+\end{frame}
+
+% ==================== Frame 16: VSS Chart ====================
+\begin{frame}{Value of Stochastic Solution}
+  \framesubtitle{VSS Decomposition Across Market Regimes}
+  \centering
+  \includegraphics[width=0.95\linewidth,height=0.69\textheight,keepaspectratio]{figures/fig_v2_vss_combined.pdf}
+
+  \vspace{0.08cm}
+  \footnotesize
+  \begin{flushleft}
+    Figure 2: 不同市场状态下随机规划策略与均值确定性基准之间的样本外收益差距与风险分解。
+  \end{flushleft}
 \end{frame}
 
 % ==================== Section 4 ====================
-\section{稳健性证伪与结论}
+\section{结论与参考文献}
 
-% ==================== P11: Rigorous Falsifications (2SSP p12 Table) ====================
-\begin{frame}{严谨的反事实证伪：为什么排除其他直觉方案？}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{lp{2.4cm}p{4.6cm}}
-\toprule
-\textbf{直觉备选方案} & \textbf{核心失效机制} & \textbf{实盘证伪证据} \\
-\midrule
-Collar（卖 OTM Call） & 右尾失明 & 924 轧空亏 \textbf{-23.18\%}（+16.91\% $\to$ -7.79\%）；\textbf{PBO = 0.6714} \\
-常态买 Put（CVaR $\rho=0$） & 高频过度换手 & 换手 \textbf{52.6x}，年化磨耗 \textbf{1.05\%}（累计 8.35\%），MaxDD \textbf{-37.33\%} \\
-IF / IH+IF 跨品种 & 基差与相关性漂移 & IF+Put SR \textbf{0.088}；IH+IF+Put SR \textbf{0.019}（换手 61.6x） \\
-股债联合 CVaR & 100\% $w_{\min}$ 退化 & 16 组均顶死下界，沦为伪装优化的静态减仓 \\
-\bottomrule
-\end{tabular}
-
-\takeaway{仅保留 IH + 50ETF Put 与外层战略配置解耦的模块化架构，经受住反事实检验。}
+% ==================== Frame 17: Conclusion (STRICTLY 3 Plain Sentences) ====================
+\begin{frame}{Conclusion}
+  \vspace{0.25cm}
+  \begin{itemize}\setlength{\itemsep}{0.45cm}
+    \item 我们将高股息机构底仓的跨品种衍生品对冲与保证金约束管理构建为基于时序情景预测的滚动单步分布鲁棒凸优化问题。
+    \item 该框架通过每日滚动重算与 Wasserstein 鲁棒罚项形成常态零换仓死区，在留存红利复利的同时有效拦截极端左尾回撤。
+    \item DRO-CVaR 提供了一种实用且可扩展 {\color{gray}(scalable)} 的求解方案，在真实交易摩擦下持续优于确定性均值解与未对冲底仓。
+  \end{itemize}
 \end{frame}
 
-% ==================== P12: Conclusions & References (2SSP p49-50) ====================
-\begin{frame}{核心结论与参考文献}
-\begin{tikzpicture}
-  \node[draw=navy, line width=0.9pt, fill=slatebox, rounded corners=5pt,
-        text width=0.90\linewidth, inner sep=8pt, align=left] {
-    \small\textbf{\textcolor{navy}{核心结论（Project V）}}\\[0.12cm]
-    \footnotesize
-    \begin{enumerate}\setlength{\itemsep}{0.12cm}
-      \item \textbf{方法闭环：}Chronos-2 LoRA + Paired FHS + DRO-CVaR(0.05) 破解 FVOCI 锁仓困局
-      \item \textbf{实盘成效：}全期 SR \textbf{0.461} / MaxDD \textbf{-19.41\%}；样本外 \textbf{+13.29\%} / SR \textbf{0.875}
-      \item \textbf{理论验证：}$\text{WS} \le \text{RP} \le \text{EEV}$ 零违约，VSS 与 Gate 5（\textbf{PBO = 0.2571}）双重过关
-    \end{enumerate}
-  };
-\end{tikzpicture}
-
-\vspace{0.28cm}
-\begin{flushleft}
-{\footnotesize\textbf{\textcolor{navy}{主要参考文献}}}\\[0.06cm]
-{\scriptsize\color{black!85}
-\begin{itemize}\setlength{\itemsep}{0.05cm}
-  \item Birge, J. R., \& Louveaux, F. (1997). \textit{Introduction to Stochastic Programming}. Springer.
-  \item Blomvall, J., \& Hagenbjörk, J. (2022). Two-stage stochastic programming for portfolio hedging. \textit{EJOR}.
-  \item Blanchet, J., Chen, L., \& Zhou, X. Y. (2022). Distributionally robust mean-variance/CVaR. \textit{Management Science}.
-  \item Ansari, A. F., et al. (2024). Chronos: Learning the language of time series. \textit{TMLR}.
-\end{itemize}
-}
-\end{flushleft}
-\end{frame}
-
-% ==================== Appendix (Backup B1-B3) ====================
-\appendix
-
-% ==================== B1: Data Quality & Friction Audit ====================
-\begin{frame}{附录 B1：数据质量与真实交易摩擦审计}
-\begin{itemize}\setlength{\itemsep}{0.26cm}
-  \item \textbf{零填补覆盖：}2,701 日 \textbf{0\% IV 填补}；主合约 1,995/1,995 真实收盘（\textbf{0.00\% BS 兜底}）
-  \item \textbf{换仓与复权：}旧合约 97/108 真实收盘 + 11/108 BS 兜底（\textbf{0.55\% < 1\%}）；9 次分红全复权
-  \item \textbf{容量与保证金：}最大 ADV 参与率 \textbf{$\le 5.65\%$}（Champion 3.32\% / OOS 0.83\%）；12\% 期货保证金
-\end{itemize}
-
-\takeaway{全程无未来函数、无虚构报价、无流动性容量违约，满足机构实盘级审计标准。}
-\end{frame}
-
-% ==================== B2: Gate 5 Overfitting Audit ====================
-\begin{frame}{附录 B2：Gate 5 统计防过拟合与因果性审计}
-\centering
-\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{lcccccc}
-\toprule
-\textbf{审计池} & \textbf{$N$} & \textbf{$T$} & \textbf{$E[\max\text{SR}]$} & \textbf{最高 SR} & \textbf{max DSR} & \textbf{CSCV-PBO} \\
-\midrule
-Full Pool（含反事实） & 70 & 1,995 & 0.2913 & 0.4609 & 0.6825 & \textbf{0.2571} \\
-Pure Real-Tradable Pool & 67 & 1,995 & 0.2850 & 0.4609 & \textbf{0.6888} & \textbf{0.2571} \\
-\bottomrule
-\end{tabular}
-
-\vspace{0.32cm}
-\begin{flushleft}
-\begin{itemize}\setlength{\itemsep}{0.18cm}
-  \item \textbf{通过门禁：}CSCV-PBO = \textbf{0.2571 < 0.50}，显著高于噪音门槛 $E[\max\text{SR}] = 0.2850$
-  \item \textbf{零未来函数：}严格因果截断不变性误差 \textbf{0.0}，Strict OOS 仅单次使用
-\end{itemize}
-\end{flushleft}
-\end{frame}
-
-% ==================== B3: Institutional Top-Level Allocation Boundary ====================
-\begin{frame}{附录 B3：机构顶层配置边界（关注点分离）}
-\begin{itemize}\setlength{\itemsep}{0.26cm}
-  \item \textbf{架构解耦：}主线专注红利现货战术对冲，拒绝将国债混入零杠杆 CVaR 优化器
-  \item \textbf{外层静态配置（70\% 主策略 + 30\% 国债 ETF）：}
-\end{itemize}
-
-\vspace{0.22cm}
-\centering
-\footnotesize
-\setlength{\tabcolsep}{6pt}
-\begin{tabular}{lccc}
-\toprule
-\textbf{顶层组合（70\% 主策略 + 30\% 国债）} & \textbf{全期夏普} & \textbf{样本外夏普} & \textbf{最大回撤} \\
-\midrule
-配置 30\% 国债 ETF（\texttt{511260}） & \textbf{0.590} & \textbf{1.008} & \textbf{-13.83\%} \\
-配置 30\% 国债 ETF（\texttt{511010}） & 0.560 & 0.967 & -13.85\% \\
-\bottomrule
-\end{tabular}
-
-\takeaway{战略股债配置与战术尾部对冲解耦，全面碾压联合 CVaR 优化。}
+% ==================== Frame 18: References ====================
+\begin{frame}{Reference and Further Reading}
+  \vspace{0.15cm}
+  \begin{enumerate}\setlength{\itemsep}{0.28cm}
+    \item J.\ R.\ Birge, F.\ Louveaux, \textit{Introduction to Stochastic Programming}, Springer, 1997.
+    \item R.\ T.\ Rockafellar, S.\ Uryasev, Optimization of conditional value-at-risk, \textit{Journal of Risk}, 2(3): 21--41, 2000.
+    \item P.\ Mohajerin Esfahani, D.\ Kuhn, Data-driven distributionally robust optimization using the Wasserstein metric: performance guarantees and tractable reformulations, \textit{Mathematical Programming}, 171: 115--166, 2018.
+    \item J.\ Blanchet, L.\ Chen, X.\ Y.\ Zhou, Distributionally robust mean-variance portfolio selection with Wasserstein distances, \textit{Management Science}, 68(9): 6382--6410, 2022.
+    \item A.\ F.\ Ansari et al., Chronos: Learning the language of time series, \textit{Transactions on Machine Learning Research}, 2024.
+  \end{enumerate}
 \end{frame}
 
 \end{document}

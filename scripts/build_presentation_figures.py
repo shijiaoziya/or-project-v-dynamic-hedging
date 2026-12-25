@@ -1,14 +1,11 @@
-"""Build 6 publication-grade, minimalist vector figures for the 2SSP-style Beamer presentation.
+"""Build 4 spacious, full-slide vector figures + margin stats for the 2SSP-style Beamer presentation.
 
 Outputs in ``presentation/figures/``:
-  - fig_p0_crisis_hook.{pdf,png}
-  - fig_p1_nav_dd.{pdf,png}
-  - fig_p2_frontier_robustness.{pdf,png}
-  - fig_p3_calendar.{pdf,png}
-  - fig_p4_vss_waterfall.{pdf,png}
-  - fig_p5_ev_vs_rp.{pdf,png}
-  - crisis_hook_stats.json
-  - calendar_year_returns.csv
+  - fig_v2_nav_dd.{pdf,png}
+  - fig_v2_rho_tradeoff.{pdf,png}
+  - fig_v2_vss_combined.{pdf,png}
+  - fig_v3_510880_history.{pdf,png}
+  - champion_margin_stats.json
 """
 
 from __future__ import annotations
@@ -34,46 +31,44 @@ from hedging.backtest.metrics import compute_backtest_summary  # noqa: E402
 from hedging.config import load_config  # noqa: E402
 
 # ---------------------------------------------------------------------------
-# Professor Wang Visual Craft Palette & Global Style
+# Palette & Visual Hygiene
 # ---------------------------------------------------------------------------
 NAVY = "#1F4E79"
 CRIMSON = "#C0392B"
 GREEN = "#2E9E5B"
 AMBER = "#B45309"
 SLATE = "#7F8C8D"
-SLATE_LIGHT = "#9AA4AE"
 BAR_GRAY = "#CBD5E1"
 BAR_GRAY_EDGE = "#94A3B8"
 
 FILL_NAVY = "#EEF4FA"
 FILL_CRIMSON = "#FDF2F2"
 FILL_AMBER = "#FEF8EC"
-FILL_GREEN = "#E8F5EC"
 SPINE_COLOR = "#222222"
 GRID_COLOR = "#B0B0B0"
 
-HALO_WHITE = [pe.withStroke(linewidth=3.4, foreground="white")]
-HALO_THIN = [pe.withStroke(linewidth=2.4, foreground="white")]
+HALO_WHITE = [pe.withStroke(linewidth=3.6, foreground="white")]
+HALO_THIN = [pe.withStroke(linewidth=2.6, foreground="white")]
 
 
 def configure_style() -> None:
-    """Configure publication-grade minimalist matplotlib defaults."""
+    """Configure vector-clean matplotlib defaults with TrueType CJK embedding."""
     mpl.rcParams.update(
         {
             "pdf.fonttype": 42,
             "ps.fonttype": 42,
             "mathtext.fontset": "cm",
-            "font.sans-serif": ["Microsoft YaHei", "SimHei", "DejaVu Sans"],
+            "font.sans-serif": ["SimHei", "STSong", "Microsoft YaHei", "DejaVu Sans"],
             "axes.unicode_minus": False,
             "axes.edgecolor": SPINE_COLOR,
-            "axes.linewidth": 0.8,
-            "axes.labelsize": 8.0,
-            "axes.titlesize": 8.5,
-            "xtick.labelsize": 7.2,
-            "ytick.labelsize": 7.2,
+            "axes.linewidth": 0.85,
+            "axes.labelsize": 11.5,
+            "axes.titlesize": 11.5,
+            "xtick.labelsize": 10.5,
+            "ytick.labelsize": 10.5,
             "xtick.color": SPINE_COLOR,
             "ytick.color": SPINE_COLOR,
-            "legend.fontsize": 7.0,
+            "legend.fontsize": 10.5,
             "figure.facecolor": "white",
             "axes.facecolor": "white",
             "savefig.facecolor": "white",
@@ -82,7 +77,7 @@ def configure_style() -> None:
 
 
 def style_single_axis(ax: plt.Axes) -> None:
-    """Remove top/right spines and add ultra-light dashed grid."""
+    """Remove top/right spines and add subtle dashed grid."""
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_color(SPINE_COLOR)
@@ -94,7 +89,7 @@ def style_single_axis(ax: plt.Axes) -> None:
 
 
 def style_dual_axis(ax_left: plt.Axes, ax_right: plt.Axes, left_color: str, right_color: str) -> None:
-    """Style color-matched dual y-axes (ROI p45 style)."""
+    """Style color-matched dual y-axes (ROI p45 homage)."""
     ax_left.spines["top"].set_visible(False)
     ax_right.spines["top"].set_visible(False)
     ax_left.spines["right"].set_visible(False)
@@ -107,9 +102,9 @@ def style_dual_axis(ax_left: plt.Axes, ax_right: plt.Axes, left_color: str, righ
     ax_right.spines["right"].set_color(right_color)
     ax_right.spines["right"].set_linewidth(0.9)
 
-    ax_left.tick_params(axis="y", colors=left_color)
+    ax_left.tick_params(axis="y", colors=left_color, labelsize=10.0)
     ax_left.yaxis.label.set_color(left_color)
-    ax_right.tick_params(axis="y", colors=right_color)
+    ax_right.tick_params(axis="y", colors=right_color, labelsize=10.0)
     ax_right.yaxis.label.set_color(right_color)
 
     ax_left.grid(True, linestyle="--", color=GRID_COLOR, alpha=0.35, linewidth=0.6, zorder=0)
@@ -117,12 +112,10 @@ def style_dual_axis(ax_left: plt.Axes, ax_right: plt.Axes, left_color: str, righ
 
 
 def save_both(fig: plt.Figure, out_dir: Path, stem: str) -> None:
-    """Save figure as vector PDF and 300-DPI PNG."""
+    """Save figure as vector PDF (fonttype 42) and 300-DPI PNG."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    pdf_path = out_dir / f"{stem}.pdf"
-    png_path = out_dir / f"{stem}.png"
-    fig.savefig(pdf_path, bbox_inches="tight", pad_inches=0.04)
-    fig.savefig(png_path, dpi=300, bbox_inches="tight", pad_inches=0.04)
+    fig.savefig(out_dir / f"{stem}.pdf", bbox_inches="tight", pad_inches=0.05)
+    fig.savefig(out_dir / f"{stem}.png", dpi=300, bbox_inches="tight", pad_inches=0.05)
     plt.close(fig)
 
 
@@ -133,10 +126,10 @@ def callout_box(
     xytext: tuple[Any, float],
     ha: str = "left",
     va: str = "center",
-    fontsize: float = 6.6,
+    fontsize: float = 9.5,
     rad: float = 0.15,
 ) -> None:
-    """Draw the signature pale-blue rounded callout box with clean thin arrow."""
+    """Draw a clean pale-blue rounded callout box with thin arrow."""
     ax.annotate(
         text,
         xy=xy,
@@ -146,15 +139,15 @@ def callout_box(
         fontsize=fontsize,
         color=NAVY,
         bbox=dict(
-            boxstyle=f"round,pad=0.28",
+            boxstyle="round,pad=0.32",
             facecolor=FILL_NAVY,
             edgecolor=NAVY,
-            linewidth=0.9,
+            linewidth=0.95,
         ),
         arrowprops=dict(
-            arrowstyle="->,head_width=0.2,head_length=0.3",
+            arrowstyle="->,head_width=0.22,head_length=0.32",
             color=NAVY,
-            linewidth=0.85,
+            linewidth=0.95,
             connectionstyle=f"arc3,rad={rad}",
         ),
         zorder=10,
@@ -258,108 +251,30 @@ def compute_calendar_returns(curves: dict[str, pd.DataFrame], out_csv: Path) -> 
 
 
 # ---------------------------------------------------------------------------
-# Figure 0: fig_p0_crisis_hook (2020 COVID Shock: Spot DD vs IV Spike)
+# Figure 1: fig_v2_nav_dd (Full-Slide Cumulative NAV + Underwater Drawdown)
 # ---------------------------------------------------------------------------
-def build_fig_p0(panel: pd.DataFrame, out_dir: Path) -> None:
-    """2020-01-02 to 2020-06-30 simultaneous 510880 drawdown + 50ETF ATM IV spike."""
-    p = panel.copy()
-    p["date"] = pd.to_datetime(p["date"])
-    sub = p[(p["date"] >= "2020-01-02") & (p["date"] <= "2020-06-30")].reset_index(drop=True)
-
-    dates = sub["date"]
-    nav = sub["nav_spot"].to_numpy(dtype=float)
-    dd_pct = (nav / np.maximum.accumulate(nav) - 1.0) * 100.0
-    iv_pct = sub["iv_atm_put"].to_numpy(dtype=float) * 100.0
-
-    idx_dd = int(np.argmin(dd_pct))
-    idx_iv = int(np.argmax(iv_pct))
-
-    stats = {
-        "regime": "2020_covid_shock",
-        "start_date": dates.iloc[0].strftime("%Y-%m-%d"),
-        "end_date": dates.iloc[-1].strftime("%Y-%m-%d"),
-        "n_days": int(len(sub)),
-        "max_drawdown_pct": round(float(dd_pct[idx_dd]), 2),
-        "max_drawdown_date": dates.iloc[idx_dd].strftime("%Y-%m-%d"),
-        "start_iv_pct": round(float(iv_pct[0]), 2),
-        "peak_iv_pct": round(float(iv_pct[idx_iv]), 2),
-        "peak_iv_date": dates.iloc[idx_iv].strftime("%Y-%m-%d"),
-    }
-    with open(out_dir / "crisis_hook_stats.json", "w", encoding="utf-8") as f:
-        json.dump(stats, f, indent=2, ensure_ascii=False)
-
-    fig, ax1 = plt.subplots(figsize=(2.75, 2.35))
-    ax2 = ax1.twinx()
-    style_dual_axis(ax1, ax2, CRIMSON, NAVY)
-
-    l1, = ax1.plot(dates, dd_pct, color=CRIMSON, lw=1.7, label="510880 回撤 (%)", zorder=4)
-    ax1.fill_between(dates, dd_pct, 0.0, color=FILL_CRIMSON, alpha=0.85, zorder=2)
-    l2, = ax2.plot(
-        dates, iv_pct, color=NAVY, lw=1.6, ls="--", path_effects=HALO_THIN, label="50ETF 平值 IV (%)", zorder=5
-    )
-
-    ax1.set_ylabel("510880 回撤 (%)", fontsize=7.5)
-    ax2.set_ylabel("50ETF 平值 IV (%)", fontsize=7.5)
-    ax1.set_ylim(-21.0, 2.0)
-    ax2.set_ylim(10.0, 58.0)
-
-    ax1.xaxis.set_major_locator(mdates.MonthLocator(interval=1))
-    ax1.xaxis.set_major_formatter(mdates.DateFormatter("%m月"))
-    ax1.tick_params(axis="x", labelsize=6.8)
-
-    ax1.legend(
-        handles=[l1, l2],
-        loc="upper center",
-        bbox_to_anchor=(0.5, 1.15),
-        ncol=2,
-        frameon=False,
-        fontsize=6.6,
-        handlelength=1.8,
-        columnspacing=1.0,
-    )
-
-    # Pin simultaneous IV spike + spot trough
-    ax2.scatter([dates.iloc[idx_iv]], [iv_pct[idx_iv]], color=NAVY, s=22, zorder=7, edgecolors="white", linewidths=0.7)
-    ax1.scatter([dates.iloc[idx_dd]], [dd_pct[idx_dd]], color=CRIMSON, s=22, zorder=7, edgecolors="white", linewidths=0.7)
-
-    callout_box(
-        ax2,
-        f"波动率飙升至 {iv_pct[idx_iv]:.1f}%\n同期回撤 {dd_pct[idx_dd]:.1f}%",
-        xy=(dates.iloc[idx_iv], iv_pct[idx_iv]),
-        xytext=(dates.iloc[min(len(dates) - 1, idx_iv + 24)], 47.0),
-        ha="left",
-        va="center",
-        fontsize=6.3,
-        rad=-0.15,
-    )
-
-    fig.tight_layout(pad=0.35)
-    save_both(fig, out_dir, "fig_p0_crisis_hook")
-
-
-# ---------------------------------------------------------------------------
-# Figure 1: fig_p1_nav_dd (2-row shared-x NAV + Underwater Drawdown)
-# ---------------------------------------------------------------------------
-def build_fig_p1(curves: dict[str, pd.DataFrame], out_dir: Path) -> None:
+def build_fig_v2_nav_dd(curves: dict[str, pd.DataFrame], out_dir: Path) -> None:
     """2-row shared-x cumulative NAV and underwater drawdown for 4 mainline strategies."""
     fig, (ax_nav, ax_dd) = plt.subplots(
-        2, 1, figsize=(5.35, 2.45), sharex=True, gridspec_kw={"height_ratios": [2.1, 1.0], "hspace": 0.10}
+        2,
+        1,
+        figsize=(6.0, 3.45),
+        sharex=True,
+        gridspec_kw={"height_ratios": [1.85, 1.0], "hspace": 0.10},
     )
     style_single_axis(ax_nav)
     style_single_axis(ax_dd)
 
     specs = [
-        ("Chronos-2 LoRA + DRO-CVaR (rho=0.05)", "DRO-CVaR ($\\rho=0.05$)", NAVY, "-", 2.1, HALO_WHITE, 6),
-        ("No Hedge", "No Hedge (裸持)", SLATE, "--", 1.35, None, 4),
-        ("Dynamic Beta-Delta", "Dynamic Beta-Delta", AMBER, "-.", 1.3, None, 3),
-        ("Chronos-2 LoRA + CVaR (rho=0)", "CVaR ($\\rho=0$)", CRIMSON, ":", 1.35, None, 3),
+        ("Chronos-2 LoRA + DRO-CVaR (rho=0.05)", "DRO-CVaR (ρ=0.05)", NAVY, "-", 2.3, HALO_WHITE, 6),
+        ("No Hedge", "No Hedge (100% 510880)", SLATE, "--", 1.5, None, 4),
     ]
 
     # Regime shading
     for ax in (ax_nav, ax_dd):
-        ax.axvspan(pd.Timestamp("2018-01-02"), pd.Timestamp("2018-12-28"), color=FILL_CRIMSON, alpha=0.55, zorder=1)
-        ax.axvspan(pd.Timestamp("2024-01-02"), pd.Timestamp("2026-03-26"), color=FILL_NAVY, alpha=0.65, zorder=1)
-        ax.axvline(pd.Timestamp("2024-01-02"), color=NAVY, ls="--", lw=0.75, alpha=0.65, zorder=2)
+        ax.axvspan(pd.Timestamp("2018-01-02"), pd.Timestamp("2018-12-28"), color=FILL_CRIMSON, alpha=0.45, zorder=1)
+        ax.axvspan(pd.Timestamp("2024-01-02"), pd.Timestamp("2026-03-26"), color=FILL_NAVY, alpha=0.55, zorder=1)
+        ax.axvline(pd.Timestamp("2024-01-02"), color=NAVY, ls="--", lw=0.8, alpha=0.65, zorder=2)
 
     handles = []
     for key, label, color, ls, lw, pe_fx, z in specs:
@@ -372,307 +287,151 @@ def build_fig_p1(curves: dict[str, pd.DataFrame], out_dir: Path) -> None:
         handles.append(ln)
 
         if key == "No Hedge":
-            ax_dd.fill_between(dates, dd_pct, 0.0, color=FILL_CRIMSON, alpha=0.75, zorder=2)
-            ax_dd.plot(dates, dd_pct, color=CRIMSON, ls="--", lw=1.0, alpha=0.85, zorder=3)
+            ax_dd.fill_between(dates, dd_pct, 0.0, color=FILL_CRIMSON, alpha=0.85, zorder=2)
+            ax_dd.plot(dates, dd_pct, color=CRIMSON, ls="--", lw=1.1, alpha=0.75, zorder=3)
         elif key == "Chronos-2 LoRA + DRO-CVaR (rho=0.05)":
-            ax_dd.plot(dates, dd_pct, color=NAVY, ls="-", lw=1.6, path_effects=HALO_THIN, zorder=5)
-        elif key == "Chronos-2 LoRA + CVaR (rho=0)":
-            ax_dd.plot(dates, dd_pct, color=SLATE_LIGHT, ls=":", lw=1.0, alpha=0.85, zorder=3)
+            ax_dd.plot(dates, dd_pct, color=NAVY, ls="-", lw=1.9, path_effects=HALO_THIN, zorder=5)
 
-    ax_nav.set_ylabel("累计净值 (起点=1.0)", fontsize=7.6)
-    ax_dd.set_ylabel("回撤 (%)", fontsize=7.6)
-    ax_dd.set_ylim(-41.0, 2.0)
-
-    # Labels for shaded regions
-    ax_nav.text(pd.Timestamp("2018-07-01"), 1.66, "2018 熊市", ha="center", va="top", fontsize=6.4, color=CRIMSON)
-    ax_nav.text(pd.Timestamp("2025-02-01"), 1.66, "严格样本外 OOS", ha="center", va="top", fontsize=6.6, color=NAVY, fontweight="bold")
-
+    ax_nav.set_ylabel("累计净值 (起点=1.0)", fontsize=11.0)
+    ax_dd.set_ylabel("回撤 (%)", fontsize=11.0)
     ax_nav.set_ylim(0.68, 1.72)
+    ax_dd.set_ylim(-27.5, 2.0)
+
+    ax_nav.text(
+        pd.Timestamp("2025-02-01"),
+        1.66,
+        "严格样本外 OOS",
+        ha="center",
+        va="top",
+        fontsize=10.2,
+        color=NAVY,
+        fontweight="bold",
+    )
+
     ax_dd.xaxis.set_major_locator(mdates.YearLocator(1))
     ax_dd.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
+    ax_nav.tick_params(axis="y", labelsize=10.5)
+    ax_dd.tick_params(axis="both", labelsize=10.5)
 
     ax_nav.legend(
         handles=handles,
         loc="upper center",
-        bbox_to_anchor=(0.5, 1.15),
-        ncol=4,
+        bbox_to_anchor=(0.5, 1.18),
+        ncol=2,
         frameon=False,
-        fontsize=6.6,
-        handlelength=1.8,
-        columnspacing=0.9,
+        fontsize=10.5,
+        handlelength=2.0,
+        columnspacing=1.5,
     )
 
-    # One pale-blue callout on bottom panel
+    # Single pale-blue 2-line callout in open upper-left whitespace of ax_nav (zero curve crossings)
     callout_box(
-        ax_dd,
-        "MaxDD: -23.6% → -19.4%\n(标准 CVaR: -37.3%)",
-        xy=(pd.Timestamp("2018-10-18"), -19.41),
-        xytext=(pd.Timestamp("2020-05-01"), -33.5),
-        ha="left",
+        ax_nav,
+        "2018 熊市回撤: -14.0% → -6.8%\n全样本 MaxDD: -23.6% → -19.4%",
+        xy=(pd.Timestamp("2018-10-18"), 0.905),
+        xytext=(pd.Timestamp("2020-07-01"), 1.48),
+        ha="center",
         va="center",
-        fontsize=6.4,
-        rad=0.15,
+        fontsize=9.6,
+        rad=0.14,
     )
 
-    fig.tight_layout(pad=0.35)
-    save_both(fig, out_dir, "fig_p1_nav_dd")
+    fig.tight_layout(pad=0.4)
+    save_both(fig, out_dir, "fig_v2_nav_dd")
 
 
 # ---------------------------------------------------------------------------
-# Figure 2: fig_p2_frontier_robustness (1x2 Frontier + Price of Robustness)
+# Figure 2: fig_v2_rho_tradeoff (Dual-Axis ROI p45 Homage)
 # ---------------------------------------------------------------------------
-def build_fig_p2(tables_dir: Path, out_dir: Path) -> None:
-    """1x2 panel: (a) Cost-Risk Efficient Frontier; (b) Dual-axis Price of Robustness."""
+def build_fig_v2_rho_tradeoff(tables_dir: Path, out_dir: Path) -> None:
+    """Single-panel dual-axis tradeoff across Wasserstein radius rho."""
     dro_df = pd.read_csv(tables_dir / "champion_dro_frontier.csv")
     dro_full = dro_df[dro_df["sample"] == "full_sample"].sort_values("dro_rho")
     dro_oos = dro_df[dro_df["sample"] == "strict_oos"].sort_values("dro_rho")
-
-    m5_front = pd.read_csv(tables_dir / "m5_frontier.csv")
-    saa_mv = m5_front[m5_front["family"] == "SAA + MV"].sort_values("ann_vol")
-
-    m5_sum = pd.read_csv(tables_dir / "m5_strategy_summary.csv")
-    no_hedge = m5_sum[(m5_sum["strategy"] == "No Hedge") & (m5_sum["sample"] == "full_sample")].iloc[0]
-    beta_delta = m5_sum[(m5_sum["strategy"] == "Dynamic Beta-Delta") & (m5_sum["sample"] == "full_sample")].iloc[0]
-
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(5.45, 2.35), gridspec_kw={"wspace": 0.30})
-    style_single_axis(ax_a)
-
-    # Panel (a): Cost-Risk Efficient Frontier
-    ax_a.plot(
-        dro_full["ann_vol"] * 100.0,
-        dro_full["ann_return"] * 100.0,
-        color=NAVY,
-        lw=2.0,
-        marker="o",
-        markersize=3.6,
-        path_effects=HALO_WHITE,
-        label="DRO-CVaR 前沿",
-        zorder=5,
-    )
-    ax_a.plot(
-        saa_mv["ann_vol"] * 100.0,
-        saa_mv["ann_return"] * 100.0,
-        color=SLATE_LIGHT,
-        lw=1.35,
-        ls="--",
-        label="SAA+MV 前沿",
-        zorder=3,
-    )
-
-    # Highlight rho=0.05 hero point
-    rho05 = dro_full[np.isclose(dro_full["dro_rho"], 0.05)].iloc[0]
-    ax_a.scatter(
-        [rho05["ann_vol"] * 100.0],
-        [rho05["ann_return"] * 100.0],
-        color=CRIMSON,
-        s=48,
-        edgecolors="white",
-        linewidths=1.2,
-        zorder=7,
-    )
-    ax_a.text(
-        rho05["ann_vol"] * 100.0 - 0.15,
-        rho05["ann_return"] * 100.0 + 0.35,
-        "$\\rho=0.05$",
-        color=CRIMSON,
-        fontsize=6.8,
-        fontweight="bold",
-        ha="right",
-        va="bottom",
-    )
-
-    # Baseline scatter + pastel pill badges
-    rho00 = dro_full[np.isclose(dro_full["dro_rho"], 0.0)].iloc[0]
-    baselines = [
-        (no_hedge["ann_vol"] * 100.0, no_hedge["ann_return"] * 100.0, "No Hedge", SLATE, "#F1F5F9", (-0.15, -0.55), "right"),
-        (beta_delta["ann_vol"] * 100.0, beta_delta["ann_return"] * 100.0, "Beta-Delta", AMBER, FILL_AMBER, (-0.10, 0.52), "left"),
-        (rho00["ann_vol"] * 100.0, rho00["ann_return"] * 100.0, "CVaR ($\\rho=0$)", CRIMSON, FILL_CRIMSON, (0.20, -0.25), "left"),
-    ]
-    for xv, yv, lbl, col, bg, (dx, dy), ha in baselines:
-        ax_a.scatter([xv], [yv], color=col, s=26, zorder=6, edgecolors="white", linewidths=0.7)
-        ax_a.text(
-            xv + dx,
-            yv + dy,
-            lbl,
-            fontsize=6.1,
-            color=col,
-            ha=ha,
-            va="center",
-            bbox=dict(boxstyle="round,pad=0.20", facecolor=bg, edgecolor=col, linewidth=0.6),
-            zorder=6,
-        )
-
-    ax_a.set_xlabel("年化波动率 (%)", fontsize=7.4)
-    ax_a.set_ylabel("年化收益率 (%)", fontsize=7.4)
-    ax_a.set_xlim(11.6, 17.6)
-    ax_a.set_ylim(-0.2, 6.9)
-    ax_a.set_title("(a) 成本-风险有效前沿", fontsize=8.0, fontweight="bold", pad=14)
-    ax_a.legend(loc="upper center", bbox_to_anchor=(0.5, 1.13), ncol=2, frameon=False, fontsize=6.4, handlelength=1.6)
-
-    # Panel (b): Color-matched dual-axis Price of Robustness
-    ax_b2 = ax_b.twinx()
-    style_dual_axis(ax_b, ax_b2, CRIMSON, NAVY)
 
     rhos = dro_full["dro_rho"].to_numpy(dtype=float)
     abs_mdd = np.abs(dro_full["max_drawdown"].to_numpy(dtype=float)) * 100.0
     oos_sr = dro_oos["sharpe"].to_numpy(dtype=float)
 
-    l_mdd, = ax_b.plot(rhos, abs_mdd, color=CRIMSON, lw=1.7, marker="o", markersize=3.2, label="全期 |MaxDD| (%)", zorder=5)
-    l_sr, = ax_b2.plot(
+    fig, ax1 = plt.subplots(figsize=(6.0, 3.15))
+    ax2 = ax1.twinx()
+    style_dual_axis(ax1, ax2, CRIMSON, NAVY)
+
+    l_mdd, = ax1.plot(
+        rhos,
+        abs_mdd,
+        color=CRIMSON,
+        lw=2.2,
+        marker="o",
+        markersize=5.2,
+        label="全样本最大回撤幅度 |MaxDD| (%)",
+        zorder=5,
+    )
+    l_sr, = ax2.plot(
         rhos,
         oos_sr,
         color=NAVY,
-        lw=1.7,
+        lw=2.2,
         ls="--",
         marker="s",
-        markersize=3.0,
+        markersize=4.8,
         path_effects=HALO_THIN,
-        label="严格样本外 Sharpe",
+        label="严格样本外夏普比率 (OOS Sharpe)",
         zorder=4,
     )
 
-    ax_b.set_xlabel("Wasserstein 鲁棒半径 $\\rho$", fontsize=7.4)
-    ax_b.set_ylabel("全期 |MaxDD| (%)", fontsize=7.4)
-    ax_b2.set_ylabel("严格样本外 Sharpe", fontsize=7.4)
-    ax_b.set_xlim(-0.004, 0.084)
-    ax_b.set_ylim(16.0, 41.0)
-    ax_b2.set_ylim(0.0, 1.02)
-    ax_b.set_title("(b) 鲁棒半径权衡与内点最优", fontsize=8.0, fontweight="bold", pad=14)
+    ax1.set_xlabel("Wasserstein 半径 ρ", fontsize=11.5)
+    ax1.set_ylabel("全样本最大回撤幅度 |MaxDD| (%)", fontsize=11.5)
+    ax2.set_ylabel("严格样本外夏普比率 (OOS Sharpe)", fontsize=11.5)
 
-    ax_b.legend(
+    ax1.set_xlim(-0.004, 0.102)
+    ax1.set_xticks([0.00, 0.02, 0.04, 0.05, 0.06, 0.08, 0.10])
+    ax1.set_ylim(15.0, 41.0)
+    ax2.set_ylim(0.0, 1.05)
+    ax1.tick_params(axis="x", labelsize=10.0)
+
+    ax1.legend(
         handles=[l_mdd, l_sr],
         loc="upper center",
-        bbox_to_anchor=(0.5, 1.13),
+        bbox_to_anchor=(0.5, 1.14),
         ncol=2,
         frameon=False,
-        fontsize=6.2,
-        handlelength=1.5,
-        columnspacing=0.7,
-    )
-
-    # Pin rho=0.05 twin optimum
-    idx_opt = int(np.argmin(np.abs(rhos - 0.05)))
-    ax_b.scatter([0.05], [abs_mdd[idx_opt]], color=CRIMSON, s=36, edgecolors="white", linewidths=0.9, zorder=7)
-    ax_b2.scatter([0.05], [oos_sr[idx_opt]], color=NAVY, s=36, edgecolors="white", linewidths=0.9, zorder=7)
-
-    callout_box(
-        ax_b2,
-        f"$\\rho=0.05$ 双峰最优:\n|MaxDD| {abs_mdd[idx_opt]:.1f}%, OOS SR {oos_sr[idx_opt]:.3f}",
-        xy=(0.05, oos_sr[idx_opt]),
-        xytext=(0.036, 0.60),
-        ha="left",
-        va="center",
-        fontsize=6.0,
-        rad=0.15,
-    )
-
-    fig.tight_layout(pad=0.35)
-    save_both(fig, out_dir, "fig_p2_frontier_robustness")
-
-
-# ---------------------------------------------------------------------------
-# Figure 3: fig_p3_calendar (2018-2026 YTD Calendar-Year Returns)
-# ---------------------------------------------------------------------------
-def build_fig_p3(cal_df: pd.DataFrame, out_dir: Path) -> None:
-    """Paired bar chart across 2018-2026 YTD: No Hedge vs DRO-CVaR (rho=0.05)."""
-    piv = cal_df.pivot(index="year", columns="strategy", values="return")
-    years = piv.index.to_numpy(dtype=int)
-    nh = piv["No Hedge"].to_numpy(dtype=float) * 100.0
-    dro = piv["Chronos-2 LoRA + DRO-CVaR (rho=0.05)"].to_numpy(dtype=float) * 100.0
-
-    fig, ax = plt.subplots(figsize=(5.35, 2.30))
-    style_single_axis(ax)
-
-    x = np.arange(len(years))
-    w = 0.36
-
-    # Subtle shading: 2018 bear & 2024-2026 OOS
-    ax.axvspan(-0.5, 0.5, color=FILL_CRIMSON, alpha=0.65, zorder=1)
-    idx_2024 = int(np.where(years == 2024)[0][0])
-    ax.axvspan(idx_2024 - 0.5, len(years) - 0.5, color=FILL_NAVY, alpha=0.65, zorder=1)
-    ax.axvline(idx_2024 - 0.5, color=NAVY, ls="--", lw=0.8, alpha=0.7, zorder=2)
-
-    ax.axhline(0.0, color=SPINE_COLOR, lw=0.8, zorder=2)
-
-    ax.bar(
-        x - w / 2,
-        nh,
-        width=w,
-        color=BAR_GRAY,
-        edgecolor=BAR_GRAY_EDGE,
-        linewidth=0.7,
-        label="No Hedge (裸持)",
-        zorder=3,
-    )
-    bars_dro = ax.bar(
-        x + w / 2,
-        dro,
-        width=w,
-        color=NAVY,
-        edgecolor=NAVY,
-        linewidth=0.7,
-        label="DRO-CVaR ($\\rho=0.05$)",
-        zorder=4,
-    )
-
-    for rect, val in zip(bars_dro, dro):
-        offset = 0.9 if val >= 0 else -1.1
-        va = "bottom" if val >= 0 else "top"
-        ax.text(
-            rect.get_x() + rect.get_width() / 2.0,
-            val + offset,
-            f"{val:+.1f}%",
-            ha="center",
-            va=va,
-            fontsize=6.0,
-            color=NAVY,
-            fontweight="bold",
-            zorder=6,
-        )
-
-    x_labels = [f"{y}\nYTD" if y == 2026 else str(y) for y in years]
-    ax.set_xticks(x)
-    ax.set_xticklabels(x_labels, fontsize=7.0)
-    ax.set_ylabel("年度净收益率 (%)", fontsize=7.5)
-    ax.set_ylim(-19.5, 34.0)
-
-    ax.text(idx_2024 + 1.0, 30.8, "严格样本外 OOS", ha="center", va="top", fontsize=6.8, color=NAVY, fontweight="bold")
-
-    ax.legend(
-        loc="upper center",
-        bbox_to_anchor=(0.5, 1.13),
-        ncol=2,
-        frameon=False,
-        fontsize=6.8,
+        fontsize=10.2,
         handlelength=1.8,
-        columnspacing=1.2,
+        columnspacing=1.0,
     )
 
+    idx_opt = int(np.argmin(np.abs(rhos - 0.05)))
+    ax1.axvline(0.05, color=NAVY, ls=":", lw=1.0, alpha=0.55, zorder=2)
+    ax1.scatter([0.05], [abs_mdd[idx_opt]], color=CRIMSON, s=68, edgecolors="white", linewidths=1.2, zorder=7)
+    ax2.scatter([0.05], [oos_sr[idx_opt]], color=NAVY, s=68, edgecolors="white", linewidths=1.2, zorder=7)
+
+    # Open whitespace between |MaxDD| (~19.4%-26.7%) and OOS SR (~0.875) on right half
     callout_box(
-        ax,
-        f"2018 熊市: 最差仅 {dro[0]:.1f}%\nvs 裸持 {nh[0]:.1f}%",
-        xy=(0 + w / 2, dro[0]),
-        xytext=(1.15, -14.2),
-        ha="left",
+        ax2,
+        f"内点最优 ρ = 0.05\n|MaxDD| {abs_mdd[idx_opt]:.1f}% | OOS SR {oos_sr[idx_opt]:.3f}",
+        xy=(0.05, oos_sr[idx_opt]),
+        xytext=(0.078, 0.62),
+        ha="center",
         va="center",
-        fontsize=6.4,
-        rad=-0.18,
+        fontsize=9.6,
+        rad=-0.15,
     )
 
-    fig.tight_layout(pad=0.35)
-    save_both(fig, out_dir, "fig_p3_calendar")
+    fig.tight_layout(pad=0.4)
+    save_both(fig, out_dir, "fig_v2_rho_tradeoff")
 
 
 # ---------------------------------------------------------------------------
-# Figure 4: fig_p4_vss_waterfall (5-bar Birge-Louveaux VSS/EVPI Bridge)
+# Figure 3: fig_v2_vss_combined (1x2 Birge-Louveaux Waterfall + EV vs RP)
 # ---------------------------------------------------------------------------
-def build_fig_p4(tables_dir: Path, out_dir: Path) -> None:
-    """Self-labeled 5-bar waterfall bridge for CVaR (rho=0) 5-day tail risk."""
+def build_fig_v2_vss_combined(tables_dir: Path, out_dir: Path) -> None:
+    """1x2 panel: (a) 5-bar VSS/EVPI waterfall bridge for DRO-CVaR (rho=0.05); (b) EV vs RP Sharpe at rho=0.05."""
     vss_df = pd.read_csv(tables_dir / "vss_evpi_summary.csv")
     row = vss_df[
         (vss_df["model"] == "Chronos-2 LoRA")
-        & (vss_df["optimizer"] == "CVaR")
-        & (np.isclose(vss_df["dro_rho"], 0.0))
+        & (vss_df["optimizer"] == "DRO-CVaR")
+        & (np.isclose(vss_df["dro_rho"], 0.05))
         & (vss_df["regime"] == "full_sample")
     ].iloc[0]
 
@@ -682,10 +441,31 @@ def build_fig_p4(tables_dir: Path, out_dir: Path) -> None:
     vss = float(row["vss_mean"]) * 100.0
     eev = float(row["eev_mean"]) * 100.0
 
-    fig, ax = plt.subplots(figsize=(2.65, 2.05))
-    style_single_axis(ax)
+    rt_df = pd.read_csv(tables_dir / "vss_realized_backtest.csv")
 
-    labels = ["WS\n完全信息", "+EVPI", "RP\n随机规划", "+VSS", "EEV\n均值确定"]
+    def _sr(strat: str, sample: str) -> float:
+        return float(rt_df.loc[(rt_df["strategy"] == strat) & (rt_df["sample"] == sample), "sharpe"].iloc[0])
+
+    ev_vals = [
+        _sr("Chronos-2 LoRA EV (ρ=0.05)", "full_sample"),
+        _sr("Chronos-2 LoRA EV (ρ=0.05)", "strict_oos"),
+    ]
+    rp_vals = [
+        _sr("Chronos-2 LoRA RP (ρ=0.05)", "full_sample"),
+        _sr("Chronos-2 LoRA RP (ρ=0.05)", "strict_oos"),
+    ]
+
+    fig, (ax_a, ax_b) = plt.subplots(
+        1,
+        2,
+        figsize=(6.5, 3.15),
+        gridspec_kw={"wspace": 0.34, "width_ratios": [1.22, 1.0]},
+    )
+    style_single_axis(ax_a)
+    style_single_axis(ax_b)
+
+    # Panel (a): 5-bar waterfall bridge for DRO-CVaR (rho=0.05)
+    labels_a = ["WS\n完全信息", "+EVPI", "RP\n随机规划", "+VSS", "EEV\n均值确定"]
     bottoms = [0.0, ws, 0.0, rp, 0.0]
     heights = [ws, evpi, rp, vss, eev]
     colors = [GREEN, FILL_AMBER, NAVY, FILL_CRIMSON, SLATE]
@@ -693,117 +473,323 @@ def build_fig_p4(tables_dir: Path, out_dir: Path) -> None:
     txt_colors = [GREEN, AMBER, NAVY, CRIMSON, SLATE]
     val_texts = [f"{ws:.2f}%", f"+{evpi:.2f}%", f"{rp:.2f}%", f"+{vss:.2f}%", f"{eev:.2f}%"]
 
-    x = np.arange(len(labels))
-    w = 0.56
-    for i in range(len(labels)):
-        ax.bar(
-            x[i],
+    xa = np.arange(len(labels_a))
+    wa = 0.52
+    for i in range(len(labels_a)):
+        ax_a.bar(
+            xa[i],
             heights[i],
             bottom=bottoms[i],
-            width=w,
+            width=wa,
             color=colors[i],
             edgecolor=edges[i],
-            linewidth=1.0,
+            linewidth=1.1,
             zorder=4,
         )
         top_y = bottoms[i] + heights[i]
-        ax.text(
-            x[i],
+        ax_a.text(
+            xa[i],
             top_y + 0.14,
             val_texts[i],
             ha="center",
             va="bottom",
-            fontsize=6.6,
+            fontsize=8.9,
             fontweight="bold",
             color=txt_colors[i],
             zorder=6,
         )
 
-    # Connector dashed lines
-    connectors = [(0, ws), (1, rp), (2, rp), (3, eev)]
-    for i, y_level in connectors:
-        ax.plot([x[i] + w / 2, x[i + 1] - w / 2], [y_level, y_level], color=SLATE, ls="--", lw=0.8, zorder=3)
+    for i, y_level in [(0, ws), (1, rp), (2, rp), (3, eev)]:
+        ax_a.plot([xa[i] + wa / 2, xa[i + 1] - wa / 2], [y_level, y_level], color=SLATE, ls="--", lw=0.85, zorder=3)
 
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=6.3)
-    ax.set_ylabel("5日尾部 CVaR 损失 (%)", fontsize=7.2)
-    ax.set_ylim(0.0, eev * 1.24)
+    ax_a.set_xticks(xa)
+    ax_a.set_xticklabels(labels_a, fontsize=9.0)
+    ax_a.set_ylabel("5日尾部 CVaR 损失 (%)", fontsize=10.8)
+    ax_a.set_ylim(0.0, eev * 1.24)
+    ax_a.tick_params(axis="y", labelsize=9.8)
+    ax_a.set_title("(a) 随机规划信息价值桥 (ρ=0.05)", fontsize=10.5, fontweight="bold", pad=24)
 
-    fig.tight_layout(pad=0.35)
-    save_both(fig, out_dir, "fig_p4_vss_waterfall")
+    # Panel (b): Paired bar chart of Full-Sample & Strict OOS Sharpe for EV vs RP at rho=0.05
+    xb = np.arange(2)
+    wb = 0.34
+    b_ev = ax_b.bar(
+        xb - wb / 2,
+        ev_vals,
+        width=wb,
+        color=BAR_GRAY,
+        edgecolor=BAR_GRAY_EDGE,
+        linewidth=0.85,
+        label="EV (均值=0对冲)",
+        zorder=4,
+    )
+    b_rp = ax_b.bar(xb + wb / 2, rp_vals, width=wb, color=NAVY, label="RP (DRO-CVaR)", zorder=4)
 
-
-# ---------------------------------------------------------------------------
-# Figure 5: fig_p5_ev_vs_rp (OOS Sharpe: EV vs RP)
-# ---------------------------------------------------------------------------
-def build_fig_p5(tables_dir: Path, out_dir: Path) -> None:
-    """Paired bar chart comparing strict OOS Sharpe of EV vs RP for rho=0 and rho=0.05."""
-    rt_df = pd.read_csv(tables_dir / "vss_realized_backtest.csv")
-    oos = rt_df[rt_df["sample"] == "strict_oos"]
-
-    def _sr(strat: str) -> float:
-        return float(oos.loc[oos["strategy"] == strat, "sharpe"].iloc[0])
-
-    ev_vals = [_sr("Chronos-2 LoRA EV (ρ=0.00)"), _sr("Chronos-2 LoRA EV (ρ=0.05)")]
-    rp_vals = [_sr("Chronos-2 LoRA RP (ρ=0.00)"), _sr("Chronos-2 LoRA RP (ρ=0.05)")]
-
-    fig, ax = plt.subplots(figsize=(2.65, 2.05))
-    style_single_axis(ax)
-    ax.axhline(0.0, color=SPINE_COLOR, lw=0.8, zorder=2)
-
-    x = np.arange(2)
-    w = 0.34
-    b_ev = ax.bar(x - w / 2, ev_vals, width=w, color=CRIMSON, alpha=0.85, label="EV (确定性均值)", zorder=4)
-    b_rp = ax.bar(x + w / 2, rp_vals, width=w, color=NAVY, label="RP (随机/鲁棒规划)", zorder=4)
-
-    ev_labels = [f"{ev_vals[0]:+.2f}", f"{ev_vals[1]:.2f}\n(0对冲)"]
-    rp_labels = [f"{rp_vals[0]:+.2f}", f"{rp_vals[1]:.2f}"]
-
-    for rect, lbl, val in zip(b_ev, ev_labels, ev_vals):
-        y_pos = val - 0.04 if val < 0 else val + 0.03
-        va = "top" if val < 0 else "bottom"
-        ax.text(
+    for rect, val in zip(b_ev, ev_vals):
+        ax_b.text(
             rect.get_x() + rect.get_width() / 2.0,
-            y_pos,
-            lbl,
+            val + 0.025,
+            f"{val:.3f}",
             ha="center",
-            va=va,
-            fontsize=6.3,
+            va="bottom",
+            fontsize=9.5,
             fontweight="bold",
-            color=CRIMSON,
+            color=SLATE,
             zorder=6,
         )
 
-    for rect, lbl, val in zip(b_rp, rp_labels, rp_vals):
-        ax.text(
+    for rect, val in zip(b_rp, rp_vals):
+        ax_b.text(
             rect.get_x() + rect.get_width() / 2.0,
-            val + 0.03,
-            lbl,
+            val + 0.025,
+            f"{val:.3f}",
             ha="center",
             va="bottom",
-            fontsize=6.5,
+            fontsize=9.5,
             fontweight="bold",
             color=NAVY,
             zorder=6,
         )
 
+    ax_b.set_xticks(xb)
+    ax_b.set_xticklabels(["全样本\n(2018–2026)", "严格样本外\n(2024–2026)"], fontsize=9.8)
+    ax_b.set_ylabel("实盘夏普比率 (Sharpe)", fontsize=10.8)
+    ax_b.set_ylim(0.0, 1.08)
+    ax_b.tick_params(axis="y", labelsize=9.8)
+    ax_b.set_title("(b) 实盘夏普对比 (ρ=0.05)", fontsize=10.5, fontweight="bold", pad=24)
+
+    ax_b.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.13),
+        ncol=2,
+        frameon=False,
+        fontsize=9.3,
+        handlelength=1.4,
+        columnspacing=0.8,
+    )
+
+    fig.tight_layout(pad=0.4)
+    save_both(fig, out_dir, "fig_v2_vss_combined")
+
+
+# ---------------------------------------------------------------------------
+# Figure 4: fig_v2_calendar (Backup B1: 2018-2026 YTD Calendar Returns)
+# ---------------------------------------------------------------------------
+def build_fig_v2_calendar(cal_df: pd.DataFrame, out_dir: Path) -> None:
+    """Paired bar chart across 2018-2026 YTD: No Hedge vs DRO-CVaR (rho=0.05)."""
+    piv = cal_df.pivot(index="year", columns="strategy", values="return")
+    years = piv.index.to_numpy(dtype=int)
+    nh = piv["No Hedge"].to_numpy(dtype=float) * 100.0
+    dro = piv["Chronos-2 LoRA + DRO-CVaR (rho=0.05)"].to_numpy(dtype=float) * 100.0
+
+    fig, ax = plt.subplots(figsize=(6.0, 3.10))
+    style_single_axis(ax)
+
+    x = np.arange(len(years))
+    w = 0.36
+
+    ax.axvspan(-0.5, 0.5, color=FILL_CRIMSON, alpha=0.55, zorder=1)
+    idx_2024 = int(np.where(years == 2024)[0][0])
+    ax.axvspan(idx_2024 - 0.5, len(years) - 0.5, color=FILL_NAVY, alpha=0.55, zorder=1)
+    ax.axvline(idx_2024 - 0.5, color=NAVY, ls="--", lw=0.8, alpha=0.7, zorder=2)
+    ax.axhline(0.0, color=SPINE_COLOR, lw=0.8, zorder=2)
+
+    ax.bar(
+        x - w / 2,
+        nh,
+        width=w,
+        color=BAR_GRAY,
+        edgecolor=BAR_GRAY_EDGE,
+        linewidth=0.75,
+        label="No Hedge (裸持)",
+        zorder=3,
+    )
+    bars_dro = ax.bar(
+        x + w / 2,
+        dro,
+        width=w,
+        color=NAVY,
+        edgecolor=NAVY,
+        linewidth=0.75,
+        label="DRO-CVaR (ρ=0.05)",
+        zorder=4,
+    )
+
+    for rect, val in zip(bars_dro, dro):
+        offset = 0.85 if val >= 0 else -0.95
+        va = "bottom" if val >= 0 else "top"
+        ax.text(
+            rect.get_x() + rect.get_width() / 2.0,
+            val + offset,
+            f"{val:+.1f}%",
+            ha="center",
+            va=va,
+            fontsize=9.2,
+            color=NAVY,
+            fontweight="bold",
+            zorder=6,
+        )
+
+    x_labels = [f"{y}\nYTD" if y == 2026 else str(y) for y in years]
     ax.set_xticks(x)
-    ax.set_xticklabels(["$\\rho = 0$ (标准 CVaR)", "$\\rho = 0.05$ (DRO-CVaR)"], fontsize=6.6)
-    ax.set_ylabel("严格样本外 Sharpe", fontsize=7.2)
-    ax.set_ylim(-0.56, 1.15)
+    ax.set_xticklabels(x_labels, fontsize=9.8)
+    ax.set_ylabel("年度净收益率 (%)", fontsize=11.0)
+    ax.set_ylim(-18.5, 32.5)
+    ax.tick_params(axis="y", labelsize=10.0)
+
+    ax.text(
+        idx_2024 + 1.0,
+        30.5,
+        "严格样本外 OOS",
+        ha="center",
+        va="top",
+        fontsize=9.5,
+        color=NAVY,
+        fontweight="bold",
+    )
 
     ax.legend(
         loc="upper center",
-        bbox_to_anchor=(0.5, 1.16),
+        bbox_to_anchor=(0.5, 1.15),
         ncol=2,
         frameon=False,
-        fontsize=6.0,
-        handlelength=1.4,
-        columnspacing=0.6,
+        fontsize=10.0,
+        handlelength=1.8,
+        columnspacing=1.2,
     )
 
-    fig.tight_layout(pad=0.35)
-    save_both(fig, out_dir, "fig_p5_ev_vs_rp")
+    # Callout high above 2018-2019 (y > 12%) pointing to bottom-right edge of 2018 bar without crossing -6.8% label or 2019 bar
+    callout_box(
+        ax,
+        f"2018 熊市: {dro[0]:.1f}% vs 裸持 {nh[0]:.1f}%",
+        xy=(0 + w * 0.95, dro[0]),
+        xytext=(-0.35, 24.5),
+        ha="left",
+        va="center",
+        fontsize=9.5,
+        rad=0.16,
+    )
+
+    fig.tight_layout(pad=0.4)
+    save_both(fig, out_dir, "fig_v2_calendar")
+
+
+# ---------------------------------------------------------------------------
+# Figure 4: fig_v3_510880_history (2007-2026 Full History: Total Return vs Ex-Div)
+# ---------------------------------------------------------------------------
+def build_fig_v3_510880_history(raw_dir: Path, panel: pd.DataFrame, out_dir: Path) -> None:
+    """Plot 510880 total-return vs ex-dividend NAV (2007-01-18..2026-03-26) with window shading."""
+    raw = pd.read_parquet(raw_dir / "nav_510880.parquet").copy()
+    raw["date"] = pd.to_datetime(raw["date"])
+    p_sub = panel[["date", "nav_spot"]].copy()
+    p_sub["date"] = pd.to_datetime(p_sub["date"])
+
+    merged = pd.merge(raw, p_sub, on="date", how="inner")
+    corr = float(merged["nav"].corr(merged["nav_spot"]))
+    assert corr > 0.999, f"510880 raw nav vs panel nav_spot corr too low: {corr:.6f}"
+    print(f"[510880 HISTORY OK] Overlap rows={len(merged)}, corr(nav, nav_spot)={corr:.6f}")
+
+    sub = raw[(raw["date"] >= "2007-01-18") & (raw["date"] <= "2026-03-26")].sort_values("date").reset_index(drop=True)
+    dates = sub["date"]
+    tr = sub["nav"].to_numpy(dtype=float) / float(sub["nav"].iloc[0])
+    ex = sub["unit_nav"].to_numpy(dtype=float) / float(sub["unit_nav"].iloc[0])
+
+    fig, ax = plt.subplots(figsize=(6.0, 3.15))
+    style_single_axis(ax)
+
+    # Window shading: Research Backtest (2018-2026) and Strict OOS (2024-2026)
+    d_bt = pd.Timestamp("2018-01-02")
+    d_oos = pd.Timestamp("2024-01-02")
+    d_end = pd.Timestamp("2026-03-26")
+    ax.axvspan(d_bt, d_oos, color="#EEF4FA", alpha=0.80, zorder=1)
+    ax.axvspan(d_oos, d_end, color="#DCE8F5", alpha=0.85, zorder=1)
+    ax.axvline(d_bt, color=NAVY, ls="--", lw=0.85, alpha=0.65, zorder=2)
+    ax.axvline(d_oos, color=NAVY, ls=":", lw=0.95, alpha=0.80, zorder=2)
+
+    l_tr, = ax.plot(
+        dates,
+        tr,
+        color=NAVY,
+        lw=2.0,
+        path_effects=HALO_THIN,
+        label="510880 全收益累计净值 (含红利再投)",
+        zorder=5,
+    )
+    l_ex, = ax.plot(
+        dates,
+        ex,
+        color=SLATE,
+        ls="--",
+        lw=1.35,
+        label="510880 除权单位净值 (不含分红)",
+        zorder=4,
+    )
+
+    ax.set_ylabel("累计净值 (2007-01-18 = 1.0)", fontsize=11.0)
+    ax.set_xlim(pd.Timestamp("2006-11-01"), pd.Timestamp("2026-06-30"))
+    ax.set_ylim(0.35, 3.45)
+    ax.xaxis.set_major_locator(mdates.YearLocator(2))
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
+    ax.tick_params(axis="both", labelsize=10.0)
+
+    # Region labels at top
+    ax.text(pd.Timestamp("2021-01-01"), 3.33, "研究回测区间\n(2018–2026, 1,995日)", ha="center", va="top", fontsize=8.8, color=NAVY, fontweight="bold")
+    ax.text(pd.Timestamp("2025-02-01"), 3.33, "严格样本外\n(538日)", ha="center", va="top", fontsize=8.8, color=NAVY, fontweight="bold")
+
+    # Clean drawdown annotations in open whitespace (zero overlap)
+    ax.annotate("2008 熊市\n(-74%)", xy=(pd.Timestamp("2008-11-04"), 0.68), xytext=(pd.Timestamp("2009-09-01"), 0.52),
+                ha="left", va="center", fontsize=8.4, color=CRIMSON, fontweight="bold",
+                arrowprops=dict(arrowstyle="->,head_width=0.18", color=CRIMSON, lw=0.85))
+    ax.annotate("2015 股灾", xy=(pd.Timestamp("2015-08-26"), 1.56), xytext=(pd.Timestamp("2013-02-01"), 2.45),
+                ha="center", va="center", fontsize=8.4, color=CRIMSON, fontweight="bold",
+                arrowprops=dict(arrowstyle="->,head_width=0.18", color=CRIMSON, lw=0.85))
+    ax.annotate("2018 熊市", xy=(pd.Timestamp("2018-10-18"), 1.60), xytext=(pd.Timestamp("2017-03-01"), 1.05),
+                ha="center", va="center", fontsize=8.4, color=CRIMSON, fontweight="bold",
+                arrowprops=dict(arrowstyle="->,head_width=0.18", color=CRIMSON, lw=0.85))
+    ax.annotate("2020 疫情", xy=(pd.Timestamp("2020-03-23"), 1.61), xytext=(pd.Timestamp("2020-10-01"), 1.02),
+                ha="center", va="center", fontsize=8.4, color=CRIMSON, fontweight="bold",
+                arrowprops=dict(arrowstyle="->,head_width=0.18", color=CRIMSON, lw=0.85))
+
+    ax.legend(
+        handles=[l_tr, l_ex],
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.15),
+        ncol=2,
+        frameon=False,
+        fontsize=9.8,
+        handlelength=1.8,
+        columnspacing=1.2,
+    )
+
+    fig.tight_layout(pad=0.4)
+    save_both(fig, out_dir, "fig_v3_510880_history")
+
+
+def export_champion_margin_stats(df_champ: pd.DataFrame, out_json: Path) -> dict[str, float]:
+    """Export real daily margin & weight statistics for Champion DRO-CVaR (rho=0.05)."""
+    oos_mask = df_champ["is_strict_oos"].to_numpy(dtype=bool)
+    df_oos = df_champ.loc[oos_mask]
+
+    def _pct_zero(sub: pd.DataFrame) -> float:
+        z = (sub["x_fut"].abs() < 1e-6) & (sub["x_put"].abs() < 1e-6)
+        return float(z.mean())
+
+    stats = {
+        "full_mean_margin": float(df_champ["margin_usage"].mean()),
+        "full_median_margin": float(df_champ["margin_usage"].median()),
+        "full_p95_margin": float(df_champ["margin_usage"].quantile(0.95)),
+        "full_max_margin": float(df_champ["margin_usage"].max()),
+        "full_pct_zero_hedge": _pct_zero(df_champ),
+        "oos_mean_margin": float(df_oos["margin_usage"].mean()),
+        "oos_max_margin": float(df_oos["margin_usage"].max()),
+        "oos_pct_zero_hedge": _pct_zero(df_oos),
+        "full_mean_abs_fut": float(df_champ["x_fut"].abs().mean()),
+        "full_mean_put": float(df_champ["x_put"].mean()),
+        "oos_mean_abs_fut": float(df_oos["x_fut"].abs().mean()),
+        "oos_mean_put": float(df_oos["x_put"].mean()),
+    }
+    out_json.write_text(json.dumps(stats, indent=2), encoding="utf-8")
+    print(f"[MARGIN STATS OK] Saved to {out_json}: {stats}")
+    return stats
 
 
 # ---------------------------------------------------------------------------
@@ -812,6 +798,7 @@ def build_fig_p5(tables_dir: Path, out_dir: Path) -> None:
 def main() -> None:
     configure_style()
     cfg = load_config()
+    raw_dir = ROOT / cfg["paths"]["raw_dir"]
     processed_dir = ROOT / cfg["paths"]["processed_dir"]
     outputs_dir = ROOT / cfg["paths"]["outputs_dir"]
     tables_dir = outputs_dir / "tables"
@@ -823,16 +810,17 @@ def main() -> None:
     scen_lora = np.load(processed_dir / "scenarios_chronos2_lora.npz")["scenarios"]
 
     curves = run_mainline_and_verify_parity(cfg, panel, options_df, scen_lora, tables_dir)
-    cal_df = compute_calendar_returns(curves, out_dir / "calendar_year_returns.csv")
+    export_champion_margin_stats(
+        curves["Chronos-2 LoRA + DRO-CVaR (rho=0.05)"],
+        out_dir / "champion_margin_stats.json",
+    )
 
-    build_fig_p0(panel, out_dir)
-    build_fig_p1(curves, out_dir)
-    build_fig_p2(tables_dir, out_dir)
-    build_fig_p3(cal_df, out_dir)
-    build_fig_p4(tables_dir, out_dir)
-    build_fig_p5(tables_dir, out_dir)
+    build_fig_v2_nav_dd(curves, out_dir)
+    build_fig_v2_rho_tradeoff(tables_dir, out_dir)
+    build_fig_v2_vss_combined(tables_dir, out_dir)
+    build_fig_v3_510880_history(raw_dir, panel, out_dir)
 
-    print(f"All 6 presentation figures + stats saved to {out_dir}")
+    print(f"All 4 presentation figures + champion_margin_stats.json saved to {out_dir}")
 
 
 if __name__ == "__main__":

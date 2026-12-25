@@ -1,0 +1,14 @@
+{
+  "full_mean_margin": 0.014151817529018711,
+  "full_median_margin": 1.54849097860416e-08,
+  "full_p95_margin": 0.06254077191667497,
+  "full_max_margin": 0.11782499669557497,
+  "full_pct_zero_hedge": 0.5969924812030075,
+  "oos_mean_margin": 0.0008414040948987781,
+  "oos_max_margin": 0.04996279363822414,
+  "oos_pct_zero_hedge": 0.9553903345724907,
+  "full_mean_abs_fut": 0.09895806460321353,
+  "full_mean_put": 0.06784863988491603,
+  "oos_mean_abs_fut": 0.0066533108761388385,
+  "oos_mean_put": 0.0021433650445050884
+}
