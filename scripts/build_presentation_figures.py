@@ -275,9 +275,9 @@ def build_fig_v3_nav_dd(
         ax.axvline(pd.Timestamp("2024-01-02"), color=NAVY, ls="--", lw=0.8, alpha=0.65, zorder=2)
 
     specs = [
-        (champ_v3, "两期前瞻 DRO-CVaR + 滞回带 (v3)", NAVY, "-", 2.3, HALO_WHITE, 6),
-        (curves["Chronos-2 LoRA + DRO-CVaR (rho=0.05)"], "单步 DRO-CVaR (ρ=0.05)", AMBER, "-", 1.1, None, 5),
-        (curves["No Hedge"], "No Hedge (100% 510880)", SLATE, "--", 1.45, None, 4),
+        (champ_v3, "本文模型（两期前瞻 DRO-CVaR）", NAVY, "-", 2.3, HALO_WHITE, 6),
+        (curves["Chronos-2 LoRA + DRO-CVaR (rho=0.05)"], "单期 DRO-CVaR (ρ=0.05)", AMBER, "-", 1.1, None, 5),
+        (curves["No Hedge"], "无对冲（红利 ETF）", SLATE, "--", 1.45, None, 4),
     ]
 
     handles = []
@@ -292,7 +292,7 @@ def build_fig_v3_nav_dd(
         )
         handles.append(ln)
 
-        if label.startswith("No Hedge"):
+        if label.startswith("无对冲"):
             ax_dd.fill_between(dates, dd_pct, 0.0, color=FILL_CRIMSON, alpha=0.85, zorder=2)
             ax_dd.plot(dates, dd_pct, color=CRIMSON, ls="--", lw=1.1, alpha=0.75, zorder=3)
         elif color == NAVY:
@@ -325,19 +325,19 @@ def build_fig_v3_nav_dd(
         bbox_to_anchor=(0.5, 1.18),
         ncol=3,
         frameon=False,
-        fontsize=8.6,
-        handlelength=1.6,
-        columnspacing=0.9,
+        fontsize=8.2,
+        handlelength=1.4,
+        columnspacing=0.7,
     )
 
     callout_box(
         ax_nav,
-        "年化 5.74% → 8.73%\n夏普 0.412 → 0.614 | 年磨耗 0.28%",
+        "年化 5.74% → 8.73%\n夏普 0.412 → 0.614 | 年化交易成本 0.28%",
         xy=(pd.Timestamp("2020-08-18"), 1.24),
         xytext=(pd.Timestamp("2020-07-01"), 1.85),
         ha="center",
         va="center",
-        fontsize=9.2,
+        fontsize=9.0,
         rad=0.14,
     )
 
@@ -369,7 +369,7 @@ def build_fig_v3_robustness_plateau(tables_dir: Path, out_dir: Path) -> None:
         "Champion_v3_w75_Hyst_15_03_20_03",
         "LA_w75_Hyst_18_036_24_036",
     ]
-    h_ticks = ["无滞回", "-33%\n(10/15)", "-20%\n(12/16)", "冠军\n(15/20)", "+20%\n(18/24)"]
+    h_ticks = ["无滞回", "-33%\n(10/15)", "-20%\n(12/16)", "本文设定\n(15/20)", "+20%\n(18/24)"]
     h_full = [_get(lbl, "Full_2018_2026") for lbl in h_labels]
     h_oos = [_get(lbl, "OOS_2024_2026") for lbl in h_labels]
 
@@ -516,10 +516,10 @@ def build_fig_v3_vss_combined(tables_dir: Path, out_dir: Path) -> None:
         color=BAR_GRAY,
         edgecolor=BAR_GRAY_EDGE,
         linewidth=0.85,
-        label="EV (均值=0对冲)",
+        label="均值确定性解 (EV)",
         zorder=4,
     )
-    b_rp = ax_b.bar(xb + wb / 2, rp_vals, width=wb, color=NAVY, label="RP (v3 冠军)", zorder=4)
+    b_rp = ax_b.bar(xb + wb / 2, rp_vals, width=wb, color=NAVY, label="随机规划解 (RP)", zorder=4)
 
     for rect, val in zip(b_ev, ev_vals):
         ax_b.text(
@@ -559,9 +559,9 @@ def build_fig_v3_vss_combined(tables_dir: Path, out_dir: Path) -> None:
         bbox_to_anchor=(0.5, 1.13),
         ncol=2,
         frameon=False,
-        fontsize=9.0,
-        handlelength=1.4,
-        columnspacing=0.8,
+        fontsize=8.2,
+        handlelength=1.2,
+        columnspacing=0.6,
     )
 
     fig.tight_layout(pad=0.4)
