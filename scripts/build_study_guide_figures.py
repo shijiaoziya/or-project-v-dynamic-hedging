@@ -874,8 +874,8 @@ def build_fig7_compounding_short_basis() -> None:
 
 
 def build_fig8_prob_expectation_calculus() -> None:
-    """Fig 8: (a) Put payoff vs Theta decay curves, (b) IV smile multiplicative scaling vs overwrite, (c) BS IV inversion."""
-    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.9))
+    """Fig 8: (a) Put payoff vs Theta decay curves, (b) BS IV inversion."""
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8))
 
     # --- Panel (a): Option payoff vs pre-expiry time-value curves (Theta decay) ---
     ax = axes[0]
@@ -895,58 +895,37 @@ def build_fig8_prob_expectation_calculus() -> None:
     ax.plot(s_grid, payoff_0d, color=CRIMSON, lw=2.2, ls="--", label=r"$\tau = 0\mathrm{d}$ 到期内在价值 $\max(K-S,0)$")
 
     ax.annotate(
-        "Theta 时间价值衰减\n($30\\mathrm{d}\\to 15\\mathrm{d}\\to 5\\mathrm{d}\\to 0\\mathrm{d}$)",
+        r"$\Theta_P$ 时间价值临期加速衰减" + "\n" + r"($30\mathrm{d}\to 15\mathrm{d}\to 5\mathrm{d}\to 0\mathrm{d}$)",
         xy=(k_strike, float(bs_put_price(k_strike, k_strike, 5.0 / 252.0, r_rf, sig_iv))),
         xytext=(3.28, 0.28),
         ha="center",
-        fontsize=7.9,
+        fontsize=8.0,
         color=CRIMSON,
         fontweight="bold",
         arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
         bbox={"boxstyle": "round,pad=0.28", "fc": "white", "ec": CRIMSON, "lw": 0.9},
     )
     ax.text(2.65, 0.56, "实值 ITM\n($K > S$)", ha="center", fontsize=8.0, color=CRIMSON, fontweight="bold")
-    ax.text(3.00, 0.56, "平值 ATM\n($K = S$)", ha="center", fontsize=8.0, color=SLATE, fontweight="bold")
+    ax.text(
+        3.00,
+        0.56,
+        "平值 ATM\n($K = S$)",
+        ha="center",
+        fontsize=8.0,
+        color=SLATE,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.18", "fc": "white", "ec": "none", "alpha": 0.9},
+    )
     ax.text(3.35, 0.56, "虚值 OTM\n($K < S$)", ha="center", fontsize=8.0, color=NAVY, fontweight="bold")
-    ax.set_title("(a) 看跌期权到期折线与 Theta 时间价值衰减")
+    ax.set_title(r"(a) 看跌期权到期折线与 $\Theta_P$ 时间价值衰减")
     ax.set_xlabel("标的价格 $S$（行权价 $K=3.00$）")
     ax.set_ylabel("期权价格 $P$")
     ax.set_xlim(2.40, 3.60)
     ax.set_ylim(-0.02, 0.64)
-    ax.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.5)
+    ax.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.8)
 
-    # --- Panel (b): IV Smile Multiplicative Ratio Extrapolation vs Direct Overwrite ---
+    # --- Panel (b): BS Put price vs sigma & unique IV inversion ---
     ax = axes[1]
-    moneyness = np.array([0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15])
-    iv_hist = np.array([102.0, 89.0, 82.5, 80.0, 87.5, 104.0, 141.0 / 1.10])
-    # Suppose ATM IV rises 1.10x from 80% to 88%; deep ITM put at K/S=1.15 reaches 141%
-    # Direct ATM overwrite sets 1.10 & 1.15 to 88% (false IV drop!); multiplicative keeps 141%
-    iv_mult = iv_hist * 1.10
-    iv_overwrite = iv_mult.copy()
-    iv_overwrite[-2:] = 88.0  # overwriting deep ITM with ATM IV (88%)
-
-    ax.plot(moneyness * 100, iv_hist, color=SLATE, lw=1.7, ls=":", marker="o", ms=4.5, label="昨日完整微笑曲线 (ATM=80%)")
-    ax.plot(moneyness * 100, iv_mult, color=NAVY, lw=2.3, marker="s", ms=5, label="乘性比例外推（ATM=88%, ITM=141%）")
-    ax.plot(moneyness[-3:] * 100, iv_overwrite[-3:], color=CRIMSON, lw=2.3, ls="--", marker="^", ms=6, label="直接平值覆盖（强行压成 ATM=88%!）")
-
-    ax.annotate(
-        "深度实值直接覆盖平值 IV：\n$141\\%$ 虚高微笑被强行压成 $88\\%$\n产生虚假波动率骤降！",
-        xy=(115, 88.0),
-        xytext=(91.5, 74.5),
-        fontsize=7.8,
-        color=CRIMSON,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
-        bbox={"boxstyle": "round,pad=0.28", "fc": "#fdf2f2", "ec": CRIMSON, "lw": 0.9},
-    )
-    ax.set_title("(b) 波动率微笑：乘性比例外推 vs 直接覆盖")
-    ax.set_xlabel("价值状态 $K/S$（%）")
-    ax.set_ylabel("隐含波动率 IV（%）")
-    ax.set_ylim(68.0, 158.0)
-    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.4)
-
-    # --- Panel (c): BS Put price vs sigma & unique IV inversion ---
-    ax = axes[2]
     sig_grid = np.linspace(0.05, 0.55, 250)
     s_spot, k_opt, tau_opt = 3.00, 2.95, 30.0 / 252.0
     p_vals = np.array([bs_put_price(s_spot, k_opt, tau_opt, r_rf, float(sig)) for sig in sig_grid])
@@ -967,7 +946,7 @@ def build_fig8_prob_expectation_calculus() -> None:
         arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.3},
         bbox={"boxstyle": "round,pad=0.28", "fc": "#fdf2f2", "ec": CRIMSON, "lw": 0.9},
     )
-    ax.set_title("(c) 市场价反推唯一隐含波动率 $\\sigma_{\\mathrm{IV}}$")
+    ax.set_title(r"(b) 市场价反推唯一隐含波动率 $\sigma_{\mathrm{IV}}$")
     ax.set_xlabel("波动率参数 $\\sigma$（%）")
     ax.set_ylabel("看跌期权理论价格 $P_{\\mathrm{BS}}$")
     ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, fontsize=8.0)
@@ -1111,8 +1090,8 @@ def build_fig9_cov_student_t_garch() -> None:
 
 
 def build_fig10_lora_and_causal_split() -> None:
-    """Fig 10: (a) LoRA low-rank bypass, (b) Causal F_t + Purge/Embargo, (c) Paired vs shuffled FHS."""
-    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.9))
+    """Fig 10: (a) LoRA low-rank bypass, (b) Causal F_t + Purge/Embargo."""
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8))
 
     # --- Panel (a): LoRA low-rank matrix decomposition ---
     ax = axes[0]
@@ -1178,7 +1157,17 @@ def build_fig10_lora_and_causal_split() -> None:
     ax.text(2.4, 5.6, "训练集 (Train)\n仅使用 $s \\leq t$ 信息", ha="center", va="center", fontsize=8.3, color=NAVY, fontweight="bold")
 
     ax.add_patch(patches.Rectangle((4.45, 5.0), 1.75, 1.2, fc="#fef9e7", ec=AMBER, lw=1.5, hatch="//"))
-    ax.text(5.32, 5.6, "Purge +\nEmbargo", ha="center", va="center", fontsize=7.8, color=AMBER, fontweight="bold")
+    ax.text(
+        5.32,
+        5.6,
+        "Purge +\nEmbargo",
+        ha="center",
+        va="center",
+        fontsize=7.8,
+        color=AMBER,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.18", "fc": "white", "ec": "none", "alpha": 0.92},
+    )
 
     ax.add_patch(patches.Rectangle((6.25, 5.0), 3.25, 1.2, fc="#e8f8f5", ec=TEAL, lw=1.5))
     ax.text(7.88, 5.6, "验证/测试集 (OOS)\n严格盲测未来", ha="center", va="center", fontsize=8.3, color=TEAL, fontweight="bold")
@@ -1194,15 +1183,23 @@ def build_fig10_lora_and_causal_split() -> None:
         "",
         xy=(2.5, 1.15),
         xytext=(7.4, 1.15),
-        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.6, "connectionstyle": "arc3,rad=0.25"},
+        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.6, "connectionstyle": "arc3,rad=-0.20"},
     )
-    ax.set_title("(b) 因果信息墙 $\\mathcal{F}_t$ 与 Purge/Embargo 防泄漏")
+    ax.set_title("(b) 因果信息墙 $\\mathcal{F}_t$ 与 Purge & Embargo 防泄漏")
 
-    # --- Panel (c): Paired FHS vs Independent Shuffled Sampling ---
-    ax = axes[2]
+    fig.tight_layout(pad=1.3)
+    fig.savefig(FIG_DIR / "sg_fig10_lora_and_causal_split.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def build_fig15_paired_fhs_and_iv_scale() -> None:
+    """Fig 15: (a) Paired FHS vs shuffled sampling, (b) Deep ITM multiplicative IV scaling vs overwrite."""
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8))
+
+    # --- Panel (a): Paired FHS vs Independent Shuffled Sampling ---
+    ax = axes[0]
     rng = np.random.default_rng(42)
     z_50 = rng.normal(0.0, 0.014, 180)
-    # Inject simultaneous crash + IV spike tail events
     crash_z = np.array([-0.048, -0.042, -0.036, -0.031, -0.052])
     r_50_paired = np.concatenate([z_50, crash_z])
     d_iv_paired = -4.8 * r_50_paired + rng.normal(0.0, 0.035, len(r_50_paired))
@@ -1212,13 +1209,13 @@ def build_fig10_lora_and_causal_split() -> None:
     d_iv_shuf = rng.permutation(d_iv_paired)
 
     ax.scatter(r_50_shuf * 100, d_iv_shuf * 100, color=SLATE, alpha=0.35, s=20, marker="x", label="独立打乱采样（破坏联合尾部）")
-    ax.scatter(r_50_paired * 100, d_iv_paired * 100, color=NAVY, alpha=0.70, s=22, label="同日信封配对 FHS（保留联动）")
-    ax.scatter(crash_z * 100, d_iv_paired[-5:] * 100, color=CRIMSON, s=55, zorder=6, label="暴跌 + 隐含波动率飙升联合尾部")
+    ax.scatter(r_50_paired * 100, d_iv_paired * 100, color=NAVY, alpha=0.70, s=22, label="同日密封信封 Paired FHS（保留联动）")
+    ax.scatter(crash_z * 100, d_iv_paired[-5:] * 100, color=CRIMSON, s=55, zorder=6, label="同步暴跌 + 隐含波动率飙升联合尾部")
 
     ax.axhline(0, color="#bdc3c7", lw=0.8)
     ax.axvline(0, color="#bdc3c7", lw=0.8)
     ax.annotate(
-        "同日暴跌与 $\\Delta\\ln\\mathrm{IV}$ 飙升\n共现（独立采样会漏掉）",
+        "同日暴跌与 $\\Delta\\ln\\mathrm{IV}$ 飙升\n共现（独立打乱会漏掉）",
         xy=(-4.2, 32.5),
         xytext=(-1.6, 35.0),
         fontsize=8.0,
@@ -1227,76 +1224,289 @@ def build_fig10_lora_and_causal_split() -> None:
         arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.1},
     )
     ax.set_ylim(-28, 49)
-    ax.set_title("(c) 同日信封配对 FHS vs 独立打乱采样")
+    ax.set_title("(a) “同日密封信封” Paired FHS vs 独立打乱采样")
     ax.set_xlabel("50ETF 日对数收益 $r_{50}$ (%)")
     ax.set_ylabel("隐含波动率对数变动 $\\Delta\\ln\\mathrm{IV}$ (%)")
     ax.legend(loc="lower left", frameon=True, facecolor="white", framealpha=0.9, fontsize=7.8)
 
+    # --- Panel (b): IV Smile Multiplicative Ratio Extrapolation vs Direct Overwrite ---
+    ax = axes[1]
+    moneyness = np.array([0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15])
+    iv_hist = np.array([102.0, 89.0, 82.5, 80.0, 87.5, 104.0, 141.0 / 1.10])
+    iv_mult = iv_hist * 1.10
+    iv_overwrite = iv_mult.copy()
+    iv_overwrite[-2:] = 88.0
+
+    ax.plot(moneyness * 100, iv_hist, color=SLATE, lw=1.7, ls=":", marker="o", ms=4.5, label="昨日完整微笑曲线 (ATM=80%)")
+    ax.plot(moneyness * 100, iv_mult, color=NAVY, lw=2.3, marker="s", ms=5, label="乘性比例外推（ATM=88%, ITM=141%）")
+    ax.plot(moneyness[-3:] * 100, iv_overwrite[-3:], color=CRIMSON, lw=2.3, ls="--", marker="^", ms=6, label="直接平值覆盖（强行压成 ATM=88%!）")
+
+    ax.annotate(
+        "深度实值直接覆盖平值 IV：\n$141\\%$ 微笑偏度被强行压成 $88\\%$\n产生虚假波动率骤降！",
+        xy=(115, 88.0),
+        xytext=(92.0, 74.5),
+        fontsize=8.0,
+        color=CRIMSON,
+        fontweight="bold",
+        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
+        bbox={"boxstyle": "round,pad=0.28", "fc": "#fdf2f2", "ec": CRIMSON, "lw": 0.9},
+    )
+    ax.set_title("(b) 深度实值合约：乘性比例外推 vs 直接平值覆盖")
+    ax.set_xlabel("价值状态 $K/S$（%）")
+    ax.set_ylabel("隐含波动率 IV（%）")
+    ax.set_ylim(68.0, 158.0)
+    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.8)
+
     fig.tight_layout(pad=1.3)
-    fig.savefig(FIG_DIR / "sg_fig10_lora_and_causal_split.png", bbox_inches="tight")
+    fig.savefig(FIG_DIR / "sg_fig15_paired_fhs_and_iv_scale.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def build_fig16_ru_20scen_slopes() -> None:
+    """Fig 16: (a) 20 sorted loss scenarios, (b) Rockafellar-Uryasev piecewise-linear F(eta) & slopes."""
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8))
+
+    losses = np.array(
+        [-4, -3, -2, -2, -1, -1, 0, 0, 1, 1, 2, 2, 3, 3, 4, 5, 6, 7, 9, 12],
+        dtype=float,
+    ) / 100.0
+    scen_idx = np.arange(1, 21)
+
+    # --- Panel (a): 20 sorted loss scenarios bar chart ---
+    ax = axes[0]
+    bar_colors = [SLATE if i < 18 else (AMBER if i == 18 else CRIMSON) for i in range(20)]
+    ax.bar(scen_idx, losses * 100, color=bar_colors, alpha=0.88, edgecolor="#212529", lw=0.7)
+    ax.axhline(0.0, color="#7f8c8d", lw=0.9)
+    ax.axhline(9.0, color=AMBER, lw=1.6, ls="--", label=r"$\mathrm{VaR}_{0.95} = 9\%$（第 19 大亏损）")
+    ax.axhline(12.0, color=CRIMSON, lw=1.6, ls=":", label=r"$\mathrm{CVaR}_{0.95} = 12\%$（最差 $5\%$ 即第 20 情景）")
+
+    ax.annotate(
+        "最差 $5\\%$ 尾部 ($s=20$)\n亏损 $12\\%$，即 $\\mathrm{CVaR}_{0.95}=12\\%$",
+        xy=(20, 12.0),
+        xytext=(12.2, 10.6),
+        fontsize=8.0,
+        color=CRIMSON,
+        fontweight="bold",
+        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
+        bbox={"boxstyle": "round,pad=0.26", "fc": "#fdf2f2", "ec": CRIMSON, "lw": 0.9},
+    )
+    ax.annotate(
+        "$s=19$ 锚定\n$\\mathrm{VaR}_{0.95}=9\\%$",
+        xy=(19, 9.0),
+        xytext=(12.8, 7.2),
+        fontsize=7.9,
+        color=AMBER,
+        fontweight="bold",
+        arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 1.1},
+    )
+    ax.set_xticks([1, 5, 10, 15, 18, 19, 20])
+    ax.set_ylim(-5.2, 14.2)
+    ax.set_title("(a) 20 个排序亏损情景与最差 5% 尾部")
+    ax.set_xlabel("排序情景编号 $s$（从小到大）")
+    ax.set_ylabel("情景亏损率 $L^{(s)}$（%）")
+    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.8)
+
+    # --- Panel (b): Rockafellar-Uryasev piecewise-linear F(eta) ---
+    ax = axes[1]
+    eta_grid = np.linspace(0.045, 0.14, 500)
+    f_eta = eta_grid + np.sum(np.maximum(losses[:, None] - eta_grid[None, :], 0.0), axis=0) / (0.05 * 20.0)
+
+    ax.plot(eta_grid * 100, f_eta * 100, color=NAVY, lw=2.4, label=r"$F(\eta)=\eta+\frac{1}{0.05\times 20}\sum_{s=1}^{20}\max(L^{(s)}-\eta,0)$")
+    ax.axvspan(9.0, 12.0, color=TEAL, alpha=0.14, label=r"平底谷底 $\eta^*\in[9\%, 12\%]$，最小值 $=12\%$")
+    ax.plot([9.0, 12.0], [12.0, 12.0], color=TEAL, lw=4.0, zorder=5)
+    ax.scatter([9.0, 12.0], [12.0, 12.0], color=CRIMSON, s=55, zorder=6)
+
+    slope_notes = [
+        (5.55, 18.6, "斜率 $1-4=-3$", SLATE, "left"),
+        (6.85, 15.6, "斜率 $-2$", SLATE, "center"),
+        (8.05, 13.5, "斜率 $-1$", AMBER, "center"),
+        (10.5, 12.55, "斜率 $=0$（谷底）", TEAL, "center"),
+        (12.6, 13.7, "斜率 $=+1$", NAVY, "right"),
+    ]
+    for sx, sy, stxt, scol, sha in slope_notes:
+        ax.text(
+            sx,
+            sy,
+            stxt,
+            ha=sha,
+            fontsize=7.8,
+            color=scol,
+            fontweight="bold",
+            bbox={"boxstyle": "round,pad=0.14", "fc": "white", "ec": "none", "alpha": 0.88},
+        )
+
+    ax.annotate(
+        r"左端点 $\eta^* = \mathrm{VaR}_{0.95} = 9\%$" + "\n" + r"最低高度 $= \mathrm{CVaR}_{0.95} = 12\%$",
+        xy=(9.0, 12.0),
+        xytext=(5.8, 10.6),
+        fontsize=8.0,
+        color=CRIMSON,
+        fontweight="bold",
+        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
+        bbox={"boxstyle": "round,pad=0.28", "fc": "#fdf2f2", "ec": CRIMSON, "lw": 0.9},
+    )
+    ax.set_xlim(4.5, 14.0)
+    ax.set_ylim(9.8, 20.5)
+    ax.set_title("(b) Rockafellar–Uryasev 分段斜率与平底谷底")
+    ax.set_xlabel("阈值变量 $\\eta$（%）")
+    ax.set_ylabel("目标函数 $F(\\eta)$（%）")
+    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.6)
+
+    fig.tight_layout(pad=1.3)
+    fig.savefig(FIG_DIR / "sg_fig16_ru_20scen_slopes.png", bbox_inches="tight")
     plt.close(fig)
 
 
 def build_fig11_convex_lp_socp_basics() -> None:
-    """Fig 11: (a) Convex vs non-convex, (b) 2D hedging LP feasible polygon, (c) 3D ice-cream SOCP cone."""
-    fig = plt.figure(figsize=(15.8, 5.0))
+    """Fig 11: (a) 2D feasible polygon, (b) L1 split & T-5 roll, (c) Myopic vs 2-period look-ahead."""
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.9))
 
-    # --- Panel (a): L1 Turnover Split + T-5 Two-Period Roll Coupling ---
-    ax1 = fig.add_subplot(1, 3, 1)
-    ax1.set_xlim(0, 10)
-    ax1.set_ylim(0, 8)
-    ax1.axis("off")
+    # --- Panel (a): 2D Hedging Feasible Polygon ---
+    ax = axes[0]
+    poly_pts = np.array([[-1.0, 0.0], [0.0, 0.0], [0.0, 1.0], [-1.0, 1.0]])
+    ax.add_patch(patches.Polygon(poly_pts, closed=True, fc=TEAL, alpha=0.18, ec=NAVY, lw=2.0, label="纯防守与保证金可行域 ($\\leq 30\\%$)"))
 
-    ax1.add_patch(patches.FancyBboxPatch((0.4, 4.7), 9.2, 2.5, boxstyle="round,pad=0.1", fc="#eaf2f8", ec=NAVY, lw=1.6))
-    ax1.text(5.0, 6.75, "1. $L_1$ 绝对值线性化拆解（引入非负变量 $u^+, u^- \\geq 0$）", ha="center", va="center", fontsize=8.5, fontweight="bold", color=NAVY)
-    ax1.text(
+    ax.scatter([-0.5], [0.5], color=CRIMSON, s=65, zorder=6, label="1 亿元实例点 $(-0.5, 0.5)$")
+    ax.annotate(
+        "1 亿元账户实例 $(-0.5, 0.5)$：\n期货保证金 $600$ 万 ($6\\%$)\n+ 期权权利金 $132$ 万 ($1.32\\%$)\n$= 7.32\\% \\leq 30\\%$（严格可行）",
+        xy=(-0.5, 0.5),
+        xytext=(-0.95, 0.14),
+        fontsize=7.8,
+        color=CRIMSON,
+        fontweight="bold",
+        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
+        bbox={"boxstyle": "round,pad=0.28", "fc": "white", "ec": CRIMSON, "lw": 1.0},
+    )
+    ax.scatter([-1.0], [1.0], color=NAVY, s=45, zorder=5)
+    ax.text(-0.96, 1.04, "极端角点 $(-1,1)$ 占 $14.64\\%$", fontsize=7.8, color=NAVY)
+    ax.set_xlim(-1.12, 0.12)
+    ax.set_ylim(-0.08, 1.15)
+    ax.set_xlabel("期货对冲比例 $x^{\\mathrm{fut}} \\in [-1, 0]$")
+    ax.set_ylabel("期权保护比例 $x^{\\mathrm{put}} \\in [0, 1]$")
+    ax.set_title("(a) 二维仓位可行域与 30% 保证金上限")
+    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.9, fontsize=7.8)
+
+    # --- Panel (b): L1 Turnover Split + T-5 Two-Period Roll Coupling ---
+    ax = axes[1]
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 8)
+    ax.axis("off")
+
+    ax.add_patch(patches.FancyBboxPatch((0.4, 4.7), 9.2, 2.5, boxstyle="round,pad=0.1", fc="#eaf2f8", ec=NAVY, lw=1.6))
+    ax.text(5.0, 6.75, "1. $L_1$ 绝对值线性化拆解（引入非负变量 $u^+, u^- \\geq 0$）", ha="center", va="center", fontsize=8.4, fontweight="bold", color=NAVY)
+    ax.text(
         5.0,
         5.55,
         "$x_t - x_{t-1}^{\\mathrm{eff}} = u_t^+ - u_t^-$\n换手成本：$\\sum c_k (u_{t,k}^+ + u_{t,k}^-) = \\sum c_k |\\Delta x_{t,k}|$",
         ha="center",
         va="center",
-        fontsize=8.3,
+        fontsize=8.2,
         color="#212529",
         linespacing=1.45,
     )
 
-    ax1.add_patch(patches.FancyBboxPatch((0.4, 0.9), 9.2, 3.1, boxstyle="round,pad=0.1", fc="#fef5e7", ec=AMBER, lw=1.6))
-    ax1.text(5.0, 3.55, "2. $T-5$ 换月期两期耦合约束", ha="center", va="center", fontsize=8.5, fontweight="bold", color=AMBER)
-    ax1.add_patch(patches.FancyBboxPatch((0.8, 1.35), 3.4, 1.5, boxstyle="round,pad=0.08", fc="white", ec=CRIMSON, lw=1.3))
-    ax1.text(2.5, 2.1, "近月合约 ($t \\leq T-5$)\n$x^{(1)}$ 强制清零归位", ha="center", va="center", fontsize=8.0, color=CRIMSON, fontweight="bold")
-    ax1.add_patch(patches.FancyBboxPatch((5.8, 1.35), 3.4, 1.5, boxstyle="round,pad=0.08", fc="white", ec=TEAL, lw=1.3))
-    ax1.text(7.5, 2.1, "次月合约 ($t > T-5$)\n$x^{(2)}$ 平滑接续对冲", ha="center", va="center", fontsize=8.0, color=TEAL, fontweight="bold")
-    ax1.annotate("", xy=(5.7, 2.1), xytext=(4.3, 2.1), arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 2.0})
-    ax1.set_title("(a) $L_1$ 绝对值拆解与 $T-5$ 展期耦合")
+    ax.add_patch(patches.FancyBboxPatch((0.4, 0.9), 9.2, 3.1, boxstyle="round,pad=0.1", fc="#fef5e7", ec=AMBER, lw=1.6))
+    ax.text(5.0, 3.55, "2. $T-5$ 换月期两期展期耦合约束", ha="center", va="center", fontsize=8.4, fontweight="bold", color=AMBER)
+    ax.add_patch(patches.FancyBboxPatch((0.8, 1.35), 3.4, 1.5, boxstyle="round,pad=0.08", fc="white", ec=CRIMSON, lw=1.3))
+    ax.text(2.5, 2.1, "近月合约 ($t \\leq T-5$)\n$x^{(1)}$ 强制清零归位", ha="center", va="center", fontsize=8.0, color=CRIMSON, fontweight="bold")
+    ax.add_patch(patches.FancyBboxPatch((5.8, 1.35), 3.4, 1.5, boxstyle="round,pad=0.08", fc="white", ec=TEAL, lw=1.3))
+    ax.text(7.5, 2.1, "次月合约 ($t > T-5$)\n$x^{(2)}$ 平滑接续对冲", ha="center", va="center", fontsize=8.0, color=TEAL, fontweight="bold")
+    ax.annotate("", xy=(5.7, 2.1), xytext=(4.3, 2.1), arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 2.0})
+    ax.set_title("(b) $L_1$ 绝对值拆解与 $T-5$ 展期耦合")
 
-    # --- Panel (b): 2D Hedging Feasible Polygon ---
+    # --- Panel (c): Myopic (5d) vs Two-period Look-ahead (5d + 10d roll) ---
+    ax = axes[2]
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 8)
+    ax.axis("off")
+
+    ax.text(0.4, 6.9, "单期短视策略（仅看近 5 日，忽略到期换月）", fontsize=8.7, fontweight="bold", color=SLATE)
+    ax.add_patch(patches.FancyBboxPatch((0.5, 5.1), 3.6, 1.2, boxstyle="round,pad=0.08", fc="#f2f4f4", ec=SLATE, lw=1.5))
+    ax.text(2.3, 5.7, "第 1 段：5 日 CVaR\n(权重 1.00)", ha="center", va="center", fontsize=8.1, color=SLATE, fontweight="bold")
+    ax.add_patch(patches.FancyBboxPatch((5.2, 5.1), 4.2, 1.2, boxstyle="round,pad=0.08", fc="#fdf2f2", ec=CRIMSON, lw=1.4, ls="--"))
+    ax.text(7.3, 5.7, "盲区：未预判 $T-5$ 换月冲击\n导致到期前集中大额换仓", ha="center", va="center", fontsize=7.9, color=CRIMSON)
+
+    ax.text(0.4, 3.6, "两期前瞻滚动时域（$0.25\\,\\mathrm{CVaR}_5 + 0.75\\,\\mathrm{CVaR}_{10}$）", fontsize=8.7, fontweight="bold", color=NAVY)
+    ax.add_patch(patches.FancyBboxPatch((0.5, 1.7), 3.2, 1.3, boxstyle="round,pad=0.08", fc="#eaf2f8", ec=NAVY, lw=1.8))
+    ax.text(2.1, 2.35, "近端 5 日风险\n$0.25\\cdot\\mathrm{CVaR}_5$", ha="center", va="center", fontsize=8.1, color=NAVY, fontweight="bold")
+
+    ax.add_patch(patches.FancyBboxPatch((4.2, 1.7), 1.4, 1.3, boxstyle="round,pad=0.08", fc="#fef5e7", ec=AMBER, lw=1.6))
+    ax.text(4.9, 2.35, "$T-5$\n换月耦合", ha="center", va="center", fontsize=7.9, color=AMBER, fontweight="bold")
+
+    ax.add_patch(patches.FancyBboxPatch((6.1, 1.7), 3.3, 1.3, boxstyle="round,pad=0.08", fc="#e8f8f5", ec=TEAL, lw=1.8))
+    ax.text(7.75, 2.35, "远端 10 日风险\n$0.75\\cdot\\mathrm{CVaR}_{10}$", ha="center", va="center", fontsize=8.1, color=TEAL, fontweight="bold")
+
+    ax.annotate("", xy=(4.15, 2.35), xytext=(3.75, 2.35), arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 1.6})
+    ax.annotate("", xy=(6.05, 2.35), xytext=(5.65, 2.35), arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 1.6})
+    ax.text(5.0, 0.7, "平滑分摊换月成本，兼顾短期波动与中期展期风险", ha="center", fontsize=8.1, color=NAVY, fontweight="bold")
+    ax.set_title("(c) 单期 5 日短视 vs 两期前瞻滚动时域")
+
+    fig.tight_layout(pad=1.3)
+    fig.savefig(FIG_DIR / "sg_fig11_convex_lp_socp_basics.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def build_fig12_ru_cvar_and_wasserstein() -> None:
+    """Fig 12: (a) Wasserstein-1 earth mover, (b) Static friction |x|, (c) 3D ice-cream SOCP cone."""
+    fig = plt.figure(figsize=(15.5, 5.0))
+
+    # --- Panel (a): Wasserstein-1 "Earth Mover" Optimal Transport ---
+    ax1 = fig.add_subplot(1, 3, 1)
+    x_emp = np.array([-3.0, -1.5, 0.0, 1.5, 3.0])
+    w_emp = np.array([0.12, 0.22, 0.32, 0.22, 0.12])
+    x_worst = x_emp + 0.85
+
+    ax1.bar(x_emp - 0.18, w_emp, width=0.34, color=NAVY, alpha=0.80, label="经验分布 $\\hat{\\mathbb{P}}_N$（原始沙堆）")
+    ax1.bar(x_worst + 0.18, w_emp, width=0.34, color=CRIMSON, alpha=0.65, label="最坏分布 $\\mathbb{Q}$（搬运后沙堆）")
+    for xe, xw, we in zip(x_emp, x_worst, w_emp, strict=True):
+        ax1.annotate(
+            "",
+            xy=(xw + 0.18, we + 0.015),
+            xytext=(xe - 0.18, we + 0.015),
+            arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 1.5},
+        )
+    ax1.text(
+        0.5,
+        0.382,
+        "总搬运功 $W_1(\\mathbb{Q}, \\hat{\\mathbb{P}}_N) = \\sum p_{ij}\\|\\xi_i - \\xi'_j\\| \\leq \\rho$",
+        ha="center",
+        fontsize=8.1,
+        color=AMBER,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.3", "fc": "#fef5e7", "ec": AMBER, "lw": 1.0},
+    )
+    ax1.set_title("(a) Wasserstein-1 “推土机”最优传输球")
+    ax1.set_xlabel("损失情景位置 $\\xi$")
+    ax1.set_ylabel("概率质量 $p_i$")
+    ax1.set_ylim(0, 0.51)
+    ax1.legend(loc="upper center", ncol=2, frameon=True, facecolor="white", framealpha=0.9, fontsize=7.5)
+
+    # --- Panel (b): Smooth parabola vs Sharp corner static friction ---
     ax2 = fig.add_subplot(1, 3, 2)
-    # 0.12 |x_fut| + (P_opt/S) x_put <= 0.30, with x_fut in [-1, 0], x_put in [0, 1]
-    # Note: at (-0.5, 0.5), 0.12*0.5 = 6%, (P_opt/S)*0.5 = 1.32% => P_opt/S = 0.0264
-    poly_pts = np.array([[-1.0, 0.0], [0.0, 0.0], [0.0, 1.0], [-1.0, 1.0]])
-    ax2.add_patch(patches.Polygon(poly_pts, closed=True, fc=TEAL, alpha=0.18, ec=NAVY, lw=2.0, label="预算可行多边形 ($\\leq 30\\%$)"))
+    x_c = np.linspace(-1.0, 1.0, 300)
+    rho_fric = 0.6
+    y_quad = x_c**2
+    y_abs = rho_fric * np.abs(x_c)
 
-    # Margin boundary line: 0.12*(-x_fut) + 0.0264*x_put = 0.30 -> outside [-1,0]x[0,1] (max = 0.12 + 0.0264 = 14.64%)
-    # Plot an illustrative 13% sub-budget line or show max corner (-1, 1) = 14.64% <= 30%
-    ax2.scatter([-0.5], [0.5], color=CRIMSON, s=65, zorder=6, label="示例组合 $(-0.5, 0.5)$")
+    ax2.plot(x_c, y_quad, color=SLATE, lw=2.0, ls="--", label=r"光滑抛物线 $y=x^2$（原点导数为 0，微拉即滑）")
+    ax2.plot(x_c, y_abs, color=CRIMSON, lw=2.4, label=rf"尖角绝对值 $y=\rho|x|$ ($\rho={rho_fric}$)")
+    ax2.scatter([0.0], [0.0], color=CRIMSON, s=55, zorder=6)
     ax2.annotate(
-        "示例点 $(-0.5, 0.5)$：\n期货保证金 $6\\%$ + 期权权利金 $1.32\\%$\n$= 7.32\\% \\leq 30\\%$（严格可行）",
-        xy=(-0.5, 0.5),
-        xytext=(-0.92, 0.16),
+        "次微分静摩擦区间 $[-\\rho, +\\rho]$\n当 $|g + u| \\leq \\rho$ 时不调仓区间锁死 $x^*=0$",
+        xy=(0.0, 0.0),
+        xytext=(0.0, 0.62),
+        ha="center",
         fontsize=8.0,
         color=CRIMSON,
         fontweight="bold",
         arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
-        bbox={"boxstyle": "round,pad=0.3", "fc": "white", "ec": CRIMSON, "lw": 1.0},
+        bbox={"boxstyle": "round,pad=0.3", "fc": "#fdf2f2", "ec": CRIMSON, "lw": 1.0},
     )
-    ax2.scatter([-1.0], [1.0], color=NAVY, s=45, zorder=5)
-    ax2.text(-0.96, 1.04, "极端角点 $(-1,1)$ 仅占 $14.64\\%$", fontsize=7.8, color=NAVY)
-    ax2.set_xlim(-1.12, 0.12)
-    ax2.set_ylim(-0.08, 1.15)
-    ax2.set_xlabel("期货对冲比例 $x^{\\mathrm{fut}} \\in [-1, 0]$")
-    ax2.set_ylabel("期权保护比例 $x^{\\mathrm{put}} \\in [0, 1]$")
-    ax2.set_title("(b) 二维对冲可行域与 30% 保证金预算")
-    ax2.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.9, fontsize=8.0)
+    ax2.set_title("(b) 光滑二次惩罚 vs 尖角静摩擦不调仓区间")
+    ax2.set_xlabel("交易调仓量 $\\Delta x$")
+    ax2.set_ylabel("惩罚成本")
+    ax2.set_ylim(-0.05, 1.08)
+    ax2.legend(loc="upper center", frameon=True, facecolor="white", framealpha=0.9, fontsize=7.7)
 
     # --- Panel (c): 3D Ice-cream Second-Order Cone ---
     ax3 = fig.add_subplot(1, 3, 3, projection="3d")
@@ -1307,7 +1517,7 @@ def build_fig11_convex_lp_socp_basics() -> None:
     X2 = TT * np.sin(TH)
     ax3.plot_surface(X1, X2, TT, cmap="GnBu", alpha=0.65, edgecolor="none")
     ax3.plot_wireframe(X1, X2, TT, rstride=6, cstride=8, color=NAVY, alpha=0.35, lw=0.7)
-    ax3.set_title("(c) 二阶锥规划 (SOCP) 冰淇淋锥\n$\\sqrt{x_1^2 + x_2^2} \\leq t$")
+    ax3.set_title("(c) 三维二阶锥 (SOCP) 冰淇淋蛋筒\n$\\sqrt{x_1^2 + x_2^2} \\leq t$")
     ax3.set_xlabel("$x_1$")
     ax3.set_ylabel("$x_2$")
     ax3.set_zlabel("$t$")
@@ -1317,237 +1527,187 @@ def build_fig11_convex_lp_socp_basics() -> None:
     ax3.view_init(elev=22, azim=35)
 
     fig.tight_layout(pad=1.3)
-    fig.savefig(FIG_DIR / "sg_fig11_convex_lp_socp_basics.png", bbox_inches="tight")
-    plt.close(fig)
-
-
-def build_fig12_ru_cvar_and_wasserstein() -> None:
-    """Fig 12: (a) 20-scenario Rockafellar-Uryasev curve, (b) Wasserstein-1 earth mover, (c) Static friction |x|."""
-    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.9))
-
-    # --- Panel (a): 20-scenario Rockafellar-Uryasev F(eta) ---
-    ax = axes[0]
-    losses = np.array([
-        -0.020, -0.015, -0.012, -0.008, -0.005,
-        -0.002, 0.001, 0.004, 0.007, 0.010,
-        0.013, 0.016, 0.020, 0.024, 0.028,
-        0.033, 0.038, 0.045, 0.055, 0.078,
-    ])
-    alpha_tail = 0.05
-    eta_grid = np.linspace(0.01, 0.09, 400)
-    f_eta = np.array([eta + np.mean(np.maximum(losses - eta, 0.0)) / alpha_tail for eta in eta_grid])
-
-    # For 20 scenarios and alpha=0.05, 1/(alpha*20) = 1.0, so min occurs at 19th/20th order stat
-    idx_min = int(np.argmin(f_eta))
-    eta_star = float(eta_grid[idx_min])
-    cvar_star = float(f_eta[idx_min])
-
-    ax.plot(eta_grid * 100, f_eta * 100, color=NAVY, lw=2.3, label=r"$F(\eta) = \eta + \frac{1}{0.05\times 20}\sum_{s=1}^{20}(L^{(s)}-\eta)_+$")
-    ax.scatter([eta_star * 100], [cvar_star * 100], color=CRIMSON, s=60, zorder=6)
-    ax.axvline(eta_star * 100, color=CRIMSON, lw=1.2, ls="--")
-    ax.axhline(cvar_star * 100, color=TEAL, lw=1.2, ls="--")
-    ax.annotate(
-        f"最低点 $\\eta^* = \\mathrm{{VaR}}_{{0.95}} = {eta_star*100:.1f}\\%$\n最小高度 $= \\mathrm{{CVaR}}_{{0.95}} = {cvar_star*100:.1f}\\%$",
-        xy=(eta_star * 100, cvar_star * 100),
-        xytext=(2.6, 13.8),
-        fontsize=8.2,
-        color=CRIMSON,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
-        bbox={"boxstyle": "round,pad=0.3", "fc": "#fdf2f2", "ec": CRIMSON, "lw": 1.0},
-    )
-    ax.text(1.8, 18.2, "斜率 $< 0$", fontsize=8.2, color=SLATE)
-    ax.text(7.3, 10.6, "斜率 $= +1$", fontsize=8.2, color=SLATE)
-    ax.set_title("(a) 20 情景 Rockafellar–Uryasev 分段线性函数")
-    ax.set_xlabel("阈值变量 $\\eta$（%）")
-    ax.set_ylabel("目标值 $F(\\eta)$（%）")
-    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.9, fontsize=7.6)
-
-    # --- Panel (b): Wasserstein-1 "Earth Mover" Optimal Transport ---
-    ax = axes[1]
-    x_emp = np.array([-3.0, -1.5, 0.0, 1.5, 3.0])
-    w_emp = np.array([0.12, 0.22, 0.32, 0.22, 0.12])
-    x_worst = x_emp + 0.85
-
-    ax.bar(x_emp - 0.18, w_emp, width=0.34, color=NAVY, alpha=0.80, label="经验分布 $\\hat{\\mathbb{P}}_N$（原始土堆）")
-    ax.bar(x_worst + 0.18, w_emp, width=0.34, color=CRIMSON, alpha=0.65, label="最坏分布 $\\mathbb{Q}$（搬运后土堆）")
-    for xe, xw, we in zip(x_emp, x_worst, w_emp, strict=True):
-        ax.annotate(
-            "",
-            xy=(xw + 0.18, we + 0.015),
-            xytext=(xe - 0.18, we + 0.015),
-            arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 1.5},
-        )
-    ax.text(
-        0.5,
-        0.382,
-        "总搬运功 $W_1(\\mathbb{Q}, \\hat{\\mathbb{P}}_N) = \\sum p_{ij}\\|\\xi_i - \\xi'_j\\| \\leq \\rho$",
-        ha="center",
-        fontsize=8.2,
-        color=AMBER,
-        fontweight="bold",
-        bbox={"boxstyle": "round,pad=0.3", "fc": "#fef5e7", "ec": AMBER, "lw": 1.0},
-    )
-    ax.set_title("(b) Wasserstein-1 “推土机”最优传输球")
-    ax.set_xlabel("损失情景位置 $\\xi$")
-    ax.set_ylabel("概率质量 $p_i$")
-    ax.set_ylim(0, 0.51)
-    ax.legend(loc="upper center", ncol=2, frameon=True, facecolor="white", framealpha=0.9, fontsize=7.6)
-
-    # --- Panel (c): Smooth parabola vs Sharp corner static friction ---
-    ax = axes[2]
-    x_c = np.linspace(-1.0, 1.0, 300)
-    rho_fric = 0.6
-    y_quad = x_c**2
-    y_abs = rho_fric * np.abs(x_c)
-
-    ax.plot(x_c, y_quad, color=SLATE, lw=2.0, ls="--", label=r"光滑抛物线 $y=x^2$（原点导数为 0，微拉即滑）")
-    ax.plot(x_c, y_abs, color=CRIMSON, lw=2.4, label=rf"尖角绝对值 $y=\rho|x|$ ($\rho={rho_fric}$)")
-    ax.scatter([0.0], [0.0], color=CRIMSON, s=55, zorder=6)
-    ax.annotate(
-        "次微分静摩擦区间 $[-\\rho, +\\rho]$\n当 $|g + u| \\leq \\rho$ 时不调仓区间锁死 $x^*=0$",
-        xy=(0.0, 0.0),
-        xytext=(0.0, 0.62),
-        ha="center",
-        fontsize=8.1,
-        color=CRIMSON,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
-        bbox={"boxstyle": "round,pad=0.3", "fc": "#fdf2f2", "ec": CRIMSON, "lw": 1.0},
-    )
-    ax.set_title("(c) 光滑二次惩罚 vs 尖角静摩擦不调仓区间")
-    ax.set_xlabel("交易调仓量 $\\Delta x$")
-    ax.set_ylabel("惩罚成本")
-    ax.set_ylim(-0.05, 1.08)
-    ax.legend(loc="upper center", frameon=True, facecolor="white", framealpha=0.9, fontsize=7.8)
-
-    fig.tight_layout(pad=1.3)
     fig.savefig(FIG_DIR / "sg_fig12_ru_cvar_and_wasserstein.png", bbox_inches="tight")
     plt.close(fig)
 
 
-def build_fig13_hysteresis_and_vss_intuition() -> None:
-    """Fig 13: (a) 6-day hysteresis trajectory, (b) Myopic vs 2-period look-ahead, (c) Birge-Louveaux WS<=RP<=EEV."""
-    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.9))
+def build_fig17_hysteresis_6day() -> None:
+    """Fig 17: (a) Thermostat dual-threshold vs single-threshold chatter, (b) 6-day asymmetric hysteresis trajectory."""
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8))
 
-    # --- Panel (a): 6-day Thermostat-style asymmetric hysteresis ---
+    # --- Panel (a): Thermostat Dual-Threshold vs Single-Threshold Chatter ---
     ax = axes[0]
+    t_h = np.linspace(0, 24, 180)
+    temp = 24.0 + 2.2 * np.sin(t_h * 0.42) + 0.55 * np.sin(t_h * 2.5)
+
+    # Single threshold at 24.0
+    sw_single = (temp >= 24.0).astype(float)
+    # Dual threshold: turn ON >= 25.5, turn OFF <= 22.5
+    sw_dual = np.zeros_like(temp)
+    state = 0.0
+    for i, val in enumerate(temp):
+        if state == 0.0 and val >= 25.5:
+            state = 1.0
+        elif state == 1.0 and val <= 22.5:
+            state = 0.0
+        sw_dual[i] = state
+
+    ax.axhspan(22.5, 25.5, color=TEAL, alpha=0.12, label="滞回维持不动带 $[22.5^\\circ\\mathrm{C}, 25.5^\\circ\\mathrm{C}]$")
+    ax.axhline(25.5, color=CRIMSON, lw=1.2, ls="--", label="开机上限 $25.5^\\circ\\mathrm{C}$ / 关机下限 $22.5^\\circ\\mathrm{C}$")
+    ax.axhline(22.5, color=TEAL, lw=1.2, ls="--")
+    ax.axhline(24.0, color=SLATE, lw=1.0, ls=":", label="单阈值基准 $24.0^\\circ\\mathrm{C}$")
+    ax.plot(t_h, temp, color=NAVY, lw=2.0, label="室温波动信号")
+
+    # Show switch states at bottom band (mapped to y in [19.8, 21.0])
+    ax.step(t_h, 19.6 + 0.9 * sw_single, where="post", color=AMBER, lw=1.5, label="单阈值开关（高频抖动）")
+    ax.step(t_h, 18.2 + 0.9 * sw_dual, where="post", color=TEAL, lw=2.1, label="滞回双阈值开关（平稳运行）")
+
+    ax.text(1.0, 20.65, "单阈值：频繁启停", fontsize=7.6, color=AMBER, fontweight="bold")
+    ax.text(1.0, 19.25, "滞回双阈值：平稳少切换", fontsize=7.6, color=TEAL, fontweight="bold")
+    ax.set_xlim(0, 24)
+    ax.set_ylim(17.8, 30.8)
+    ax.set_title("(a) 恒温器双阈值防频繁启停示意图")
+    ax.set_xlabel("时间 $t$（小时）")
+    ax.set_ylabel("温度信号 / 开关状态")
+    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.3)
+
+    # --- Panel (b): 6-day Asymmetric Hysteresis Dynamic Trajectory ---
+    ax = axes[1]
     days = np.array([1, 2, 3, 4, 5, 6])
-    raw_sig = np.array([10, 20, 24, 18, 4, 2])
-    exec_pos = np.array([0, 20, 24, 24, 4, 0])
+    raw_sig = np.array([10, 22, 28, 20, 6, 2])
+    exec_pos = np.array([0, 22, 28, 28, 6, 0])
 
     ax.plot(days, raw_sig, color=SLATE, lw=1.8, ls="--", marker="o", ms=5, label="原始目标信号 $|x^{\\mathrm{raw}}|$")
     ax.step(days, exec_pos, where="mid", color=NAVY, lw=2.5, label="实际执行仓位 $|x^{\\mathrm{exec}}|$")
     ax.scatter(days, exec_pos, color=CRIMSON, s=48, zorder=6)
-    ax.axhline(15, color=TEAL, lw=1.1, ls=":", label="开仓门槛 15%")
-    ax.axhline(3, color=AMBER, lw=1.1, ls=":", label="清仓门槛 3%")
+    ax.axhline(15, color=TEAL, lw=1.2, ls=":", label="严进门槛 15%")
+    ax.axhline(3, color=AMBER, lw=1.2, ls=":", label="净退门槛 3%")
 
     day_notes = [
-        (1, 0, "D1: 10%<15%\n不动(0%)", (0.05, 1.5)),
-        (2, 20, "D2: 20%>=15%\n开仓 20%", (-0.42, 3.8)),
-        (3, 24, "D3: +4%>=3%\n快加 24%", (-0.15, 2.2)),
-        (4, 24, "D4: -6%<20%\n死区持仓 24%", (0.45, 2.2)),
-        (5, 4, "D5: -20%>=20%\n慢减至 4%", (0.15, 3.6)),
-        (6, 0, "D6: 2%<=3%\n清仓 0%", (-0.25, 4.2)),
+        (1, 0, "D1: 10%<15%\n维持不动(0%)", (1.18, 5.2), True),
+        (2, 22, "D2: 22%>=15%\n严进开仓 22%", (1.58, 25.5), False),
+        (3, 28, "D3: +6%>=3%\n快加至 28%", (2.90, 30.0), False),
+        (4, 28, "D4: -8%<20%\n慢减维持 28%", (4.45, 30.0), False),
+        (5, 6, "D5: -22%>=20%\n慢减至 6%", (4.65, 11.2), True),
+        (6, 0, "D6: 2%<=3%\n净退清零 0%", (5.45, -3.5), True),
     ]
-    for d, y, txt, (dx, dy) in day_notes:
-        ax.text(d + dx, y + dy, txt, ha="center", va="bottom", fontsize=7.2, color="#212529")
+    for d, y, txt, (tx, ty), use_arrow in day_notes:
+        ax.annotate(
+            txt,
+            xy=(d, y),
+            xytext=(tx, ty),
+            ha="center",
+            va="bottom",
+            fontsize=7.3,
+            color="#212529",
+            bbox={"boxstyle": "round,pad=0.16", "fc": "white", "ec": "none", "alpha": 0.88},
+            arrowprops={"arrowstyle": "->", "color": SLATE, "lw": 0.9} if use_arrow else None,
+        )
 
     ax.set_xticks(days)
     ax.set_xticklabels([f"第{d}天" for d in days])
     ax.set_xlim(0.45, 6.55)
-    ax.set_ylim(-2, 36.5)
+    ax.set_ylim(-4.8, 39.5)
     ax.set_ylabel("绝对仓位比例（%）")
-    ax.set_title("(a) 非对称迟滞（温控器）6 日实操轨迹")
-    ax.legend(loc="upper center", ncol=2, frameon=True, facecolor="white", framealpha=0.92, fontsize=7.3)
+    ax.set_title("(b) 非对称滞回带连续 6 日动态轨迹（严进/快加/慢减/净退）")
+    ax.legend(loc="upper center", ncol=2, frameon=True, facecolor="white", framealpha=0.92, fontsize=7.5)
 
-    # --- Panel (b): Myopic (5d) vs Two-period Look-ahead (5d + 10d roll) ---
+    fig.tight_layout(pad=1.3)
+    fig.savefig(FIG_DIR / "sg_fig17_hysteresis_6day.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def build_fig13_hysteresis_and_vss_intuition() -> None:
+    """Fig 13: (a) Two-scenario umbrella decision risk bars, (b) Birge-Louveaux WS<=RP<=EEV decomposition."""
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8))
+
+    # --- Panel (a): Two-scenario umbrella decision comparison ---
+    ax = axes[0]
+    labels_a = ["全知先知\n(WS)", "两期随机规划\n(RP)", "均值方案\n(EEV)"]
+    vals_a = [0.00, 1.82, 10.00]
+    cols_a = [TEAL, NAVY, CRIMSON]
+    x_a = np.arange(len(labels_a))
+    bars_a = ax.bar(x_a, vals_a, width=0.50, color=cols_a, alpha=0.88, edgecolor="#212529", lw=0.9)
+
+    for bar, v in zip(bars_a, vals_a, strict=True):
+        ax.text(bar.get_x() + bar.get_width() / 2.0, v + 0.25, f"{v:.2f}%", ha="center", va="bottom", fontsize=9.2, fontweight="bold")
+
+    ax.annotate(
+        "均值误判不带伞\n遭遇暴雨损失 10.00%",
+        xy=(2, 10.00),
+        xytext=(1.15, 8.2),
+        ha="center",
+        fontsize=8.0,
+        color=CRIMSON,
+        fontweight="bold",
+        arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
+        bbox={"boxstyle": "round,pad=0.28", "fc": "#fdf2f2", "ec": CRIMSON, "lw": 0.9},
+    )
+    ax.annotate(
+        "随机规划权衡双情景\n随身备伞降至 1.82%",
+        xy=(1, 2.45),
+        xytext=(0.55, 5.1),
+        ha="center",
+        fontsize=8.0,
+        color=NAVY,
+        fontweight="bold",
+        arrowprops={"arrowstyle": "->", "color": NAVY, "lw": 1.2},
+        bbox={"boxstyle": "round,pad=0.28", "fc": "#eaf2f8", "ec": NAVY, "lw": 0.9},
+    )
+    ax.set_xticks(x_a)
+    ax.set_xticklabels(labels_a, fontsize=9.0)
+    ax.set_ylim(0, 11.8)
+    ax.set_ylabel("预期风险目标（%）")
+    ax.set_title("(a) 双情景“带伞决策”风险对比（WS / RP / EEV）")
+
+    # --- Panel (b): Birge-Louveaux Staircase & EVPI / VSS Decomposition ---
     ax = axes[1]
-    ax.set_xlim(0, 10)
-    ax.set_ylim(0, 8)
-    ax.axis("off")
+    x_b = np.array([0, 1, 2])
+    vals_b = np.array([0.00, 1.82, 10.00])
+    ax.step(x_b, vals_b, where="mid", color=NAVY, lw=2.4)
+    ax.scatter(x_b, vals_b, color=cols_a, s=80, zorder=6)
 
-    # Top: Myopic
-    ax.text(0.4, 6.9, "单期短视策略（仅看近 5 日，忽略到期换月）", fontsize=8.8, fontweight="bold", color=SLATE)
-    ax.add_patch(patches.FancyBboxPatch((0.5, 5.1), 3.6, 1.2, boxstyle="round,pad=0.08", fc="#f2f4f4", ec=SLATE, lw=1.5))
-    ax.text(2.3, 5.7, "第 1 段：5 日 CVaR\n(权重 1.00)", ha="center", va="center", fontsize=8.2, color=SLATE, fontweight="bold")
-    ax.add_patch(patches.FancyBboxPatch((5.2, 5.1), 4.2, 1.2, boxstyle="round,pad=0.08", fc="#fdf2f2", ec=CRIMSON, lw=1.4, ls="--"))
-    ax.text(7.3, 5.7, "盲区：未预判 $T-5$ 换月冲击\n导致到期前集中大额换仓", ha="center", va="center", fontsize=8.0, color=CRIMSON)
+    # EVPI bracket (RP - WS = 1.82%)
+    ax.annotate("", xy=(0.5, 1.82), xytext=(0.5, 0.00), arrowprops={"arrowstyle": "<->", "color": AMBER, "lw": 1.8})
+    ax.text(0.54, 0.91, "EVPI $= \\mathrm{RP}-\\mathrm{WS} = 1.82\\%$\n(完美信息期望价值)", va="center", fontsize=8.0, color=AMBER, fontweight="bold")
 
-    # Bottom: Two-period look-ahead
-    ax.text(0.4, 3.6, "两期前瞻滚动时域（$0.25\\,\\mathrm{CVaR}_5 + 0.75\\,\\mathrm{CVaR}_{10}$）", fontsize=8.8, fontweight="bold", color=NAVY)
-    ax.add_patch(patches.FancyBboxPatch((0.5, 1.7), 3.2, 1.3, boxstyle="round,pad=0.08", fc="#eaf2f8", ec=NAVY, lw=1.8))
-    ax.text(2.1, 2.35, "近端 5 日风险\n$0.25\\cdot\\mathrm{CVaR}_5$", ha="center", va="center", fontsize=8.2, color=NAVY, fontweight="bold")
+    # VSS bracket (EEV - RP = 8.18%)
+    ax.annotate("", xy=(1.5, 10.00), xytext=(1.5, 1.82), arrowprops={"arrowstyle": "<->", "color": PURPLE, "lw": 1.8})
+    ax.text(1.46, 5.91, "VSS $= \\mathrm{EEV}-\\mathrm{RP} = 8.18\\%$\n(随机规划真实价值)", ha="right", va="center", fontsize=8.0, color=PURPLE, fontweight="bold")
 
-    ax.add_patch(patches.FancyBboxPatch((4.2, 1.7), 1.4, 1.3, boxstyle="round,pad=0.08", fc="#fef5e7", ec=AMBER, lw=1.6))
-    ax.text(4.9, 2.35, "$T-5$\n换月耦合", ha="center", va="center", fontsize=8.0, color=AMBER, fontweight="bold")
-
-    ax.add_patch(patches.FancyBboxPatch((6.1, 1.7), 3.3, 1.3, boxstyle="round,pad=0.08", fc="#e8f8f5", ec=TEAL, lw=1.8))
-    ax.text(7.75, 2.35, "远端 10 日风险\n$0.75\\cdot\\mathrm{CVaR}_{10}$", ha="center", va="center", fontsize=8.2, color=TEAL, fontweight="bold")
-
-    ax.annotate("", xy=(4.15, 2.35), xytext=(3.75, 2.35), arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 1.6})
-    ax.annotate("", xy=(6.05, 2.35), xytext=(5.65, 2.35), arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 1.6})
-    ax.text(5.0, 0.7, "平滑分摊换月成本，兼顾短期波动与中期展期风险", ha="center", fontsize=8.2, color=NAVY, fontweight="bold")
-    ax.set_title("(b) 单期短视 vs 两期前瞻滚动时域")
-
-    # --- Panel (c): Birge-Louveaux Staircase WS <= RP <= EEV ---
-    ax = axes[2]
-    labels_c = ["全知最优\n(WS)", "随机规划\n(RP)", "均值解\n(EEV)"]
-    costs = [1.8, 2.4, 3.6]
-    cols_c = [TEAL, NAVY, CRIMSON]
-    x_c = np.arange(len(labels_c))
-    bars_c = ax.bar(x_c, costs, width=0.52, color=cols_c, alpha=0.88, edgecolor="#212529", lw=0.9)
-    for bar, v in zip(bars_c, costs, strict=True):
-        ax.text(bar.get_x() + bar.get_width() / 2.0, v + 0.08, f"{v:.1f}%", ha="center", va="bottom", fontsize=9.0, fontweight="bold")
-
-    # EVPI bracket (RP - WS)
-    ax.annotate("", xy=(0.45, 2.4), xytext=(0.45, 1.8), arrowprops={"arrowstyle": "<->", "color": AMBER, "lw": 1.8})
-    ax.annotate(
-        "EVPI $= \\mathrm{RP}-\\mathrm{WS}$\n(完美信息价值)",
-        xy=(0.45, 2.15),
-        xytext=(0.0, 2.75),
+    ax.text(
+        1.0,
+        10.7,
+        "全样本 1,995 个交易日严格 0 次违约：$\\mathrm{WS}_t \\leq \\mathrm{RP}_t \\leq \\mathrm{EEV}_t$",
         ha="center",
-        fontsize=7.8,
-        color=AMBER,
+        fontsize=8.2,
+        color=TEAL,
         fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 1.0},
+        bbox={"boxstyle": "round,pad=0.28", "fc": "#e8f8f5", "ec": TEAL, "lw": 0.9},
     )
-
-    # VSS bracket (EEV - RP)
-    ax.annotate("", xy=(1.48, 3.6), xytext=(1.48, 2.4), arrowprops={"arrowstyle": "<->", "color": PURPLE, "lw": 1.8})
-    ax.annotate(
-        "VSS $= \\mathrm{EEV}-\\mathrm{RP}$\n(随机规划价值)",
-        xy=(1.48, 3.05),
-        xytext=(0.95, 3.45),
-        ha="center",
-        fontsize=7.8,
-        color=PURPLE,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": PURPLE, "lw": 1.0},
-    )
-
-    ax.set_xticks(x_c)
-    ax.set_xticklabels(labels_c, fontsize=8.8)
-    ax.set_ylim(0, 4.35)
-    ax.set_ylabel("预期对冲损失 / 成本（%）")
-    ax.set_title(r"(c) Birge–Louveaux 阶梯：$\mathrm{WS} \leq \mathrm{RP} \leq \mathrm{EEV}$")
+    ax.set_xticks(x_b)
+    ax.set_xticklabels(["WS (0.00%)", "RP (1.82%)", "EEV (10.00%)"], fontsize=9.0)
+    ax.set_xlim(-0.35, 2.35)
+    ax.set_ylim(-0.6, 11.8)
+    ax.set_ylabel("目标值（%）")
+    ax.set_title(r"(b) Birge–Louveaux 阶梯不等式与 EVPI / VSS 分解")
 
     fig.tight_layout(pad=1.3)
     fig.savefig(FIG_DIR / "sg_fig13_hysteresis_and_vss_intuition.png", bbox_inches="tight")
     plt.close(fig)
 
 
-def build_fig14_hwm_qlike_pbo_intuition() -> None:
-    """Fig 14: (a) NAV vs HWM & MaxDD, (b) QLIKE asymmetric penalty, (c) CSCV-PBO combinatorial schematic."""
-    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.9))
+def build_fig18_hwm_maxdd_scaling() -> None:
+    """Fig 18: (a) Compounding NAV vs HWM & MaxDD, (b) Drawdown recovery asymmetry & annualization scaling."""
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8))
 
     # --- Panel (a): NAV vs HWM & MaxDD ---
     ax = axes[0]
     t = np.arange(0, 101)
     rng = np.random.default_rng(7)
     rets = rng.normal(0.0008, 0.009, len(t))
-    rets[35:48] = -0.013  # Drawdown episode
-    rets[48:65] = 0.008   # Recovery
+    rets[35:48] = -0.013
+    rets[48:65] = 0.008
     nav = np.cumprod(1.0 + rets)
     hwm = np.maximum.accumulate(nav)
     dd = (hwm - nav) / hwm
@@ -1560,55 +1720,104 @@ def build_fig14_hwm_qlike_pbo_intuition() -> None:
     ax.annotate("", xy=(idx_dd, nav[idx_dd]), xytext=(idx_dd, hwm[idx_dd]),
                 arrowprops={"arrowstyle": "<->", "color": CRIMSON, "lw": 2.0})
     ax.text(
-        idx_dd - 2.5,
-        0.5 * (nav[idx_dd] + hwm[idx_dd]) - 0.015,
+        idx_dd + 2.5,
+        0.5 * (nav[idx_dd] + hwm[idx_dd]) + 0.015,
         f"最大回撤\n$\\mathrm{{MaxDD}}={max_dd*100:.1f}\\%$",
         color=CRIMSON,
         fontsize=8.3,
         fontweight="bold",
-        ha="right",
+        ha="left",
         va="center",
-    )
-    ax.text(
-        76,
-        0.798,
-        "年化定标准则：\n收益乘 $252$（线性累加）\n波动率乘 $\\sqrt{252}$（独立方差累加）",
-        ha="center",
-        fontsize=7.9,
-        color=SLATE,
-        bbox={"boxstyle": "round,pad=0.3", "fc": LIGHT_BG, "ec": "#d0d7de"},
+        bbox={"boxstyle": "round,pad=0.22", "fc": "white", "ec": CRIMSON, "alpha": 0.92, "lw": 0.8},
     )
     ax.set_title("(a) 复利净值、高水位线 HWM 与最大回撤")
     ax.set_xlabel("交易日 $t$")
     ax.set_ylabel("单位净值")
-    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.9, fontsize=8.0)
+    ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.92, fontsize=8.0)
 
-    # --- Panel (b): QLIKE Asymmetric Penalty Curve ---
+    # --- Panel (b): Drawdown Recovery Asymmetry + Annualization Scaling ---
     ax = axes[1]
+    dd_grid = np.linspace(0.0, 0.72, 300)
+    rec_gain = dd_grid / (1.0 - dd_grid)
+
+    ax.plot(dd_grid * 100, rec_gain * 100, color=CRIMSON, lw=2.4, label=r"回本所需涨幅 $\frac{d}{1-d}$")
+    ax.plot(dd_grid * 100, dd_grid * 100, color=SLATE, lw=1.4, ls="--", label="对称线性参考线 ($y=d$)")
+
+    for d_pt, col, (dx, dy) in [(0.20, TEAL, (-7, 36)), (0.50, CRIMSON, (-14, 38))]:
+        g_pt = d_pt / (1.0 - d_pt)
+        ax.scatter([d_pt * 100], [g_pt * 100], color=col, s=55, zorder=6)
+        ax.annotate(
+            f"跌 $-{int(d_pt*100)}\\%$ 需涨 $+{g_pt*100:.0f}\\%$ 回本",
+            xy=(d_pt * 100, g_pt * 100),
+            xytext=(d_pt * 100 + dx, g_pt * 100 + dy),
+            fontsize=8.0,
+            color=col,
+            fontweight="bold",
+            arrowprops={"arrowstyle": "->", "color": col, "lw": 1.1},
+        )
+
+    ax.text(
+        26,
+        198,
+        "年化尺度法则（独立同分布近似）：\n"
+        r"$\bullet$ 年化收益：$\mu_{\mathrm{ann}} \approx \bar{r}\times 252$（线性累加）" + "\n"
+        r"$\bullet$ 年化波动率：$\sigma_{\mathrm{ann}} = \sigma_{\mathrm{daily}}\times \sqrt{252}$（方差累加）",
+        ha="left",
+        va="center",
+        fontsize=7.9,
+        color=NAVY,
+        bbox={"boxstyle": "round,pad=0.32", "fc": LIGHT_BG, "ec": NAVY, "lw": 0.9},
+    )
+    ax.set_xlim(0, 75)
+    ax.set_ylim(0, 265)
+    ax.set_title(r"(b) 回撤修复不对称性与年化尺度 ($\times 252$ vs $\times \sqrt{252}$)")
+    ax.set_xlabel("净值回撤幅度 $d$（%）")
+    ax.set_ylabel("回本所需涨幅（%）")
+    ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.92, fontsize=8.0)
+
+    fig.tight_layout(pad=1.3)
+    fig.savefig(FIG_DIR / "sg_fig18_hwm_maxdd_scaling.png", bbox_inches="tight")
+    plt.close(fig)
+
+
+def build_fig14_hwm_qlike_pbo_intuition() -> None:
+    """Fig 14: (a) QLIKE asymmetric penalty, (b) CSCV-PBO combinatorial schematic."""
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 4.8))
+
+    # --- Panel (a): QLIKE Asymmetric Penalty Curve ---
+    ax = axes[0]
     r_grid = np.linspace(0.25, 4.3, 400)
     qlike = r_grid - np.log(r_grid) - 1.0
     ax.plot(r_grid, qlike, color=NAVY, lw=2.4, label=r"$\mathrm{QLIKE}(r) = r - \ln r - 1$")
 
     pts = [
-        (0.667, "高估 50% ($r=0.667$)\n$f=0.072$", TEAL, (0.35, 0.45)),
+        (0.667, "高估 50% ($r=0.667$)\n$f=0.072$（惩罚温和）", TEAL, (0.82, 0.55)),
         (1.0, "完美预测 ($r=1$)\n$f=0$", NAVY, (1.05, 0.25)),
-        (2.0, "低估 50% ($r=2$)\n$f=0.307$ (4.3倍惩罚!)", AMBER, (2.35, 0.32)),
-        (4.0, "暴跌严重低估 ($r=4$)\n$f=1.614$", CRIMSON, (2.65, 1.48)),
+        (2.0, "低估 50% ($r=2$)\n$f=0.307$（4.3 倍惩罚!）", AMBER, (2.30, 0.34)),
+        (4.0, "暴跌严重低估 ($r=4$)\n$f=1.614$（悬崖爆炸）", CRIMSON, (2.55, 1.48)),
     ]
     for rv, lbl, col, (tx, ty) in pts:
         fv = rv - np.log(rv) - 1.0
         ax.scatter([rv], [fv], color=col, s=55, zorder=6)
-        ax.annotate(lbl, xy=(rv, fv), xytext=(tx, ty), fontsize=7.8, color=col, fontweight="bold",
-                    arrowprops={"arrowstyle": "->", "color": col, "lw": 1.1})
+        ax.annotate(
+            lbl,
+            xy=(rv, fv),
+            xytext=(tx, ty),
+            fontsize=7.9,
+            color=col,
+            fontweight="bold",
+            bbox={"boxstyle": "round,pad=0.20", "fc": "white", "ec": col if rv == 0.667 else "none", "alpha": 0.90, "lw": 0.8},
+            arrowprops={"arrowstyle": "->", "color": col, "lw": 1.1},
+        )
 
-    ax.set_title("(b) QLIKE 非对称惩罚曲线 ($r = \\mathrm{RV}^2 / \\hat{\\sigma}^2$)")
+    ax.set_title("(a) QLIKE 非对称悬崖曲线 ($r = \\mathrm{RV}^2 / \\hat{\\sigma}^2$)")
     ax.set_xlabel("真实/预测方差比 $r = \\mathrm{RV}^2 / \\hat{\\sigma}^2$")
     ax.set_ylabel("QLIKE 损失 $f(r)$")
     ax.set_ylim(-0.08, 1.85)
     ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.9, fontsize=8.0)
 
-    # --- Panel (c): CSCV-PBO Combinatorial Block-Splitting ---
-    ax = axes[2]
+    # --- Panel (b): CSCV-PBO Combinatorial Block-Splitting ---
+    ax = axes[1]
     ax.set_xlim(0, 10)
     ax.set_ylim(0, 8)
     ax.axis("off")
@@ -1622,7 +1831,7 @@ def build_fig14_hwm_qlike_pbo_intuition() -> None:
         ax.add_patch(patches.Rectangle((x0, 5.7), 1.3, 1.0, fc=fc, ec=ec, lw=1.5))
         ax.text(x0 + 0.65, 6.2, f"$B_{k+1}$\n({role})", ha="center", va="center", fontsize=8.0, fontweight="bold", color=ec)
 
-    ax.text(5.0, 4.95, "2. 枚举对称组合 $\\binom{N}{N/2}$ 次 IS/OOS 划分（含 Purge/Embargo）", ha="center", fontsize=8.3, color=SLATE, fontweight="bold")
+    ax.text(5.0, 4.95, "2. 枚举对称组合 $\\binom{N}{N/2}$ 次 IS/OOS 划分（含 Purge & Embargo）", ha="center", fontsize=8.3, color=SLATE, fontweight="bold")
     ax.annotate("", xy=(5.0, 4.15), xytext=(5.0, 4.65), arrowprops={"arrowstyle": "->", "color": SLATE, "lw": 1.6})
 
     ax.add_patch(patches.FancyBboxPatch((0.8, 2.3), 8.4, 1.75, boxstyle="round,pad=0.1", fc=LIGHT_BG, ec=PURPLE, lw=1.6))
@@ -1649,7 +1858,7 @@ def build_fig14_hwm_qlike_pbo_intuition() -> None:
         fontweight="bold",
         linespacing=1.4,
     )
-    ax.set_title("(c) CSCV-PBO 组合对称交叉验证防过拟合")
+    ax.set_title("(b) CSCV-PBO 组合对称交叉验证防过拟合")
 
     fig.tight_layout(pad=1.3)
     fig.savefig(FIG_DIR / "sg_fig14_hwm_qlike_pbo_intuition.png", bbox_inches="tight")
@@ -1672,7 +1881,11 @@ def main() -> None:
     build_fig12_ru_cvar_and_wasserstein()
     build_fig13_hysteresis_and_vss_intuition()
     build_fig14_hwm_qlike_pbo_intuition()
-    print(f"Generated 14 figures in {FIG_DIR}")
+    build_fig15_paired_fhs_and_iv_scale()
+    build_fig16_ru_20scen_slopes()
+    build_fig17_hysteresis_6day()
+    build_fig18_hwm_maxdd_scaling()
+    print(f"Generated 18 figures in {FIG_DIR}")
 
 
 if __name__ == "__main__":
