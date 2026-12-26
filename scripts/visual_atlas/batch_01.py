@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from matplotlib import gridspec
 from matplotlib.patches import Arc, Circle, FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
 
 from scripts.visual_atlas.tv_engine import (
@@ -18,11 +21,14 @@ from scripts.visual_atlas.tv_engine import (
     GRID,
     MUTED,
     MUTED_3B1B,
+    PANEL,
     PURPLE,
+    ROOT_DIR,
     TEXT,
     TEXT_3B1B,
     UP,
-    draw_finviz_treemap,
+    _finviz_color,
+    _squarify_recursive,
     draw_tv_kline,
     load_market_panel,
     load_nav_510880,
@@ -31,6 +37,102 @@ from scripts.visual_atlas.tv_engine import (
     setup_tv_canvas,
     synthesize_ohlcv_from_closes,
 )
+
+
+@lru_cache(maxsize=1)
+def _load_real_bundle() -> dict:
+    """Load `scripts/html_atlas/real_data_bundle.json`."""
+    bundle_path = ROOT_DIR / "scripts" / "html_atlas" / "real_data_bundle.json"
+    with open(bundle_path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _draw_treemap_50(
+    ax,
+    items: list[tuple[str, float, float]],
+    vlim: float = 3.5,
+    border_lw: float = 1.2,
+    compact: bool = False,
+) -> None:
+    """Render a Finviz-style 50-stock treemap ensuring ALL 50 tiles are legible."""
+    valid = [(str(name), float(w), float(ret)) for name, w, ret in items if float(w) > 0]
+    valid.sort(key=lambda t: t[1], reverse=True)
+    total_w = sum(w for _, w, _ in valid)
+    norm_w = [w / total_w for _, w, _ in valid]
+
+    W, H = 100.0, 100.0
+    areas = [nw * W * H for nw in norm_w]
+    rects: list[tuple[float, float, float, float]] = []
+    _squarify_recursive(areas, 0.0, 0.0, W, H, rects)
+
+    ax.set_facecolor(BG)
+    ax.set_xlim(0.0, W)
+    ax.set_ylim(0.0, H)
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+
+    for (name, w, ret), nw, (rx, ry, rw, rh) in zip(valid, norm_w, rects):
+        col = _finviz_color(ret, vlim=vlim)
+        ax.add_patch(
+            Rectangle(
+                (rx, ry),
+                rw,
+                rh,
+                facecolor=col,
+                edgecolor=BG,
+                linewidth=border_lw,
+            )
+        )
+        cx, cy = rx + 0.5 * rw, ry + 0.5 * rh
+        wt_pct = nw * 100.0
+        min_dim = min(rw, rh)
+
+        if compact:
+            # Side-by-side 50-stock panels: concise legible labels on every tile
+            if rw >= 13.0 and rh >= 11.0:
+                fs = min(8.8, max(6.2, 0.28 * min_dim))
+                lbl = f"{name}\n{wt_pct:.1f}% {ret:+.1f}%"
+            elif rw >= 8.5 and rh >= 7.0:
+                fs = min(7.0, max(5.2, 0.25 * min_dim))
+                lbl = f"{name}\n{wt_pct:.1f}%"
+            else:
+                fs = max(4.6, min(5.8, 0.22 * min_dim))
+                lbl = f"{name[:4]}\n{wt_pct:.1f}%"
+            ax.text(
+                cx,
+                cy,
+                lbl,
+                ha="center",
+                va="center",
+                fontsize=fs,
+                fontweight="bold",
+                color="#ffffff",
+                linespacing=1.12,
+            )
+        else:
+            # Full-width 50-stock canvas: show name, weight%, and return% on all 50 tiles
+            if rw >= 12.0 and rh >= 10.0:
+                fs = min(10.5, max(7.0, 0.30 * min_dim))
+                lbl = f"{name}\n{wt_pct:.2f}%  {ret:+.2f}%"
+            elif rw >= 8.0 and rh >= 7.0:
+                fs = min(8.2, max(6.0, 0.26 * min_dim))
+                lbl = f"{name}\n{wt_pct:.1f}% {ret:+.1f}%"
+            else:
+                fs = max(5.4, min(6.8, 0.24 * min_dim))
+                lbl = f"{name}\n{wt_pct:.1f}%"
+            ax.text(
+                cx,
+                cy,
+                lbl,
+                ha="center",
+                va="center",
+                fontsize=fs,
+                fontweight="bold",
+                color="#ffffff",
+                linespacing=1.18,
+            )
 
 
 def _fig_001_institutional_dilemma() -> Path:
@@ -129,42 +231,200 @@ def _fig_001_institutional_dilemma() -> Path:
 
 
 def _fig_002_etf_510880_treemap() -> Path:
-    """atlas_002: 上证红利ETF (510880) 16只重仓成分股权重热力图."""
-    items = [
-        ("中国神华", 4.2, 2.35),
-        ("中远海控", 3.9, 3.10),
-        ("陕西煤业", 3.6, 1.85),
-        ("中国石化", 3.3, -1.20),
-        ("农业银行", 3.1, 1.15),
-        ("建设银行", 3.0, 0.95),
-        ("工商银行", 2.9, -0.65),
-        ("中国银行", 2.8, 0.80),
-        ("交通银行", 2.7, -0.90),
-        ("中国石油", 2.6, -1.85),
-        ("大秦铁路", 2.5, 1.40),
-        ("招商银行", 2.4, -2.40),
-        ("南京银行", 2.2, 1.60),
-        ("唐山港", 2.1, -0.45),
-        ("海澜之家", 2.0, -2.75),
-        ("兴业银行", 1.9, 1.05),
-    ]
+    """atlas_002: 上证红利ETF (510880 / 000015) 全部50只成分股权重热力图."""
+    bundle = _load_real_bundle()
+    snap = bundle["etf_constituents"]["510880"]["snapshots"]["2026"]
+    items = [(c["name"], c["weight_pct"], c["ret_pct"]) for c in snap["constituents"]]
+
     fig, ax = setup_tv_canvas(
-        title="510880 上证红利ETF 成分股权重热力图（示意日）",
-        subtitle="面积 = 成分权重 · 红涨绿跌",
+        figsize=(13.5, 7.2),
+        title="510880 上证红利ETF 全部50只成分股权重热力图（2026真实快照）",
+        subtitle="中证指数 000015 全50只成分股 · 面积 = 真实权重(合计100%) · 红涨绿跌",
     )
-    fig.subplots_adjust(top=0.84, bottom=0.04, left=0.03, right=0.97)
-    draw_finviz_treemap(ax, items, vlim=3.5)
-    # Ensure even the smallest tile (兴业银行) displays its normalized weight % consistently
-    total_w = sum(w for _, w, _ in items)
-    wt_map = {name: f"{w / total_w * 100:.1f}%" for name, w, _ in items}
-    ret_map = {name: f"{ret:+.2f}%" for name, _, ret in items}
-    for txt in ax.texts:
-        s = txt.get_text()
-        name = s.split("\n", 1)[0]
-        if name in wt_map and wt_map[name] not in s:
-            txt.set_text(f"{name}\n{wt_map[name]}  {ret_map[name]}")
-            txt.set_fontsize(max(6.8, txt.get_fontsize() * 0.92))
-    return save_fig(fig, FIG_DIR / "atlas_002_etf_510880_treemap.png")
+    fig.subplots_adjust(top=0.86, bottom=0.03, left=0.02, right=0.98)
+    _draw_treemap_50(ax, items, vlim=3.0, border_lw=1.3, compact=False)
+    return save_fig(fig, FIG_DIR / "atlas_002_etf_510880_treemap.png", dpi=220)
+
+
+def _fig_002b_etf_510880_vs_510050_50stocks() -> Path:
+    """atlas_002b: 510880(50只) vs 510050(50只) 成分股与行业权重结构对比."""
+    bundle = _load_real_bundle()
+    ec = bundle["etf_constituents"]
+    items_880 = [(c["name"], c["weight_pct"], c["ret_pct"]) for c in ec["510880"]["snapshots"]["2026"]["constituents"]]
+    items_050 = [(c["name"], c["weight_pct"], c["ret_pct"]) for c in ec["510050"]["snapshots"]["2026"]["constituents"]]
+    sec_cmp = ec["sector_comparison_2026"]
+    buckets = sec_cmp["buckets"]
+    w_880 = [sec_cmp["510880"][b] for b in buckets]
+    w_050 = [sec_cmp["510050"][b] for b in buckets]
+
+    fig = setup_tv_canvas(
+        figsize=(15.5, 7.5),
+        title="交叉对冲基差根源：510880（50只）vs 510050（50只）成分与行业对比",
+        subtitle="2026真实权重快照 · 红利重仓银行/煤炭/交运(87.9%) vs 上证50重仓消费/科技(41.1%)",
+    )[0]
+    fig.clf()
+    fig.set_facecolor(BG)
+    from scripts.visual_atlas.tv_engine import add_minimal_title
+    add_minimal_title(
+        fig,
+        "交叉对冲基差根源：510880（50只）vs 510050（50只）成分与行业对比",
+        "2026真实权重快照 · 红利重仓银行/煤炭/交运(87.9%) vs 上证50重仓消费/科技(41.1%)",
+        dark=True,
+    )
+
+    gs = gridspec.GridSpec(1, 3, figure=fig, width_ratios=[1.12, 0.88, 1.12], wspace=0.28)
+    fig.subplots_adjust(top=0.82, bottom=0.10, left=0.02, right=0.98)
+
+    ax_left = fig.add_subplot(gs[0, 0])
+    _draw_treemap_50(ax_left, items_880, vlim=3.0, border_lw=1.0, compact=True)
+    ax_left.set_title("510880 上证红利ETF（50只成分股）", loc="left", pad=6, fontsize=11.0, fontweight="bold", color=TEXT)
+
+    ax_mid = fig.add_subplot(gs[0, 1])
+    ax_mid.set_facecolor(PANEL)
+    y_pos = np.arange(len(buckets))
+    bar_h = 0.34
+    ax_mid.barh(y_pos + bar_h / 2, w_880, height=bar_h, color=UP, alpha=0.90, label="510880 红利")
+    ax_mid.barh(y_pos - bar_h / 2, w_050, height=bar_h, color=BLUE, alpha=0.90, label="510050 上证50")
+    for i, (v8, v5) in enumerate(zip(w_880, w_050)):
+        ax_mid.text(v8 + 0.8, i + bar_h / 2, f"{v8:.1f}%", va="center", ha="left", fontsize=8.0, fontweight="bold", color=UP)
+        ax_mid.text(v5 + 0.8, i - bar_h / 2, f"{v5:.1f}%", va="center", ha="left", fontsize=8.0, fontweight="bold", color=BLUE)
+    ax_mid.set_yticks(y_pos)
+    ax_mid.set_yticklabels(buckets, fontsize=9.0, fontweight="bold", color=TEXT)
+    ax_mid.invert_yaxis()
+    ax_mid.set_xlim(0, 48.0)
+    ax_mid.set_xlabel("行业权重 (%)", fontsize=9.0, color=MUTED)
+    ax_mid.tick_params(axis="x", colors=MUTED, labelsize=8.0)
+    ax_mid.grid(True, axis="x", color=GRID, ls="--", lw=0.6, alpha=0.7)
+    for sp in ("top", "right"):
+        ax_mid.spines[sp].set_visible(False)
+    for sp in ("bottom", "left"):
+        ax_mid.spines[sp].set_color(GRID)
+    ax_mid.set_title("行业权重结构错配", loc="left", pad=6, fontsize=11.0, fontweight="bold", color=GOLD)
+    ax_mid.legend(loc="lower right", frameon=True, facecolor=BG, edgecolor=GRID, labelcolor=TEXT, fontsize=8.5)
+
+    ax_right = fig.add_subplot(gs[0, 2])
+    _draw_treemap_50(ax_right, items_050, vlim=3.0, border_lw=1.0, compact=True)
+    ax_right.set_title("510050 上证50ETF（50只成分股）", loc="left", pad=6, fontsize=11.0, fontweight="bold", color=TEXT)
+
+    fig.text(
+        0.50,
+        0.025,
+        "结论：510880 集中于银行/煤炭/交运基建(87.86%)，而 510050 含 41.14% 消费医药+科技半导体；用 IH/50ETF 对冲红利必然产生行业基差风险",
+        ha="center",
+        va="center",
+        fontsize=9.5,
+        fontweight="bold",
+        color=GOLD,
+        bbox={"boxstyle": "round,pad=0.30", "facecolor": PANEL, "edgecolor": GOLD, "lw": 1.1},
+    )
+
+    return save_fig(fig, FIG_DIR / "atlas_002b_etf_510880_vs_510050_50stocks.png", dpi=220)
+
+
+def _fig_002c_510880_yearly_evolution_2018_2026() -> Path:
+    """atlas_002c: 2018-2026 510880 成分股行业权重与年度调样演变图."""
+    bundle = _load_real_bundle()
+    snaps = bundle["etf_constituents"]["510880"]["snapshots"]
+    years = bundle["etf_constituents"]["510880"]["years"]
+
+    sector_order = [
+        ("银行", "#3b82f6"),
+        ("煤炭", "#ef5350"),
+        ("交运航运", "#f59e0b"),
+        ("公用事业", "#26a69a"),
+        ("石油石化", "#a855f7"),
+        ("建筑地产", "#64748b"),
+        ("机械制造", "#06b6d4"),
+        ("化工建材", "#ec4899"),
+        ("消费医药", "#84cc16"),
+        ("非银金融", "#94a3b8"),
+    ]
+
+    fig = setup_tv_canvas(figsize=(14.0, 7.6))[0]
+    fig.clf()
+    fig.set_facecolor(BG)
+    from scripts.visual_atlas.tv_engine import add_minimal_title
+    add_minimal_title(
+        fig,
+        "510880 上证红利指数 2018–2026 行业权重与年度调样演变",
+        "每年12月定期调样 · 煤炭/交运周期扩张与回归 vs 建筑地产收缩 · 真实成分权重",
+        dark=True,
+    )
+
+    gs = gridspec.GridSpec(2, 1, figure=fig, height_ratios=[2.35, 1.05], hspace=0.22)
+    fig.subplots_adjust(top=0.79, bottom=0.05, left=0.06, right=0.98)
+
+    ax = fig.add_subplot(gs[0, 0])
+    ax.set_facecolor(PANEL)
+    x = np.arange(len(years), dtype=np.float64)
+    bottoms = np.zeros(len(years), dtype=np.float64)
+    bar_w = 0.56
+
+    for sec_name, col in sector_order:
+        vals = np.array([snaps[y]["sector_weights"].get(sec_name, 0.0) for y in years], dtype=np.float64)
+        ax.bar(x, vals, bottom=bottoms, width=bar_w, color=col, edgecolor=BG, linewidth=0.8, label=sec_name, zorder=3)
+        for xi, b0, v in zip(x, bottoms, vals):
+            if v >= 7.5:
+                ax.text(xi, b0 + 0.5 * v, f"{v:.1f}%", ha="center", va="center", fontsize=7.6, fontweight="bold", color="#ffffff", zorder=4)
+        bottoms += vals
+
+    ax.set_xticks(x)
+    ax.set_xticklabels(years, fontsize=10.0, fontweight="bold", color=TEXT)
+    ax.set_ylim(0, 104)
+    ax.set_ylabel("行业权重占比 (%)", fontsize=9.5, color=TEXT)
+    ax.tick_params(axis="y", colors=MUTED, labelsize=8.5)
+    ax.grid(True, axis="y", color=GRID, ls="--", lw=0.6, alpha=0.6)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    for sp in ("bottom", "left"):
+        ax.spines[sp].set_color(GRID)
+    ax.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.13),
+        ncol=5,
+        frameon=True,
+        facecolor=BG,
+        edgecolor=GRID,
+        labelcolor=TEXT,
+        fontsize=8.3,
+    )
+
+    # Bottom panel: key yearly rebalancing callout cards (2020, 2022, 2024, 2026)
+    ax_bot = fig.add_subplot(gs[1, 0])
+    ax_bot.set_facecolor(BG)
+    ax_bot.set_xlim(0.0, 10.0)
+    ax_bot.set_ylim(0.0, 3.0)
+    ax_bot.axis("off")
+
+    highlight_years = ["2020", "2022", "2024", "2026"]
+    notes = {
+        "2020": "煤炭升至12.2% · 地产降至7.4%",
+        "2022": "大调样10只 · 煤炭飙升至23.1%",
+        "2024": "银行回升32.2% · 公用事业8.4%",
+        "2026": "银行35.5% · 煤炭回落至13.5%",
+    }
+    for idx, yr in enumerate(highlight_years):
+        s = snaps[yr]
+        added_names = "、".join([c["name"] for c in s["added"][:2]])
+        rem_names = "、".join([c["name"] for c in s["removed"][:2]])
+        n_chg = len(s["added"])
+        x0 = 0.08 + idx * 2.48
+        card = FancyBboxPatch(
+            (x0, 0.15),
+            2.34,
+            2.65,
+            boxstyle="round,pad=0.04,rounding_size=0.14",
+            facecolor=PANEL,
+            edgecolor=GOLD if yr == "2026" else GRID,
+            linewidth=1.4 if yr == "2026" else 1.0,
+        )
+        ax_bot.add_patch(card)
+        ax_bot.text(x0 + 0.12, 2.45, f"{yr} 调样 ({n_chg}进{n_chg}出)", ha="left", va="center", fontsize=9.5, fontweight="bold", color=GOLD)
+        ax_bot.text(x0 + 0.12, 1.85, f"调入: {added_names}等", ha="left", va="center", fontsize=8.0, color=UP, fontweight="bold")
+        ax_bot.text(x0 + 0.12, 1.25, f"调出: {rem_names}等", ha="left", va="center", fontsize=8.0, color=DOWN, fontweight="bold")
+        ax_bot.text(x0 + 0.12, 0.58, notes[yr], ha="left", va="center", fontsize=7.6, color=MUTED)
+
+    return save_fig(fig, FIG_DIR / "atlas_002c_510880_yearly_evolution_2018_2026.png", dpi=220)
 
 
 def _fig_003_four_regimes_tv_kline() -> Path:
@@ -691,6 +951,8 @@ def build_all() -> list[Path]:
     builders = [
         _fig_001_institutional_dilemma,
         _fig_002_etf_510880_treemap,
+        _fig_002b_etf_510880_vs_510050_50stocks,
+        _fig_002c_510880_yearly_evolution_2018_2026,
         _fig_003_four_regimes_tv_kline,
         _fig_004_five_chapter_relay,
         _fig_005_exdiv_vs_tr_tv_kline,

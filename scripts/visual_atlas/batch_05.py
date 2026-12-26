@@ -15,9 +15,12 @@ Generates 10 crisp single-concept 1x1 PNG figures into `docs/figures/`:
 
 from __future__ import annotations
 
+import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+from matplotlib import gridspec
 from matplotlib.patches import Arc, Circle, FancyArrowPatch, FancyBboxPatch, Rectangle
 
 from scripts.visual_atlas.tv_engine import (
@@ -33,14 +36,24 @@ from scripts.visual_atlas.tv_engine import (
     MUTED_3B1B,
     PANEL,
     PURPLE,
+    ROOT_DIR,
     TEXT,
     TEXT_3B1B,
     UP,
+    add_minimal_title,
     load_market_panel,
     save_fig,
     setup_3b1b_canvas,
     setup_tv_canvas,
 )
+
+
+@lru_cache(maxsize=1)
+def _load_real_bundle() -> dict:
+    """Load `scripts/html_atlas/real_data_bundle.json`."""
+    bundle_path = ROOT_DIR / "scripts" / "html_atlas" / "real_data_bundle.json"
+    with open(bundle_path, "r", encoding="utf-8") as f:
+        return json.load(f)
 
 
 def _draw_padlock(ax, cx: float, cy: float, scale: float = 1.0, color: str = GOLD) -> None:
@@ -74,98 +87,164 @@ def _draw_padlock(ax, cx: float, cy: float, scale: float = 1.0, color: str = GOL
 
 
 def build_044_rv5_kline_anatomy() -> Path:
-    """atlas_044: 5 daily K-lines -> 5 squared blocks r_i^2 -> single RV_5 = 2.98% ruler."""
-    fig, ax = setup_tv_canvas(
-        figsize=(10.5, 5.6),
-        title="已实现波动率 RV_5 逐日解剖",
-        subtitle="5日涨跌幅 -> 平方能量块 -> 开方合成标尺",
+    """atlas_044: Real 510880 5-day Close-to-Close RV_5 anatomy with overnight gaps."""
+    rv5_ex = _load_real_bundle()["rv5_real_example"]
+    c0 = float(rv5_ex["C_0"])
+    d0_lbl = rv5_ex["date_0"][5:]
+    dates = [d[5:] for d in rv5_ex["dates"]]
+    opens = np.array(rv5_ex["opens"], dtype=np.float64)
+    highs = np.array(rv5_ex["highs"], dtype=np.float64)
+    lows = np.array(rv5_ex["lows"], dtype=np.float64)
+    closes = np.array(rv5_ex["closes"], dtype=np.float64)
+    r_pct = np.array(rv5_ex["r_i_pct"], dtype=np.float64)
+    r_sq = np.array(rv5_ex["r_i2"], dtype=np.float64)
+    sum_r2 = float(rv5_ex["sum_r2"])
+    rv5_pct = float(rv5_ex["rv5_pct"])
+    rv_ann_pct = float(rv5_ex["rv_ann_pct"])
+
+    fig = setup_tv_canvas(figsize=(14.5, 6.8))[0]
+    fig.clf()
+    fig.set_facecolor(BG)
+    add_minimal_title(
+        fig,
+        "已实现波动率 RV_5 逐日解剖（510880 真实5日切片：2022-04-22 至 04-29）",
+        "核心铁律：涨跌幅 r_i = ln(C_i / C_{i-1}) 为【今收对比昨收】（含隔夜跳空），绝非今收对比今开",
+        dark=True,
     )
-    fig.subplots_adjust(top=0.84, bottom=0.08, left=0.04, right=0.96)
-    ax.set_facecolor(BG)
-    ax.grid(False)
-    ax.set_xticks([])
-    ax.set_yticks([])
-    for sp in ax.spines.values():
-        sp.set_visible(False)
 
-    ax.set_xlim(0.0, 10.0)
-    ax.set_ylim(0.0, 6.0)
+    gs = gridspec.GridSpec(1, 3, figure=fig, width_ratios=[1.55, 0.85, 0.65], wspace=0.16)
+    fig.subplots_adjust(top=0.82, bottom=0.10, left=0.05, right=0.97)
 
-    rets = np.array([0.8, -1.5, 0.4, -2.2, 1.1])
-    sq = rets ** 2
-    labels = ["+0.8%", "-1.5%", "+0.4%", "-2.2%", "+1.1%"]
-    days = ["D1", "D2", "D3", "D4", "D5"]
+    # Panel 1: Real OHLC Candles + C_{i-1} dashed lines + C_{i-1}->C_i return arrows
+    ax1 = fig.add_subplot(gs[0, 0])
+    ax1.set_facecolor(PANEL)
+    prev_closes = np.concatenate(([c0], closes[:-1]))
 
-    # Section 1: 5 TradingView K-lines (x in [0.4, 3.6])
-    ax.text(2.0, 5.55, "5日K线", ha="center", va="center", fontsize=10.5, fontweight="bold", color=TEXT)
-    base_y = 3.1
-    for i, (r, lbl, d_lbl) in enumerate(zip(rets, labels, days)):
-        x = 0.7 + i * 0.65
-        col = UP if r >= 0 else DOWN
-        h_body = abs(r) * 0.55
-        y_lo = base_y if r >= 0 else base_y - h_body
-        # Wicks
-        ax.plot([x, x], [y_lo - 0.25, y_lo + h_body + 0.25], color=col, lw=1.4, zorder=3)
-        rect = Rectangle((x - 0.18, y_lo), 0.36, h_body, facecolor=col, edgecolor=col, zorder=4)
-        ax.add_patch(rect)
-        y_txt = y_lo + h_body + 0.42 if r >= 0 else y_lo - 0.42
-        ax.text(x, y_txt, lbl, ha="center", va="center", fontsize=8.5, fontweight="bold", color=col)
-        ax.text(x, 0.65, d_lbl, ha="center", va="center", fontsize=8.5, color=MUTED)
-    ax.axhline(base_y, xmin=0.04, xmax=0.37, color=GRID, lw=0.9, ls="--", zorder=1)
+    # Day 0 close anchor
+    ax1.scatter([0.0], [c0], s=70, color=GOLD, zorder=6)
+    ax1.text(0.0, c0 + 0.012, f"昨收 C0\n{c0:.4f}", ha="center", va="bottom", fontsize=8.0, fontweight="bold", color=GOLD)
 
-    # Arrow 1 -> 2
-    ax.add_patch(
-        FancyArrowPatch((3.85, 3.1), (4.45, 3.1), arrowstyle="->,head_width=6,head_length=7", color=GOLD, lw=2.2)
+    for i in range(5):
+        x = float(i + 1)
+        o, h, l, c = opens[i], highs[i], lows[i], closes[i]
+        c_prev = prev_closes[i]
+        r_val = r_pct[i]
+
+        # Candle color follows TradingView convention (Red if Close >= Open else Green)
+        candle_col = UP if c >= o else DOWN
+        ax1.plot([x, x], [l, h], color=candle_col, lw=1.4, zorder=3)
+        body_lo = min(o, c)
+        body_h = max(abs(c - o), 0.0025)
+        ax1.add_patch(
+            Rectangle((x - 0.17, body_lo), 0.34, body_h, facecolor=candle_col, edgecolor=candle_col, zorder=4)
+        )
+
+        # Horizontal dashed previous-close reference line
+        ax1.plot([x - 0.72, x + 0.34], [c_prev, c_prev], color=GOLD, lw=1.1, ls="--", alpha=0.85, zorder=2)
+
+        # Vertical Close-to-Close arrow (C_{i-1} -> C_i)
+        ret_col = UP if r_val >= 0 else DOWN
+        ax1.annotate(
+            "",
+            xy=(x + 0.28, c),
+            xytext=(x + 0.28, c_prev),
+            arrowprops={"arrowstyle": "-|>", "mutation_scale": 11, "color": ret_col, "lw": 2.0},
+            zorder=6,
+        )
+        y_lbl = max(h, c_prev) + 0.014 if r_val >= 0 else min(l, c) - 0.022
+        ax1.text(
+            x + 0.06,
+            y_lbl,
+            f"r{i+1}={r_val:+.2f}%",
+            ha="center",
+            va="center",
+            fontsize=8.2,
+            fontweight="bold",
+            color=ret_col,
+            bbox={"boxstyle": "round,pad=0.14", "facecolor": BG, "edgecolor": ret_col, "lw": 0.8},
+            zorder=7,
+        )
+
+    # Highlight Day 1 overnight gap explicitly
+    ax1.annotate(
+        "隔夜跳空缺口\n(O1≠C0)",
+        xy=(0.82, 0.5 * (c0 + opens[0])),
+        xytext=(0.05, 2.78),
+        fontsize=7.6,
+        fontweight="bold",
+        color=BLUE,
+        arrowprops={"arrowstyle": "->", "mutation_scale": 10, "color": BLUE, "lw": 1.3},
+        bbox={"boxstyle": "round,pad=0.16", "facecolor": BG, "edgecolor": BLUE, "lw": 0.8},
+        zorder=7,
     )
-    ax.text(4.15, 3.48, "r_i²", ha="center", va="center", fontsize=10.0, fontweight="bold", color=GOLD)
 
-    # Section 2: 5 squared blocks (x in [4.7, 7.2])
-    ax.text(5.95, 5.55, "平方能量块", ha="center", va="center", fontsize=10.5, fontweight="bold", color=TEXT)
-    max_sq = float(np.max(sq))
-    for i, (r, s_val, d_lbl) in enumerate(zip(rets, sq, days)):
-        x = 4.9 + i * 0.52
-        col = UP if r >= 0 else DOWN
-        bh = 3.2 * (s_val / max_sq)
-        rect = Rectangle((x - 0.18, 1.15), 0.36, bh, facecolor=col, alpha=0.88, edgecolor=BG, lw=0.8, zorder=4)
-        ax.add_patch(rect)
-        ax.text(x, 1.15 + bh + 0.22, f"{s_val:.2f}", ha="center", va="center", fontsize=8.0, color=TEXT, fontweight="bold")
-        ax.text(x, 0.65, d_lbl, ha="center", va="center", fontsize=8.5, color=MUTED)
+    ax1.set_xlim(-0.55, 5.65)
+    y_min = float(min(lows.min(), c0)) - 0.042
+    y_max = float(max(highs.max(), c0)) + 0.042
+    ax1.set_ylim(y_min, y_max)
+    ax1.set_xticks([0, 1, 2, 3, 4, 5])
+    ax1.set_xticklabels([d0_lbl] + dates, fontsize=8.5, color=TEXT, fontweight="bold")
+    ax1.set_ylabel("510880 全收益净值", fontsize=9.0, color=TEXT)
+    ax1.tick_params(axis="y", colors=MUTED, labelsize=8.0)
+    ax1.grid(True, color=GRID, ls="--", lw=0.6, alpha=0.6)
+    for sp in ("top", "right"):
+        ax1.spines[sp].set_visible(False)
+    for sp in ("bottom", "left"):
+        ax1.spines[sp].set_color(GRID)
+    ax1.set_title("1. 真实日K线与跨日收盘箭头 (C_{i-1} → C_i)", loc="left", pad=8, fontsize=10.5, fontweight="bold", color=TEXT)
 
-    # Arrow 2 -> 3
-    ax.add_patch(
-        FancyArrowPatch((7.45, 3.1), (8.15, 3.1), arrowstyle="->,head_width=6,head_length=7", color=GOLD, lw=2.2)
-    )
-    ax.text(7.80, 3.50, "√Σ", ha="center", va="center", fontsize=11.0, fontweight="bold", color=GOLD)
-
-    # Section 3: Single RV_5 = 2.98% Ruler (x in [8.4, 9.6])
-    ax.text(8.95, 5.55, "合成标尺", ha="center", va="center", fontsize=10.5, fontweight="bold", color=TEXT)
-    ruler_bg = FancyBboxPatch(
-        (8.55, 1.15), 0.80, 3.65, boxstyle="round,pad=0.04,rounding_size=0.10", facecolor=PANEL, edgecolor=GRID, lw=1.2
-    )
-    ax.add_patch(ruler_bg)
-    fill_h = 3.0166 / 4.0 * 3.65
-    ruler_fill = FancyBboxPatch(
-        (8.62, 1.20), 0.66, fill_h, boxstyle="round,pad=0.02,rounding_size=0.08", facecolor=GOLD, edgecolor="none", alpha=0.92
-    )
-    ax.add_patch(ruler_fill)
-    for tick_v in [1.0, 2.0, 3.0, 4.0]:
-        ty = 1.15 + (tick_v / 4.0) * 3.65
-        ax.plot([8.55, 8.70], [ty, ty], color=MUTED, lw=1.0)
-        ax.text(8.48, ty, f"{tick_v:.0f}%", ha="right", va="center", fontsize=7.5, color=MUTED)
-
-    ax.text(
-        8.95,
-        1.20 + fill_h + 0.38,
-        "RV_5 = 3.02%",
+    # Panel 2: 5 squared blocks r_i^2
+    ax2 = fig.add_subplot(gs[0, 1])
+    ax2.set_facecolor(PANEL)
+    x2 = np.arange(1, 6, dtype=np.float64)
+    cols2 = [UP if r >= 0 else DOWN for r in r_pct]
+    ax2.bar(x2, r_sq * 1e4, width=0.56, color=cols2, alpha=0.90, edgecolor=BG, lw=0.8, zorder=3)
+    for xi, sq_v in zip(x2, r_sq):
+        ax2.text(xi, sq_v * 1e4 + 0.6, f"{sq_v:.6f}", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color=TEXT, rotation=0)
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels(dates, fontsize=8.0, color=TEXT, fontweight="bold")
+    ax2.set_ylim(0, float((r_sq * 1e4).max()) * 1.25)
+    ax2.set_ylabel(r"$r_i^2\ (\times 10^{-4})$", fontsize=9.0, color=TEXT)
+    ax2.tick_params(axis="y", colors=MUTED, labelsize=8.0)
+    ax2.grid(True, axis="y", color=GRID, ls="--", lw=0.6, alpha=0.6)
+    for sp in ("top", "right"):
+        ax2.spines[sp].set_visible(False)
+    for sp in ("bottom", "left"):
+        ax2.spines[sp].set_color(GRID)
+    ax2.text(
+        3.0,
+        float((r_sq * 1e4).max()) * 1.12,
+        f"Σ r_i² = {sum_r2:.8f}",
         ha="center",
         va="center",
-        fontsize=10.5,
+        fontsize=9.2,
         fontweight="bold",
         color=GOLD,
-        bbox={"boxstyle": "round,pad=0.25", "facecolor": BG, "edgecolor": GOLD, "lw": 1.2},
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": BG, "edgecolor": GOLD, "lw": 1.0},
     )
+    ax2.set_title("2. 平方能量块 r_i²", loc="left", pad=8, fontsize=10.5, fontweight="bold", color=TEXT)
 
-    return save_fig(fig, FIG_DIR / "atlas_044_rv5_kline_anatomy.png")
+    # Panel 3: RV_5 and RV_ann exact readout
+    ax3 = fig.add_subplot(gs[0, 2])
+    ax3.set_facecolor(BG)
+    ax3.set_xlim(0.0, 10.0)
+    ax3.set_ylim(0.0, 10.0)
+    ax3.axis("off")
+    ax3.set_title("3. 开方合成波动率", loc="left", pad=8, fontsize=10.5, fontweight="bold", color=TEXT)
+
+    card1 = FancyBboxPatch((0.4, 5.2), 9.2, 3.8, boxstyle="round,pad=0.1,rounding_size=0.35", facecolor=PANEL, edgecolor=GOLD, lw=1.6)
+    ax3.add_patch(card1)
+    ax3.text(5.0, 8.15, "5日已实现波动率 RV_5", ha="center", va="center", fontsize=9.8, fontweight="bold", color=TEXT)
+    ax3.text(5.0, 7.15, "√(Σ r_i²) = √0.00282817", ha="center", va="center", fontsize=8.5, color=MUTED)
+    ax3.text(5.0, 5.95, f"{rv5_pct:.4f}%", ha="center", va="center", fontsize=17.0, fontweight="bold", color=GOLD)
+
+    card2 = FancyBboxPatch((0.4, 0.7), 9.2, 3.8, boxstyle="round,pad=0.1,rounding_size=0.35", facecolor=PANEL, edgecolor=BLUE, lw=1.6)
+    ax3.add_patch(card2)
+    ax3.text(5.0, 3.65, "年化波动率 RV_ann", ha="center", va="center", fontsize=9.8, fontweight="bold", color=TEXT)
+    ax3.text(5.0, 2.65, "RV_5 × √(252 / 5)", ha="center", va="center", fontsize=8.5, color=MUTED)
+    ax3.text(5.0, 1.45, f"{rv_ann_pct:.2f}%", ha="center", va="center", fontsize=17.0, fontweight="bold", color=BLUE)
+
+    return save_fig(fig, FIG_DIR / "atlas_044_rv5_kline_anatomy.png", dpi=220)
 
 
 def build_045_log_rv_domain_map() -> Path:
@@ -244,104 +323,123 @@ def build_045_log_rv_domain_map() -> Path:
 
 
 def build_046_step5_calendar_alignment() -> Path:
-    """atlas_046: Day 100 predicting Day 105 non-overlapping 5-day calendar alignment."""
+    """atlas_046: 6-row Day 96..105 calendar alignment proving why ONLY step 5 (τ=105) has 0 overlap."""
     fig, ax = setup_tv_canvas(
-        figsize=(10.5, 5.6),
-        title="Day 100 预测 Day 105：零重叠步长对齐",
-        subtitle="严格截止 t=100 收盘 · 步进5日 [101..105] · 零未来泄漏",
+        figsize=(13.5, 6.8),
+        title="第100日 → 第105日窗口对齐演练：为何必须选第5步？",
+        subtitle="截止 t=100 收盘决策 · 第1~4步均与已知窗口 [96..100] 重合泄漏 · 唯独第5步 [101..105] 零重合",
     )
-    fig.subplots_adjust(top=0.84, bottom=0.12, left=0.04, right=0.96)
+    fig.subplots_adjust(top=0.83, bottom=0.07, left=0.02, right=0.98)
     ax.set_facecolor(PANEL)
-    ax.grid(True, color=GRID, ls="--", lw=0.6, alpha=0.6)
+    ax.grid(False)
+    ax.set_xticks([])
     ax.set_yticks([])
-    for sp in ("top", "left", "right"):
-        ax.spines[sp].set_visible(False)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
 
-    ax.set_xlim(94.2, 111.8)
-    ax.set_ylim(0.0, 5.2)
+    ax.set_xlim(92.6, 109.6)
+    ax.set_ylim(-0.4, 7.1)
 
-    # Historical bars t=95..100
-    hist_days = np.arange(95, 101)
-    hist_vals = [1.8, 2.2, 1.6, 2.7, 2.1, 2.5]
-    for d, v in zip(hist_days, hist_vals):
-        rect = Rectangle((d - 0.32, 0.8), 0.64, v, facecolor=BLUE, alpha=0.85, edgecolor="none", zorder=4)
-        ax.add_patch(rect)
-        ax.text(d, 0.45, f"t={d}", ha="center", va="center", fontsize=8.0, color=TEXT)
+    # Column day headers 96..105
+    for d in range(96, 106):
+        col = BLUE if d <= 100 else GOLD
+        ax.text(d, 6.55, f"D{d}", ha="center", va="center", fontsize=9.5, fontweight="bold", color=col)
 
-    # Cutoff wall at t=100.5
-    ax.axvline(100.5, color=UP, lw=2.4, ls="-", zorder=6)
+    # Cutoff vertical wall between Day 100 and Day 101
+    ax.axvline(100.5, color=GOLD, lw=2.2, ls="--", zorder=5)
     ax.text(
         100.5,
-        4.65,
-        "t=100 截止",
+        6.92,
+        "t=100 收盘决策线 | 左侧已知 · 右侧纯未来",
         ha="center",
         va="center",
-        fontsize=9.5,
+        fontsize=9.0,
         fontweight="bold",
-        color="#ffffff",
-        bbox={"boxstyle": "round,pad=0.25", "facecolor": UP, "edgecolor": "none"},
-        zorder=7,
+        color=GOLD,
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": BG, "edgecolor": GOLD, "lw": 1.0},
+        zorder=6,
     )
 
-    # Forecast block [101..105]
-    ax.add_patch(
-        FancyBboxPatch(
-            (100.62, 0.72),
-            4.76,
-            3.15,
-            boxstyle="round,pad=0.04,rounding_size=0.12",
-            facecolor=GOLD,
-            alpha=0.14,
-            edgecolor=GOLD,
-            lw=1.8,
-            zorder=2,
+    rows = [
+        ("t=100 已知", list(range(96, 101)), "known", "已知历史窗口 (5天)", BLUE),
+        ("第1步 τ=101", list(range(97, 102)), "leak", "重合 97–100 (4天泄漏 · 80%)", UP),
+        ("第2步 τ=102", list(range(98, 103)), "leak", "重合 98–100 (3天泄漏 · 60%)", UP),
+        ("第3步 τ=103", list(range(99, 104)), "leak", "重合 99–100 (2天泄漏 · 40%)", UP),
+        ("第4步 τ=104", list(range(100, 105)), "leak", "重合 100 (1天泄漏 · 20%)", UP),
+        ("第5步 τ=105", list(range(101, 106)), "pure", "0天重合 · 纯未来窗口", DOWN),
+    ]
+
+    for r_idx, (row_lbl, days, mode, status_lbl, status_col) in enumerate(rows):
+        y = 5.65 - r_idx * 1.02
+
+        # Row subtle background highlight for Row 0 and Row 5
+        if mode == "pure":
+            ax.add_patch(
+                FancyBboxPatch(
+                    (92.8, y - 0.39),
+                    16.6,
+                    0.78,
+                    boxstyle="round,pad=0.02,rounding_size=0.12",
+                    facecolor=DOWN,
+                    alpha=0.12,
+                    edgecolor=DOWN,
+                    lw=1.4,
+                    zorder=1,
+                )
+            )
+        elif mode == "known":
+            ax.add_patch(
+                FancyBboxPatch(
+                    (92.8, y - 0.39),
+                    16.6,
+                    0.78,
+                    boxstyle="round,pad=0.02,rounding_size=0.12",
+                    facecolor=BLUE,
+                    alpha=0.10,
+                    edgecolor=BLUE,
+                    lw=1.1,
+                    zorder=1,
+                )
+            )
+
+        ax.text(94.15, y, row_lbl, ha="center", va="center", fontsize=9.5, fontweight="bold", color=TEXT)
+
+        for d in days:
+            if mode == "known":
+                bcol = BLUE
+            elif mode == "pure":
+                bcol = DOWN
+            else:
+                bcol = UP if d <= 100 else GOLD
+
+            rect = FancyBboxPatch(
+                (d - 0.38, y - 0.27),
+                0.76,
+                0.54,
+                boxstyle="round,pad=0.02,rounding_size=0.10",
+                facecolor=bcol,
+                alpha=0.90,
+                edgecolor=BG,
+                lw=1.0,
+                zorder=4,
+            )
+            ax.add_patch(rect)
+            ax.text(d, y, str(d), ha="center", va="center", fontsize=9.2, fontweight="bold", color="#ffffff", zorder=5)
+
+        ax.text(
+            107.45,
+            y,
+            status_lbl,
+            ha="center",
+            va="center",
+            fontsize=8.8,
+            fontweight="bold",
+            color=status_col,
+            bbox={"boxstyle": "round,pad=0.20", "facecolor": BG, "edgecolor": status_col, "lw": 0.9},
+            zorder=5,
         )
-    )
-    fut_days = np.arange(101, 106)
-    fut_vals = [2.3, 2.6, 2.4, 2.9, 2.7]
-    for d, v in zip(fut_days, fut_vals):
-        rect = Rectangle((d - 0.32, 0.8), 0.64, v, facecolor=GOLD, alpha=0.88, edgecolor="none", zorder=4)
-        ax.add_patch(rect)
-        ax.text(d, 0.45, f"{d}", ha="center", va="center", fontsize=8.0, color=GOLD, fontweight="bold")
 
-    ax.text(103.0, 4.18, "[101..105] · H=5", ha="center", va="center", fontsize=10.5, fontweight="bold", color=GOLD)
-
-    # Next non-overlapping stride [106..110]
-    ax.add_patch(
-        FancyBboxPatch(
-            (105.62, 0.72),
-            4.76,
-            3.15,
-            boxstyle="round,pad=0.04,rounding_size=0.12",
-            facecolor=DOWN,
-            alpha=0.08,
-            edgecolor=DOWN,
-            lw=1.4,
-            ls="--",
-            zorder=2,
-        )
-    )
-    for d in range(106, 111):
-        ax.add_patch(Rectangle((d - 0.32, 0.8), 0.64, 2.0, facecolor=DOWN, alpha=0.22, edgecolor=DOWN, lw=0.8, ls="--"))
-        ax.text(d, 0.45, f"{d}", ha="center", va="center", fontsize=8.0, color=DOWN)
-
-    ax.text(108.0, 4.18, "[106..110] · 零重叠", ha="center", va="center", fontsize=10.0, fontweight="bold", color=DOWN)
-
-    # Step arrow from t=100 to t=105
-    ax.add_patch(
-        FancyArrowPatch(
-            (100.0, 3.65),
-            (105.0, 3.65),
-            connectionstyle="arc3,rad=-0.22",
-            arrowstyle="->,head_width=6,head_length=7",
-            color=TEXT,
-            lw=1.8,
-            zorder=6,
-        )
-    )
-    ax.set_xticks([])
-
-    return save_fig(fig, FIG_DIR / "atlas_046_step5_calendar_alignment.png")
+    return save_fig(fig, FIG_DIR / "atlas_046_step5_calendar_alignment.png", dpi=220)
 
 
 def build_047_median_vs_mean_outlier() -> Path:
