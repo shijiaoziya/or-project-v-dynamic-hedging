@@ -186,7 +186,7 @@
 
 ## 第 2 章 条件波动率预测与无泄漏情景生成
 
-### 2.0 问题背景：信息集、条件期望与四类预测模型概览
+### 2.0 问题背景：信息集、条件期望与三类预测模型概览
 在第 3 章的凸优化模型中，我们需要在每个调仓日 $t$ 为未来 5 个交易日（$[t+1, t+5]$）的持仓做决策。刚接触量化金融的读者容易产生一个误区：既然要对冲风险，为什么不直接预测“明天或下周股票是涨还是跌”呢？原因在于，在半强式有效市场中，资产日度或周度的**方向性收益率**接近不可预测的白噪声（信噪比极低），任何强行押注“明天必涨或必跌”的单点预测一旦判断失误，就会在对冲方向上酿成致命反向亏损。相比之下，金融市场的**波动剧烈程度（波动率）**却具有极强的可预测性与时间惯性——今天市场风雨交加、单日振幅高达 $3\%$，未来 5 天市场大概率继续剧烈震荡；今天风平浪静、单日振幅仅 $0.5\%$，未来 5 天也大概率保持温和。
 
    这种“大波动后面跟着大波动、平静期后面跟着平静期”的现象，在金融计量学中称为**波动率聚集**（Volatility Clustering，即条件异方差性）；而“市场下跌引发的波动率放大远强于同等幅度上涨”的现象，称为**杠杆效应**（Leverage Effect）。其背后的金融经济学机理非常扎实：其一，当企业股价暴跌时，公司股权市值缩水而刚性债务不变，导致财务杠杆率（负债/权益比）被动急剧上升，股票本身的风险随之放大；其二，暴跌往往触发公募/私募的止损线以及融资盘、期货账户的追加保证金强平，引发“下跌 → 强平抛售 → 进一步暴跌”的流动性踩踏螺旋。
@@ -198,10 +198,9 @@
 
    所谓**条件期望** $\mathbb{E}[X \mid \mathcal{F}_t]$（Conditional Expectation Given $\mathcal{F}_t$），就是“站在第 $t$ 日收盘、仅凭手中已有账本 $\mathcal{F}_t$，对未来随机变量 $X$ 所能做出的最准确期望估计”。它与普通**无条件期望** $\mathbb{E}[X]$（过去十年所有日子的平均水平）有本质区别：例如十年平均的 5 日波动率可能是 $2.5\%$（无条件期望），但若昨日刚发生暴跌，站在今日 $\mathcal{F}_t$ 下算出的条件期望波动率会立刻跃升至 $5.5\%$。
 
-2. **四类波动率预测模型与零前视泄漏框架**  
-   直接把历史数据原封不动地拿来当未来情景会忽略**波动率聚集**（Volatility Clustering，即条件异方差性）：资产日收益率的条件方差 $\sigma_{1,t}^2$ 并非常数，而是随时间剧烈变化且具有强持续性（$\mathrm{Cov}((r_t^{(1)})^2, (r_{t-1}^{(1)})^2) > 0$）。本项目严格在相同的无前视泄漏因果框架下对比四类预测引擎：
+2. **三类波动率预测模型与零前视泄漏框架**  
+   直接把历史数据原封不动地拿来当未来情景会忽略**波动率聚集**（Volatility Clustering，即条件异方差性）：资产日收益率的条件方差 $\sigma_{1,t}^2$ 并非常数，而是随时间剧烈变化且具有强持续性（$\mathrm{Cov}((r_t^{(1)})^2, (r_{t-1}^{(1)})^2) > 0$）。本项目严格在相同的无前视泄漏因果框架下对比三类预测引擎（其中 Chronos-2 LoRA 为本策略实际采用的唯一条件波动率预测引擎，而因果 EWMA 在成对条件标准化历史模拟法 Paired FHS 中提供事前标准化分母）：
    - **SAA**（Sample Average Approximation，样本均值近似/历史经验抽样法）：**不建任何波动率模型**，直接从过去 500 个交易日的历史样本中，等概率有放回地抽取原始 5 日收益率作为未来情景。
-   - **GJR-GARCH(1,1)-$t$**：经典参数化计量经济模型，用一条显式递推方差方程描述波动率聚集与杠杆效应（利空比同等利好更能放大波动率），并假设标准化扰动服从厚尾的 Student-$t$ 分布。
    - **Chronos-Bolt-Tiny**：单变量预训练 Transformer 时序基础模型（参数量约 900 万）。所谓**Transformer 注意力机制（Attention Mechanism）**，可以理解为一种自动寻找历史相似片段的“动态加权检索器”——当把过去 252 个交易日的对数已实现波动率序列输入神经网络时，注意力机制会自动计算当前波动状态与历史各时间步的相似度权重，加权聚合后直接输出未来第 5 步的条件波动率分位数预测。该模型采用**零样本推理**（Zero-Shot Inference，即完全使用在海量跨领域时序数据上预训练好的通用权重，不在本地金融样本上重新训练微调）。
    - **Chronos-2 LoRA**：多变量时序基础模型结合**滚动窗口低秩微调**（**LoRA**，Low-Rank Adaptation）。若在只有一两千个交易日的金融样本上直接更新庞大的神经网络全量权重矩阵 $\Delta W \in \mathbb{R}^{d \times d}$（动辄数百万个参数），模型会迅速把历史噪声“死记硬背”下来（严重过拟合）。**LoRA 的数学本质**是将高维权重增量分解为两个极瘦长的低秩矩阵乘积 $\Delta W = A \cdot B$（其中 $A \in \mathbb{R}^{d \times r},\; B \in \mathbb{R}^{r \times d}$，秩 $r \ll d$，例如仅更新不到 $1\%$ 的等效自由度），强迫模型只学习最核心、最稳健的跨市场波动规律。模型同时引入 11 维严格因果市场协变量，涵盖期权隐含波动率曲面、衍生品成交持仓情绪、期货基差与宏观利率四大维度：
 
@@ -217,7 +216,7 @@
    **什么是前视泄漏（Look-Ahead Bias）以及清洗与隔离缓冲带（Purge & Embargo）？**  
    前视泄漏是指在预测第 $t$ 日未来收益时，模型意外偷看到了第 $t+1$ 日甚至更晚的信息。由于我们的预测目标是未来 5 日已实现波动率 $\text{RV}_{5, t+5}$，如果第 $k$ 折训练样本的最后一个样本位于 $t_{\text{train\_end}}$，它实际上用到了 $t_{\text{train\_end}} + 5$ 日的价格；若紧接着第 $t_{\text{train\_end}} + 1$ 日就开始样本外预测，训练标签与预测区间就会在时间轴上发生重叠！为此，各滚动训练折交界处必须设置**清洗与隔离缓冲带（Purge & Embargo）**：在训练集尾部强制剔除（Purge）任何标签区间跨越边界的样本，并额外留出隔离空白期（Embargo），从时间轴几何结构上彻底切断未来信息向参数更新过程泄漏的任何通道。
 
-### 2.1 协方差四象限直觉、Student-$t$ 厚尾、GJR-GARCH 演练与 5 日重叠陷阱
+### 2.1 协方差四象限直觉、厚尾暴跌特征、因果 EWMA 与 5 日重叠陷阱
 1. **从零理解协方差 $\mathrm{Cov}(X, Y)$ 与相关系数 $\rho$**  
    设两个随机变量 $X, Y$ 的均值分别为 $\mu_X = \mathbb{E}[X]$ 与 $\mu_Y = \mathbb{E}[Y]$。**协方差**（Covariance）定义为两者各自偏离均值之积的期望：
    $$\mathrm{Cov}(X, Y) = \mathbb{E}\big[(X - \mu_X)(Y - \mu_Y)\big]$$
@@ -237,39 +236,18 @@
 
    上表清晰揭示：如果对冲模型错误地假设收益率服从正态分布，它会认为 $5\sigma$ 黑天鹅每 348 万期才发生一次，从而彻底放弃尾部防护；而采用 Student-$t$ 分布与真实历史经验残差，则如实刻画了危机爆发的现实频率。
 
-3. **GJR-GARCH(1,1)-$t$ 模型、平稳性条件、EWMA 权重验证与正负冲击演练**  
-   **GJR-GARCH**（Glosten–Jagannathan–Runkle Generalized Autoregressive Conditional Heteroskedasticity，GJR 广义自回归条件异方差模型）中，$(1,1)$ 表示仅依赖 $1$ 阶滞后收益率冲击与 $1$ 阶滞后条件方差，$-t$ 表示标准化随机扰动服从厚尾 Student-$t$ 分布。设历史日频索引为 $\tau \in \mathbb{Z}_+$（Historical Day Index，离散整数，单位：交易日），日频对数收益率为 $r_\tau^{(1)} = \ln(N_\tau / N_{\tau-1})$（无量纲小数），则第 $\tau$ 日的 1 日条件方差 $\sigma_{1,\tau}^2$（无量纲）满足：
-   $$\sigma_{1,\tau}^2 = \omega + \left(\alpha + \gamma \mathbf{1}_{\{r_{\tau-1}^{(1)} < 0\}}\right) (r_{\tau-1}^{(1)})^2 + \beta \sigma_{1,\tau-1}^2$$
-   其中 $\omega > 0$ 为条件方差常数项（无量纲），$\alpha \ge 0$ 为滞后平方收益率冲击系数（无量纲），$\gamma > 0$ 为负向收益率冲击的非对称杠杆放大系数（无量纲），$\beta \ge 0$ 为条件方差一阶自回归滞后系数（无量纲）。
-
-   **正负冲击对称 vs 非对称对照演练**：设典型日频参数 $\omega = 2 \times 10^{-6}$、$\alpha = 0.05$、$\gamma = 0.10$、$\beta = 0.85$（注意平稳因子 $\alpha + \frac{1}{2}\gamma + \beta = 0.05 + 0.05 + 0.85 = 0.95 < 1$），且昨日条件波动率为 $\sigma_{1,\tau-1} = 1.50\%$（故 $\sigma_{1,\tau-1}^2 = 0.000225$）。分别考察昨日大涨 $+3.00\%$ 与大跌 $-3.00\%$ 对今日条件波动率的影响：
-   - **情景 A（昨日利好大涨 $r_{\tau-1}^{(1)} = +3.00\%$）**：示性函数 $\mathbf{1}_{\{r_{\tau-1}^{(1)} < 0\}} = 0$，杠杆项不激活：
-     $$\sigma_{1,\tau}^2 = 2\times 10^{-6} + 0.05 \times (0.03)^2 + 0.85 \times 0.000225 = 0.00023825 \implies \sigma_{1,\tau} = 1.5435\%$$
-   - **情景 B（昨日利空暴跌 $r_{\tau-1}^{(1)} = -3.00\%$）**：示性函数 $\mathbf{1}_{\{r_{\tau-1}^{(1)} < 0\}} = 1$，杠杆项 $\gamma = 0.10$ 全额激活：
-     $$\sigma_{1,\tau}^2 = 2\times 10^{-6} + (0.05 + 0.10) \times (-0.03)^2 + 0.85 \times 0.000225 = 0.00032825 \implies \sigma_{1,\tau} = 1.8118\%$$
-   同样是 $3\%$ 的振幅，暴跌使明日波动率从 $1.50\%$ 飙升至 $1.8118\%$（增幅 $+0.3118\%$），而同等涨幅仅温和上升至 $1.5435\%$（增幅 $+0.0435\%$），这正是金融市场经典的“下跌放大恐慌”杠杆效应。
-
-   **平稳性条件 $\alpha + \frac{1}{2}\gamma + \beta < 1$ 与 5 步方差递推的初等推导**：设 $r_{\tau-1}^{(1)} = \sigma_{1,\tau-1} z_{\tau-1}$，其中标准化扰动 $z_{\tau-1}$ 与 $\sigma_{1,\tau-1}$ 独立且关于零对称分布（$\mathbb{E}[z_{\tau-1}^2] = 1$）。由对称性知 $\mathbb{E}[\mathbf{1}_{\{z_{\tau-1} < 0\}} z_{\tau-1}^2] = \frac{1}{2}\mathbb{E}[z_{\tau-1}^2] = \frac{1}{2}$。对 GJR-GARCH 方程取条件期望得单步方差递推公式：
-   $$\mathbb{E}_t[\sigma_{1, t+h}^2] = \omega + \left(\alpha + \frac{1}{2}\gamma + \beta\right)\mathbb{E}_t[\sigma_{1, t+h-1}^2], \quad h = 1, 2, 3, 4, 5$$
-   仅当收缩因子 $\alpha + \frac{1}{2}\gamma + \beta < 1$ 时过程平稳不发散。在调仓日 $t$，对未来 5 日递归计算 $\mathbb{E}_t[\sigma_{1, t+h}^2]$ 并累加，得到 5 日条件波动率预测 $\hat{\sigma}_{t+5|t}$（无量纲小数），显式展开为：
-   $$\hat{\sigma}_{t+5|t} = \sqrt{\sum_{h=1}^5 \mathbb{E}_t[\sigma_{1, t+h}^2]} = \sqrt{\mathbb{E}_t[\sigma_{1,t+1}^2] + \mathbb{E}_t[\sigma_{1,t+2}^2] + \mathbb{E}_t[\sigma_{1,t+3}^2] + \mathbb{E}_t[\sigma_{1,t+4}^2] + \mathbb{E}_t[\sigma_{1,t+5}^2]}$$
-
-   当极大似然估计不收敛或 $\alpha + \frac{1}{2}\gamma + \beta \ge 0.999$ 时，系统自动回退至严格因果 **EWMA**（Exponentially Weighted Moving Average，指数加权移动平均，衰减系数 $\lambda_{\text{ewma}} = 0.94$，无量纲）：
-   $$\sigma_{1,\tau}^2 = 0.94\,\sigma_{1,\tau-1}^2 + 0.06\,(r_{\tau-1}^{(1)})^2, \qquad \hat{\sigma}_{t+5|t}^{\text{ewma}} = \sqrt{5\,\sigma_{1,t}^2}$$
-   **注：GJR-GARCH(1,1)-$t$ 的严格因果对数似然函数**：在任意调仓日 $t$ 的历史窗口 $\{\tau \le t\}$ 上，参数向量 $\theta = (\omega, \alpha, \gamma, \beta, \nu)$（其中 $\nu > 2$ 为 Student-$t$ 分布自由度）通过最大化历史条件对数似然函数 $\sum_{\tau \le t} \ell_\tau(\theta)$ 估计，单日对数似然贡献为：
-   $$\ell_\tau(\theta) = \ln\Gamma\!\left(\frac{\nu+1}{2}\right) - \ln\Gamma\!\left(\frac{\nu}{2}\right) - \frac{1}{2}\ln\big(\pi(\nu-2)\sigma_{1,\tau}^2\big) - \frac{\nu+1}{2}\ln\!\left(1 + \frac{(r_\tau^{(1)})^2}{(\nu-2)\sigma_{1,\tau}^2}\right)$$
-   当且仅当上述优化满足平稳性条件 $\alpha + \frac{1}{2}\gamma + \beta < 0.999$ 时采用 GJR-GARCH 递推预测，否则立即无缝切换至无参数 EWMA 回退机制。
+3. **因果 EWMA 事前波动率尺度、权重求和验证与冲击半衰期**  
+   在我们的情景生成框架中，**因果 EWMA**（Exponentially Weighted Moving Average，指数加权移动平均，衰减系数 $\lambda_{\text{ewma}} = 0.94$，无量纲）是第 2.2 节步骤 3（Paired FHS）使用的无参数因果估计器，专门用于在**不引入任何前视泄漏**的前提下，提供历史样本的事前 5 日波动率尺度分母 $\hat{\sigma}_{\tau|\tau-5}^{\text{ex-ante}}$。设历史日频索引为 $\tau \in \mathbb{Z}_+$（离散整数，单位：交易日），日频对数收益率为 $r_\tau^{(1)} = \ln(N_\tau / N_{\tau-1})$（无量纲小数），则第 $\tau$ 日的 1 日因果条件方差 $\sigma_{1,\tau}^2$（无量纲）与第 $\tau-5$ 日的事前 5 日波动率分母分别为：
+   $$\sigma_{1,\tau}^2 = 0.94\,\sigma_{1,\tau-1}^2 + 0.06\,(r_{\tau-1}^{(1)})^2, \qquad \hat{\sigma}_{\tau|\tau-5}^{\text{ex-ante}} = \sqrt{5\,\sigma_{1,\tau-5}^2}$$
    **EWMA 等比数列权重求和验证**：将上式不断向历史深处递推展开：
    $$\sigma_{1,\tau}^2 = 0.06\,(r_{\tau-1}^{(1)})^2 + 0.06\times 0.94\,(r_{\tau-2}^{(1)})^2 + 0.06\times 0.94^2\,(r_{\tau-3}^{(1)})^2 + \dots = \sum_{k=0}^{\infty} \big(0.06 \times 0.94^k\big) (r_{\tau-1-k}^{(1)})^2$$
    所有历史权重构成公比为 $0.94$ 的无穷等比数列，其总和精确等于 $1$：
    $$\sum_{k=0}^{\infty} 0.06 \times 0.94^k = \frac{0.06}{1 - 0.94} = \frac{0.06}{0.06} = 1$$
    其中最近 5 个交易日就占据了 $0.06\times(1 + 0.94 + 0.94^2 + 0.94^3 + 0.94^4) \approx 26.61\%$ 的总权重，近期冲击权重大、陈旧冲击指数衰减，无需参数拟合且永不发散。
 
-   **长期无条件方差均值回归与 EWMA 冲击半衰期**：在 GJR-GARCH(1,1)-$t$ 模型中，只要满足平稳性条件 $\alpha + \frac{1}{2}\gamma + \beta < 1$，无论市场今日因突发消息暴涨暴跌多么剧烈，其长期条件方差都会像弹簧一样逐步回归至长期均衡中枢 $\bar{\sigma}^2 = \frac{\omega}{1 - \alpha - \frac{1}{2}\gamma - \beta}$。以上文参数（$\omega = 2\times 10^{-6},\; \alpha = 0.05,\; \gamma = 0.10,\; \beta = 0.85$）为例，长期均衡日方差为 $\frac{2\times 10^{-6}}{0.05} = 4\times 10^{-5}$，对应长期日波动率中枢 $\bar{\sigma} = 0.6325\%$（折合年化波动率 $\sqrt{252}\times 0.6325\% \approx 10.04\%$）。而在回退机制 EWMA 中，衰减系数 $\lambda_{\text{ewma}}$ 直接决定了单次危机冲击的**半衰期（Half-Life）** $t_{1/2} = \frac{\ln 0.5}{\ln \lambda_{\text{ewma}}}$：在行业标准 $\lambda_{\text{ewma}} = 0.94$ 下，一次极端冲击的权重在 $11.20$ 个交易日（约两周）后衰减一半；若取更慢的 $\lambda_{\text{ewma}} = 0.97$，半衰期则拉长至 $22.76$ 个交易日（约一个月），对危机记忆更久但退防响应更慢。
+   **EWMA 冲击半衰期对比**：在 EWMA 中，衰减系数 $\lambda_{\text{ewma}}$ 直接决定了单次危机冲击的**半衰期（Half-Life）** $t_{1/2} = \frac{\ln 0.5}{\ln \lambda_{\text{ewma}}}$：在行业标准 $\lambda_{\text{ewma}} = 0.94$ 下，一次极端冲击的权重在 $11.20$ 个交易日（约两周）后衰减一半；若取更慢的 $\lambda_{\text{ewma}} = 0.97$，半衰期则拉长至 $22.76$ 个交易日（约一个月），对危机记忆更久但退防响应更慢。
 
-
-
-4. **为什么 GJR-GARCH 必须拟合在日频收益率上？（25 项协方差显式展开与 MA(4) 伪自相关陷阱）**  
+4. **为什么 5 日重叠收益率存在 MA(4) 伪自相关陷阱？（25 项协方差显式展开）**  
    将 $\tau$ 日与 $\tau-1$ 日的 5 日重叠对数收益率 $r_\tau^{(5)} = \sum_{k=0}^4 r_{\tau-k}^{(1)}$ 显式展开并列对比：
    $$r_\tau^{(5)} = r_\tau^{(1)} + \underbrace{r_{\tau-1}^{(1)} + r_{\tau-2}^{(1)} + r_{\tau-3}^{(1)} + r_{\tau-4}^{(1)}}_{\text{4 个完全相同的日频重叠项}}$$
    $$r_{\tau-1}^{(5)} = \underbrace{r_{\tau-1}^{(1)} + r_{\tau-2}^{(1)} + r_{\tau-3}^{(1)} + r_{\tau-4}^{(1)}}_{\text{4 个完全相同的日频重叠项}} + r_{\tau-5}^{(1)}$$
@@ -280,9 +258,9 @@
    - 唯有 **4 项对角重叠项**（$i = j \in \{1, 2, 3, 4\}$）为同一日的自身协方差，即 $\mathrm{Cov}(r_{\tau-k}^{(1)}, r_{\tau-k}^{(1)}) = \mathrm{Var}(r_{\tau-k}^{(1)}) = \sigma_0^2$。
    因此 $\mathrm{Cov}(r_\tau^{(5)}, r_{\tau-1}^{(5)}) = 4\sigma_0^2 + 21\times 0 = 4\sigma_0^2$，而单期方差为 $\mathrm{Var}(r_\tau^{(5)}) = \sum_{k=0}^4 \mathrm{Var}(r_{\tau-k}^{(1)}) = 5\sigma_0^2$。由此算得一阶理论自相关系数 $\rho_1$（First-Order Autocorrelation，无量纲系数 $\in [-1, 1]$）恒为：
    $$\rho_1(r_\tau^{(5)}) = \frac{4\sigma_0^2}{5\sigma_0^2} = \frac{4}{5} = 0.80$$
-   这种由当期及前 4 期独立白噪声线性叠加而成的过程称为 **MA(4)**（Moving Average of order 4，4 阶移动平均过程）。将自带 $\rho_1 = 0.80$ 伪自相关的 5 日重叠序列直接喂给 GARCH 会导致参数严重偏误；因此必须在无重叠日频序列 $r_\tau^{(1)}$ 上拟合，再按 5 步方差累加还原。综上（见图 3），协方差四象限解释了为何暴跌时期权与期货的联合尾部联动至关重要，Student-$t$ 厚尾分布（$\nu \approx 4\text{--}6$）揭示了正态假设对极端黑天鹅的系统性低估，而 GJR-GARCH 的非对称杠杆项与无重叠日频拟合则共同确保了条件波动率尺度在危机初期能够及时抬升且不被伪自相关污染。
+   这种由当期及前 4 期独立白噪声线性叠加而成的过程称为 **MA(4)**（Moving Average of order 4，4 阶移动平均过程）。这种由重叠窗口人为制造的 $\rho_1 = 0.80$ 伪自相关会严重扭曲波动率预测模型的时序依赖结构；因此我们的波动率模型在第 2.2 节中严格采用无重叠的第 5 步对齐预测，并在训练折交界处设置清洗与隔离缓冲带（Purge & Embargo）以彻底切断重叠区间泄漏。综上（见图 3），协方差四象限解释了为何暴跌时期权与期货的联合尾部联动至关重要，Student-$t$ 厚尾分布（$\nu \approx 4\text{--}6$）揭示了正态假设对极端黑天鹅的系统性低估，而因果 EWMA 指数衰减尺度与无重叠时间对齐则共同确保了条件波动率尺度的稳健估计且不被伪自相关污染。
 
-   ![图3：协方差四象限直觉、Student-t 厚尾暴跌概率与 GJR-GARCH 非对称波动响应](figures/sg_fig9_cov_student_t_garch.png)
+   ![图3：5 日重叠 25 项协方差矩阵、Student-t 厚尾暴跌概率与因果 EWMA 指数衰减](figures/sg_fig9_cov_student_t_garch.png)
 
 ### 2.2 从波动率预测到 $S = 300$ 联合情景生成（六步全流程精解）
 本节从第一性原理出发，将条件波动率预测与**成对条件标准化历史模拟法**（**Paired FHS**，Paired Filtered Historical Simulation）拆解为六个环环相扣的步骤：
@@ -771,7 +749,7 @@
 
 ## 参考文献
 
-> **文献导读**：以下 27 篇中英文文献按四大理论支柱编排——文献 1–9 与 13、16、18、20–24、27 涵盖中国衍生品对冲机制、下偏矩与动态 CVaR 套期保值；文献 10、15、17、19、26 奠定 Rockafellar–Uryasev 变分、两期随机规划（Birge–Louveaux）与 Wasserstein 分布鲁棒优化（DRO）基础；文献 11、21 对应时序基础模型（Chronos）与非对称条件异方差（GJR-GARCH）；文献 12、25 给出 QLIKE 波动率损失检验与 CSCV-PBO / DSR 防回测过拟合理论。
+> **文献导读**：以下 26 篇中英文文献按四大理论支柱编排——文献 1–9 与 13、16、18、20–23、26 涵盖中国衍生品对冲机制、下偏矩与动态 CVaR 套期保值；文献 10、15、17、19、25 奠定 Rockafellar–Uryasev 变分、两期随机规划（Birge–Louveaux）与 Wasserstein 分布鲁棒优化（DRO）基础；文献 11 对应时序基础模型（Chronos）；文献 12、24 给出 QLIKE 波动率损失检验与 CSCV-PBO / DSR 防回测过拟合理论。
 
 1. 刘彦初、汤昊文、钱潮阳（2024）. 《中国ETF期权Delta对冲收益的日夜特征研究》. 《管理科学学报》.
 2. 王良、惠朦朦、许庭嘉（2018）. 《基于0-1混合整数规划及Cornish-Fisher-CVaR方法的ETF基金最优动态套期保值比率模型》. 《系统工程》, 36(8).
@@ -793,10 +771,9 @@
 18. Elmachtoub, A. N., & Grigas, P. (2022). *Smart "Predict, then Optimize"*. Management Science, 68(1), 9–26.
 19. Esfahani, P. M., & Kuhn, D. (2018). *Data-driven distributionally robust optimization using the Wasserstein metric: performance guarantees and tractable reformulations*. Mathematical Programming, 171(1–2), 115–166; Gao, R., & Kleywegt, A. J. (2023). *Distributionally Robust Stochastic Optimization with Wasserstein Distance*. Mathematics of Operations Research, 48(2), 603–655.
 20. Fishburn, P. C. (1977). *Mean-risk analysis with risk associated with below-target returns*. American Economic Review, 67(2), 116–126.
-21. Glosten, L. R., Jagannathan, R., & Runkle, D. E. (1993). *On the Relation between the Expected Value and the Volatility of the Nominal Excess Return on Stocks*. Journal of Finance, 48(5), 1779–1801.
-22. Lapan, H., Moschini, G., & Hanson, S. D. (1991). *Production, hedging, and speculative decisions with options and futures markets*. American Economic Review / AJAE, 73(1), 66–74.
-23. Lien, D., & Tse, Y. K. (2000, 2001, 2002). *Hedging downside risk with futures contracts* (*Applied Financial Economics*); *Hedging downside risk: futures vs. options* (*IREF*); *Some recent developments in futures hedging* (*Journal of Economic Surveys*).
-24. Markowitz, H. (1959). *Portfolio Selection: Efficient Diversification of Investments*; Markowitz et al. (1993), *Annals of Operations Research*.
-25. Patton, A. J. (2011). *Volatility forecast comparison using imperfect volatility proxies*. Journal of Econometrics, 160(1), 246–256.
-26. Rockafellar, R. T., & Uryasev, S. (2000, 2002). *Optimization of Conditional Value-at-Risk*. Journal of Risk / Journal of Banking & Finance.
-27. Topaloglou, N., Vladimirou, H., & Zenios, S. A. (2002, 2011). *CVaR models with selective hedging for international asset allocation*. Journal of Banking & Finance.
+21. Lapan, H., Moschini, G., & Hanson, S. D. (1991). *Production, hedging, and speculative decisions with options and futures markets*. American Economic Review / AJAE, 73(1), 66–74.
+22. Lien, D., & Tse, Y. K. (2000, 2001, 2002). *Hedging downside risk with futures contracts* (*Applied Financial Economics*); *Hedging downside risk: futures vs. options* (*IREF*); *Some recent developments in futures hedging* (*Journal of Economic Surveys*).
+23. Markowitz, H. (1959). *Portfolio Selection: Efficient Diversification of Investments*; Markowitz et al. (1993), *Annals of Operations Research*.
+24. Patton, A. J. (2011). *Volatility forecast comparison using imperfect volatility proxies*. Journal of Econometrics, 160(1), 246–256.
+25. Rockafellar, R. T., & Uryasev, S. (2000, 2002). *Optimization of Conditional Value-at-Risk*. Journal of Risk / Journal of Banking & Finance.
+26. Topaloglou, N., Vladimirou, H., & Zenios, S. A. (2002, 2011). *CVaR models with selective hedging for international asset allocation*. Journal of Banking & Finance.

@@ -978,7 +978,7 @@ def build_fig8_prob_expectation_calculus() -> None:
 
 
 def build_fig9_cov_student_t_garch() -> None:
-    """Fig 9: (a) 5x5 overlap covariance grid, (b) Normal vs Student-t(4) tail, (c) GJR-GARCH news impact."""
+    """Fig 9: (a) 5x5 overlap covariance grid, (b) Normal vs Student-t(4) tail, (c) EWMA decay & half-life."""
     fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.9))
 
     # --- Panel (a): 5x5 Overlap Covariance Grid ---
@@ -1041,43 +1041,69 @@ def build_fig9_cov_student_t_garch() -> None:
     ax.set_ylim(0, 0.44)
     ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.9, fontsize=8.0)
 
-    # --- Panel (c): GJR-GARCH(1,1) Asymmetric News Impact Curve ---
+    # --- Panel (c): EWMA Exponential Decay & Shock Half-Life Comparison ---
     ax = axes[2]
-    r_prev = np.linspace(-0.05, 0.05, 300)
-    omega, alpha, gamma_gjr, beta, sigma2_prev = 1e-5, 0.05, 0.14, 0.85, 0.015**2
-    indicator = (r_prev < 0).astype(float)
-    sigma2_next = omega + (alpha + gamma_gjr * indicator) * (r_prev**2) + beta * sigma2_prev
-    # Symmetric baseline without gamma
-    sigma2_sym = omega + alpha * (r_prev**2) + beta * sigma2_prev
+    lags = np.arange(0, 41, dtype=float)
+    lam_fast = 0.94
+    lam_slow = 0.97
+    decay_fast = lam_fast**lags
+    decay_slow = lam_slow**lags
 
-    ax.plot(r_prev * 100, sigma2_next * 1e4, color=CRIMSON, lw=2.4, label=r"GJR-GARCH ($\gamma = 0.14 > 0$)")
-    ax.plot(r_prev * 100, sigma2_sym * 1e4, color=SLATE, lw=1.6, ls="--", label=r"对称 GARCH ($\gamma = 0$)")
-    ax.axvline(0.0, color="#95a5a6", lw=1.0, ls=":")
-    s_neg = float((omega + (alpha + gamma_gjr) * (0.04**2) + beta * sigma2_prev) * 1e4)
-    s_pos = float((omega + alpha * (0.04**2) + beta * sigma2_prev) * 1e4)
-    ax.scatter([-4.0, 4.0], [s_neg, s_pos], color=[CRIMSON, TEAL], s=48, zorder=5)
+    hl_fast = float(np.log(0.5) / np.log(lam_fast))
+    hl_slow = float(np.log(0.5) / np.log(lam_slow))
+    w5_fast = float(1.0 - lam_fast**5)
+
+    ax.plot(lags, decay_fast, color=CRIMSON, lw=2.4, label=rf"基准 EWMA ($\lambda = 0.94$，$t_{{1/2}} = {hl_fast:.2f}$ 日)")
+    ax.plot(lags, decay_slow, color=TEAL, lw=2.1, ls="--", label=rf"慢衰减 EWMA ($\lambda = 0.97$，$t_{{1/2}} = {hl_slow:.2f}$ 日)")
+    ax.axhline(0.5, color="#7f8c8d", lw=1.2, ls=":", label="50% 冲击半衰期参考线")
+
+    ax.plot([hl_fast, hl_fast], [0.0, 0.5], color=CRIMSON, lw=1.0, ls=":", alpha=0.8)
+    ax.plot([hl_slow, hl_slow], [0.0, 0.5], color=TEAL, lw=1.0, ls=":", alpha=0.8)
+    ax.scatter([hl_fast, hl_slow], [0.5, 0.5], color=[CRIMSON, TEAL], s=48, zorder=5)
+
     ax.annotate(
-        f"暴跌 $-4\\%$ 冲击\n$\\sigma_{{1,t}}^2$ 骤升至 {s_neg:.2f}",
-        xy=(-4.0, s_neg),
-        xytext=(-3.2, s_neg - 0.55),
-        fontsize=8.0,
+        rf"$t_{{1/2}} = {hl_fast:.2f}$ 日",
+        xy=(hl_fast, 0.5),
+        xytext=(2.0, 0.35),
+        fontsize=8.2,
         color=CRIMSON,
         fontweight="bold",
         arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.1},
     )
     ax.annotate(
-        f"大涨 $+4\\%$ 冲击\n仅微升至 {s_pos:.2f}",
-        xy=(4.0, s_pos),
-        xytext=(0.8, s_pos + 1.1),
-        fontsize=8.0,
+        rf"$t_{{1/2}} = {hl_slow:.2f}$ 日",
+        xy=(hl_slow, 0.5),
+        xytext=(24.5, 0.62),
+        fontsize=8.2,
         color=TEAL,
         fontweight="bold",
         arrowprops={"arrowstyle": "->", "color": TEAL, "lw": 1.1},
     )
-    ax.set_title("(c) GJR-GARCH(1,1) 非对称信息冲击曲线")
-    ax.set_xlabel("昨日对数收益冲击 $r_{t-1}$（%）")
-    ax.set_ylabel(r"次日条件方差 $\sigma_{1,t}^2$（$\times 10^{-4}$）")
-    ax.legend(loc="upper center", frameon=True, facecolor="white", framealpha=0.9, fontsize=8.0)
+
+    ax.text(
+        0.04,
+        0.06,
+        (
+            rf"$\lambda = 0.94$：近 5 日累计权重 {w5_fast * 100:.2f}%"
+            "\n"
+            r"严格因果先验（ex-ante）方差分母 $\hat{\sigma}_t^2$"
+            "\n"
+            "驱动 Paired FHS 残差标准化"
+        ),
+        transform=ax.transAxes,
+        fontsize=8.0,
+        color=NAVY,
+        va="bottom",
+        ha="left",
+        bbox={"boxstyle": "round,pad=0.35", "fc": LIGHT_BG, "ec": NAVY, "lw": 1.0},
+    )
+
+    ax.set_title("(c) EWMA 指数权重衰减与冲击半衰期对比")
+    ax.set_xlabel("滞后天数 $k$（交易日）")
+    ax.set_ylabel(r"归一化冲击衰减权重 $\lambda^k$")
+    ax.set_xlim(0, 40)
+    ax.set_ylim(0, 1.06)
+    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.92, fontsize=8.0)
 
     fig.tight_layout(pad=1.3)
     fig.savefig(FIG_DIR / "sg_fig9_cov_student_t_garch.png", bbox_inches="tight")
