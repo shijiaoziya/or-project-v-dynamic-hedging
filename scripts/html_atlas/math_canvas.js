@@ -40,7 +40,8 @@
     leftrightarrow: '\u2194', Rightarrow: '\u21d2', implies: '\u21d2',
     times: '\u00d7', div: '\u00f7', cdot: '\u00b7', pm: '\u00b1', mp: '\u2213',
     in: '\u2208', notin: '\u2209', subset: '\u2282', subseteq: '\u2286',
-    cup: '\u222a', cap: '\u2229', mid: '|', propto: '\u221d', odot: '\u2299'
+    cup: '\u222a', cap: '\u2229', mid: '|', propto: '\u221d', odot: '\u2299',
+    ll: '\u226a', gg: '\u226b', parallel: '\u2225', downarrow: '\u2193'
   };
 
   var MISC_SYMBOLS = {
@@ -1106,18 +1107,35 @@
     }
 
     var dragging = false;
+    var activePointerId = null;
     function onPointerDown(e) {
+      if (e.button !== undefined && e.button !== 0) return;
       dragging = true;
+      activePointerId = e.pointerId;
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof progEl.setPointerCapture === 'function' && e.pointerId !== undefined) {
+        try { progEl.setPointerCapture(e.pointerId); } catch (err) {}
+      }
       seekFromEvent(e);
     }
     function onPointerMove(e) {
-      if (dragging) seekFromEvent(e);
+      if (!dragging) return;
+      if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+      seekFromEvent(e);
     }
-    function onPointerUp() {
+    function onPointerUp(e) {
+      if (!dragging) return;
       dragging = false;
+      if (typeof progEl.releasePointerCapture === 'function' && activePointerId !== null) {
+        try { progEl.releasePointerCapture(activePointerId); } catch (err) {}
+      }
+      activePointerId = null;
     }
 
     progEl.addEventListener('pointerdown', onPointerDown);
+    progEl.addEventListener('pointermove', onPointerMove);
+    progEl.addEventListener('pointerup', onPointerUp);
+    progEl.addEventListener('pointercancel', onPointerUp);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
 
@@ -1142,6 +1160,9 @@
         root.cancelAnimationFrame(rafId);
       }
       progEl.removeEventListener('pointerdown', onPointerDown);
+      progEl.removeEventListener('pointermove', onPointerMove);
+      progEl.removeEventListener('pointerup', onPointerUp);
+      progEl.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
     }
@@ -1191,6 +1212,7 @@
   }
 
   // Export onto window (or global root)
+  root.CINEMA_PACE = 0.48;
   root.drawMath = drawMath;
   root.measureMath = measureMath;
   root.setCinemaSubtitle = setCinemaSubtitle;
