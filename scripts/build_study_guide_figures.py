@@ -918,21 +918,21 @@ def build_fig8_prob_expectation_calculus() -> None:
     # --- Panel (b): IV Smile Multiplicative Ratio Extrapolation vs Direct Overwrite ---
     ax = axes[1]
     moneyness = np.array([0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15])
-    iv_hist = np.array([28.0, 24.5, 22.0, 21.0, 23.0, 26.5, 31.5])
-    # Suppose ATM IV rises to 26.25% (ratio = 1.25x); deep ITM put at K/S=1.15 was 31.5% (150% of 21%)
-    # Direct ATM overwrite sets 1.15 to 26.25% (false IV drop!); multiplicative keeps 31.5 * 1.25 = 39.4%
-    iv_mult = iv_hist * 1.25
+    iv_hist = np.array([102.0, 89.0, 82.5, 80.0, 87.5, 104.0, 141.0 / 1.10])
+    # Suppose ATM IV rises 1.10x from 80% to 88%; deep ITM put at K/S=1.15 reaches 141%
+    # Direct ATM overwrite sets 1.10 & 1.15 to 88% (false IV drop!); multiplicative keeps 141%
+    iv_mult = iv_hist * 1.10
     iv_overwrite = iv_mult.copy()
-    iv_overwrite[-2:] = 26.25  # overwriting deep ITM with ATM IV
+    iv_overwrite[-2:] = 88.0  # overwriting deep ITM with ATM IV (88%)
 
-    ax.plot(moneyness * 100, iv_hist, color=SLATE, lw=1.7, ls=":", marker="o", ms=4.5, label="昨日完整微笑曲线 (ATM=21%)")
-    ax.plot(moneyness * 100, iv_mult, color=NAVY, lw=2.3, marker="s", ms=5, label="乘性比例外推（保持微笑斜率）")
-    ax.plot(moneyness[-3:] * 100, iv_overwrite[-3:], color=CRIMSON, lw=2.3, ls="--", marker="^", ms=6, label="直接平值覆盖（制造虚假暴跌!）")
+    ax.plot(moneyness * 100, iv_hist, color=SLATE, lw=1.7, ls=":", marker="o", ms=4.5, label="昨日完整微笑曲线 (ATM=80%)")
+    ax.plot(moneyness * 100, iv_mult, color=NAVY, lw=2.3, marker="s", ms=5, label="乘性比例外推（ATM=88%, ITM=141%）")
+    ax.plot(moneyness[-3:] * 100, iv_overwrite[-3:], color=CRIMSON, lw=2.3, ls="--", marker="^", ms=6, label="直接平值覆盖（强行压成 ATM=88%!）")
 
     ax.annotate(
         "深度实值直接覆盖平值 IV：\n$141\\%$ 虚高微笑被强行压成 $88\\%$\n产生虚假波动率骤降！",
-        xy=(115, 26.25),
-        xytext=(97, 20.5),
+        xy=(115, 88.0),
+        xytext=(91.5, 74.5),
         fontsize=7.8,
         color=CRIMSON,
         fontweight="bold",
@@ -942,8 +942,8 @@ def build_fig8_prob_expectation_calculus() -> None:
     ax.set_title("(b) 波动率微笑：乘性比例外推 vs 直接覆盖")
     ax.set_xlabel("价值状态 $K/S$（%）")
     ax.set_ylabel("隐含波动率 IV（%）")
-    ax.set_ylim(17.5, 42.5)
-    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.6)
+    ax.set_ylim(68.0, 158.0)
+    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.92, fontsize=7.4)
 
     # --- Panel (c): BS Put price vs sigma & unique IV inversion ---
     ax = axes[2]
@@ -1187,7 +1187,7 @@ def build_fig10_lora_and_causal_split() -> None:
 
     ax.scatter(r_50_shuf * 100, d_iv_shuf * 100, color=SLATE, alpha=0.35, s=20, marker="x", label="独立打乱采样（破坏联合尾部）")
     ax.scatter(r_50_paired * 100, d_iv_paired * 100, color=NAVY, alpha=0.70, s=22, label="同日信封配对 FHS（保留联动）")
-    ax.scatter(crash_z * 100, d_iv_paired[-5:] * 100, color=CRIMSON, s=55, zorder=6, label="暴跌 + 隐波飙升联合尾部")
+    ax.scatter(crash_z * 100, d_iv_paired[-5:] * 100, color=CRIMSON, s=55, zorder=6, label="暴跌 + 隐含波动率飙升联合尾部")
 
     ax.axhline(0, color="#bdc3c7", lw=0.8)
     ax.axvline(0, color="#bdc3c7", lw=0.8)
@@ -1379,7 +1379,7 @@ def build_fig12_ru_cvar_and_wasserstein() -> None:
     ax.plot(x_c, y_abs, color=CRIMSON, lw=2.4, label=rf"尖角绝对值 $y=\rho|x|$ ($\rho={rho_fric}$)")
     ax.scatter([0.0], [0.0], color=CRIMSON, s=55, zorder=6)
     ax.annotate(
-        "次微分静摩擦区间 $[-\\rho, +\\rho]$\n当 $|g + u| \\leq \\rho$ 时死区锁死 $x^*=0$",
+        "次微分静摩擦区间 $[-\\rho, +\\rho]$\n当 $|g + u| \\leq \\rho$ 时不调仓区间锁死 $x^*=0$",
         xy=(0.0, 0.0),
         xytext=(0.0, 0.62),
         ha="center",
@@ -1389,7 +1389,7 @@ def build_fig12_ru_cvar_and_wasserstein() -> None:
         arrowprops={"arrowstyle": "->", "color": CRIMSON, "lw": 1.2},
         bbox={"boxstyle": "round,pad=0.3", "fc": "#fdf2f2", "ec": CRIMSON, "lw": 1.0},
     )
-    ax.set_title("(c) 光滑二次惩罚 vs 尖角静摩擦死区")
+    ax.set_title("(c) 光滑二次惩罚 vs 尖角静摩擦不调仓区间")
     ax.set_xlabel("交易调仓量 $\\Delta x$")
     ax.set_ylabel("惩罚成本")
     ax.set_ylim(-0.05, 1.08)
@@ -1530,7 +1530,7 @@ def build_fig14_hwm_qlike_pbo_intuition() -> None:
 
     ax.plot(t, nav, color=NAVY, lw=2.2, label="复利净值曲线 $\\mathrm{NAV}_t$")
     ax.step(t, hwm, where="post", color=TEAL, lw=1.8, ls="--", label="历史最高水位线 $\\mathrm{HWM}_t$")
-    ax.fill_between(t, nav, hwm, color=CRIMSON, alpha=0.14, label="水下回撤区")
+    ax.fill_between(t, nav, hwm, color=CRIMSON, alpha=0.14, label="回撤区间")
     ax.annotate("", xy=(idx_dd, nav[idx_dd]), xytext=(idx_dd, hwm[idx_dd]),
                 arrowprops={"arrowstyle": "<->", "color": CRIMSON, "lw": 2.0})
     ax.text(
@@ -1615,7 +1615,7 @@ def build_fig14_hwm_qlike_pbo_intuition() -> None:
     ax.text(
         5.0,
         1.12,
-        "过拟合概率 $\\mathrm{PBO} = \\mathbb{P}(\\mathrm{Rank}_{\\mathrm{OOS}}(\\mathrm{IS}\\#1) < 50\\%)$\n目标：$\\mathrm{PBO} < 0.50$（越低越稳健，拒绝“挑参冠军”）",
+        "过拟合概率 $\\mathrm{PBO} = \\mathbb{P}(\\mathrm{Rank}_{\\mathrm{OOS}}(\\mathrm{IS}\\#1) < 50\\%)$\n目标：$\\mathrm{PBO} < 0.50$（越低越稳健，拒绝“样本内最优策略”）",
         ha="center",
         va="center",
         fontsize=8.2,
