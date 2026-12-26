@@ -35,28 +35,37 @@
   \titlepage
 \end{frame}
 
-% ==================== Frame 2: Background / Visual Hook 1 ====================
-\begin{frame}{高股息机构底仓与跨品种对冲}
-  \framesubtitle{Background: Institutional Mandate \& Cross-Asset Tail Risk}
+% ==================== Frame 2: Policy Background ====================
+\begin{frame}{政策背景与机构长期锁仓需求}
+  \framesubtitle{Background: Policy Drivers \& Institutional Mandate}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{0.10cm}
+    \item \textbf{2023 年 1 月 1 日}，上市保险公司全面实施新金融工具会计准则（IFRS 9），将高股息权益资产指定计入其他综合收益科目（FVOCI）——现金分红计入利润表、股价波动不进利润表，但也形成了不可频繁倒手的长期锁仓约束。
+    \item \textbf{2024 年 10 月 10 日}，中国人民银行创设首期规模 \textbf{5,000 亿元} 的证券、基金、保险公司互换便利（SFISF），支持机构以股票 ETF、沪深 300 成分股等资产抵押换入国债或央票，所得资金定向投入股票市场。
+    \item \textbf{2025 年 1 月 22 日}，中央金融办、中国证监会、财政部等六部门联合印发《关于推动中长期资金入市工作的实施方案》，明确力争大型国有保险公司自 2025 年起每年新增保费的 30\% 用于投资 A 股，并全面实行三年以上长周期考核。
+  \end{itemize}
+
+  \vspace{0.06cm}
+  \begin{center}
+    \includegraphics[height=0.23\textheight,keepaspectratio]{photos/inst_insurance.jpg}\\[0.04cm]
+    {\scriptsize 中国保险机构长期高股息资产配置}
+  \end{center}
+\end{frame}
+
+% ==================== Frame 3: Locked-In Spot & Cross-Asset Hedging ====================
+\begin{frame}{高股息底仓与跨品种对冲难题}
+  \framesubtitle{Background: Locked-In Dividend Spot \& Cross-Asset Hedging}
   \small
-  \begin{itemize}\setlength{\itemsep}{0.16cm}
-    \item 保险与年金等机构投资者 {\color{gray}(Institutional Investors)} 长期重仓高股息红利 ETF（\texttt{510880}），受会计锁仓与战略配置约束，无法通过频繁抛售现货来规避 \textcolor{red}{全部现货仓位的下跌风险}。
+  \begin{itemize}\setlength{\itemsep}{0.18cm}
+    \item 上述政策引导保险与年金等机构长期重仓并锁定高股息红利 ETF（\texttt{510880}），在市场大幅下跌时无法通过频繁抛售现货来规避 \textcolor{red}{全部现货仓位的下跌风险}。
     \item 由于国内尚无红利指数期货或期权，机构只能借助上证 50 股指期货（\texttt{IH}）与 50ETF 平值认沽期权实施 \textcolor{blue}{跨品种动态对冲} {\color{gray}(Cross-Asset Hedging)}，而跨品种基差漂移与换月摩擦正是引入两期前瞻分布鲁棒优化的核心动因。
   \end{itemize}
 
-  \vspace{0.20cm}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.48\textwidth}
-      \centering
-      \includegraphics[width=\linewidth]{photos/inst_insurance.jpg}\\[0.08cm]
-      {\footnotesize (a) 中国保险机构长期高股息资产配置}
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \centering
-      \includegraphics[width=\linewidth]{photos/market_crash.jpg}\\[0.08cm]
-      {\footnotesize (b) 极端行情下的市场下跌与波动率跃升}
-    \end{column}
-  \end{columns}
+  \vspace{0.18cm}
+  \begin{center}
+    \includegraphics[height=0.38\textheight,keepaspectratio]{photos/market_crash.jpg}\\[0.08cm]
+    {\footnotesize 极端行情下的市场下跌与波动率跃升}
+  \end{center}
 \end{frame}
 
 % ==================== Frame 3: 510880 Full History (2007-2026) ====================
@@ -345,13 +354,34 @@
   \end{itemize}
 \end{frame}
 
-% ==================== Frame 17: References ====================
-\begin{frame}{Reference and Further Reading}
-  \vspace{0.15cm}
-  \begin{enumerate}\setlength{\itemsep}{0.28cm}
+% ==================== Frame 18: References (1/2) ====================
+\begin{frame}{Reference and Further Reading (1/2)}
+  \framesubtitle{中文参考文献}
+  \footnotesize
+  \vspace{0.08cm}
+  \begin{enumerate}\setlength{\itemsep}{0.18cm}
+    \item 刘彦初, 汤昊文, 钱潮阳. 中国 ETF 期权 Delta 对冲收益的日夜特征研究[J]. 《管理科学学报》, 2024, 27(2): 136--158.
+    \item 王良, 惠朦朦, 许庭嘉. 基于 0-1 混合整数规划及 Cornish-Fisher-CVaR 方法的 ETF 基金最优动态套期保值比率模型[J]. 《系统工程》, 2018, 36(8): 1--17.
+    \item 王佳, 金秀, 苑莹, 等. 基于损失厌恶和模糊厌恶的分布鲁棒投资组合模型[J]. 《系统工程理论与实践》, 2016, 36(2): 288--296.
+    \item 周仁才. 基于风险分解的股指期货套期保值策略研究[J]. 《中国管理科学》, 2013, 21(2): 17--23.
+    \item 柴尚蕾, 郭崇慧. 基于 Mean-CVaR 约束的股指期货动态套期保值模型研究[J]. 《管理工程学报》, 2012, 26(2): 141--147.
+    \item 马林, 刘小茂. 有交易成本的均值-CVaR 有效前沿[J]. 《系统工程学报》, 2008, 23(3): 362--366.
+  \end{enumerate}
+\end{frame}
+
+% ==================== Frame 19: References (2/2) ====================
+\begin{frame}{Reference and Further Reading (2/2)}
+  \framesubtitle{英文参考文献}
+  \scriptsize
+  \vspace{0.04cm}
+  \begin{enumerate}\setlength{\itemsep}{0.10cm}
+    \setcounter{enumi}{6}
     \item J.\ R.\ Birge, F.\ Louveaux, \textit{Introduction to Stochastic Programming}, Springer, 1997.
     \item R.\ T.\ Rockafellar, S.\ Uryasev, Optimization of conditional value-at-risk, \textit{Journal of Risk}, 2(3): 21--41, 2000.
+    \item M.\ Barkhagen, J.\ Blomvall, Modeling and evaluation of the option book hedging problem using stochastic programming, \textit{Quantitative Finance}, 16(2): 259--273, 2016.
     \item P.\ Mohajerin Esfahani, D.\ Kuhn, Data-driven distributionally robust optimization using the Wasserstein metric: performance guarantees and tractable reformulations, \textit{Mathematical Programming}, 171: 115--166, 2018.
+    \item H.\ Bühler, L.\ Gonon, J.\ Teichmann, B.\ Wood, Deep hedging, \textit{Quantitative Finance}, 19(8): 1271--1291, 2019.
+    \item J.\ Blomvall, J.\ Hagenbjörk, Reducing transaction costs for interest rate risk hedging with stochastic programming, \textit{European Journal of Operational Research}, 302(3): 1282--1293, 2022.
     \item J.\ Blanchet, L.\ Chen, X.\ Y.\ Zhou, Distributionally robust mean-variance portfolio selection with Wasserstein distances, \textit{Management Science}, 68(9): 6382--6410, 2022.
     \item A.\ F.\ Ansari et al., Chronos: Learning the language of time series, \textit{Transactions on Machine Learning Research}, 2024.
   \end{enumerate}
