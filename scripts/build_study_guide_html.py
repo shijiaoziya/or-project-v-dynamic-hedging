@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
 """
-Build the museum-grade Interactive Animated HTML Study Guide:
-  docs/study_guide.md + scripts/html_atlas/{real_data_bundle.json, widgets_*.js}
+Build the 100% Pure-Animation Offline Portable Single-File HTML Study Guide:
+  docs/study_guide.md
+  + scripts/html_atlas/{real_data_bundle.json, prepare_katex_offline.py, widgets_*.js}
   -> docs/study_guide.html
+
+Features:
+- ZERO static <img> tags (pure HiDPI Canvas animations for all 45 scenes)
+- ZERO external URLs (100% pre-rendered KaTeX + Base64 .woff2 fonts)
+- Floating 12-Constraint Progressive Unlock HUD (#constraint-hud)
+- 45-Scene Documentary Scrubber + Cinema Autoplay + IntersectionObserver auto-play
 """
 
 from __future__ import annotations
@@ -10,21 +17,101 @@ from __future__ import annotations
 import html
 import json
 import re
+import sys
 from pathlib import Path
 
 import mistune
 from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parent.parent
-MD_PATH = ROOT / "docs" / "study_guide.md"
-OUT_PATH = ROOT / "docs" / "study_guide.html"
+DOCS_DIR = ROOT / "docs"
+MD_PATH = DOCS_DIR / "study_guide.md"
+OUT_PATH = DOCS_DIR / "study_guide.html"
 ATLAS_DIR = ROOT / "scripts" / "html_atlas"
 BUNDLE_PATH = ATLAS_DIR / "real_data_bundle.json"
+KATEX_JS_PATH = ATLAS_DIR / "katex_cache" / "katex.min.js"
+MATH_CANVAS_PATH = ATLAS_DIR / "math_canvas.js"
+
+if str(ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(ROOT / "scripts"))
+
+from html_atlas.prepare_katex_offline import (
+    build_inlined_katex_css,
+    prerender_formulas,
+)
+
 WIDGET_FILES = [
-    ATLAS_DIR / "widgets_ch0_ch2a.js",
-    ATLAS_DIR / "widgets_ch2b_fhs.js",
+    ATLAS_DIR / "widgets_ch0_ch1.js",
+    ATLAS_DIR / "widgets_ch2_vol.js",
+    ATLAS_DIR / "widgets_ch2_fhs.js",
     ATLAS_DIR / "widgets_ch3_ch5.js",
+    ATLAS_DIR / "widgets_extra_ch0_ch2.js",
+    ATLAS_DIR / "widgets_extra_ch2_ch5.js",
+    ATLAS_DIR / "widgets_extra_or_geo.js",
 ]
+
+CONSTRAINTS_SPEC: list[tuple[str, str, str]] = [
+    ("C1", "期货纯空头边界", r"-1 \le x_{\text{fut}} \le 0"),
+    ("C2", "期权纯多头边界", r"0 \le x_{\text{put}} \le 1"),
+    ("C3", "30% 保证金上限", r"0.12|x_{\text{fut}}| + \frac{P}{S}x_{\text{put}} \le 0.30"),
+    ("C4", "T-5 展期归零", r"x_{t-1}^{\text{eff}} = (1 - r_j)x_{t-1}"),
+    ("C5", "第 1 期组合收益", r"w_{1,s} = h_{1,t}^{(s)} + \Sigma_{1,t,s} x_1"),
+    ("C6", "10 日累计收益", r"w_{10,s} = w_{1,s} + h_{2,t}^{(s)} + \Sigma_{2,t,s} x_2"),
+    ("C7", "95% CVaR 线性松弛", r"z_s \ge -w_s - \eta,\; z_s \ge 0"),
+    ("C8", "L1 换手线性拆分", r"x_1 = x_{t-1}^{\text{eff}} + u_1^+ - u_1^-"),
+    ("C9", "期货绝对值拆分", r"x_{\text{fut}} = x_{\text{fp}} - x_{\text{fn}}"),
+    ("C10", "T-5 跨期展期耦合", r"x_2 = x_1^{\text{after-roll}} + u_2^+ - u_2^-"),
+    ("C11", "Wasserstein-1 SOCP", r"\|x_k\|_2 \le t_k"),
+    ("C12", "非对称滞回死区", r"15\% / +3\% / -20\% / 3\%"),
+]
+
+SCENE_TITLES: dict[str, str] = {
+    "w-dilemma-seesaw": "一亿元的两难",
+    "w-etf-treemap": "两只篮子的成分",
+    "w-exdiv-tr": "除息日的假暴跌",
+    "w-logret-add": "对数收益可相加",
+    "w-short-basis-drift": "做空与基差漂移",
+    "w-cont-compound": "连续复利的极限",
+    "w-backwardation-bleed": "贴水收敛的失血",
+    "w-mtm-put-lab": "会弯的保护线",
+    "w-bs-iv-solver": "反解隐含波动率",
+    "w-put-convexity-lab": "平值期权的凸性峰",
+    "w-orderbook-impact": "盘口滑点与冲击",
+    "w-t5-rollover-reset": "T-5 换月归零",
+    "w-crash-rescue-waterfall": "暴跌中的救援",
+    "w-vol-cluster-causal": "波动率会扎堆",
+    "w-cov-quadrants": "协方差四象限",
+    "w-fat-tail-sim": "厚尾里的黑天鹅",
+    "w-ewma-ghost": "均线的幽灵跳变",
+    "w-overlap-5x5": "重叠窗口的假相关",
+    "w-rv5-close2close": "五日已实现波动率",
+    "w-day100-105": "第 5 步才是纯未来",
+    "w-median-jensen-clamp": "中位数与截断护栏",
+    "w-chronos-nn": "Chronos-2 LoRA 预测",
+    "w-engines-covariates": "三引擎与 11 协变量",
+    "w-q9-vs-s300": "9 个分位点不够用",
+    "w-t5-norm-wash": "事前标尺防洗白",
+    "w-fhs-pipeline-6scen": "六情景生成管线",
+    "w-deep-itm-iv": "深度实值的波动率",
+    "w-bs-repricing-matrix": "情景变成矩阵",
+    "w-convex-marble": "碗与搓衣板",
+    "w-cvar-laser": "CVaR 激光切片",
+    "w-constraint-sculptor": "庖丁解牛可行域",
+    "w-margin-l1-poly": "换手不对倒",
+    "w-t6-roll-coupling": "T-6 短视的双倍费",
+    "w-wasserstein-socp": "搬土距离与蛋筒",
+    "w-socp-616-blueprint": "616 变量蓝图",
+    "w-kkt-hysteresis": "静摩擦与滞回带",
+    "w-vss-umbrella": "带伞决策的价值",
+    "w-mtm-ledger-3day": "三日盯市台账",
+    "w-hwm-drawdown-ann": "水位线与回撤",
+    "w-sharpe-cvar-gauge": "夏普仪表与尾部",
+    "w-qlike-cliff": "QLIKE 不对称悬崖",
+    "w-cscv-pbo-shuffle": "过拟合概率检验",
+    "w-backtest-replay": "八年全周期回放",
+    "w-ablation-vss-regimes": "消融阶梯与四周期",
+    "w-plateau-capacity": "参数高原与容量",
+}
 
 
 def safe_inline_script(text: str) -> str:
@@ -32,10 +119,53 @@ def safe_inline_script(text: str) -> str:
     return text.replace("</script>", "<\\/script>").replace("</SCRIPT>", "<\\/SCRIPT>")
 
 
-def convert_markdown_with_math_protection(md_text: str) -> str:
+def rewrite_prose_figure_refs(text: str) -> str:
+    """Rewrite static figure references in prose for pure-animation HTML."""
+    text = re.sub(r"综上(?:可见)?\s*[（(]\s*见图\s*[\d–\-~,、与和\s]+\s*[）)]", "综上可见", text)
+    text = re.sub(r"下面(?:结合|对照|我们用)图\s*\d+[^。：\n]*[。：]", "", text)
+    text = re.sub(r"[（(]\s*[^（）()\n]*?见图\s*[\d–\-~,、与和\s]+\s*[）)]", "", text)
+    text = re.sub(r"[（(]\s*图\s*\d+(?:\s*[–\-~,、与和]\s*(?:图\s*)?\d+)*\s*[）)]", "", text)
+    text = re.sub(r"如图\s*[\d–\-~,、与和\s]+所示", "如下方动画所示", text)
+    text = re.sub(r"见图\s*[\d–\-~,、与和\s]+", "见下方动画", text)
+    text = re.sub(r"图\s*\d+\s*[与和–\-~至到]\s*(?:图\s*)?\d+", "下方动画", text)
+    return text
+
+
+def normalize_indented_tables(md_text: str) -> str:
+    """Dedent 2-to-8-space-indented GFM tables inside lists so mistune parses them as <table>."""
+    lines = md_text.splitlines()
+    out: list[str] = []
+    i = 0
+    n = len(lines)
+    sep_re = re.compile(r"^\|(?:\s*[:\-]{2,}\s*\|)+")
+    pipe_re = re.compile(r"^ {2,8}\|")
+
+    while i < n:
+        if pipe_re.match(lines[i]):
+            j = i
+            while j < n and pipe_re.match(lines[j]):
+                j += 1
+            block = lines[i:j]
+            if len(block) >= 2 and any(sep_re.match(ln.lstrip()) for ln in block):
+                if out and out[-1].strip() != "":
+                    out.append("")
+                for ln in block:
+                    out.append(ln.lstrip())
+                if j < n and lines[j].strip() != "":
+                    out.append("")
+                i = j
+                continue
+        out.append(lines[i])
+        i += 1
+    return "\n".join(out)
+
+
+def convert_markdown_with_math_protection(
+    md_text: str,
+) -> tuple[str, list[str], list[str], list[str]]:
     """
-    Protect $$...$$ display math, $...$ inline math, and <!-- ANIM:id --> markers
-    before running mistune Markdown conversion, then restore them cleanly.
+    Strip static figure embeds, protect $$...$$, $...$, <!-- ANIM:id -->,
+    and <!-- CONSTRAINT:Ck --> markers before mistune conversion.
     """
     display_maths: list[str] = []
     inline_maths: list[str] = []
@@ -45,6 +175,10 @@ def convert_markdown_with_math_protection(md_text: str) -> str:
         idx = len(anim_ids)
         anim_ids.append(match.group(1).strip())
         return f"\n\nXKANIMMOUNTX{idx}X\n\n"
+
+    def _sub_constraint(match: re.Match[str]) -> str:
+        cid = match.group(1).strip().upper()
+        return f"\n\nXKCONSTRAINTX{cid}X\n\n"
 
     def _sub_display(match: re.Match[str]) -> str:
         idx = len(display_maths)
@@ -56,73 +190,68 @@ def convert_markdown_with_math_protection(md_text: str) -> str:
         inline_maths.append(match.group(1))
         return f"XKMATHINLX{idx}X"
 
-    protected = re.sub(r"<!--\s*ANIM:([a-zA-Z0-9_-]+)\s*-->", _sub_anim, md_text)
+    # Strip static image embeds for pure-animation HTML
+    cleaned = re.sub(r"(?m)^!\[[^\]]*\]\(figures/atlas_[^)]+\)\s*$", "", md_text)
+    cleaned = normalize_indented_tables(cleaned)
+
+    protected = re.sub(r"<!--\s*ANIM:([a-zA-Z0-9_-]+)\s*-->", _sub_anim, cleaned)
+    protected = re.sub(r"<!--\s*CONSTRAINT:(C\d+)\s*-->", _sub_constraint, protected)
     protected = re.sub(r"\$\$(.*?)\$\$", _sub_display, protected, flags=re.DOTALL)
     protected = re.sub(r"(?<!\\)\$([^\n$]+?)(?<!\\)\$", _sub_inline, protected)
-    # Handle CJK-punctuation-adjacent **bold** where CommonMark flanking rules fail
+    protected = rewrite_prose_figure_refs(protected)
+    # Fix CJK-punctuation-adjacent **“...”** bold where CommonMark flanking rules fail
     protected = re.sub(r"\*\*([^\n*]+?)\*\*", r"<strong>\1</strong>", protected)
 
     md_parser = mistune.create_markdown(escape=False, plugins=["table"])
     raw_html = md_parser(protected)
-
-    for idx, m in enumerate(display_maths):
-        escaped = html.escape(m, quote=False)
-        raw_html = raw_html.replace(
-            f"XKMATHDISPX{idx}X",
-            f'<div class="math-display">$${escaped}$$</div>',
-        )
-
-    for idx, m in enumerate(inline_maths):
-        escaped = html.escape(m, quote=False)
-        raw_html = raw_html.replace(f"XKMATHINLX{idx}X", f"${escaped}$")
-
-    for idx, wid in enumerate(anim_ids):
-        token = f"XKANIMMOUNTX{idx}X"
-        div_html = f'<div class="anim-card"><div id="{html.escape(wid, quote=True)}"></div></div>'
-        raw_html = raw_html.replace(f"<p>{token}</p>", div_html)
-        raw_html = raw_html.replace(token, div_html)
-
-    return raw_html
+    return raw_html, display_maths, inline_maths, anim_ids
 
 
-def enhance_html_and_build_toc(raw_html: str) -> tuple[str, str]:
+def enhance_html_and_build_toc(
+    raw_html: str,
+    anim_ids: list[str],
+) -> tuple[str, str, list[dict[str, object]]]:
     """
     Post-process HTML with BeautifulSoup:
-    - Assign deterministic IDs to h1/h2/h3 and extract TOC items (h2/h3)
+    - Assign deterministic IDs to h1/h2/h3/h4 and extract TOC items (h2/h3)
     - Wrap <table> in <div class="table-wrap">
-    - Upgrade standalone <img> into <figure class="atlas-figure"> with lazy loading & figcaption
+    - Ensure 0 <img> tags remain
+    - Assign scene metadata (chapter 0..5, scene 1..45)
     """
     soup = BeautifulSoup(raw_html, "html.parser")
 
     toc_items: list[tuple[str, str, str]] = []
+    current_chapter = 0
+    heading_chapters: dict[str, int] = {}
+
     for sec_counter, tag in enumerate(soup.find_all(["h1", "h2", "h3", "h4"]), start=1):
         sec_id = f"sec-{sec_counter}"
         tag["id"] = sec_id
+        text = tag.get_text(" ", strip=True)
+        if tag.name == "h2":
+            m_ch = re.match(r"^(?:第\s*)?(\d+)", text)
+            if m_ch:
+                current_chapter = int(m_ch.group(1))
+        heading_chapters[sec_id] = current_chapter
         if tag.name in ("h2", "h3"):
-            toc_items.append((tag.name, sec_id, tag.get_text(" ", strip=True)))
+            toc_items.append((tag.name, sec_id, text))
+
+    anim_chapters: dict[int, int] = {}
+    active_ch = 0
+    for el in soup.descendants:
+        if getattr(el, "name", None) == "h2" and el.get("id") in heading_chapters:
+            active_ch = heading_chapters[el["id"]]
+        elif isinstance(el, str) and "XKANIMMOUNTX" in el:
+            for m in re.finditer(r"XKANIMMOUNTX(\d+)X", el):
+                anim_chapters[int(m.group(1))] = active_ch
 
     for table in soup.find_all("table"):
         wrap = soup.new_tag("div", attrs={"class": "table-wrap"})
         table.wrap(wrap)
 
+    # Guarantee 0 static <img> tags in pure-animation HTML
     for img in soup.find_all("img"):
-        img["loading"] = "lazy"
-        existing_cls = img.get("class", [])
-        if isinstance(existing_cls, str):
-            existing_cls = existing_cls.split()
-        img["class"] = list(dict.fromkeys([*existing_cls, "zoomable-img"]))
-
-        alt_text = (img.get("alt") or "").strip()
-        parent = img.parent
-        if parent and parent.name == "p" and len(list(parent.children)) == 1:
-            fig = soup.new_tag("figure", attrs={"class": "atlas-figure"})
-            img_copy = img.extract()
-            fig.append(img_copy)
-            if alt_text:
-                cap = soup.new_tag("figcaption")
-                cap.string = alt_text
-                fig.append(cap)
-            parent.replace_with(fig)
+        img.decompose()
 
     toc_html_parts: list[str] = []
     for level, sec_id, text in toc_items:
@@ -131,7 +260,87 @@ def enhance_html_and_build_toc(raw_html: str) -> tuple[str, str]:
             f'<a href="#{sec_id}" class="{cls}" data-target="{sec_id}">{html.escape(text)}</a>'
         )
 
-    return str(soup), "\n".join(toc_html_parts)
+    scenes_meta: list[dict[str, object]] = []
+    for idx, wid in enumerate(anim_ids):
+        scene_num = idx + 1
+        ch = anim_chapters.get(idx, 0)
+        scenes_meta.append(
+            {
+                "scene": scene_num,
+                "id": f"scene-{scene_num:02d}",
+                "widgetId": wid,
+                "chapter": ch,
+                "title": SCENE_TITLES.get(wid, wid),
+            }
+        )
+
+    return str(soup), "\n".join(toc_html_parts), scenes_meta
+
+
+def restore_math_anims_and_hud(
+    body_html: str,
+    toc_html: str,
+    display_maths: list[str],
+    inline_maths: list[str],
+    scenes_meta: list[dict[str, object]],
+) -> tuple[str, str, str]:
+    """Pre-render all formulas (body, TOC, and 12 constraints) via offline KaTeX."""
+    constraint_texs = [tex for _, _, tex in CONSTRAINTS_SPEC]
+    all_pairs: list[tuple[str, bool]] = (
+        [(tex, True) for tex in display_maths]
+        + [(tex, False) for tex in inline_maths]
+        + [(tex, False) for tex in constraint_texs]
+    )
+    rendered_all = prerender_formulas(all_pairs)
+
+    n_disp = len(display_maths)
+    n_inl = len(inline_maths)
+    rendered_display = rendered_all[:n_disp]
+    rendered_inline = rendered_all[n_disp : n_disp + n_inl]
+    rendered_constraints = rendered_all[n_disp + n_inl :]
+
+    for idx, r_html in enumerate(rendered_display):
+        token = f"XKMATHDISPX{idx}X"
+        body_html = body_html.replace(token, f'<div class="math-display">{r_html}</div>')
+        toc_html = toc_html.replace(token, r_html)
+
+    for idx, r_html in enumerate(rendered_inline):
+        token = f"XKMATHINLX{idx}X"
+        body_html = body_html.replace(token, r_html)
+        toc_html = toc_html.replace(token, r_html)
+
+    for idx, meta in enumerate(scenes_meta):
+        token = f"XKANIMMOUNTX{idx}X"
+        scene_num = meta["scene"]
+        scene_id = meta["id"]
+        wid = str(meta["widgetId"])
+        ch = meta["chapter"]
+        div_html = (
+            f'<div class="anim-card" data-scene="{scene_num}" data-chapter="{ch}" id="{scene_id}">'
+            f'<div id="{html.escape(wid, quote=True)}"></div></div>'
+        )
+        body_html = body_html.replace(f"<p>{token}</p>", div_html)
+        body_html = body_html.replace(token, div_html)
+
+    hud_items_html: list[str] = []
+    for (cid, label, _), katex_html in zip(CONSTRAINTS_SPEC, rendered_constraints):
+        ctok = f"XKCONSTRAINTX{cid}X"
+        anchor_html = f'<span class="constraint-anchor" data-constraint="{cid}" id="c-{cid}"></span>'
+        body_html = body_html.replace(f"<p>{ctok}</p>", anchor_html)
+        body_html = body_html.replace(ctok, anchor_html)
+
+        hud_items_html.append(
+            f'<button type="button" class="hud-item locked" data-constraint="{cid}" '
+            f'data-target="c-{cid}">'
+            f'<div class="hud-item-top">'
+            f'<span class="hud-cid">{cid}</span>'
+            f'<span class="hud-label">{html.escape(label)}</span>'
+            f'</div>'
+            f'<div class="hud-math">{katex_html}</div>'
+            f'</button>'
+        )
+
+    return body_html, toc_html, "\n".join(hud_items_html)
 
 
 HTML_TEMPLATE = """<!DOCTYPE html>
@@ -139,15 +348,18 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Project V 技术讲义 · 基于时序情景预测的衍生品动态对冲与组合优化</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <title>Project V 技术讲义</title>
+  <style>
+__KATEX_INLINED_CSS__
+  </style>
   <style>
     :root {
       --bg-page: #0f141e;
       --bg-card: #161c28;
       --bg-elevated: #1b2333;
       --bg-sidebar: #111722;
-      --bg-topbar: rgba(15, 20, 30, 0.90);
+      --bg-topbar: rgba(15, 20, 30, 0.94);
+      --bg-hud: rgba(17, 23, 34, 0.90);
       --text-main: #e2e8f0;
       --text-strong: #f8fafc;
       --text-muted: #94a3b8;
@@ -155,13 +367,24 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       --border-strong: rgba(148, 163, 184, 0.28);
       --accent: #f7b731;
       --accent-blue: #3b82f6;
+      --emerald: #10b981;
       --quote-bg: rgba(41, 98, 255, 0.08);
       --table-stripe: rgba(255, 255, 255, 0.025);
       --table-hover: rgba(247, 183, 49, 0.06);
       --code-bg: rgba(148, 163, 184, 0.14);
       --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.35);
-      --sidebar-w: 296px;
-      --topbar-h: 56px;
+      --toc-w: 250px;
+      --hud-w: 0px;
+      --topbar-h: 52px;
+      --header-total-h: 52px;
+    }
+
+    body.hud-visible {
+      --hud-w: 260px;
+    }
+
+    body.sidebar-collapsed {
+      --toc-w: 0px;
     }
 
     body.light-theme {
@@ -169,7 +392,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       --bg-card: #ffffff;
       --bg-elevated: #f1f5f9;
       --bg-sidebar: #f1f5f9;
-      --bg-topbar: rgba(248, 250, 252, 0.92);
+      --bg-topbar: rgba(248, 250, 252, 0.94);
+      --bg-hud: rgba(255, 255, 255, 0.94);
       --text-main: #1e293b;
       --text-strong: #0f172a;
       --text-muted: #475569;
@@ -177,6 +401,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       --border-strong: rgba(15, 23, 42, 0.22);
       --accent: #d97706;
       --accent-blue: #1d4ed8;
+      --emerald: #059669;
       --quote-bg: rgba(29, 78, 216, 0.06);
       --table-stripe: rgba(15, 23, 42, 0.025);
       --table-hover: rgba(217, 119, 6, 0.07);
@@ -188,7 +413,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
     html {
       scroll-behavior: smooth;
-      scroll-padding-top: calc(var(--topbar-h) + 20px);
+      scroll-padding-top: calc(var(--topbar-h) + 18px);
     }
 
     body {
@@ -202,19 +427,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       transition: background 0.2s ease, color 0.2s ease;
     }
 
-    /* Top Reading Progress Bar */
-    #reading-progress {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 0%;
-      height: 3px;
-      background: linear-gradient(90deg, var(--accent-blue), var(--accent));
-      z-index: 1200;
-      transition: width 0.08s linear;
-    }
-
-    /* Top Navigation Bar */
+    /* Minimalist 52px Top Bar */
     .topbar {
       position: fixed;
       top: 0;
@@ -228,8 +441,20 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       align-items: center;
       justify-content: space-between;
       padding: 0 20px;
-      z-index: 1000;
+      z-index: 1050;
       gap: 12px;
+    }
+
+    #reading-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent));
+      z-index: 1060;
+      transition: width 0.08s linear;
+      pointer-events: none;
     }
 
     .topbar-left {
@@ -246,20 +471,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .topbar-pill {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(247, 183, 49, 0.16);
-      color: var(--accent);
-      border: 1px solid rgba(247, 183, 49, 0.35);
-      flex-shrink: 0;
+      letter-spacing: 0.01em;
     }
 
     .topbar-actions {
@@ -274,15 +486,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       color: var(--text-main);
       border: 1px solid var(--border-strong);
       border-radius: 8px;
-      padding: 6px 12px;
+      padding: 5px 11px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.15s ease;
+      transition: all 0.18s ease;
       font-family: inherit;
+      white-space: nowrap;
     }
 
     .ui-btn:hover {
@@ -290,30 +503,49 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       color: var(--accent);
     }
 
-    /* Layout Shell */
-    .layout-shell {
-      display: flex;
-      padding-top: var(--topbar-h);
-      min-height: 100vh;
+    .hud-top-btn.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+      width: 0;
+      padding-left: 0;
+      padding-right: 0;
+      border-width: 0;
+      overflow: hidden;
+      margin: 0;
     }
 
-    /* Left Sticky TOC Sidebar */
+    .hud-top-btn.is-active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* TRUE Non-Overlapping 3-Column CSS Grid Layout */
+    .layout-shell {
+      display: grid;
+      grid-template-columns: var(--toc-w, 250px) minmax(0, 1fr) var(--hud-w, 0px);
+      padding-top: var(--topbar-h);
+      min-height: 100vh;
+      transition: grid-template-columns 0.24s ease;
+    }
+
     #toc-sidebar {
-      position: fixed;
+      position: sticky;
       top: var(--topbar-h);
-      left: 0;
-      bottom: 0;
-      width: var(--sidebar-w);
+      height: calc(100vh - var(--topbar-h));
       background: var(--bg-sidebar);
       border-right: 1px solid var(--border);
       overflow-y: auto;
       padding: 18px 14px 36px;
-      z-index: 900;
-      transition: transform 0.22s ease;
+      min-width: 0;
+      transition: opacity 0.2s ease, padding 0.2s ease;
     }
 
     body.sidebar-collapsed #toc-sidebar {
-      transform: translateX(-100%);
+      opacity: 0;
+      pointer-events: none;
+      padding: 0;
+      border-right: none;
+      overflow: hidden;
     }
 
     .toc-header {
@@ -363,30 +595,21 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       font-weight: 700;
     }
 
-    /* Main Content Area */
     .main-wrap {
-      flex: 1;
-      margin-left: var(--sidebar-w);
-      padding: 28px 32px 80px;
-      transition: margin-left 0.22s ease;
       min-width: 0;
-    }
-
-    body.sidebar-collapsed .main-wrap {
-      margin-left: 0;
+      padding: 28px 32px 80px;
     }
 
     #content {
-      max-width: 940px;
+      max-width: 860px;
       margin: 0 auto;
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 40px 48px 56px;
+      padding: 40px 44px 56px;
       box-shadow: var(--shadow-card);
     }
 
-    /* Typography */
     #content h1 {
       font-size: 28px;
       line-height: 1.32;
@@ -423,27 +646,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       text-align: justify;
     }
 
-    #content strong {
-      color: var(--text-strong);
-    }
-
-    #content a {
-      color: var(--accent-blue);
-      text-decoration: none;
-    }
-
-    #content a:hover {
-      text-decoration: underline;
-    }
-
-    #content ul, #content ol {
-      margin: 0 0 16px;
-      padding-left: 24px;
-    }
-
-    #content li {
-      margin-bottom: 8px;
-    }
+    #content strong { color: var(--text-strong); }
+    #content a { color: var(--accent-blue); text-decoration: none; }
+    #content a:hover { text-decoration: underline; }
+    #content ul, #content ol { margin: 0 0 16px; padding-left: 24px; }
+    #content li { margin-bottom: 8px; }
 
     #content blockquote {
       margin: 18px 0 22px;
@@ -454,15 +661,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       color: var(--text-main);
     }
 
-    #content blockquote p:last-child {
-      margin-bottom: 0;
-    }
-
-    #content hr {
-      border: none;
-      border-top: 1px solid var(--border-strong);
-      margin: 36px 0;
-    }
+    #content blockquote p:last-child { margin-bottom: 0; }
+    #content hr { border: none; border-top: 1px solid var(--border-strong); margin: 36px 0; }
 
     #content code {
       background: var(--code-bg);
@@ -472,7 +672,6 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       font-size: 0.9em;
     }
 
-    /* Math Display */
     .math-display {
       overflow-x: auto;
       overflow-y: hidden;
@@ -483,11 +682,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       border-radius: 10px;
     }
 
-    .katex-display {
-      margin: 0.35em 0 !important;
-    }
+    .katex-display { margin: 0.35em 0 !important; }
 
-    /* Responsive Tables */
     .table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -519,113 +715,334 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       vertical-align: top;
     }
 
-    #content tbody tr:nth-child(even) {
-      background: var(--table-stripe);
-    }
+    #content tbody tr:nth-child(even) { background: var(--table-stripe); }
+    #content tbody tr:hover { background: var(--table-hover); }
 
-    #content tbody tr:hover {
-      background: var(--table-hover);
-    }
-
-    /* Museum-Grade Figures & Lightbox */
-    .atlas-figure {
-      margin: 24px 0 28px;
-      padding: 12px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-strong);
-      border-radius: 12px;
-      text-align: center;
-    }
-
-    .atlas-figure img {
-      max-width: 100%;
-      height: auto;
-      border-radius: 8px;
-      display: block;
-      margin: 0 auto;
-      cursor: zoom-in;
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
-    }
-
-    .atlas-figure img:hover {
-      transform: scale(1.006);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
-    }
-
-    .atlas-figure figcaption {
-      margin-top: 10px;
-      font-size: 13px;
-      color: var(--text-muted);
-      line-height: 1.5;
-    }
-
-    /* Animation Widget Mounts */
+    /* Global CSS Clutter Shield & Sleek Interactive Cards */
     .anim-card {
-      margin: 24px 0 28px;
+      margin: 26px 0 30px;
       min-height: 80px;
+      scroll-margin-top: calc(var(--topbar-h) + 18px);
+      border-radius: 14px;
+      transition: box-shadow 0.25s ease;
     }
 
-    /* Lightbox Modal */
-    #lightbox-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(8, 12, 20, 0.92);
-      z-index: 2000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      padding: 24px;
-      cursor: zoom-out;
+    .anim-card.in-view {
+      box-shadow: 0 0 0 1px rgba(247, 183, 49, 0.20);
     }
 
-    #lightbox-modal.open {
+    .scene-frame {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .scene-cont-top,
+    .scene-cont-bot,
+    .scene-tag.num,
+    .atlas-badges,
+    .atlas-w-sub,
+    .atlas-next-btn,
+    .aw-bus-pill {
+      display: none !important;
+    }
+
+    .cinema-stage {
+      position: relative;
       display: flex;
+      flex-direction: column;
+      height: auto !important;
     }
 
-    #lightbox-img {
-      max-width: 94vw;
-      max-height: 84vh;
-      border-radius: 10px;
-      box-shadow: 0 18px 56px rgba(0, 0, 0, 0.65);
-      background: #fff;
-      cursor: default;
+    .cinema-stage canvas {
+      display: block;
+      width: 100%;
+      flex-shrink: 0;
     }
 
-    #lightbox-caption {
-      margin-top: 12px;
-      color: #e2e8f0;
-      font-size: 14px;
+    .cinema-subtitle {
+      position: relative;
+      padding: 10px 16px;
+      min-height: 40px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(11, 15, 25, 0.96);
+      color: #f1f5f9;
+      font-size: 13px;
+      line-height: 1.45;
       text-align: center;
-      max-width: 80vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
     }
 
-    #lightbox-close {
-      position: fixed;
-      top: 18px;
-      right: 24px;
-      background: rgba(255, 255, 255, 0.12);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 999px;
-      width: 38px;
-      height: 38px;
-      font-size: 20px;
-      line-height: 1;
+    body.light-theme .cinema-subtitle {
+      background: #0f172a;
+      color: #f8fafc;
+      border-top-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .cinema-subtitle .katex {
+      font-size: 1em;
+    }
+
+    .cinema-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: rgba(148, 163, 184, 0.18);
+      cursor: pointer;
+      z-index: 25;
+      transition: height 0.15s ease;
+    }
+
+    .cinema-progress:hover {
+      height: 4px;
+    }
+
+    .cinema-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent));
+      pointer-events: none;
+    }
+
+    .constraint-anchor {
+      display: block;
+      height: 1px;
+      scroll-margin-top: calc(var(--topbar-h) + 24px);
+    }
+
+    /* Non-Overlapping Column 3 Constraint HUD (>= 1380px) */
+    #constraint-hud {
+      position: sticky;
+      top: var(--topbar-h);
+      height: calc(100vh - var(--topbar-h));
+      padding: 16px 14px 16px 0;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    body.hud-visible #constraint-hud {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    body:not(.hud-visible) #constraint-hud {
+      padding: 0;
+    }
+
+    .hud-panel {
+      background: var(--bg-hud);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      max-height: 100%;
+      overflow: hidden;
+    }
+
+    .hud-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(247, 183, 49, 0.08);
+      flex-shrink: 0;
+      gap: 8px;
+    }
+
+    .hud-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-strong);
+      white-space: nowrap;
+    }
+
+    .hud-toggle-btn {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
       cursor: pointer;
     }
 
-    @media (max-width: 1080px) {
-      #toc-sidebar {
-        transform: translateX(-100%);
+    .hud-list {
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hud-item {
+      width: 100%;
+      text-align: left;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 9px;
+      cursor: pointer;
+      color: var(--text-main);
+      font-family: inherit;
+      transition: all 0.22s ease;
+    }
+
+    .hud-item.locked {
+      opacity: 0.30;
+      filter: grayscale(1);
+    }
+
+    body.light-theme #constraint-hud .hud-item.locked {
+      opacity: 0.55;
+      color: #475569;
+    }
+
+    .hud-item.active {
+      opacity: 1;
+      filter: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 0 14px rgba(247, 183, 49, 0.28);
+      animation: hudPulse 1.6s infinite;
+    }
+
+    .hud-item.unlocked {
+      opacity: 1;
+      filter: none;
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    @keyframes hudPulse {
+      0%, 100% { box-shadow: 0 0 0 1px var(--accent), 0 0 10px rgba(247, 183, 49, 0.25); }
+      50% { box-shadow: 0 0 0 2px var(--accent), 0 0 18px rgba(247, 183, 49, 0.45); }
+    }
+
+    .hud-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      margin-bottom: 3px;
+    }
+
+    .hud-cid {
+      font-weight: 800;
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .hud-label {
+      flex: 1;
+      font-weight: 700;
+      color: var(--text-strong);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hud-state {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .hud-item.active .hud-state { color: var(--accent); }
+    .hud-item.unlocked .hud-state { color: var(--emerald); }
+
+    .hud-math {
+      font-size: 11.5px;
+      overflow-x: auto;
+      white-space: nowrap;
+      color: var(--text-main);
+    }
+
+    /* < 1380px: 2-Column / 1-Column + Unobtrusive Bottom-Right Pill */
+    @media (max-width: 1379px) {
+      .layout-shell {
+        grid-template-columns: var(--toc-w, 240px) minmax(0, 1fr);
       }
+
+      #constraint-hud {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        top: auto;
+        height: auto;
+        width: auto;
+        max-width: calc(100vw - 32px);
+        padding: 0;
+        z-index: 950;
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      body.hud-empty #constraint-hud {
+        display: none;
+      }
+
+      #constraint-hud:not(.mobile-expanded) .hud-panel {
+        border-radius: 999px;
+      }
+
+      #constraint-hud:not(.mobile-expanded) .hud-header {
+        border-bottom: none;
+        padding: 7px 14px;
+        cursor: pointer;
+      }
+
+      #constraint-hud:not(.mobile-expanded) .hud-list {
+        display: none;
+      }
+
+      #constraint-hud.mobile-expanded .hud-panel {
+        width: 286px;
+        max-height: 62vh;
+      }
+    }
+
+    @media (max-width: 1080px) {
+      .layout-shell {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      #toc-sidebar {
+        position: fixed;
+        top: var(--topbar-h);
+        left: 0;
+        bottom: 0;
+        width: 260px;
+        z-index: 960;
+        transform: translateX(-100%);
+        opacity: 1;
+        pointer-events: auto;
+        padding: 18px 14px 36px;
+      }
+
       body.sidebar-open-mobile #toc-sidebar {
         transform: translateX(0);
       }
+
       .main-wrap {
-        margin-left: 0;
-        padding: 20px 14px 60px;
+        padding: 20px 14px 64px;
       }
+
       #content {
         padding: 24px 20px 40px;
       }
@@ -633,19 +1050,16 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   </style>
 </head>
 <body>
-  <div id="reading-progress"></div>
-
   <header class="topbar">
     <div class="topbar-left">
       <button id="btn-toggle-sidebar" class="ui-btn" type="button" title="展开/收起目录">☰ 目录</button>
-      <div class="topbar-brand">
-        <span>Project V 技术讲义</span>
-        <span class="topbar-pill">110 图 · 12 交互实验室</span>
-      </div>
+      <div class="topbar-brand">Project V 技术讲义</div>
     </div>
     <div class="topbar-actions">
-      <button id="btn-toggle-theme" class="ui-btn" type="button">☀️ 浅色讲义模式</button>
+      <button id="btn-toggle-hud-top" class="ui-btn hud-top-btn is-hidden" type="button" title="展开/收起约束舱">约束舱 <span id="hud-top-count">0/12</span></button>
+      <button id="btn-toggle-theme" class="ui-btn" type="button">☀️ 浅色讲义</button>
     </div>
+    <div id="reading-progress"></div>
   </header>
 
   <div class="layout-shell">
@@ -661,61 +1075,238 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         __BODY_HTML__
       </article>
     </main>
-  </div>
 
-  <div id="lightbox-modal" role="dialog" aria-modal="true" aria-label="图片放大预览">
-    <button id="lightbox-close" type="button" aria-label="关闭预览">×</button>
-    <img id="lightbox-img" src="" alt="" />
-    <div id="lightbox-caption"></div>
+    <aside id="constraint-hud" aria-label="运筹约束装配舱">
+      <div class="hud-panel">
+        <div class="hud-header" id="hud-header-bar">
+          <div class="hud-title">约束 <span id="hud-unlock-count">0</span>/12</div>
+          <button id="btn-toggle-hud" class="hud-toggle-btn" type="button">收起</button>
+        </div>
+        <div class="hud-list" id="hud-list">
+          __HUD_ITEMS_HTML__
+        </div>
+      </div>
+    </aside>
   </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
 
   <script>
     window.ATLAS_DATA = __ATLAS_DATA_JSON__;
+    window.ATLAS_SCENES = __SCENES_META_JSON__;
+
+    window.STORY_BUS = {
+      _subs: {},
+      state: {},
+      get: function (ev, defVal) {
+        return Object.prototype.hasOwnProperty.call(this.state, ev) ? this.state[ev] : defVal;
+      },
+      on: function (ev, fn) {
+        if (!this._subs[ev]) this._subs[ev] = [];
+        this._subs[ev].push(fn);
+        if (Object.prototype.hasOwnProperty.call(this.state, ev)) {
+          try { fn(this.state[ev]); } catch (e) {}
+        }
+        var subs = this._subs;
+        return function () {
+          subs[ev] = (subs[ev] || []).filter(function (f) { return f !== fn; });
+        };
+      },
+      emit: function (ev, val) {
+        this.state[ev] = val;
+        var list = this._subs[ev] || [];
+        for (var i = 0; i < list.length; i++) {
+          try { list[i](val); } catch (e) {}
+        }
+      },
+      scrollToScene: function (n) {
+        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 45;
+        var idx = Math.max(1, Math.min(totalScenes, Number(n) || 1));
+        var pad = idx < 10 ? '0' + idx : String(idx);
+        var target = document.getElementById('scene-' + pad) ||
+          document.querySelector('[data-scene="' + idx + '"]');
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        this.emit('active_scene', idx);
+      }
+    };
+    window.scrollToScene = function (n) {
+      return window.STORY_BUS.scrollToScene(n);
+    };
   </script>
   <script>
-    __WIDGET_CH0_CH2A__
+    __KATEX_JS__
   </script>
   <script>
-    __WIDGET_CH2B_FHS__
+    __MATH_CANVAS_JS__
+  </script>
+  <script>
+    __WIDGET_CH0_CH1__
+  </script>
+  <script>
+    __WIDGET_CH2_VOL__
+  </script>
+  <script>
+    __WIDGET_CH2_FHS__
   </script>
   <script>
     __WIDGET_CH3_CH5__
   </script>
   <script>
+    __WIDGET_EXTRA_CH0_CH2__
+  </script>
+  <script>
+    __WIDGET_EXTRA_CH2_CH5__
+  </script>
+  <script>
+    __WIDGET_EXTRA_OR_GEO__
+  </script>
+  <script>
     document.addEventListener('DOMContentLoaded', function () {
-      // 1. Render KaTeX Math in both main content and TOC sidebar
-      if (typeof renderMathInElement === 'function') {
-        var katexOpts = {
-          delimiters: [
-            { left: '$$', right: '$$', display: true },
-            { left: '$', right: '$', display: false }
-          ],
-          throwOnError: false,
-          strict: false
-        };
-        renderMathInElement(document.getElementById('content'), katexOpts);
-        renderMathInElement(document.getElementById('toc-nav'), katexOpts);
+      // 1. Initialize all 7 Interactive Canvas Widget Bundles
+      var initFns = [
+        window.initWidgetsCh0Ch1,
+        window.initWidgetsCh2Vol,
+        window.initWidgetsCh2Fhs,
+        window.initWidgetsCh3Ch5,
+        window.initWidgetsExtraCh0Ch2,
+        window.initWidgetsExtraCh2Ch5,
+        window.initWidgetsExtraOrGeo
+      ];
+      initFns.forEach(function (fn) {
+        if (typeof fn === 'function') {
+          try { fn(window.ATLAS_DATA); } catch (err) { console.error(err); }
+        }
+      });
+
+      // 2. IntersectionObserver Auto-Wake & Auto-Play for all 45 Scenes
+      var animCards = Array.prototype.slice.call(document.querySelectorAll('.anim-card[data-scene]'));
+      if ('IntersectionObserver' in window) {
+        var sceneObserver = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            var card = entry.target;
+            var sNum = Number(card.getAttribute('data-scene')) || 1;
+            card.classList.toggle('in-view', entry.isIntersecting);
+            window.STORY_BUS.emit('scene_visible', { scene: sNum, visible: entry.isIntersecting });
+            var playBtn = card.querySelector('button[data-action="play"], .play-btn, .atlas-play-btn');
+            if (playBtn) {
+              var txt = (playBtn.textContent || '').trim();
+              var isPaused = txt.indexOf('播放') !== -1 || txt.indexOf('Play') !== -1 || txt.indexOf('▶') !== -1;
+              var isPlaying = txt.indexOf('暂停') !== -1 || txt.indexOf('Pause') !== -1 || txt.indexOf('⏸') !== -1;
+              if (entry.isIntersecting && isPaused) {
+                playBtn.click();
+              } else if (!entry.isIntersecting && isPlaying) {
+                playBtn.click();
+              }
+            }
+          });
+        }, { threshold: 0.55 });
+        animCards.forEach(function (card) { sceneObserver.observe(card); });
       }
 
-      // 2. Mount all 12 Interactive Canvas Widgets
-      if (typeof window.initWidgetsCh0Ch2a === 'function') {
-        window.initWidgetsCh0Ch2a(window.ATLAS_DATA);
-      }
-      if (typeof window.initWidgetsCh2bFhs === 'function') {
-        window.initWidgetsCh2bFhs(window.ATLAS_DATA);
-      }
-      if (typeof window.initWidgetsCh3Ch5 === 'function') {
-        window.initWidgetsCh3Ch5(window.ATLAS_DATA);
+      // 3. Non-Overlapping 12-Constraint Progressive Unlock HUD
+      var hudEl = document.getElementById('constraint-hud');
+      var hudHeaderBar = document.getElementById('hud-header-bar');
+      var hudToggleBtn = document.getElementById('btn-toggle-hud');
+      var hudTopBtn = document.getElementById('btn-toggle-hud-top');
+      var hudTopCount = document.getElementById('hud-top-count');
+      var hudCountEl = document.getElementById('hud-unlock-count');
+      var hudItems = Array.prototype.slice.call(document.querySelectorAll('#hud-list .hud-item'));
+      var constraintAnchors = Array.prototype.slice.call(document.querySelectorAll('.constraint-anchor[data-constraint]'));
+      var userCollapsedHud = false;
+      var lastUnlockedCount = 0;
+
+      function syncHudVisibility() {
+        var isNarrow = window.innerWidth < 1380;
+        var hasUnlocked = lastUnlockedCount > 0;
+        document.body.classList.toggle('hud-empty', !hasUnlocked);
+        hudTopBtn.classList.toggle('is-hidden', !hasUnlocked);
+
+        if (isNarrow) {
+          var isExp = hudEl.classList.contains('mobile-expanded');
+          hudToggleBtn.textContent = isExp ? '收起' : '展开';
+          hudTopBtn.classList.toggle('is-active', isExp);
+        } else {
+          var showDesktop = hasUnlocked && !userCollapsedHud;
+          document.body.classList.toggle('hud-visible', showDesktop);
+          hudToggleBtn.textContent = '收起';
+          hudTopBtn.classList.toggle('is-active', showDesktop);
+        }
       }
 
-      // 3. Light / Dark Academic Theme Toggle
+      hudTopBtn.addEventListener('click', function () {
+        if (window.innerWidth < 1380) {
+          hudEl.classList.toggle('mobile-expanded');
+        } else {
+          userCollapsedHud = !userCollapsedHud;
+        }
+        syncHudVisibility();
+      });
+
+      hudToggleBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (window.innerWidth < 1380) {
+          hudEl.classList.toggle('mobile-expanded');
+        } else {
+          userCollapsedHud = true;
+        }
+        syncHudVisibility();
+      });
+
+      hudHeaderBar.addEventListener('click', function () {
+        if (window.innerWidth < 1380 && !hudEl.classList.contains('mobile-expanded')) {
+          hudEl.classList.add('mobile-expanded');
+          syncHudVisibility();
+        }
+      });
+
+      hudItems.forEach(function (item) {
+        item.addEventListener('click', function () {
+          var targetId = item.getAttribute('data-target');
+          var el = document.getElementById(targetId);
+          if (el && typeof el.scrollIntoView === 'function') {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        });
+      });
+
+      function updateConstraintHUD() {
+        var viewTop = window.scrollY || document.documentElement.scrollTop || 0;
+        var viewH = window.innerHeight || 900;
+        var activeLine = viewTop + 120;
+        var bottomLine = viewTop + viewH * 0.85;
+        var unlockedCount = 0;
+
+        constraintAnchors.forEach(function (anchor) {
+          var cid = anchor.getAttribute('data-constraint');
+          var item = hudItems.find(function (b) { return b.getAttribute('data-constraint') === cid; });
+          if (!item) return;
+
+          var rect = anchor.getBoundingClientRect();
+          var absTop = rect.top + viewTop;
+
+          item.classList.remove('locked', 'active', 'unlocked');
+          if (absTop < activeLine) {
+            item.classList.add('unlocked');
+            unlockedCount++;
+          } else if (absTop <= bottomLine) {
+            item.classList.add('active');
+            unlockedCount++;
+          } else {
+            item.classList.add('locked');
+          }
+        });
+
+        lastUnlockedCount = unlockedCount;
+        hudCountEl.textContent = String(unlockedCount);
+        hudTopCount.textContent = unlockedCount + '/12';
+        syncHudVisibility();
+      }
+
+      // 4. Light / Dark Academic Theme Toggle
       var themeBtn = document.getElementById('btn-toggle-theme');
       function applyTheme(isLight) {
         document.body.classList.toggle('light-theme', isLight);
-        themeBtn.textContent = isLight ? '🌙 深色暗房模式' : '☀️ 浅色讲义模式';
+        themeBtn.textContent = isLight ? '🌙 暗色模式' : '☀️ 浅色讲义';
         try { localStorage.setItem('pv_study_guide_theme', isLight ? 'light' : 'dark'); } catch (e) {}
       }
       try {
@@ -727,7 +1318,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         applyTheme(!document.body.classList.contains('light-theme'));
       });
 
-      // 4. Collapsible Sidebar Toggle
+      // 5. Collapsible Sidebar Toggle
       var sidebarBtn = document.getElementById('btn-toggle-sidebar');
       sidebarBtn.addEventListener('click', function () {
         if (window.innerWidth <= 1080) {
@@ -737,7 +1328,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         }
       });
 
-      // 5. Reading Progress Bar & Live Scrollspy
+      // 6. Reading Progress Bar, Live Scrollspy & HUD Sync
       var progressBar = document.getElementById('reading-progress');
       var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc-link'));
       var headings = tocLinks.map(function (a) {
@@ -751,7 +1342,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         progressBar.style.width = Math.min(100, (scrollTop / maxScroll) * 100).toFixed(2) + '%';
 
         var currentId = headings.length ? headings[0].id : '';
-        var offset = scrollTop + 110;
+        var offset = scrollTop + 140;
         for (var i = 0; i < headings.length; i++) {
           if (headings[i].offsetTop <= offset) {
             currentId = headings[i].id;
@@ -762,40 +1353,13 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         tocLinks.forEach(function (link) {
           link.classList.toggle('active', link.getAttribute('data-target') === currentId);
         });
+
+        updateConstraintHUD();
       }
 
       window.addEventListener('scroll', updateScrollUI, { passive: true });
+      window.addEventListener('resize', syncHudVisibility);
       updateScrollUI();
-
-      // 6. Click-to-Zoom Lightbox
-      var modal = document.getElementById('lightbox-modal');
-      var modalImg = document.getElementById('lightbox-img');
-      var modalCap = document.getElementById('lightbox-caption');
-      var closeBtn = document.getElementById('lightbox-close');
-
-      function openLightbox(src, alt) {
-        modalImg.src = src;
-        modalImg.alt = alt || '';
-        modalCap.textContent = alt || '';
-        modal.classList.add('open');
-      }
-      function closeLightbox() {
-        modal.classList.remove('open');
-        modalImg.src = '';
-      }
-
-      document.getElementById('content').addEventListener('click', function (e) {
-        var img = e.target.closest('img.zoomable-img');
-        if (!img) return;
-        openLightbox(img.getAttribute('src'), img.getAttribute('alt'));
-      });
-      modal.addEventListener('click', function (e) {
-        if (e.target !== modalImg) closeLightbox();
-      });
-      closeBtn.addEventListener('click', closeLightbox);
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && modal.classList.contains('open')) closeLightbox();
-      });
     });
   </script>
 </body>
@@ -805,12 +1369,28 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 
 def main() -> None:
     md_text = MD_PATH.read_text(encoding="utf-8")
-    raw_html = convert_markdown_with_math_protection(md_text)
-    body_html, toc_html = enhance_html_and_build_toc(raw_html)
+    raw_html, display_maths, inline_maths, anim_ids = convert_markdown_with_math_protection(md_text)
+    body_html, toc_html, scenes_meta = enhance_html_and_build_toc(raw_html, anim_ids)
+    body_html, toc_html, hud_items_html = restore_math_anims_and_hud(
+        body_html, toc_html, display_maths, inline_maths, scenes_meta
+    )
+
+    katex_inlined_css = build_inlined_katex_css()
 
     bundle_obj = json.loads(BUNDLE_PATH.read_text(encoding="utf-8"))
-    bundle_json = safe_inline_script(json.dumps(bundle_obj, ensure_ascii=False, separators=(",", ":")))
+    bundle_json = safe_inline_script(
+        json.dumps(bundle_obj, ensure_ascii=False, separators=(",", ":"))
+    )
+    scenes_meta_json = safe_inline_script(
+        json.dumps(scenes_meta, ensure_ascii=False, separators=(",", ":"))
+    )
 
+    katex_js = safe_inline_script(
+        KATEX_JS_PATH.read_text(encoding="utf-8") if KATEX_JS_PATH.exists() else ""
+    )
+    math_canvas_js = safe_inline_script(
+        MATH_CANVAS_PATH.read_text(encoding="utf-8") if MATH_CANVAS_PATH.exists() else ""
+    )
     widget_sources = [
         safe_inline_script(p.read_text(encoding="utf-8"))
         for p in WIDGET_FILES
@@ -818,16 +1398,31 @@ def main() -> None:
 
     final_html = (
         HTML_TEMPLATE
+        .replace("__KATEX_INLINED_CSS__", katex_inlined_css)
         .replace("__TOC_HTML__", toc_html)
         .replace("__BODY_HTML__", body_html)
+        .replace("__HUD_ITEMS_HTML__", hud_items_html)
         .replace("__ATLAS_DATA_JSON__", bundle_json)
-        .replace("__WIDGET_CH0_CH2A__", widget_sources[0])
-        .replace("__WIDGET_CH2B_FHS__", widget_sources[1])
-        .replace("__WIDGET_CH3_CH5__", widget_sources[2])
+        .replace("__SCENES_META_JSON__", scenes_meta_json)
+        .replace("__KATEX_JS__", katex_js)
+        .replace("__MATH_CANVAS_JS__", math_canvas_js)
+        .replace("__WIDGET_CH0_CH1__", widget_sources[0])
+        .replace("__WIDGET_CH2_VOL__", widget_sources[1])
+        .replace("__WIDGET_CH2_FHS__", widget_sources[2])
+        .replace("__WIDGET_CH3_CH5__", widget_sources[3])
+        .replace("__WIDGET_EXTRA_CH0_CH2__", widget_sources[4])
+        .replace("__WIDGET_EXTRA_CH2_CH5__", widget_sources[5])
+        .replace("__WIDGET_EXTRA_OR_GEO__", widget_sources[6])
     )
 
     OUT_PATH.write_text(final_html, encoding="utf-8")
-    print(f"Generated {OUT_PATH} ({OUT_PATH.stat().st_size:,} bytes)")
+    size_bytes = OUT_PATH.stat().st_size
+    size_mb = size_bytes / (1024 * 1024)
+    print(
+        f"Generated {OUT_PATH} ({size_bytes:,} bytes / {size_mb:.2f} MB) | "
+        f"scenes={len(scenes_meta)}, constraints={len(CONSTRAINTS_SPEC)}, "
+        f"display_math={len(display_maths)}, inline_math={len(inline_maths)}"
+    )
 
 
 if __name__ == "__main__":

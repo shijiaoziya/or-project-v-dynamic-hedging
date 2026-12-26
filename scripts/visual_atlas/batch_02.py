@@ -107,83 +107,84 @@ def build_012() -> Path:
 def build_013() -> Path:
     fig, ax = setup_3b1b_canvas(
         title="逐日盯市 (MTM) 保证金水位缸",
-        subtitle="每日盈亏实时划转 · 跌破维持保证金即触发强平",
+        subtitle="1亿账户 / -20%做空 / 12%保证金 · 30%上限 (3,000万) · 累计盈亏 +50.88万",
     )
-    fig.subplots_adjust(top=0.83, bottom=0.10, left=0.06, right=0.94)
-    ax.set_xlim(-0.6, 9.8)
-    ax.set_ylim(0, 9.2)
+    fig.subplots_adjust(top=0.83, bottom=0.10, left=0.06, right=0.96)
+    ax.set_xlim(-0.4, 10.6)
+    ax.set_ylim(-0.3, 9.2)
     ax.axis("off")
 
-    # Tank geometry: 3 tanks at x = 1.6, 4.35, 7.1 (width=1.7, max_h=7.2 -> 800万)
-    tank_w = 1.7
-    tank_bottom = 1.0
-    scale = 7.2 / 800.0  # 800万 -> 7.2 units
+    # Zoomed tank window: 215万 (bottom) .. 255万 (top) -> height 6.6 units
+    tank_w = 1.65
+    tank_bottom = 1.2
+    tank_h = 6.6
+    val_min = 215.0
+    scale = tank_h / (255.0 - val_min)
 
-    # Maintenance margin line at 500万
-    maint_y = tank_bottom + 500.0 * scale
-    ax.plot([1.2, 9.5], [maint_y, maint_y], color=UP, ls="--", lw=1.8, zorder=5)
+    # Initial margin reference line at 240万
+    init_y = tank_bottom + (240.0 - val_min) * scale
+    ax.plot([0.3, 10.2], [init_y, init_y], color=GOLD, ls="--", lw=1.4, alpha=0.8, zorder=5)
     ax.text(
-        1.05,
-        maint_y,
-        "维持保证金\n强平线\n(500万)",
-        color=UP,
-        fontsize=8.8,
+        10.25,
+        init_y,
+        "初始保证金\n240.00万",
+        color=GOLD,
+        fontsize=8.2,
         fontweight="bold",
-        ha="right",
+        ha="left",
         va="center",
         zorder=6,
     )
 
+    # Cap badge at top right
+    ax.text(
+        10.2,
+        8.6,
+        "保证金上限: 30% (3,000万)\n当前占用: ~2.34%~2.45% 安全",
+        color=DOWN,
+        fontsize=8.4,
+        fontweight="bold",
+        ha="right",
+        va="top",
+        bbox={"boxstyle": "round,pad=0.3", "facecolor": "#162032", "edgecolor": DOWN, "lw": 1.0},
+        zorder=6,
+    )
+
     tanks = [
-        (1.4, 600.0, "Day 1", "初始 600万", BLUE, None, ""),
-        (4.15, 700.0, "Day 2", "700万", BLUE, (600.0, 700.0, UP), "跌赚 +100万"),
-        (6.9, 550.0, "Day 3", "550万", BLUE, (550.0, 700.0, DOWN), "涨亏 -150万"),
+        (0.6, 240.00, "Day 0 开仓", "240.00万", BLUE, None, "", "累计盈亏: 0万", MUTED_3B1B),
+        (3.0, 244.80, "Day 1 (+2.0%)", "244.80万", BLUE, (240.00, 244.80, DOWN), "追保 +4.80万", "盈亏 -40.00万", DOWN),
+        (5.4, 237.46, "Day 2 (-3.0%)", "237.46万", BLUE, (237.46, 244.80, UP), "释放 -7.34万", "累计 +21.20万", UP),
+        (7.8, 233.89, "Day 3 (-1.5%)", "233.89万", BLUE, (233.89, 237.46, UP), "释放 -3.56万", "累计 +50.88万", UP),
     ]
 
-    for x0, val, day_lbl, val_lbl, base_col, delta_info, delta_lbl in tanks:
-        # Base water fill
+    for x0, val, day_lbl, val_lbl, base_col, delta_info, delta_lbl, pnl_lbl, pnl_col in tanks:
         base_val = min(val, delta_info[0]) if delta_info else val
-        h_base = base_val * scale
+        h_base = (base_val - val_min) * scale
         ax.add_patch(
             Rectangle((x0, tank_bottom), tank_w, h_base, facecolor=base_col, alpha=0.45, edgecolor="none", zorder=2)
         )
 
-        # Delta highlight band
         if delta_info is not None:
             d_lo, d_hi, d_col = delta_info
-            y_lo = tank_bottom + d_lo * scale
-            y_hi = tank_bottom + d_hi * scale
-            if d_col == UP:
+            y_lo = tank_bottom + (d_lo - val_min) * scale
+            y_hi = tank_bottom + (d_hi - val_min) * scale
+            if d_col == DOWN:
                 ax.add_patch(
-                    Rectangle((x0, y_lo), tank_w, y_hi - y_lo, facecolor=UP, alpha=0.72, edgecolor="none", zorder=3)
+                    Rectangle((x0, y_lo), tank_w, y_hi - y_lo, facecolor=DOWN, alpha=0.70, edgecolor="none", zorder=3)
                 )
-                ax.annotate(
-                    "",
-                    xy=(x0 + tank_w + 0.25, y_hi),
-                    xytext=(x0 + tank_w + 0.25, y_lo),
-                    arrowprops={"arrowstyle": "->", "color": UP, "lw": 2.0},
-                )
-                ax.text(x0 + 0.5 * tank_w, 0.5 * (y_lo + y_hi), delta_lbl, color="#ffffff", fontsize=8.5, fontweight="bold", ha="center", va="center", zorder=6)
+                ax.text(x0 + 0.5 * tank_w, y_hi + 0.25, delta_lbl, color=DOWN, fontsize=8.4, fontweight="bold", ha="center", va="bottom")
             else:
-                # Ghost previous level + downward drain arrow
                 ax.add_patch(
-                    Rectangle((x0, y_lo), tank_w, y_hi - y_lo, facecolor=DOWN, alpha=0.22, edgecolor=DOWN, ls=":", lw=1.3, zorder=3)
+                    Rectangle((x0, y_lo), tank_w, y_hi - y_lo, facecolor=UP, alpha=0.28, edgecolor=UP, ls=":", lw=1.3, zorder=3)
                 )
-                ax.annotate(
-                    "",
-                    xy=(x0 + 0.5 * tank_w, y_lo + 0.05),
-                    xytext=(x0 + 0.5 * tank_w, y_hi - 0.05),
-                    arrowprops={"arrowstyle": "->", "color": DOWN, "lw": 2.2},
-                    zorder=6,
-                )
-                ax.text(x0 + 0.5 * tank_w, y_hi + 0.22, delta_lbl, color=DOWN, fontsize=8.8, fontweight="bold", ha="center", va="bottom")
+                lbl_y = max(y_hi + 0.25, init_y + 0.22) if val < 240.0 else y_hi + 0.25
+                ax.text(x0 + 0.5 * tank_w, lbl_y, delta_lbl, color=UP, fontsize=8.4, fontweight="bold", ha="center", va="bottom")
 
-        # Glass tank outline
         ax.add_patch(
             FancyBboxPatch(
                 (x0, tank_bottom),
                 tank_w,
-                7.2,
+                tank_h,
                 boxstyle="round,pad=0.02,rounding_size=0.08",
                 facecolor="none",
                 edgecolor=TEXT_3B1B,
@@ -191,16 +192,11 @@ def build_013() -> Path:
                 zorder=4,
             )
         )
-        # Water surface line
-        surf_y = tank_bottom + val * scale
+        surf_y = tank_bottom + (val - val_min) * scale
         ax.plot([x0, x0 + tank_w], [surf_y, surf_y], color="#93c5fd", lw=2.0, zorder=4)
-        if delta_info is not None and delta_info[2] == UP:
-            ax.text(x0 + 0.5 * tank_w, surf_y + 0.18, val_lbl, color="#ffffff", fontsize=9.5, fontweight="bold", ha="center", va="bottom", zorder=6)
-        elif delta_info is not None and delta_info[2] == DOWN:
-            ax.text(x0 + 0.5 * tank_w, maint_y - 0.35, val_lbl, color="#ffffff", fontsize=9.5, fontweight="bold", ha="center", va="top", zorder=6)
-        else:
-            ax.text(x0 + 0.5 * tank_w, surf_y - 0.25, val_lbl, color="#ffffff", fontsize=9.5, fontweight="bold", ha="center", va="top", zorder=6)
-        ax.text(x0 + 0.5 * tank_w, tank_bottom - 0.45, day_lbl, color=TEXT_3B1B, fontsize=10.5, fontweight="bold", ha="center", va="center")
+        ax.text(x0 + 0.5 * tank_w, surf_y - 0.35, val_lbl, color="#ffffff", fontsize=9.2, fontweight="bold", ha="center", va="top", zorder=6)
+        ax.text(x0 + 0.5 * tank_w, tank_bottom - 0.38, day_lbl, color=TEXT_3B1B, fontsize=9.5, fontweight="bold", ha="center", va="center")
+        ax.text(x0 + 0.5 * tank_w, tank_bottom - 0.85, pnl_lbl, color=pnl_col, fontsize=8.8, fontweight="bold", ha="center", va="center")
 
     return save_fig(fig, FIG_DIR / "atlas_013_mtm_margin_water_tank.png")
 

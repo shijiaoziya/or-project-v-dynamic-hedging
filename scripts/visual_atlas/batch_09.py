@@ -130,10 +130,11 @@ def fig_090() -> Path:
     fig.subplots_adjust(top=0.81, bottom=0.13, left=0.09, right=0.95)
 
     days = np.array([0, 1, 2, 3])
-    labels = ["Day 0\n初始", "Day 1\n收盘", "Day 2\n收盘", "Day 3\n收盘"]
-    navs = np.array([1.0000, 1.0035, 0.9829, 0.9867])
-    deltas = [None, +0.0035, -0.0206, +0.0038]
-    delta_txt = ["", "+35万 (+0.35%)", "-206万 (-2.05%)", "+38万 (+0.39%)"]
+    labels = ["Day 0\n初始", "Day 1\n常态", "Day 2\n加仓", "Day 3\n展期"]
+    navs = np.array([1.0000, 1.0035, 0.9828931275, 0.9867042956])
+    deltas = [None, +0.0035, 0.9828931275 - 1.0035, 0.9867042956 - 0.9828931275]
+    delta_txt = ["", "+35.00万 (+0.35%)", "-206.07万 (-2.05%)", "+38.11万 (+0.39%)"]
+    exact_labels = ["100,000,000.00", "100,350,000.00", "98,289,312.75", "98,670,429.56"]
 
     # Step curve
     ax.step(days, navs, where="post", color=GOLD, lw=2.6, zorder=4)
@@ -156,15 +157,15 @@ def fig_090() -> Path:
 
     # Value callouts on each point
     offsets = [0.0025, -0.0042, -0.0042, -0.0042]
-    for x, y, off in zip(days, navs, offsets):
+    for x, y, off, lbl in zip(days, navs, offsets, exact_labels):
         va = "bottom" if off > 0 else "top"
         ax.text(
             x,
             y + off,
-            f"{y:.4f}亿",
+            f"{lbl}元",
             ha="center",
             va=va,
-            fontsize=11.0,
+            fontsize=9.6,
             fontweight="bold",
             color=TEXT,
             bbox={"boxstyle": "round,pad=0.25", "facecolor": PANEL, "edgecolor": GRID, "lw": 0.9},
@@ -533,38 +534,37 @@ def fig_097() -> Path:
 
 
 def fig_098() -> Path:
-    """QLIKE 损失函数非对称悬崖（高估轻罚 0.072 vs 危机漏报低估 4× 暴罚 1.614）."""
+    """QLIKE 损失函数非对称悬崖（高估轻罚 r=0.6667 → 0.0721 vs 低估暴罚 r=4.0000 → 1.6137）."""
     fig, ax = setup_3b1b_canvas(
         figsize=(10.5, 5.4),
         title="QLIKE 损失函数非对称悬崖",
-        subtitle="宁可略微高估（0.072）· 绝不漏报危机（4× 低估暴罚 1.614）",
+        subtitle="宁可略微高估（r=0.6667 → 0.0721）· 绝不漏报危机（r=4.0000 → 1.6137）",
     )
     fig.subplots_adjust(top=0.81, bottom=0.13, left=0.09, right=0.95)
 
-    # x = pred_var / real_var; r = real_var / pred_var = 1 / x; QLIKE = r - ln(r) - 1
-    x = np.geomspace(0.20, 2.20, 400)
-    r = 1.0 / x
+    # Exact Ch 5.2 definition: r = RV^2 / sigma_hat^2; QLIKE = r - ln(r) - 1
+    r = np.geomspace(0.32, 4.40, 400)
     qlike = r - np.log(r) - 1.0
 
-    ax.plot(x, qlike, color=UP, lw=2.8)
-    ax.fill_between(x, 0, qlike, where=(x <= 1.0), color=UP, alpha=0.16)
-    ax.fill_between(x, 0, qlike, where=(x >= 1.0), color=DOWN, alpha=0.14)
+    ax.plot(r, qlike, color=UP, lw=2.8)
+    ax.fill_between(r, 0, qlike, where=(r <= 1.0), color=DOWN, alpha=0.16)
+    ax.fill_between(r, 0, qlike, where=(r >= 1.0), color=UP, alpha=0.14)
     ax.axvline(1.0, color=MUTED_3B1B, ls="--", lw=1.3)
 
-    # Exact points: x = 0.25 (4x underestimate -> r=4 -> 1.6137), x = 1.5 (r=2/3 -> 0.0721)
-    x_under, y_under = 0.25, 4.0 - np.log(4.0) - 1.0
-    x_over, y_over = 1.50, (2.0 / 3.0) - np.log(2.0 / 3.0) - 1.0
+    # Exact points: r = 0.6667 (1.5x overestimate -> 0.0721), r = 4.0000 (4x underestimate -> 1.6137)
+    r_over, y_over = 2.0 / 3.0, (2.0 / 3.0) - np.log(2.0 / 3.0) - 1.0
+    r_under, y_under = 4.0, 4.0 - np.log(4.0) - 1.0
 
-    ax.plot(x_under, y_under, "o", color=UP, markersize=9.5, zorder=5)
-    ax.plot(x_over, y_over, "o", color=DOWN, markersize=9.5, zorder=5)
+    ax.plot(r_under, y_under, "o", color=UP, markersize=9.5, zorder=5)
+    ax.plot(r_over, y_over, "o", color=DOWN, markersize=9.5, zorder=5)
     ax.plot(1.0, 0.0, "o", color=GOLD, markersize=8.0, zorder=5)
 
     ax.annotate(
-        f"低估 4×\n暴罚 {y_under:.3f}",
-        xy=(x_under, y_under),
-        xytext=(0.55, 1.55),
+        f"r = 4.0000 (低估 75%)\n暴罚 {y_under:.4f}",
+        xy=(r_under, y_under),
+        xytext=(3.15, 1.55),
         ha="center",
-        fontsize=11.0,
+        fontsize=10.5,
         fontweight="bold",
         color=UP,
         bbox={"boxstyle": "round,pad=0.35", "facecolor": "#162032", "edgecolor": UP, "lw": 1.3},
@@ -572,21 +572,21 @@ def fig_098() -> Path:
     )
 
     ax.annotate(
-        f"高估 1.5×\n轻罚 {y_over:.3f}",
-        xy=(x_over, y_over),
-        xytext=(1.65, 0.55),
+        f"r = 0.6667 (高估 50%)\n轻罚 {y_over:.4f}",
+        xy=(r_over, y_over),
+        xytext=(0.82, 0.58),
         ha="center",
-        fontsize=11.0,
+        fontsize=10.5,
         fontweight="bold",
         color=DOWN,
         bbox={"boxstyle": "round,pad=0.35", "facecolor": "#162032", "edgecolor": DOWN, "lw": 1.3},
         arrowprops={"arrowstyle": "->", "color": DOWN, "lw": 1.5},
     )
 
-    ax.text(1.0, 0.14, "最优 0", ha="center", va="bottom", fontsize=9.5, fontweight="bold", color=GOLD)
-    ax.set_xlim(0.18, 2.25)
-    ax.set_ylim(-0.05, 1.95)
-    ax.set_xlabel("预测方差 / 真实方差", fontsize=10.5)
+    ax.text(1.0, 0.14, "最优 r=1 (0)", ha="center", va="bottom", fontsize=9.5, fontweight="bold", color=GOLD)
+    ax.set_xlim(0.25, 4.45)
+    ax.set_ylim(-0.08, 1.95)
+    ax.set_xlabel(r"方差比值 $r = \mathrm{RV}^2 / \hat{\sigma}^2$", fontsize=10.5)
     ax.set_ylabel("QLIKE 损失值", fontsize=10.5)
 
     return save_fig(fig, FIG_DIR / "atlas_098_qlike_asymmetric_cliff.png")

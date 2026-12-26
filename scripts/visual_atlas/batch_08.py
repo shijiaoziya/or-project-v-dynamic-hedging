@@ -202,7 +202,7 @@ def build_atlas_079() -> Path:
 def build_atlas_080() -> Path:
     fig, ax = setup_3b1b_canvas(
         figsize=(8.4, 6.2),
-        title="二维 KKT 静摩擦圆盘 (r = 0.05)",
+        title="二维 KKT 静摩擦圆盘 (ρ = 0.05)",
         subtitle="圆内拉扯力不足 → 锁零 · 冲破圆盘 → 开仓",
     )
     fig.subplots_adjust(top=0.82, bottom=0.10, left=0.08, right=0.95)
@@ -229,7 +229,7 @@ def build_atlas_080() -> Path:
     ax.scatter([kx], [ky], color=UP, s=65, zorder=7)
     ax.text(kx - 0.002, ky + 0.007, "危机日 0.0720\n(冲破开仓)", color=UP, fontsize=10.5, fontweight="bold", ha="center")
 
-    ax.text(0.0, -r_disk - 0.009, "静摩擦阈值 r = 0.05", color=GOLD, fontsize=10, fontweight="bold", ha="center")
+    ax.text(0.0, -r_disk - 0.009, "静摩擦阈值 ρ = 0.05", color=GOLD, fontsize=10, fontweight="bold", ha="center")
 
     ax.set_aspect("equal", adjustable="box")
     ax.set_xlim(-0.075, 0.088)
@@ -452,29 +452,29 @@ def build_atlas_085() -> Path:
     fig, ax = setup_3b1b_canvas(
         figsize=(9.5, 5.4),
         title="恒温器双阈值防抖原理",
-        subtitle="26°C 开机 · 24°C 关机 · 杜绝 25°C 反复开关",
+        subtitle="27°C 开机 · 25°C 停机 · 杜绝临界反复开关",
     )
     fig.subplots_adjust(top=0.80, bottom=0.14, left=0.10, right=0.95)
 
-    # Deadband [24, 26]
-    ax.axvspan(24, 26, color=GOLD, alpha=0.13)
-    ax.text(25.0, 0.50, "25°C 防抖区\n(维持原态)", color=GOLD, fontsize=10.5, fontweight="bold", ha="center", va="center")
+    # Deadband [25, 27]
+    ax.axvspan(25, 27, color=GOLD, alpha=0.13)
+    ax.text(26.0, 0.50, "26°C 防抖区\n(维持原态)", color=GOLD, fontsize=10.5, fontweight="bold", ha="center", va="center")
 
-    # Forward path (heating -> 26°C ON)
-    ax.plot([22.0, 26.0, 26.0, 28.0], [0.0, 0.0, 1.0, 1.0], color=UP, lw=3.0, label="升温路径 (26°C 开)")
-    # Return path (cooling -> 24°C OFF)
-    ax.plot([28.0, 24.0, 24.0, 22.0], [1.0, 1.0, 0.0, 0.0], color=DOWN, lw=3.0, ls="--", label="降温路径 (24°C 关)")
+    # Forward path (heating -> 27°C ON)
+    ax.plot([23.0, 27.0, 27.0, 29.0], [0.0, 0.0, 1.0, 1.0], color=UP, lw=3.0, label="升温路径 (27°C 开)")
+    # Return path (cooling -> 25°C OFF)
+    ax.plot([29.0, 25.0, 25.0, 23.0], [1.0, 1.0, 0.0, 0.0], color=DOWN, lw=3.0, ls="--", label="降温路径 (25°C 停)")
 
     # Directional arrows
-    ax.add_patch(FancyArrowPatch((24.4, 0.0), (25.4, 0.0), arrowstyle="-|>", mutation_scale=18, color=UP, lw=2.2))
-    ax.add_patch(FancyArrowPatch((26.0, 0.28), (26.0, 0.72), arrowstyle="-|>", mutation_scale=18, color=UP, lw=2.2))
-    ax.add_patch(FancyArrowPatch((25.6, 1.0), (24.6, 1.0), arrowstyle="-|>", mutation_scale=18, color=DOWN, lw=2.2))
-    ax.add_patch(FancyArrowPatch((24.0, 0.72), (24.0, 0.28), arrowstyle="-|>", mutation_scale=18, color=DOWN, lw=2.2))
+    ax.add_patch(FancyArrowPatch((25.4, 0.0), (26.4, 0.0), arrowstyle="-|>", mutation_scale=18, color=UP, lw=2.2))
+    ax.add_patch(FancyArrowPatch((27.0, 0.28), (27.0, 0.72), arrowstyle="-|>", mutation_scale=18, color=UP, lw=2.2))
+    ax.add_patch(FancyArrowPatch((26.6, 1.0), (25.6, 1.0), arrowstyle="-|>", mutation_scale=18, color=DOWN, lw=2.2))
+    ax.add_patch(FancyArrowPatch((25.0, 0.72), (25.0, 0.28), arrowstyle="-|>", mutation_scale=18, color=DOWN, lw=2.2))
 
-    ax.set_xlim(22.0, 28.0)
+    ax.set_xlim(23.0, 29.0)
     ax.set_ylim(-0.15, 1.22)
     ax.set_yticks([0, 1])
-    ax.set_yticklabels(["关机 (0)", "开机 (1)"], color=TEXT_3B1B, fontweight="bold")
+    ax.set_yticklabels(["停机 (0)", "开机 (1)"], color=TEXT_3B1B, fontweight="bold")
     ax.set_xlabel("室温 (°C)", fontsize=10)
     ax.legend(loc="upper left", frameon=True, facecolor="#162032", edgecolor=GRID_3B1B, labelcolor=TEXT_3B1B)
     return save_fig(fig, "atlas_085_thermostat_hysteresis.png")

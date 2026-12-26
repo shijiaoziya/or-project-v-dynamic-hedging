@@ -542,10 +542,10 @@ def _fig_004_five_chapter_relay() -> Path:
 
 
 def _fig_005_exdiv_vs_tr_tv_kline() -> Path:
-    """atlas_005: 真实 510880 除息日假跌坑 vs 全收益复权连续 K线."""
+    """atlas_005: 真实 510880 除息日假跌坑 vs 全收益复权连续 K线 (2021-01-18)."""
     nav = load_nav_510880().sort_values("date").reset_index(drop=True)
-    ex_idx = int(nav.index[nav["date"] == pd.Timestamp("2025-01-21")][0])
-    win = nav.iloc[ex_idx - 18 : ex_idx + 22].reset_index(drop=True)
+    ex_idx = int(nav.index[nav["date"] == pd.Timestamp("2021-01-18")][0])
+    win = nav.iloc[ex_idx - 17 : ex_idx + 22].reset_index(drop=True)
 
     tr_closes = win["nav"].to_numpy(dtype=np.float64)
     unit_raw = win["unit_nav"].to_numpy(dtype=np.float64)
@@ -556,7 +556,7 @@ def _fig_005_exdiv_vs_tr_tv_kline() -> Path:
 
     fig, ax = setup_tv_canvas(
         title="510880 除息日假跌坑 vs 全收益连续K线",
-        subtitle="2025-01 真实切片 · 全收益K线 vs 单位净值虚线",
+        subtitle="2021-01-18 真实切片 · 单位净值 2.7302→2.6054 (-4.57%) vs 全收益 2.4751→2.4897 (+0.59%)",
     )
     fig.subplots_adjust(top=0.83, bottom=0.11, left=0.04, right=0.90)
     draw_tv_kline(ax, o, h, l, c, v=v, dates=dates, max_xticks=6)
@@ -571,14 +571,14 @@ def _fig_005_exdiv_vs_tr_tv_kline() -> Path:
     x = np.arange(len(win), dtype=np.float64)
     ax.plot(x, unit_scaled, color=GOLD, linestyle="--", linewidth=2.2, label="单位净值（除息）", zorder=6)
 
-    # Highlight the ex-div drop at index 18
-    ex_pos = 18
+    # Highlight the ex-div drop at index 17 (2021-01-18)
+    ex_pos = 17
     ax.axvline(ex_pos, color=GOLD, linestyle=":", linewidth=1.1, alpha=0.75, zorder=2)
     ax.annotate(
-        "除息假跌坑 -4.5%",
+        "除息假跌坑 -4.57%\n(全收益 +0.59%)",
         xy=(ex_pos, unit_scaled[ex_pos]),
-        xytext=(ex_pos + 3.5, unit_scaled[ex_pos] - 0.045),
-        fontsize=9.5,
+        xytext=(ex_pos + 3.2, unit_scaled[ex_pos] - 0.055),
+        fontsize=9.2,
         fontweight="bold",
         color=GOLD,
         arrowprops={"arrowstyle": "->", "color": GOLD, "lw": 1.6},

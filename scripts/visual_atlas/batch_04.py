@@ -449,8 +449,8 @@ def build_040() -> Path:
     ax.axvline(11.2, color=DOWN, linestyle="--", linewidth=1.6)
     ax.text(11.7, 5.2, "11.2天 半衰期", color=DOWN, fontsize=10.0, fontweight="bold")
 
-    ax.axvline(22.8, color=UP, linestyle="--", linewidth=1.6)
-    ax.text(23.3, 3.6, "22.8天 75%衰减", color=UP, fontsize=10.0, fontweight="bold")
+    ax.axvline(22.4, color=UP, linestyle="--", linewidth=1.6)
+    ax.text(22.9, 3.6, "22.4天 75%衰减", color=UP, fontsize=10.0, fontweight="bold")
 
     ax.set_xlim(-0.8, 40.8)
     ax.set_ylim(0.0, 6.8)
@@ -464,7 +464,7 @@ def build_041() -> Path:
     """atlas_041: EWMA instant response: calm day (+0.5%) vs crash day (-4.0%)."""
     fig, ax = setup_3b1b_canvas(
         title="EWMA 即时响应对比",
-        subtitle="平静日 (+0.5%) vs 暴跌日 (-4.0%)",
+        subtitle="起点 1.00% 日波动 → 平静日 +0.5% 降至 0.9772% vs 暴跌日 -4.0% 跃升至 1.3784%",
     )
     fig.subplots_adjust(top=0.83, bottom=0.14, left=0.09, right=0.96)
 
@@ -474,24 +474,46 @@ def build_041() -> Path:
 
     def _run_ewma(shock: float) -> np.ndarray:
         var = np.empty(n)
-        var[0] = (0.14 / np.sqrt(252)) ** 2
+        var[0] = 0.01**2  # 1.00% daily vol
         for i in range(1, n):
-            r = shock if i == 5 else 0.004 * (1 if i % 2 == 0 else -1)
-            var[i] = lam * var[i - 1] + (1.0 - lam) * (r**2)
-        return np.sqrt(var * 252) * 100.0
+            if i < 5:
+                var[i] = var[0]
+            elif i == 5:
+                var[i] = lam * var[i - 1] + (1.0 - lam) * (shock**2)
+            else:
+                var[i] = lam * var[i - 1] + (1.0 - lam) * (0.005**2)
+        return np.sqrt(var) * 100.0
 
     vol_calm = _run_ewma(0.005)
     vol_crash = _run_ewma(-0.040)
 
-    ax.plot(t, vol_crash, color=UP, linewidth=2.8, marker="o", markersize=4, label="暴跌日 (-4.0%)")
-    ax.plot(t, vol_calm, color=DOWN, linewidth=2.6, marker="s", markersize=4, label="平静日 (+0.5%)")
+    ax.plot(t, vol_crash, color=UP, linewidth=2.8, marker="o", markersize=4, label="暴跌日 (-4.0% → 1.3784%)")
+    ax.plot(t, vol_calm, color=DOWN, linewidth=2.6, marker="s", markersize=4, label="平静日 (+0.5% → 0.9772%)")
     ax.axvline(5, color=GOLD, linestyle="--", linewidth=1.4, alpha=0.85)
-    ax.text(5.4, 21.0, "Day 5 冲击", color=GOLD, fontsize=10.0, fontweight="bold")
+    ax.text(5.4, 1.44, "Day 5 冲击", color=GOLD, fontsize=10.0, fontweight="bold")
+    ax.annotate(
+        "1.3784%",
+        xy=(5, vol_crash[5]),
+        xytext=(7.2, 1.40),
+        color=UP,
+        fontsize=9.5,
+        fontweight="bold",
+        arrowprops={"arrowstyle": "->", "color": UP, "lw": 1.3},
+    )
+    ax.annotate(
+        "0.9772%",
+        xy=(5, vol_calm[5]),
+        xytext=(5.8, 0.84),
+        color=DOWN,
+        fontsize=9.5,
+        fontweight="bold",
+        arrowprops={"arrowstyle": "->", "color": DOWN, "lw": 1.3},
+    )
 
     ax.set_xlim(0, 25)
-    ax.set_ylim(8.5, 23.0)
+    ax.set_ylim(0.76, 1.52)
     ax.set_xlabel("交易日 t", color=TEXT_3B1B)
-    ax.set_ylabel("EWMA 年化波动率 (%)", color=TEXT_3B1B)
+    ax.set_ylabel("EWMA 日波动率 (%)", color=TEXT_3B1B)
     ax.legend(loc="upper right", frameon=False, labelcolor=TEXT_3B1B)
 
     return save_fig(fig, FIG_DIR / "atlas_041_ewma_calm_vs_crash.png")

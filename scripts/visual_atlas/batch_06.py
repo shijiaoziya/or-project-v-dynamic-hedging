@@ -17,6 +17,7 @@ Generates 12 crisp single-concept PNGs into `docs/figures/`:
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -32,6 +33,7 @@ from scripts.visual_atlas.tv_engine import (
     GRID,
     MUTED,
     MUTED_3B1B,
+    ROOT_DIR,
     TEXT,
     TEXT_3B1B,
     UP,
@@ -42,6 +44,13 @@ from scripts.visual_atlas.tv_engine import (
     setup_tv_canvas,
     synthesize_ohlcv_from_closes,
 )
+
+
+def _load_fhs_6scenarios_real() -> dict:
+    """Load real 6-scenario FHS anchor data from real_data_bundle.json."""
+    bundle_path = ROOT_DIR / "scripts" / "html_atlas" / "real_data_bundle.json"
+    with bundle_path.open("r", encoding="utf-8") as f:
+        return json.load(f)["fhs_6scenarios_real"]
 
 
 def _synth_pattern(
@@ -307,14 +316,18 @@ def build_atlas_057() -> Path:
 
 
 def build_atlas_058() -> Path:
-    """有放回重抽样（500 → 300）平行垂落图."""
+    """三层无交叉抽样与随机置换图 (500 → 300 → 300)."""
+    data = _load_fhs_6scenarios_real()
+    pool_start = data["pool_start_date"]
+    pool_end = data["pool_end_date"]
+
     fig, ax = setup_3b1b_canvas(
-        figsize=(10.5, 5.2),
-        title="有放回重抽样 (500 → 300) 平行垂落",
-        subtitle="零交叉平行落点 · #142 可重复抽中落入相邻槽位",
+        figsize=(11.2, 6.0),
+        title="有放回抽样 + 独立随机置换 (500 → 300 → 300)",
+        subtitle="第1期有放回抽300组 · 第2期对300组独立随机置换 π(s)",
     )
-    fig.subplots_adjust(top=0.80, bottom=0.10, left=0.05, right=0.95)
-    ax.set_xlim(-2, 102)
+    fig.subplots_adjust(top=0.81, bottom=0.06, left=0.03, right=0.97)
+    ax.set_xlim(0, 100)
     ax.set_ylim(0, 100)
     ax.set_xticks([])
     ax.set_yticks([])
@@ -322,64 +335,127 @@ def build_atlas_058() -> Path:
     for sp in ax.spines.values():
         sp.set_visible(False)
 
-    # Top bar: 500-slot library [5, 95] at y=72..82
-    top_bar = FancyBboxPatch((5, 72), 90, 10, boxstyle="round,pad=0.3", facecolor="#1e293b", edgecolor="#475569", lw=1.4)
-    ax.add_patch(top_bar)
-    ax.text(50, 86, "历史库: 500 个 5 日波动块 (#1 .. #500)", ha="center", va="bottom", color=TEXT_3B1B, fontsize=10.5, fontweight="bold")
+    bx0, bw = 27.0, 69.0
 
-    # Bottom bar: 300-slot sample [15, 85] at y=16..26
-    bot_bar = FancyBboxPatch((15, 16), 70, 10, boxstyle="round,pad=0.3", facecolor="#1e293b", edgecolor=BLUE, lw=1.4)
-    ax.add_patch(bot_bar)
-    ax.text(50, 11, "目标池: 300 个重抽样情景 (#1 .. #300)", ha="center", va="top", color="#93c5fd", fontsize=10.5, fontweight="bold")
+    # Left column Tier labels (zero overlap with arrows)
+    tiers_meta = [
+        (82.0, f"500日历史池\n({pool_start}..{pool_end})", TEXT_3B1B, "#475569"),
+        (50.0, "有放回抽300组\n第1期 [t, t+5]", "#93c5fd", BLUE),
+        (18.0, "对300组独立随机置换 π(s)\n第2期 [t+5, t+10]", GOLD, GOLD),
+    ]
+    for y_mid, txt, tc, ec in tiers_meta:
+        ax.text(
+            13.0,
+            y_mid,
+            txt,
+            ha="center",
+            va="center",
+            color=tc,
+            fontsize=9.2,
+            fontweight="bold",
+            bbox={"boxstyle": "round,pad=0.45", "facecolor": "#141c2b", "edgecolor": ec, "lw": 1.3},
+        )
 
-    # Strictly monotonic non-crossing mapping:
-    # #14 -> #9, #142 -> (#108, #109), #271 -> #185, #405 -> #268
-    src_items = [
-        ("#14", 5 + 90 * (14 / 500), 15 + 70 * (9 / 300), "#38bdf8", "#9"),
-        ("#142", 5 + 90 * (142 / 500), 15 + 70 * (106 / 300), GOLD, "#108"),
-        ("#142", 5 + 90 * (142 / 500), 15 + 70 * (112 / 300), GOLD, "#109"),
-        ("#271", 5 + 90 * (271 / 500), 15 + 70 * (185 / 300), "#38bdf8", "#185"),
-        ("#405", 5 + 90 * (405 / 500), 15 + 70 * (268 / 300), "#38bdf8", "#268"),
+    # Three horizontal pool bars
+    ax.add_patch(FancyBboxPatch((bx0, 77), bw, 10, boxstyle="round,pad=0.3", facecolor="#1e293b", edgecolor="#475569", lw=1.4))
+    ax.add_patch(FancyBboxPatch((bx0, 45), bw, 10, boxstyle="round,pad=0.3", facecolor="#1e293b", edgecolor=BLUE, lw=1.4))
+    ax.add_patch(FancyBboxPatch((bx0, 13), bw, 10, boxstyle="round,pad=0.3", facecolor="#1e293b", edgecolor=GOLD, lw=1.4))
+
+    # Tier 1 -> Tier 2: Strictly monotonic non-crossing mapping
+    # (#14 -> #9, #142 -> #108 & #109, #271 -> #185, #405 -> #268)
+    t1_to_t2 = [
+        ("#14", 14 / 500, 9 / 300, "#38bdf8", "#9"),
+        ("#142", 142 / 500, 104 / 300, GOLD, "#108"),
+        ("#142", 142 / 500, 114 / 300, GOLD, "#109"),
+        ("#271", 271 / 500, 185 / 300, "#38bdf8", "#185"),
+        ("#405", 405 / 500, 268 / 300, "#38bdf8", "#268"),
     ]
 
-    seen_src = set()
-    for lbl, sx, tx, col, t_lbl in src_items:
-        if lbl not in seen_src:
-            seen_src.add(lbl)
-            ax.add_patch(Rectangle((sx - 0.8, 72), 1.6, 10, facecolor=col, edgecolor="none", zorder=4))
-            ax.text(sx, 69, lbl, ha="center", va="top", color=col, fontsize=9.5, fontweight="bold")
+    seen_t1 = set()
+    for lbl, f1, f2, col, t2_lbl in t1_to_t2:
+        x1 = bx0 + bw * f1
+        x2 = bx0 + bw * f2
+        if lbl not in seen_t1:
+            seen_t1.add(lbl)
+            ax.add_patch(Rectangle((x1 - 0.65, 77), 1.3, 10, facecolor=col, edgecolor="none", zorder=4))
+            ax.text(x1, 89.0, lbl, ha="center", va="bottom", color=col, fontsize=9.0, fontweight="bold")
 
-        ax.add_patch(Rectangle((tx - 0.7, 16), 1.4, 10, facecolor=col, edgecolor="none", zorder=4))
-        if t_lbl not in ("#108", "#109"):
-            ax.text(tx, 28, t_lbl, ha="center", va="bottom", color=col, fontsize=8.5, fontweight="bold")
+        ax.add_patch(Rectangle((x2 - 0.55, 45), 1.1, 10, facecolor=col, edgecolor="none", zorder=4))
+        if t2_lbl == "#108":
+            ax.text(x2 - 1.1, 50.0, t2_lbl, ha="right", va="center", color=col, fontsize=8.5, fontweight="bold", zorder=5)
+        elif t2_lbl == "#109":
+            ax.text(x2 + 1.1, 50.0, t2_lbl, ha="left", va="center", color=col, fontsize=8.5, fontweight="bold", zorder=5)
+        else:
+            ax.text(x2 + 1.1, 50.0, t2_lbl, ha="left", va="center", color=col, fontsize=8.5, fontweight="bold", zorder=5)
 
-        rad = -0.06 if tx < sx else 0.06
-        if lbl == "#142":
-            rad = 0.08 if t_lbl == "#108" else -0.08
-        arrow = FancyArrowPatch(
-            (sx, 64),
-            (tx, 33),
-            connectionstyle=f"arc3,rad={rad}",
-            arrowstyle="-|>,head_length=5,head_width=3",
-            color=col,
-            linewidth=2.0,
-            alpha=0.92,
-            zorder=3,
+        rad = 0.08 if t2_lbl == "#108" else (-0.08 if t2_lbl == "#109" else (0.04 if x2 > x1 else -0.04))
+        ax.add_patch(
+            FancyArrowPatch(
+                (x1, 76.0),
+                (x2, 56.0),
+                connectionstyle=f"arc3,rad={rad}",
+                arrowstyle="-|>,head_length=5,head_width=3",
+                color=col,
+                linewidth=2.0,
+                alpha=0.92,
+                zorder=3,
+            )
         )
-        ax.add_patch(arrow)
 
-    tx_mid = 15 + 70 * (109 / 300)
-    ax.text(tx_mid, 28, "#108, #109", ha="center", va="bottom", color=GOLD, fontsize=8.5, fontweight="bold")
+    # #142 doubled callout
     ax.text(
-        5 + 90 * (142 / 500) + 5.8,
-        49,
-        "有放回重复抽中 ×2",
+        bx0 + bw * (142 / 500) + 5.0,
+        66.5,
+        "#142 重复抽中 ×2",
         ha="left",
         va="center",
         color=GOLD,
-        fontsize=9.5,
+        fontsize=9.0,
         fontweight="bold",
         bbox={"boxstyle": "round,pad=0.25", "facecolor": "#1e293b", "edgecolor": GOLD},
+        zorder=6,
+    )
+
+    # Tier 2 -> Tier 3: 300 -> 300 independent random permutation pi(s)
+    perm_pairs = [
+        (9 / 300, 242 / 300, "#38bdf8", "#242"),
+        (104 / 300, 38 / 300, GOLD, "#38"),
+        (114 / 300, 196 / 300, GOLD, "#196"),
+        (185 / 300, 12 / 300, "#38bdf8", "#12"),
+        (268 / 300, 286 / 300, "#38bdf8", "#286"),
+    ]
+    for f2, f3, col, t3_lbl in perm_pairs:
+        x2 = bx0 + bw * f2
+        x3 = bx0 + bw * f3
+        ax.add_patch(Rectangle((x3 - 0.55, 13), 1.1, 10, facecolor=col, edgecolor="none", zorder=4))
+        ax.text(x3, 11.2, t3_lbl, ha="center", va="top", color=col, fontsize=8.5, fontweight="bold")
+        rad = -0.06 if x3 < x2 else 0.06
+        ax.add_patch(
+            FancyArrowPatch(
+                (x2, 44.0),
+                (x3, 24.0),
+                connectionstyle=f"arc3,rad={rad}",
+                arrowstyle="-|>,head_length=5,head_width=3",
+                color=col,
+                linewidth=1.8,
+                linestyle="--",
+                alpha=0.88,
+                zorder=3,
+            )
+        )
+
+    # Explicit callout at bottom
+    ax.text(
+        bx0 + bw * 0.5,
+        3.2,
+        "300→300 随机置换配对 · 绝非300抽2！",
+        ha="center",
+        va="center",
+        color="#131722",
+        fontsize=10.0,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": GOLD, "edgecolor": "none"},
+        zorder=7,
     )
     return save_fig(fig, FIG_DIR / "atlas_058_with_replacement_drop.png")
 
@@ -443,96 +519,237 @@ def build_atlas_059() -> Path:
 
 
 def build_atlas_060() -> Path:
-    """未来第一期 [t+1..t+5] 多种形态 TradingView 5 日 K线画廊."""
-    patterns = [
-        ("慢牛连阳", np.array([0.008, 0.011, 0.007, 0.012, 0.010]), 601, 1.4e8),
-        ("缩量十字星", np.array([0.002, -0.002, 0.001, -0.001, 0.002]), 602, 0.5e8),
-        ("单边暴跌", np.array([-0.022, -0.031, -0.018, -0.035, -0.024]), 603, 2.8e8),
-        ("冲高回落", np.array([0.024, 0.019, -0.015, -0.022, -0.018]), 604, 2.1e8),
-        ("深V反转", np.array([-0.026, -0.022, -0.010, 0.025, 0.031]), 605, 2.4e8),
-        ("宽幅震荡", np.array([0.028, -0.032, 0.030, -0.027, 0.022]), 606, 2.2e8),
-    ]
+    """未来第一期 [t+1..t+5] 6个真实情景 TradingView 5 日 K线画廊."""
+    data = _load_fhs_6scenarios_real()
+    anchor_date = data["anchor_date"]
+    s_t_spot = float(data["s_t_spot"])
+    sig_spot = float(data["sigma_hat_spot"]) * 100.0
+    sig_50 = float(data["sigma_hat_50"]) * 100.0
+    scenarios = data["scenarios"]
 
     fig, axes = setup_tv_canvas(
-        figsize=(11.2, 6.2),
+        figsize=(11.8, 6.6),
         nrows=2,
         ncols=3,
-        title="第一期 [t+1..t+5] 多种形态 5 日 K线",
-        subtitle="同一起点出发 · 300 情景覆盖多元市场路径",
+        title="第一期 [t+1..t+5] 六大真实情景 5 日 K线",
+        subtitle=f"锚定 {anchor_date} (S_t={s_t_spot:.3f} · σ_spot={sig_spot:.2f}%, σ_50={sig_50:.2f}%)",
     )
-    fig.subplots_adjust(top=0.82, bottom=0.08, left=0.04, right=0.96, hspace=0.34, wspace=0.18)
+    fig.subplots_adjust(top=0.81, bottom=0.07, left=0.03, right=0.95, hspace=0.38, wspace=0.22)
 
-    for ax, (name, rets, seed, vb) in zip(axes.ravel(), patterns):
-        o, h, l, c, v = _synth_pattern(3.20, rets, seed=seed, vol_base=vb)
+    for ax, sc in zip(axes.ravel(), scenarios):
+        ohlc = sc["scaled_ohlc_spot"]
+        o = np.array([bar["open"] for bar in ohlc], dtype=np.float64)
+        h = np.array([bar["high"] for bar in ohlc], dtype=np.float64)
+        l = np.array([bar["low"] for bar in ohlc], dtype=np.float64)
+        c = np.array([bar["close"] for bar in ohlc], dtype=np.float64)
+        dates_short = [d[5:] for d in sc["dates"]]
+
         draw_tv_kline(
             ax,
             o,
             h,
             l,
             c,
-            v=v,
-            dates=["d1", "d2", "d3", "d4", "d5"],
-            title=name,
+            v=None,
+            dates=dates_short,
+            title=f"{sc['label']} ({sc['dates'][0]})",
             right_axis=True,
-            show_last_price=False,
+            show_last_price=True,
             max_xticks=5,
+        )
+        yb, yt = ax.get_ylim()
+        ax.set_ylim(yb, yt + 0.10 * (yt - yb))
+        ax.axhline(s_t_spot, color=MUTED, linestyle=":", linewidth=0.9, alpha=0.65, zorder=2)
+
+        r1_pct = float(sc["r1_spot_scaled"]) * 100.0
+        z_val = float(sc["z_spot"])
+        badge_col = UP if r1_pct >= 0 else DOWN
+        ax.text(
+            0.03,
+            0.95,
+            f"Z={z_val:+.2f}σ  r1={r1_pct:+.2f}%",
+            transform=ax.transAxes,
+            ha="left",
+            va="top",
+            fontsize=8.1,
+            fontweight="bold",
+            color="#ffffff",
+            bbox={"boxstyle": "round,pad=0.20", "facecolor": "#131722", "edgecolor": badge_col, "alpha": 0.92, "lw": 1.1},
+            zorder=8,
         )
 
     return save_fig(fig, FIG_DIR / "atlas_060_period1_diverse_tv_klines.png")
 
 
 def build_atlas_061() -> Path:
-    """反归一化“放大镜”缩放效果."""
-    z = np.array([-0.8, -1.5, 0.4, -1.2, 0.9])
-    o1, h1, l1, c1, v1 = _synth_pattern(3.00, z * 0.012, seed=61, vol_base=0.8e8)
-    o2, h2, l2, c2, v2 = _synth_pattern(3.00, z * 0.048, seed=61, vol_base=2.6e8)
+    """反归一化“放大镜”缩放效果 (真实情景 6 · 危机同步暴跌)."""
+    data = _load_fhs_6scenarios_real()
+    sc6 = data["scenarios"][5]
+    anchor_date = data["anchor_date"]
+    s_t_spot = float(data["s_t_spot"])
+    c0_hist = float(sc6["c0_spot"])
+
+    o1 = np.array(sc6["opens_spot"], dtype=np.float64)
+    h1 = np.array(sc6["highs_spot"], dtype=np.float64)
+    l1 = np.array(sc6["lows_spot"], dtype=np.float64)
+    c1 = np.array(sc6["closes_spot"], dtype=np.float64)
+
+    ohlc2 = sc6["scaled_ohlc_spot"]
+    o2 = np.array([bar["open"] for bar in ohlc2], dtype=np.float64)
+    h2 = np.array([bar["high"] for bar in ohlc2], dtype=np.float64)
+    l2 = np.array([bar["low"] for bar in ohlc2], dtype=np.float64)
+    c2 = np.array([bar["close"] for bar in ohlc2], dtype=np.float64)
+
+    dates_hist = [d[5:] for d in sc6["dates"]]
+    dates_fut = [f"d{i+1}" for i in range(5)]
 
     fig, (ax1, ax2) = setup_tv_canvas(
-        figsize=(10.5, 5.4),
+        figsize=(11.0, 5.6),
         nrows=1,
         ncols=2,
-        title="反归一化“放大镜”缩放对比",
-        subtitle="同套标准波动模板 · 乘以未来标尺放大/缩小 (统一纵轴)",
+        title="反归一化“放大镜”缩放对比 · 情景 6 危机同步暴跌",
+        subtitle=f"{sc6['dates'][0]}..{sc6['dates'][-1]} 历史模板 → 锚定 {anchor_date} 预测放大 (统一纵轴)",
     )
     fig.subplots_adjust(top=0.80, bottom=0.10, left=0.04, right=0.93, wspace=0.18)
 
-    draw_tv_kline(ax1, o1, h1, l1, c1, v=v1, dates=["d1", "d2", "d3", "d4", "d5"], title="× 1.2% 平静标尺", show_last_price=False)
-    draw_tv_kline(ax2, o2, h2, l2, c2, v=v2, dates=["d1", "d2", "d3", "d4", "d5"], title="× 4.8% 危机预测", show_last_price=False)
+    r5_pct = float(sc6["r5_spot"]) * 100.0
+    sig_ex = float(sc6["sigma_ex_spot"]) * 100.0
+    z_val = float(sc6["z_spot"])
+    sig_hat = float(sc6["sigma_hat_spot"]) * 100.0
+    r1_pct = float(sc6["r1_spot_scaled"]) * 100.0
 
-    # Lock both panels to the exact same y-axis scale so 1:4 stretch is obvious
-    ylim_right = ax2.get_ylim()
-    ax1.set_ylim(ylim_right)
-    ax1.text(2.0, ylim_right[1] - 0.06 * (ylim_right[1] - ylim_right[0]), "温和波动", ha="center", va="top", color=MUTED, fontsize=10.0, fontweight="bold")
-    ax2.text(2.0, ylim_right[1] - 0.06 * (ylim_right[1] - ylim_right[0]), "4× 剧烈放大", ha="center", va="top", color=GOLD, fontsize=10.0, fontweight="bold")
+    draw_tv_kline(
+        ax1,
+        o1,
+        h1,
+        l1,
+        c1,
+        v=None,
+        dates=dates_hist,
+        title=f"历史原始5日 ({r5_pct:+.2f}% ÷ σ(t-5)={sig_ex:.2f}% = {z_val:+.2f}σ)",
+        show_last_price=True,
+    )
+    draw_tv_kline(
+        ax2,
+        o2,
+        h2,
+        l2,
+        c2,
+        v=None,
+        dates=dates_fut,
+        title=f"× 今日Chronos预测 {sig_hat:.2f}% → {r1_pct:+.2f}%",
+        show_last_price=True,
+    )
+
+    # Lock both panels to the exact same y-axis scale covering both series
+    y_lo = min(float(np.min(l1)), float(np.min(l2)))
+    y_hi = max(float(np.max(h1)), float(np.max(h2)), s_t_spot)
+    pad = 0.14 * (y_hi - y_lo)
+    shared_ylim = (y_lo - pad, y_hi + pad)
+    ax1.set_ylim(shared_ylim)
+    ax2.set_ylim(shared_ylim)
+
+    ax1.axhline(c0_hist, color=MUTED, linestyle=":", linewidth=1.0, alpha=0.75)
+    ax2.axhline(s_t_spot, color=MUTED, linestyle=":", linewidth=1.0, alpha=0.75)
+
+    stretch = abs(r1_pct / r5_pct)
+    ax1.text(
+        0.04,
+        0.94,
+        f"原始跌幅 {r5_pct:+.2f}%",
+        transform=ax1.transAxes,
+        ha="left",
+        va="top",
+        color=TEXT,
+        fontsize=9.5,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "#131722", "edgecolor": MUTED},
+        zorder=8,
+    )
+    ax2.text(
+        0.04,
+        0.94,
+        f"{stretch:.1f}× 放大冲击 ({r1_pct:+.2f}%)",
+        transform=ax2.transAxes,
+        ha="left",
+        va="top",
+        color=GOLD,
+        fontsize=9.5,
+        fontweight="bold",
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "#131722", "edgecolor": GOLD},
+        zorder=8,
+    )
 
     return save_fig(fig, FIG_DIR / "atlas_061_denorm_magnifying_stretch.png")
 
 
 def build_atlas_062() -> Path:
-    """未来第一期 → 第二期 [t+6..t+10] 多种 10 日 TradingView K线接力画廊."""
-    trajs = [
-        ("阴跌延续", np.array([-0.010, -0.008, -0.012, -0.006, -0.011, -0.009, -0.012, -0.008, -0.010, -0.011]), 621),
-        ("加速崩盘", np.array([-0.008, -0.012, -0.005, -0.015, -0.018, -0.025, -0.032, -0.028, -0.035, -0.022]), 622),
-        ("深V反弹", np.array([-0.022, -0.026, -0.018, -0.015, 0.005, 0.018, 0.024, 0.021, 0.016, 0.019]), 623),
-        ("高位横盘", np.array([0.022, 0.018, 0.015, 0.008, 0.005, -0.004, 0.005, -0.003, 0.004, -0.002]), 624),
-    ]
+    """未来第一期 → 第二期 [t+6..t+10] 4条真实 10 日 TradingView K线接力画廊."""
+    data = _load_fhs_6scenarios_real()
+    scenarios = data["scenarios"]
+    # Highlighted 4 scenarios: 情景1 (+ #142), 情景3 (+ #219), 情景5 (+ #264), 情景6 (+ #178)
+    selected = [scenarios[0], scenarios[2], scenarios[4], scenarios[5]]
+    tte = int(data["opt_tte_days_t"])
+    roll_soon = bool(data["roll_soon"])
 
     fig, axes = setup_tv_canvas(
-        figsize=(11.0, 6.4),
+        figsize=(11.6, 6.8),
         nrows=2,
         ncols=2,
-        title="第一期 → 第二期 [t+6..t+10] 10 日 K线接力",
-        subtitle="蓝区: 第一期 [d1..d5] · 金区: 第二期 [d6..d10]",
+        title="第一期 → 第二期 [t+6..t+10] 真实 10 日 K线接力",
+        subtitle="蓝区: 第一期 [d1..d5] · 金区: 第二期置换配对 [d6..d10]",
     )
-    fig.subplots_adjust(top=0.82, bottom=0.08, left=0.04, right=0.93, hspace=0.32, wspace=0.20)
+    fig.subplots_adjust(top=0.80, bottom=0.07, left=0.03, right=0.93, hspace=0.36, wspace=0.20)
+
+    # roll_soon=True (tte=8 <= 10) 次月切换 badge at top-right of figure
+    if roll_soon:
+        fig.text(
+            0.96,
+            0.955,
+            f"roll_soon=True (tte={tte} ≤ 10) 次月切换",
+            ha="right",
+            va="top",
+            fontsize=9.2,
+            fontweight="bold",
+            color="#131722",
+            bbox={"boxstyle": "round,pad=0.3", "facecolor": GOLD, "edgecolor": "none"},
+        )
 
     d_labels = [f"d{i+1}" for i in range(10)]
-    for ax, (name, rets, seed) in zip(axes.ravel(), trajs):
-        o, h, l, c, v = _synth_pattern(3.20, rets, seed=seed, vol_base=1.8e8)
-        draw_tv_kline(ax, o, h, l, c, v=v, dates=d_labels, title=name, right_axis=True, show_last_price=True, max_xticks=5)
+    for ax, sc in zip(axes.ravel(), selected):
+        p1_ohlc = sc["scaled_ohlc_spot"]
+        p2_ohlc = sc["p2_scaled_ohlc_spot"]
+        chain = p1_ohlc + p2_ohlc
+        o = np.array([bar["open"] for bar in chain], dtype=np.float64)
+        h = np.array([bar["high"] for bar in chain], dtype=np.float64)
+        l = np.array([bar["low"] for bar in chain], dtype=np.float64)
+        c = np.array([bar["close"] for bar in chain], dtype=np.float64)
+
+        perm_idx = int(sc["perm_target_idx"])
+        p1_ret = float(sc["r1_spot_scaled"]) * 100.0
+        p2_ret = float(sc["p2_r_spot"]) * 100.0
+        title_str = f"{sc['label']} + #{perm_idx} ({sc['p2_label']})"
+
+        draw_tv_kline(ax, o, h, l, c, v=None, dates=d_labels, title=title_str, right_axis=True, show_last_price=True, max_xticks=5)
+        yb, yt = ax.get_ylim()
+        ax.set_ylim(yb, yt + 0.10 * (yt - yb))
         ax.axvspan(-0.5, 4.5, color=BLUE, alpha=0.11, zorder=1)
         ax.axvspan(4.5, 9.5, color=GOLD, alpha=0.11, zorder=1)
         ax.axvline(4.5, color=GOLD, linestyle="--", linewidth=1.4, zorder=5)
+
+        ax.text(
+            0.03,
+            0.94,
+            f"P1: {p1_ret:+.1f}%  →  P2: {p2_ret:+.1f}%",
+            transform=ax.transAxes,
+            ha="left",
+            va="top",
+            fontsize=8.3,
+            fontweight="bold",
+            color=TEXT,
+            bbox={"boxstyle": "round,pad=0.22", "facecolor": "#131722", "edgecolor": GOLD, "alpha": 0.90, "lw": 1.0},
+            zorder=8,
+        )
 
     return save_fig(fig, FIG_DIR / "atlas_062_period1_to_period2_10d_tv_klines.png")
 

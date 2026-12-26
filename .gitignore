@@ -32,3 +32,6 @@ checkpoints/*
 # OS files
 .DS_Store
 Thumbs.db
+
+# Downloaded offline KaTeX cache (reproducible via prepare_katex_offline.py)
+scripts/html_atlas/katex_cache/

@@ -500,15 +500,15 @@ def _fig_032_two_asset_portfolio_rescue() -> Path:
     fig, ax = setup_tv_canvas(
         figsize=(10.0, 5.5),
         title="暴跌日三项损益瀑布图",
-        subtitle="现货 -5.0% + 对冲 +4.1% → 组合 -0.9%",
+        subtitle="现货 -4.50% + 期货 +2.00% + 期权 +0.70% → 组合 -1.80%",
     )
     fig.subplots_adjust(top=0.81, bottom=0.13, left=0.10, right=0.95)
 
     labels = ["现货持仓", "期货空头", "看跌期权", "组合净损益"]
-    bottoms = [0.0, -5.0, -3.2, 0.0]
-    heights = [-5.0, 1.8, 2.3, -0.9]
+    bottoms = [0.0, -4.50, -2.50, 0.0]
+    heights = [-4.50, 2.00, 0.70, -1.80]
     colors = [DOWN, UP, UP, GOLD]
-    val_texts = ["-5.0%", "+1.8%", "+2.3%", "-0.9%"]
+    val_texts = ["-4.50%", "+2.00%", "+0.70%", "-1.80%"]
 
     x = np.arange(len(labels))
     ax.axhline(0.0, color=MUTED, linewidth=1.2, zorder=2)
@@ -516,22 +516,22 @@ def _fig_032_two_asset_portfolio_rescue() -> Path:
     for xi, b, h, col, txt in zip(x, bottoms, heights, colors, val_texts):
         ax.bar(xi, h, bottom=b, width=0.50, color=col, alpha=0.90, edgecolor="none", zorder=4)
         if h < 0:
-            y_txt = b + h - 0.35
+            y_txt = b + h - 0.30
             va = "top"
         else:
-            y_txt = b + h + 0.25
+            y_txt = b + h + 0.22
             va = "bottom"
         ax.text(xi, y_txt, txt, ha="center", va=va, color=col, fontsize=11.0, fontweight="bold", zorder=5)
 
     # Dashed waterfall step connectors
-    steps = [(-5.0, 0, 1), (-3.2, 1, 2), (-0.9, 2, 3)]
+    steps = [(-4.50, 0, 1), (-2.50, 1, 2), (-1.80, 2, 3)]
     for lvl, x0, x1 in steps:
         ax.plot([x0 + 0.25, x1 - 0.25], [lvl, lvl], color=MUTED, linestyle="--", linewidth=1.1, zorder=3)
 
     ax.annotate(
-        "平稳着陆",
-        xy=(2.82, -0.92),
-        xytext=(2.62, -2.55),
+        "平稳着陆 (减损 60%)",
+        xy=(2.82, -1.82),
+        xytext=(2.55, -3.45),
         ha="center",
         color=GOLD,
         fontsize=10.0,
@@ -542,11 +542,11 @@ def _fig_032_two_asset_portfolio_rescue() -> Path:
 
     ax.set_xticks(x)
     ax.set_xticklabels(labels, color=TEXT, fontsize=10.2, fontweight="bold")
-    ax.set_ylim(-6.2, 1.0)
+    ax.set_ylim(-5.8, 1.0)
     ax.set_xlim(-0.55, 3.55)
     ax.set_ylabel("当日收益率 (%)", color=TEXT)
-    ax.set_yticks([-6, -5, -4, -3, -2, -1, 0, 1])
-    ax.set_yticklabels(["-6%", "-5%", "-4%", "-3%", "-2%", "-1%", "0%", "+1%"], color=MUTED)
+    ax.set_yticks([-5, -4, -3, -2, -1, 0, 1])
+    ax.set_yticklabels(["-5%", "-4%", "-3%", "-2%", "-1%", "0%", "+1%"], color=MUTED)
 
     return save_fig(fig, "atlas_032_two_asset_portfolio_rescue.png")
 

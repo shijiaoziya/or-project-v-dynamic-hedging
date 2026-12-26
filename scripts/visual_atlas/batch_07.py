@@ -186,34 +186,38 @@ def build_atlas_067() -> Path:
 
 
 def build_atlas_068() -> Path:
-    """atlas_068: 20个情景按亏损排序 (19温和柱 + 最右红柱12% = CVaR)."""
+    """atlas_068: 20个情景按亏损排序 (cvar_20_toy, VaR=9%, CVaR=12%)."""
     fig, ax = setup_3b1b_canvas(
         figsize=(10.5, 5.6),
         title="20 情景亏损排序 · 最惨 5%",
-        subtitle="19 根温和柱 + 最右 1 根红柱 (CVaR = 12%)",
+        subtitle="19 根温和情景 (-4%..9%) + 最右 1 根红柱 (VaR = 9%, CVaR = 12%)",
     )
     fig.subplots_adjust(top=0.83, bottom=0.13, left=0.08, right=0.96)
     _clean_3b1b_axes(ax, show_grid=True)
 
     s_idx = np.arange(1, 21)
     losses = np.array(
-        [0.8, 1.2, 1.5, 1.9, 2.3, 2.6, 3.0, 3.4, 3.8, 4.2, 4.6, 5.0, 5.5, 6.0, 6.5, 7.1, 7.7, 8.3, 9.0, 12.0]
+        [-4.0, -3.0, -2.0, -2.0, -1.0, -1.0, 0.0, 0.0, 1.0, 1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 5.0, 6.0, 7.0, 9.0, 12.0]
     )
 
-    colors = [BLUE if i < 19 else UP for i in range(20)]
-    alphas = [0.65 if i < 19 else 0.95 for i in range(20)]
+    colors = [DOWN if v < 0 else (BLUE if i < 19 else UP) for i, v in enumerate(losses)]
+    alphas = [0.72 if i < 19 else 0.95 for i in range(20)]
 
+    ax.axhline(0.0, color=MUTED_3B1B, linewidth=1.0, zorder=2)
     for x_val, y_val, col, alp in zip(s_idx, losses, colors, alphas):
         ax.bar(x_val, y_val, width=0.68, color=col, alpha=alp, edgecolor="none", zorder=3)
 
-    # Highlight CVaR = 12%
+    # Highlight VaR = 9% and CVaR = 12%
+    ax.axhline(9.0, color=GOLD, linestyle=":", linewidth=1.4, alpha=0.85, zorder=4)
+    ax.text(16.0, 9.3, "VaR(95%) = 9%", ha="center", va="bottom", fontsize=9.8, fontweight="bold", color=GOLD)
+
     ax.axhline(12.0, color=UP, linestyle="--", linewidth=1.6, alpha=0.85, zorder=4)
     ax.text(20.0, 12.45, "12%", ha="center", va="bottom", fontsize=11.5, fontweight="bold", color=UP)
-    ax.text(13.5, 12.45, "CVaR = 12% (最惨5%)", ha="center", va="bottom", fontsize=10.5, fontweight="bold", color=UP)
-    ax.text(9.0, 5.8, "19 根温和情景", ha="center", va="center", fontsize=10.5, fontweight="bold", color=MUTED_3B1B)
+    ax.text(12.5, 12.45, "CVaR(95%) = 12% (最惨5%)", ha="center", va="bottom", fontsize=10.5, fontweight="bold", color=UP)
+    ax.text(8.5, 5.2, "19 根温和情景 (-4%..9%)", ha="center", va="center", fontsize=10.2, fontweight="bold", color=MUTED_3B1B)
 
     ax.set_xlim(0.2, 20.8)
-    ax.set_ylim(0.0, 14.2)
+    ax.set_ylim(-5.2, 14.2)
     ax.set_xticks([1, 5, 10, 15, 19, 20])
     ax.set_xlabel("情景序号 (按亏损从小到大)", fontsize=10.0, color=TEXT_3B1B)
     ax.set_ylabel("亏损 (%)", fontsize=10.0, color=TEXT_3B1B)
@@ -226,16 +230,16 @@ def build_atlas_069() -> Path:
     fig, ax = setup_3b1b_canvas(
         figsize=(10.5, 5.6),
         title="Rockafellar–Uryasev 辅助函数 F(η)",
-        subtitle="分段线性凸碗 · 平底 [9%, 12%] 锁死 CVaR = 12%",
+        subtitle="分段线性凸碗 · 平底 [9%, 12%] 锁死 VaR = 9% 与 CVaR = 12%",
     )
     fig.subplots_adjust(top=0.83, bottom=0.13, left=0.08, right=0.96)
     _clean_3b1b_axes(ax, show_grid=True)
 
-    # Exact RU function for the 20 scenarios from atlas_068 (alpha=0.95 -> scale=1/(0.05*20)=1)
+    # Exact RU function for cvar_20_toy (alpha=0.95 -> scale=1/(0.05*20)=1)
     losses = np.array(
-        [0.8, 1.2, 1.5, 1.9, 2.3, 2.6, 3.0, 3.4, 3.8, 4.2, 4.6, 5.0, 5.5, 6.0, 6.5, 7.1, 7.7, 8.3, 9.0, 12.0]
+        [-4.0, -3.0, -2.0, -2.0, -1.0, -1.0, 0.0, 0.0, 1.0, 1.0, 2.0, 2.0, 3.0, 3.0, 4.0, 5.0, 6.0, 7.0, 9.0, 12.0]
     )
-    eta = np.linspace(5.5, 15.5, 500)
+    eta = np.linspace(5.0, 15.5, 500)
     f_eta = np.array([e + np.sum(np.maximum(losses - e, 0.0)) for e in eta])
 
     _glow_line(ax, eta, f_eta, BLUE, lw=2.8)
@@ -243,17 +247,19 @@ def build_atlas_069() -> Path:
     # Highlight flat optimal bottom [9, 12]
     flat_mask = (eta >= 9.0) & (eta <= 12.0)
     ax.plot(eta[flat_mask], f_eta[flat_mask], color=GOLD, linewidth=4.2, zorder=5)
+    ax.scatter([6.0, 7.0], [16.0, 14.0], s=50, color=DOWN, zorder=6)
     ax.scatter([9.0, 12.0], [12.0, 12.0], s=70, color=GOLD, zorder=6)
 
     ax.axvspan(9.0, 12.0, color=GOLD, alpha=0.12, zorder=1)
     ax.text(10.5, 12.55, "斜率 = 0\nCVaR* = 12%", ha="center", va="bottom", fontsize=10.5, fontweight="bold", color=GOLD)
-    ax.text(10.5, 10.6, "平底 [9%, 12%]", ha="center", va="center", fontsize=10.0, fontweight="bold", color=GOLD)
+    ax.text(10.5, 10.6, "平底 [9%, 12%] (VaR = 9%)", ha="center", va="center", fontsize=10.0, fontweight="bold", color=GOLD)
 
-    # Slope annotations
-    ax.text(7.2, 15.5, "斜率 < 0", ha="center", fontsize=10.0, fontweight="bold", color=DOWN, rotation=-36)
+    # Exact piecewise slope annotations
+    ax.text(6.35, 16.0, "斜率 = -2", ha="center", fontsize=9.5, fontweight="bold", color=DOWN, rotation=-50)
+    ax.text(7.9, 13.8, "斜率 = -1", ha="center", fontsize=9.5, fontweight="bold", color=DOWN, rotation=-32)
     ax.text(13.8, 14.3, "斜率 = +1", ha="center", fontsize=10.0, fontweight="bold", color=UP, rotation=30)
 
-    ax.set_xlim(5.5, 15.5)
+    ax.set_xlim(5.0, 15.5)
     ax.set_ylim(9.8, 19.5)
     ax.set_xlabel("阈值 η (%)", fontsize=10.0, color=TEXT_3B1B)
     ax.set_ylabel("F(η) (%)", fontsize=10.0, color=TEXT_3B1B)
