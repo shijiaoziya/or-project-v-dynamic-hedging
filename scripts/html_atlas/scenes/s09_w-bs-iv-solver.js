@@ -283,7 +283,7 @@
     var SUBTITLES = [
       {
         p0: 0.000, p1: 0.210,
-        text: '期权定价的基石是 Black–Scholes（简称 BS）定价公式：把衡量未来价格震荡幅度的波动率 $\\sigma$ 正向代入公式，就能算出理论价 $P_{\\text{BS}}$；反过来，从市场报价 $P_{\\text{mkt}}$ 倒推出的隐含波动率（IV）$\\sigma_{\\text{IV}}$，正是全市场对未来风险的实时恐慌指标。因为期权价格对波动率的敏感度 Vega（记作 $\\mathcal{V} = \\partial P_{\\text{BS}}/\\partial\\sigma$）恒大于 $0$，曲线严格单调递增，反解必定唯一。'
+        text: '期权定价靠 Black–Scholes 公式：正向代入衡量未来震荡幅度的波动率 $\\sigma$ 算理论价；反向从市场报价 $P_{\\text{mkt}}$ 倒推隐含波动率 IV，就是全市场的实时恐慌指标——因为敏感度 Vega（$\\mathcal{V}=\\partial P_{\\text{BS}}/\\partial\\sigma$）恒大于 $0$，反解必定唯一。'
       },
       {
         p0: 0.210, p1: 0.405,
