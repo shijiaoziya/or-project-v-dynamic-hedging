@@ -174,15 +174,18 @@
   // Authentic 6-day 510880 (红利 ETF) daily targets paired with exact §3.4 raw signals:
   // Each A-share trading day (4 hours) renders 4 tight 60m GBM candles via
   // window.genBrownianCandles (24 shoulder-to-shoulder TV candles across D1..D6).
-  // Non-uniform beat windows across 20s give Day 5's slow-reduce breakout its own spotlight.
+  // Non-uniform beat windows across 24s:
+  // Act 0 (0.00..0.18): 4-threshold asymmetric hysteresis rail definition
+  // Days 1..6 (0.18..1.00): 6-day TV K-line + dynamic caliper execution trajectory
+  var ACT0_END = 0.18;
   var BARS_PER_DAY = 4;
   var DAY_BEATS = [
-    { start: 0.00, end: 0.14 }, // D1: 休眠锁零 (0.10 < 0.15)
-    { start: 0.14, end: 0.28 }, // D2: 严进开仓 (0.22 >= 0.15)
-    { start: 0.28, end: 0.42 }, // D3: 快加增援 (+0.06 >= +0.03)
-    { start: 0.42, end: 0.58 }, // D4: 死区锁仓 (0.08 < 0.20)
-    { start: 0.58, end: 0.78 }, // D5: 慢减触发 (0.22 >= 0.20 breakout!)
-    { start: 0.78, end: 1.00 }  // D6: 净退清仓 (0.02 <= 0.03) + hold
+    { start: 0.180, end: 0.300 }, // D1: 休眠锁零 (0.10 < 0.15)
+    { start: 0.300, end: 0.420 }, // D2: 严进开仓 (0.22 >= 0.15)
+    { start: 0.420, end: 0.540 }, // D3: 快加增援 (+0.06 >= +0.03)
+    { start: 0.540, end: 0.675 }, // D4: 死区锁仓 (0.08 < 0.20)
+    { start: 0.675, end: 0.840 }, // D5: 慢减触发 (0.22 >= 0.20 breakout!)
+    { start: 0.840, end: 1.000 }  // D6: 净退清仓 (0.02 <= 0.03) + hold
   ];
   var RAW_DAYS = [
     {
@@ -391,7 +394,7 @@
     var state = root.createStudioStage(el, {
       title: '外层非对称滞回带与 6 日执行轨迹',
       height: WORLD_H,
-      duration: 20.0,
+      duration: 24.0,
       buildControls: function (stage, st, renderNow) {
         var bar = document.createElement('div');
         bar.style.cssText = [
@@ -449,6 +452,272 @@
           userDay = null;
         }
 
+        var cam = typeof root.applyTrackCamera === 'function'
+          ? root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, KEYFRAMES, p)
+          : { apply: function () {}, reset: function () {} };
+        cam.apply(ctx);
+
+        // =====================================================================
+        // ACT 0 (p = 0.00..0.18): 4-Threshold Asymmetric Hysteresis Rail Definition
+        // Fades cleanly to alpha = 0 at p >= 0.18 (ZERO ghosting into Days 1..6!)
+        // =====================================================================
+        if (userDay === null && p < ACT0_END) {
+          var p0 = seg(p, 0.00, 0.105);
+          var act0Alpha = 1 - easeInOutCubic(seg(p, ACT0_END * 0.86, ACT0_END));
+
+          if (st && typeof st.setSubtitle === 'function') {
+            if (p0 < 0.40) {
+              st.setSubtitle('先定义两道绝对门槛：首次开仓须达入场阈值 $\\theta_{\\text{enter}}=15\\%$，回落至清仓阈值 $\\theta_{\\text{exit}}=3\\%$ 则彻底归零。');
+            } else {
+              st.setSubtitle('持仓后启用非对称相对步长：上行加仓 $\\delta_{\\text{inc}}=+3\\%$ 敏感跟进，下行减仓 $\\delta_{\\text{dec}}=-20\\%$ 宽死区锁仓防频繁换手。');
+            }
+          }
+          syncControlDisplay(0);
+
+          ctx.save();
+          ctx.globalAlpha = act0Alpha;
+
+          var rL = 82;
+          var rR = 642;
+          var rW = rR - rL; // 560px covering [0%, 30%]
+          function mapRailX(pct) {
+            return rL + (clamp(pct, 0, 30) / 30) * rW;
+          }
+
+          // Top compact quantitative header (no PPT box)
+          drawTag(ctx, '外层非对称滞回带 · 四道门控参数定义', 360, 26, {
+            size: 13.5, color: C.ivory, align: 'center', weight: '700'
+          });
+          drawMathSafe(ctx, '仓位幅度 $|x_t| \\in [0\\%, 30\\%]$', 360, 45, {
+            size: 11, color: C.slate, align: 'center', baseline: 'middle'
+          });
+
+          // -------------------------------------------------------------------
+          // TRACK A (y = 136): Absolute Thresholds θ_enter = 15% & θ_exit = 3%
+          // -------------------------------------------------------------------
+          var yA = 136;
+          var aEnter = Math.max(0.85, easeOutCubic(seg(p0, 0.00, 0.18)));
+          var aExit = easeOutCubic(seg(p0, 0.14, 0.36));
+
+          drawTag(ctx, '绝对门槛', rL - 10, yA, { size: 10.5, color: C.slate, align: 'right', weight: '700' });
+
+          // Horizontal [0%, 30%] rail A
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(rL, yA);
+          ctx.lineTo(rR, yA);
+          ctx.stroke();
+
+          var ticksA = [0, 3, 15, 30];
+          for (var ta = 0; ta < ticksA.length; ta++) {
+            var tx = mapRailX(ticksA[ta]);
+            ctx.strokeStyle = C.axis;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(tx, yA - 5);
+            ctx.lineTo(tx, yA + 5);
+            ctx.stroke();
+            drawTag(ctx, ticksA[ta] + '%', tx, yA + 26, {
+              size: 10, color: C.muted, align: 'center', mono: true, weight: '600'
+            });
+          }
+
+          // 1. θ_enter = 15%
+          if (aEnter > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act0Alpha * aEnter;
+            var x15 = mapRailX(15);
+            // Dormant zone [0%, 15%]
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+            ctx.fillRect(rL, yA - 12, x15 - rL, 24);
+            // Active entry region [15%, 30%]
+            ctx.fillStyle = 'rgba(239, 83, 80, 0.12)';
+            ctx.fillRect(x15, yA - 12, rR - x15, 24);
+
+            ctx.strokeStyle = C.up;
+            ctx.lineWidth = 2.0;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(x15, yA - 22);
+            ctx.lineTo(x15, yA + 14);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = C.up;
+            ctx.beginPath();
+            ctx.arc(x15, yA, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            drawMathSafe(ctx, '$\\theta_{\\text{enter}} = 15\\%$', x15, yA - 48, {
+              size: 12, color: C.up, align: 'center', baseline: 'middle'
+            });
+            drawTag(ctx, '首次开仓门槛', x15, yA - 31, {
+              size: 10.5, color: C.text, align: 'center', weight: '600'
+            });
+            drawMathSafe(ctx, '$|x^{\\text{raw}}| < 15\\% \\Rightarrow$ 保持空仓', (rL + x15) * 0.5 + 26, yA + 44, {
+              size: 10.5, color: C.slate, align: 'center', baseline: 'middle'
+            });
+            drawMathSafe(ctx, '$|x^{\\text{raw}}| \\ge 15\\% \\Rightarrow$ 触发开仓', (x15 + rR) * 0.5, yA + 44, {
+              size: 10.5, color: C.up, align: 'center', baseline: 'middle'
+            });
+            ctx.restore();
+          }
+
+          // 2. θ_exit = 3%
+          if (aExit > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act0Alpha * aExit;
+            var x3 = mapRailX(3);
+            ctx.fillStyle = 'rgba(38, 166, 154, 0.26)';
+            ctx.fillRect(rL, yA - 12, x3 - rL, 24);
+
+            ctx.strokeStyle = C.down;
+            ctx.lineWidth = 2.0;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(x3, yA - 22);
+            ctx.lineTo(x3, yA + 14);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = C.down;
+            ctx.beginPath();
+            ctx.arc(x3, yA, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            drawMathSafe(ctx, '$\\theta_{\\text{exit}} = 3\\%$', x3, yA - 48, {
+              size: 12, color: C.down, align: 'center', baseline: 'middle'
+            });
+            drawTag(ctx, '清仓退场门槛', x3, yA - 31, {
+              size: 10.5, color: C.text, align: 'center', weight: '600'
+            });
+            drawMathSafe(ctx, '$\\le 3\\% \\Rightarrow$ 彻底归零', rL, yA + 62, {
+              size: 10.5, color: C.down, align: 'left', baseline: 'middle'
+            });
+            ctx.restore();
+          }
+
+          // -------------------------------------------------------------------
+          // TRACK B (y = 304): Relative Step Sizes δ_inc = +3% & δ_dec = -20%
+          // All 4 thresholds cleanly visible by p = 0.095..0.10!
+          // -------------------------------------------------------------------
+          var yB = 304;
+          var aInc = easeOutCubic(seg(p0, 0.34, 0.58));
+          var aDec = easeOutCubic(seg(p0, 0.54, 0.80));
+
+          if (aInc > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act0Alpha * aInc;
+
+            drawTag(ctx, '相对步长', rL - 10, yB, { size: 10.5, color: C.slate, align: 'right', weight: '700' });
+
+            // Horizontal [0%, 30%] rail B
+            ctx.strokeStyle = C.axis;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(rL, yB);
+            ctx.lineTo(rR, yB);
+            ctx.stroke();
+
+            var ticksB = [0, 5, 25, 28, 30];
+            for (var tb = 0; tb < ticksB.length; tb++) {
+              var tbx = mapRailX(ticksB[tb]);
+              ctx.strokeStyle = C.axis;
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(tbx, yB - 5);
+              ctx.lineTo(tbx, yB + 5);
+              ctx.stroke();
+              drawTag(ctx, ticksB[tb] + '%', tbx, yB + 26, {
+                size: 10, color: C.muted, align: 'center', mono: true, weight: '600'
+              });
+            }
+
+            // Reference held position |x_{t-1}| = 25%
+            var xHold = mapRailX(25);
+            var xInc = mapRailX(28);
+            ctx.strokeStyle = C.fut;
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.moveTo(xHold, yB - 22);
+            ctx.lineTo(xHold, yB + 14);
+            ctx.stroke();
+            ctx.fillStyle = C.ivory;
+            ctx.beginPath();
+            ctx.arc(xHold, yB, 5.0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            drawMathSafe(ctx, '持仓 $|x_{t-1}|$', xHold - 8, yB - 34, {
+              size: 10.5, color: C.fut, align: 'right', baseline: 'middle'
+            });
+
+            // 3. δ_inc = +3% narrow band [25%, 28%]
+            ctx.fillStyle = 'rgba(239, 83, 80, 0.24)';
+            ctx.fillRect(xHold, yB - 12, xInc - xHold, 24);
+            ctx.strokeStyle = C.up;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(xHold, yB - 16);
+            ctx.lineTo(xHold, yB - 22);
+            ctx.lineTo(xInc, yB - 22);
+            ctx.lineTo(xInc, yB - 16);
+            ctx.stroke();
+
+            drawMathSafe(ctx, '$\\delta_{\\text{inc}} = +3\\%$', (xHold + xInc) * 0.5 + 14, yB - 52, {
+              size: 12, color: C.up, align: 'center', baseline: 'middle'
+            });
+            drawTag(ctx, '加仓触发步长', (xHold + xInc) * 0.5 + 14, yB - 35, {
+              size: 10.5, color: C.text, align: 'center', weight: '600'
+            });
+            drawTag(ctx, '风险上行敏感跟进', rR + 18, yB + 46, {
+              size: 10.5, color: C.up, align: 'right', weight: '600'
+            });
+            ctx.restore();
+          }
+
+          // 4. δ_dec = -20% wide tolerance band [5%, 25%]
+          if (aDec > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act0Alpha * aDec;
+            var xHold2 = mapRailX(25);
+            var xDec = mapRailX(5);
+
+            ctx.fillStyle = 'rgba(251, 146, 60, 0.16)';
+            ctx.fillRect(xDec, yB - 12, xHold2 - xDec, 24);
+            ctx.strokeStyle = C.warn;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(xDec, yB - 16);
+            ctx.lineTo(xDec, yB - 22);
+            ctx.lineTo(xHold2, yB - 22);
+            ctx.lineTo(xHold2, yB - 16);
+            ctx.stroke();
+
+            var xDecMid = (xDec + xHold2) * 0.5;
+            drawMathSafe(ctx, '$\\delta_{\\text{dec}} = -20\\%$', xDecMid, yB - 52, {
+              size: 12, color: C.warn, align: 'center', baseline: 'middle'
+            });
+            drawTag(ctx, '减仓滞回容忍带', xDecMid, yB - 35, {
+              size: 10.5, color: C.text, align: 'center', weight: '600'
+            });
+            drawTag(ctx, '小幅回撤死区锁仓 · 防频繁换手', xDecMid, yB + 46, {
+              size: 10.5, color: C.warn, align: 'center', weight: '600'
+            });
+
+            // Concise bridge footer
+            drawMathSafe(ctx, '四道门控协同：$\\theta_{\\text{enter}}=15\\%,\\;\\delta_{\\text{inc}}=+3\\%,\\;\\delta_{\\text{dec}}=-20\\%,\\;\\theta_{\\text{exit}}=3\\%$  →  进入 6 日轨迹', 360, 410, {
+              size: 10.5, color: C.slate, align: 'center', baseline: 'middle'
+            });
+            ctx.restore();
+          }
+
+          ctx.restore();
+          cam.reset(ctx);
+          return;
+        }
+
         // Determine active day index (0..5) and intra-day sub-progress localP in [0, 1]
         var activeIdx = N - 1;
         var localP = 1.0;
@@ -475,11 +744,6 @@
         if (st && typeof st.setSubtitle === 'function') {
           st.setSubtitle(cur.sub);
         }
-
-        var cam = typeof root.applyTrackCamera === 'function'
-          ? root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, KEYFRAMES, p)
-          : { apply: function () {}, reset: function () {} };
-        cam.apply(ctx);
 
         // ---------------------------------------------------------------------
         // Shared Aligned 2-Pane TradingView Geometry (zoom = 1.0)

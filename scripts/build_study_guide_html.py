@@ -90,6 +90,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-rv5-close2close": "五日已实现波动率",
     "w-day100-105": "第 5 步才是纯未来",
     "w-median-jensen-clamp": "中位数与截断护栏",
+    "w-chronos-lora-concepts": "Chronos-2 与 LoRA 核心概念：分块、注意力、低秩分解与分位数",
     "w-chronos-nn": "Chronos-2 LoRA 预测",
     "w-engines-covariates": "三引擎与 11 协变量",
     "w-walkforward-timeline-oos": "9 折滚动微调与 538 日零泄漏样本外",
@@ -116,6 +117,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-hwm-drawdown-ann": "水位线与回撤",
     "w-sharpe-cvar-gauge": "夏普仪表与尾部",
     "w-qlike-cliff": "QLIKE 不对称悬崖",
+    "w-pbo-dsr-concepts": "防过拟合统计量定义：多重检验偏差、CSCV-Logit 与折减夏普 (DSR)",
     "w-cscv-pbo-shuffle": "过拟合概率检验",
     "w-backtest-replay": "八年全周期回放",
     "w-second-half-gating": "后半期逐次拦截解剖",
@@ -1130,7 +1132,7 @@ __KATEX_INLINED_CSS__
         }
       },
       scrollToScene: function (n) {
-        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 56;
+        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 58;
         var idx = Math.max(1, Math.min(totalScenes, Number(n) || 1));
         var pad = idx < 10 ? '0' + idx : String(idx);
         var target = document.getElementById('scene-' + pad) ||

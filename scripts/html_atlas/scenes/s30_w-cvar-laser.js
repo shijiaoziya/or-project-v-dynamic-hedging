@@ -57,31 +57,36 @@
   var SUBTITLES = [
     {
       p0: 0.00,
-      p1: 0.13,
+      p1: 0.15,
+      text: '先定义 Rockafellar–Uryasev 线性规划的两组核心辅助变量：标量阈值 $\\eta \\in \\mathbb{R}$（候选 VaR 临界线）与非负松弛 $z_s=\\max(L^{(s)}-\\eta,0) \\ge 0$，等价于纯线性约束 $z_s \\ge L^{(s)}-\\eta,\\; z_s \\ge 0$。'
+    },
+    {
+      p0: 0.15,
+      p1: 0.26,
       text: '20 个升序情景损失 $L^{(1)} \\le \\cdots \\le L^{(20)}$ 中，最差 $5\\%$ 为 $L^{(20)}=12.0\\%$（$L^{(19)}=9.0\\%$）。但直接排序属于非线性不可微算子，无法直接写入凸优化。'
     },
     {
-      p0: 0.13,
-      p1: 0.30,
+      p0: 0.26,
+      p1: 0.405,
       text: '引入阈值变量 $\\eta$ 与非负线性松弛 $z_s=\\max(L^{(s)}-\\eta,0)$（$z_s \\ge L^{(s)}-\\eta,\\; z_s \\ge 0$），构造辅助函数 $F_{0.95}(\\eta)=\\eta+\\frac{1}{(1-0.95)\\cdot 20}\\sum_{s=1}^{20} z_s=\\eta+\\sum z_s$。'
     },
     {
-      p0: 0.30,
-      p1: 0.485,
+      p0: 0.405,
+      p1: 0.562,
       text: '考察分段导数 $F\'(\\eta)=1-k$：当 $\\eta=6.7\\%$ 时有 $k=3$ 个情景超额，$\\eta$ 增加 $+\\Delta\\eta$ 会令 $3$ 个松弛各缩 $-\\Delta\\eta$，故 $F\'(\\eta)=1-3=-2<0$，严格递减。'
     },
     {
-      p0: 0.485,
-      p1: 0.685,
+      p0: 0.562,
+      p1: 0.732,
       text: '当 $\\eta=14.8\\%$ 时，全部情景均低于阈值（$k=0,\\; \\sum z_s=0$），$F_{0.95}(\\eta)=\\eta$ 沿对角线 $y=\\eta$ 上升，导数 $F\'(\\eta)=1-0=+1>0$，严格递增。'
     },
     {
-      p0: 0.685,
-      p1: 0.80,
+      p0: 0.732,
+      p1: 0.83,
       text: '当 $\\eta \\in [9.0\\%, 12.0\\%]$ 时，恰有 $k=1$ 个情景（$5\\% \\times 20$）超额，一阶导数精确为零 $F\'(\\eta)=1-1=0$，形成全局最小平台；左端点锁定 $\\eta^*=9.0\\%=\\text{VaR}_{0.95}$。'
     },
     {
-      p0: 0.80,
+      p0: 0.83,
       p1: 1.01,
       text: '水平等号线验证：全局极小值 $F(\\eta^*)=9.0\\%+3.0\\%=12.0\\%$ 精确等于最差 $5\\%$ 真实损失均值 $\\text{CVaR}_{0.95}$——Rockafellar–Uryasev 线性规划无需排序即可精确等价求解！'
     }
@@ -297,9 +302,246 @@
       }
     }
 
+    // Act 0 (p = 0.00..0.15): Clean Rockafellar–Uryasev LP Variable Definition Beat
+    // Zero PPT boxes, zero top title bar, explicit align on every drawMath
+    function drawAct0(ctx, p, t) {
+      var u0 = seg(p, 0.00, 0.15);
+      var fadeOut = 1 - easeOutCubic(seg(p, 0.132, 0.15));
+      if (fadeOut <= 0.001) return;
+
+      var aDiag = easeOutCubic(seg(u0, 0.00, 0.14)) * fadeOut;
+      var aVar1 = easeOutCubic(seg(u0, 0.04, 0.22)) * fadeOut;
+      var aVar2 = easeOutCubic(seg(u0, 0.22, 0.44)) * fadeOut;
+      var aLP = easeOutCubic(seg(u0, 0.46, 0.68)) * fadeOut;
+
+      ctx.save();
+      ctx.globalAlpha = fadeOut;
+
+      // Subtle vertical hairline separating geometry (left) and definitions (right)
+      ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(366, 36);
+      ctx.lineTo(366, 386);
+      ctx.stroke();
+
+      // -----------------------------------------------------------------------
+      // LEFT SIDE (x = 46..346): Sorting vs. Auxiliary Variables (η, z_s)
+      // -----------------------------------------------------------------------
+      ctx.save();
+      ctx.globalAlpha = aDiag;
+
+      drawTag(ctx, '排序求 Top-5% 均值：非线性、非凸 ✕', 196, 46, {
+        size: 11, color: C.redBright, align: 'center', weight: '700'
+      });
+      drawMathSafe(ctx, '$\\downarrow\\;\\text{引入辅助变量 }(\\eta,\\, z_s)\\text{ 转化为纯线性规划 (LP)}$', 196, 72, {
+        size: 10, color: C.tealBright, align: 'center', baseline: 'middle', weight: 'bold'
+      });
+
+      // Clean open-axis 8-bar sample loss diagram
+      var axX = 62;
+      var axW = 268;
+      var axTop = 104;
+      var axBot = 310;
+      var axZero = 286;
+      var sampleL = [-1, 0.5, 2.0, 3.2, 4.5, 6.2, 9.0, 12.0];
+      var demoEta = 6.8;
+      var scY = (axZero - axTop - 16) / 13.0;
+      function dMapY(v) { return axZero - v * scY; }
+
+      // Open axes
+      ctx.strokeStyle = C.axis;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(axX, axTop);
+      ctx.lineTo(axX, axBot);
+      ctx.moveTo(axX, axZero);
+      ctx.lineTo(axX + axW + 6, axZero);
+      ctx.stroke();
+      drawArrowHead(ctx, axX, axTop + 10, axX, axTop - 2, 5.5, C.axis);
+      drawArrowHead(ctx, axX + axW - 6, axZero, axX + axW + 8, axZero, 5.5, C.axis);
+
+      drawMathSafe(ctx, '$L^{(s)}$', axX - 8, axTop + 8, {
+        size: 10.5, color: C.slate, align: 'right', baseline: 'middle'
+      });
+      drawMathSafe(ctx, '$s$', axX + axW + 14, axZero, {
+        size: 10.5, color: C.muted, align: 'left', baseline: 'middle'
+      });
+
+      var dSlot = axW / sampleL.length;
+      var dBarW = dSlot * 0.58;
+      var yDemoEta = dMapY(demoEta);
+
+      for (var bi = 0; bi < sampleL.length; bi++) {
+        var lv = sampleL[bi];
+        var bcx = axX + (bi + 0.5) * dSlot;
+        var bx0 = bcx - dBarW * 0.5;
+        var yTopB = dMapY(lv);
+        if (lv < 0) {
+          ctx.fillStyle = C.tealSoft;
+          ctx.fillRect(bx0, axZero, dBarW, Math.max(2, yTopB - axZero));
+        } else if (lv <= demoEta) {
+          ctx.fillStyle = C.barSafe;
+          ctx.fillRect(bx0, yTopB, dBarW, axZero - yTopB);
+          ctx.strokeStyle = C.barSafeEdge;
+          ctx.lineWidth = 0.8;
+          ctx.strokeRect(bx0, yTopB, dBarW, axZero - yTopB);
+        } else {
+          // Base below η
+          ctx.fillStyle = C.barSafe;
+          ctx.fillRect(bx0, yDemoEta, dBarW, axZero - yDemoEta);
+          // Protruding slack z_s > 0 in crimson
+          var exH = Math.max(2, yDemoEta - yTopB);
+          var sg = ctx.createLinearGradient(0, yTopB, 0, yDemoEta);
+          sg.addColorStop(0, '#ff8a80');
+          sg.addColorStop(1, C.red);
+          ctx.fillStyle = sg;
+          ctx.fillRect(bx0, yTopB, dBarW, exH);
+          ctx.fillStyle = '#ffcdd2';
+          ctx.fillRect(bx0, yTopB, dBarW, 2);
+        }
+      }
+
+      // Horizontal golden threshold line η (stops strictly at axX)
+      ctx.strokeStyle = 'rgba(247,183,49,0.24)';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'butt';
+      ctx.beginPath();
+      ctx.moveTo(axX, yDemoEta);
+      ctx.lineTo(axX + axW + 4, yDemoEta);
+      ctx.stroke();
+
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(axX, yDemoEta);
+      ctx.lineTo(axX + axW + 4, yDemoEta);
+      ctx.stroke();
+
+      drawMathSafe(ctx, '$\\eta$', axX + 12, yDemoEta - 12, {
+        size: 12, color: C.gold, align: 'left', baseline: 'middle', weight: 'bold'
+      });
+
+      // Vertical caliper on bar 8 highlighting z_s = L^(s) - η > 0
+      var lastX = axX + 7.5 * dSlot;
+      var lastTop = dMapY(12.0);
+      var calX = lastX - dBarW * 0.5 - 8;
+      ctx.strokeStyle = C.redBright;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(calX - 3, lastTop);
+      ctx.lineTo(calX, lastTop);
+      ctx.lineTo(calX, yDemoEta);
+      ctx.lineTo(calX - 3, yDemoEta);
+      ctx.stroke();
+
+      drawMathSafe(ctx, '$z_s = L^{(s)}-\\eta > 0$', calX - 8, (lastTop + yDemoEta) * 0.5, {
+        size: 10, color: C.redBright, align: 'right', baseline: 'middle', weight: 'bold'
+      });
+      drawMathSafe(ctx, '$z_s = 0$', axX + 2.5 * dSlot, yDemoEta + 18, {
+        size: 9.5, color: C.slate, align: 'center', baseline: 'middle'
+      });
+
+      // Bottom equivalence formula on left
+      drawMathSafe(ctx, '$\\min_{\\eta,\\, z \\ge 0}\\;\\eta + \\frac{1}{(1-\\beta)S}\\sum_{s=1}^S z_s$', 196, 354, {
+        size: 11, color: C.gold, align: 'center', baseline: 'middle', weight: 'bold'
+      });
+      drawTag(ctx, '纯线性目标 + 纯线性约束 ✓', 196, 384, {
+        size: 10, color: C.tealBright, align: 'center', weight: '700'
+      });
+      ctx.restore();
+
+      // -----------------------------------------------------------------------
+      // RIGHT SIDE (x = 386..742): Formal Variable Definition Ledger
+      // -----------------------------------------------------------------------
+      var rx = 388;
+
+      // Variable 1: η ∈ ℝ
+      if (aVar1 > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = aVar1;
+        ctx.fillStyle = C.gold;
+        ctx.beginPath();
+        ctx.arc(rx + 4, 62, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawMathSafe(ctx, '$\\eta \\in \\mathbb{R}$', rx + 16, 62, {
+          size: 13.5, color: C.gold, align: 'left', baseline: 'middle', weight: 'bold'
+        });
+        drawTag(ctx, '候选尾部阈值 / VaR 临界线变量', rx + 16, 90, {
+          size: 11.5, color: C.ivory, align: 'left', weight: '700'
+        });
+        drawMathSafe(ctx, '将排序切点化为连续标量，最优解锚定 $\\eta^*=\\text{VaR}_{0.95}$', rx + 16, 116, {
+          size: 10, color: C.slate, align: 'left', baseline: 'middle'
+        });
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(rx, 142);
+        ctx.lineTo(742, 142);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Variable 2: z_s = max(L^(s) - η, 0) >= 0
+      if (aVar2 > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = aVar2;
+        ctx.fillStyle = C.redBright;
+        ctx.beginPath();
+        ctx.arc(rx + 4, 170, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawMathSafe(ctx, '$z_s = \\max(L^{(s)} - \\eta,\\, 0) \\ge 0$', rx + 16, 170, {
+          size: 13, color: C.redBright, align: 'left', baseline: 'middle', weight: 'bold'
+        });
+        drawMathSafe(ctx, '第 $s$ 个情景超出阈值的线性松弛量', rx + 16, 198, {
+          size: 11.5, color: C.ivory, align: 'left', baseline: 'middle', weight: 'bold'
+        });
+        drawTag(ctx, '等价于两条纯线性不等式约束：', rx + 16, 226, {
+          size: 10, color: C.slate, align: 'left', weight: '600'
+        });
+        drawMathSafe(ctx, '$z_s \\ge L^{(s)} - \\eta,\\quad z_s \\ge 0\\quad (s=1,\\dots,S)$', rx + 16, 254, {
+          size: 11, color: C.cyan, align: 'left', baseline: 'middle', weight: 'bold'
+        });
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(rx, 282);
+        ctx.lineTo(742, 282);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Summary LP equivalence
+      if (aLP > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = aLP;
+        ctx.fillStyle = C.tealBright;
+        ctx.beginPath();
+        ctx.arc(rx + 4, 314, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawTag(ctx, 'Rockafellar–Uryasev 凸辅助函数', rx + 16, 314, {
+          size: 11.5, color: C.tealBright, align: 'left', weight: '700'
+        });
+        drawMathSafe(ctx, '$F_{\\beta}(\\eta) = \\eta + \\frac{1}{(1-\\beta)S}\\sum_{s=1}^S z_s$', rx + 16, 348, {
+          size: 12, color: C.gold, align: 'left', baseline: 'middle', weight: 'bold'
+        });
+        drawTag(ctx, '消除排序算子，求极小值即得精确 CVaR ✓', rx + 16, 380, {
+          size: 10.5, color: C.slate, align: 'left', weight: '600'
+        });
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
     var state = root.createStudioStage(el, {
       height: WORLD_H,
-      duration: 24.0,
+      duration: 27.0,
       subtitles: SUBTITLES,
       buildControls: function (stage, st, renderNow) {
         var bar = document.createElement('div');
@@ -356,33 +598,55 @@
         }
 
         var manual = userEta !== null;
-        var eta = manual ? userEta : autoEtaAt(p, var95, maxLoss);
+        var inAct0 = !manual && p < 0.15;
+        var pMain = manual ? p : seg(p, 0.15, 1.00);
+        var eta = manual ? userEta : autoEtaAt(pMain, var95, maxLoss);
         var ru = evalRU(losses, eta, BETA);
         var fmt = fmtConsistent(ru);
         syncControls(ru, fmt);
 
-        // Reveal weights for 3-act mathematical proof
-        var cutA = manual ? 1.0 : easeOutCubic(seg(p, 0.14, 0.19));
-        var sumA = manual ? 1.0 : easeOutCubic(seg(p, 0.16, 0.24));
-        var noSortA = manual ? 0.0 : (easeOutCubic(seg(p, 0.025, 0.06)) * (1 - easeOutCubic(seg(p, 0.11, 0.138))));
+        if (inAct0) {
+          if (st && typeof st.setSubtitle === 'function') {
+            st.setSubtitle(getSubtitle(p));
+          }
+          var cam0 = typeof root.applyTrackCamera === 'function'
+            ? root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, KEYFRAMES, p)
+            : { apply: function () {}, reset: function () {} };
+          cam0.apply(ctx);
+
+          var wash0 = ctx.createRadialGradient(380, 210, 40, 380, 210, 440);
+          wash0.addColorStop(0, 'rgba(30,41,59,0.22)');
+          wash0.addColorStop(1, 'rgba(11,15,25,0)');
+          ctx.fillStyle = wash0;
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+          drawAct0(ctx, p, t);
+          cam0.reset(ctx);
+          return;
+        }
+
+        // Reveal weights for 3-act mathematical proof (cleanly remapped into p = 0.15..1.00 via pMain)
+        var cutA = manual ? 1.0 : easeOutCubic(seg(pMain, 0.14, 0.19));
+        var sumA = manual ? 1.0 : easeOutCubic(seg(pMain, 0.16, 0.24));
+        var noSortA = manual ? 0.0 : (easeOutCubic(seg(pMain, 0.025, 0.06)) * (1 - easeOutCubic(seg(pMain, 0.11, 0.138))));
         var lowTagA = manual
           ? (ru.k > tailCount ? 1.0 : 0.0)
-          : (easeOutCubic(seg(p, 0.29, 0.33)) * (1 - easeOutCubic(seg(p, 0.485, 0.515))));
+          : (easeOutCubic(seg(pMain, 0.29, 0.33)) * (1 - easeOutCubic(seg(pMain, 0.485, 0.515))));
         var highTagA = manual
           ? (ru.k === 0 && eta > maxLoss + 0.2 ? 1.0 : 0.0)
-          : (easeOutCubic(seg(p, 0.57, 0.60)) * (1 - easeOutCubic(seg(p, 0.685, 0.715))));
+          : (easeOutCubic(seg(pMain, 0.57, 0.60)) * (1 - easeOutCubic(seg(pMain, 0.685, 0.715))));
 
         var isOptFloor = eta >= var95 - 0.18 && eta <= maxLoss + 0.18;
         var isVarLock = Math.abs(eta - var95) <= 0.18;
         var beamProg = manual
           ? (isVarLock ? 1.0 : 0.0)
-          : easeOutCubic(seg(p, 0.80, 0.86));
+          : easeOutCubic(seg(pMain, 0.80, 0.86));
         var flashProg = manual
           ? 0.0
-          : seg(p, 0.80, 0.91);
+          : seg(pMain, 0.80, 0.91);
         var lockBadgeA = manual
           ? (isOptFloor ? 1.0 : 0.0)
-          : easeOutCubic(seg(p, 0.82, 0.88));
+          : easeOutCubic(seg(pMain, 0.82, 0.88));
 
         // Update rigorous Chinese subtitle
         if (st && typeof st.setSubtitle === 'function') {
@@ -965,7 +1229,7 @@
         ctx.stroke();
 
         // 2. Dynamically traced glowing gold convex curve
-        var sweepMaxEta = manual ? etaAxisMax : (p < 0.14 ? etaAxisMin : (p < 0.58 ? Math.max(7.2, eta) : etaAxisMax));
+        var sweepMaxEta = manual ? etaAxisMax : (pMain < 0.14 ? etaAxisMin : (pMain < 0.58 ? Math.max(7.2, eta) : etaAxisMax));
         if (sweepMaxEta > etaAxisMin + 0.05) {
           ctx.strokeStyle = C.gold;
           ctx.lineWidth = 2.6;

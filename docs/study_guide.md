@@ -492,6 +492,10 @@ $$W_t(x_t) = h_t + \Sigma_t x_t = h_t + \Sigma_{t,\text{fut}}\, x_t^{\text{fut}}
 
 ![图53：Chronos 自注意力检索历史相似波形并输出九分位扇形预测](figures/atlas_051_chronos_attention_to_fan.png)
 
+   在展开具体前向推理动画之前，先明确 Chronos-2 LoRA 架构的四项核心组件：将历史序列切分为定长词元块的**分块编码（Patch Tokenization）**、跨时间步动态检索相似波动形态的**自注意力机制（Self-Attention）**、把高维权重更新约束在极低维子空间的 **LoRA 低秩分解** $\Delta W = B \cdot A$（$r \ll d$），以及由输出头直接估计的 **$9$ 组条件分位数（Conditional Quantiles，$q_{0.1}, \dots, q_{0.9}$）**。
+
+<!-- ANIM:w-chronos-lora-concepts -->
+
 <!-- ANIM:w-chronos-nn -->
 
 ![图54：Chronos-2 LoRA 低秩旁路微调结构：仅更新极少等效自由度防止过拟合](figures/atlas_052_lora_low_rank_matrices.png)
@@ -1000,6 +1004,10 @@ $$W_t(x_t) = h_t + \Sigma_t x_t = h_t + \Sigma_{t,\text{fut}}\, x_t^{\text{fut}}
    多次试错会抬高随机最优夏普的期望基准，而收益率负偏度与尖峰厚尾会放大夏普估计的抽样方差；**校准夏普检验指标**（**DSR**，Deflated Sharpe Ratio）是经多重检验次数与非正态高阶矩校正后的显著性概率 $\in [0, 1]$（越接近 $1$ 越稳健，通常以 $>0.50$ 为显著门限，检验公式源自 Bailey & López de Prado）。只有当 $\text{PBO} < 0.50$ 且 $\text{DSR} > 0.50$ 时，才表明策略优势源于真实的数理结构而非参数挑拣幻觉。
 
 ![图101：CSCV-PBO 16 块组合对称交叉验证框架（共 C(16,8) = 12,870 种切分）](figures/atlas_099_cscv_pbo_16blocks.png)
+
+   在演示 $16$ 块全组合洗牌之前，先厘清防过拟合检验的四项统计定义：因多组超参数择优导致样本内虚高的**多重检验偏差（Multiple-Testing Bias）**、枚举全部对称切分的组合空间 **CSCV $\binom{S}{S/2}$**、将样本外相对排名百分位 $r_c$ 映射至实轴正负分界的 **Logit 统计量** $\omega_c = \ln\frac{r_c}{1 - r_c}$，以及同时校正试验次数与偏度/峰度的**折减夏普比率（DSR）**。
+
+<!-- ANIM:w-pbo-dsr-concepts -->
 
 <!-- ANIM:w-cscv-pbo-shuffle -->
 
