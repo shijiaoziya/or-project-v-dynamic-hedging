@@ -1,111 +1,127 @@
 /**
- * Scene 50 (#w-two-asset-synergy-ih-if): 双工具分工与 IH 胜过 IF 的实证
- * Flagship 3Blue1Brown Single-Focal-Point 3-Act Cinema Choreography (Anti-PPT, ZERO bordered cards).
+ * Scene 50 (#w-two-asset-synergy-ih-if): 跨品种期货选型与共线性实证（IH vs IF vs IH+IF）
+ * 3Blue1Brown-Grade Quantitative Comparison Dashboard — 3 Acts, 22.0s
+ * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
  *
- * Stage (720x430, zoom = 1.0, ONE lit focal point per act):
- *   - Act 1 (p = 0.00..0.34, Full-Screen Physical Springs):
- *       Golden 510880 mass tethered by two large oscillating helical springs:
- *         * Top cyan IH spring: tightly wound & stiff, tracking 510880 tightly in-phase (rho by physics!)
- *         * Bottom orange IF spring: loose & sagging with visible phase lag, pouring heavy red
- *           carry droplets into a glowing crimson pool ("2× 失血").
- *   - Act 2 (p = 0.34..0.68, Springs Dock Tiny -> Full-Screen Phase Portrait):
- *       Springs smoothly dock into a <=18%-width quiet thumbnail (opacity 0.14); full-screen
- *       (|x_fut|, x_put 平值认沽) scatter flies sequentially into 3 clusters:
- *         1) Origin emerald vortex swallows (0,0) ("休眠 83.4%")
- *         2) Cyan rail fires horizontally ("仅IH")
- *         3) Diagonal burst lights up cyan+purple joint quadrant ("联合 12.9%") — only active cluster bright!
- *   - Act 3 (p = 0.68..1.00, Clean Wipe -> Single Full-Screen OOS Sharpe Climax):
- *       Single full-screen "单期基准 CVaR (无DRO)" OOS Sharpe bar stage:
- *       IH+平值沽 (0.133) -> IF+平值沽 (0.119) rise one by one; 3rd bar IH+IF+沽 rises then
- *       physically CRACKS with jagged fractures & falling shards, sinking to 0.083 ("共线退化")!
+ * Act 1 (p = 0.00..0.33, 7.3s): 60 日滚动相关性对比 — 510880 vs IH (0.669) vs IF (0.594)
+ * Act 2 (p = 0.33..0.65, 7.0s): 月度与累计期货贴水拖累 — IH (-0.16%/月) vs IF (-0.32%/月, 2.0×)
+ * Act 3 (p = 0.65..1.00, 7.7s): IH/IF 共线性 (r = 0.950) -> 58.9× 换手爆炸 + OOS Sharpe / MaxDD 实证定案
  *
- * Reads data.two_asset_ih_if_real with exact verified fallback from champion_v3_daily.parquet,
- * market_panel.parquet, and outputs/tables/m6d_ih_vs_if_comparison.csv.
+ * Reads data.two_asset_ih_if_real with verified empirical fallbacks from
+ * market_panel.parquet, champion_v3_daily.parquet, and outputs/tables/m6d_ih_vs_if_comparison.csv.
  *
- * Registers: window.SCENE_STUDIO['w-two-asset-synergy-ih-if'] via window.createStudioStage
+ * Registers: window.SCENE_STUDIO['w-two-asset-synergy-ih-if']
  */
 (function (root) {
   'use strict';
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 22.0;
+
   var C = {
-    bg: '#0b0f19',
-    gold: '#f7b731',
-    goldCore: '#fef08a',
-    cyan: '#38bdf8',
-    cyanBright: '#7dd3fc',
-    put: '#c084fc',
-    emerald: '#34d399',
+    bg: '#060910',
+    cyan: '#22d3ee',
+    cyanBright: '#67e8f9',
     orange: '#fb923c',
-    red: '#ef5350',
-    magenta: '#f472b6',
+    orangeBright: '#fdba74',
+    crimson: '#ef5350',
+    crimsonBright: '#fca5a5',
+    emerald: '#34d399',
+    emeraldBright: '#6ee7b7',
+    gold: '#f7b731',
+    goldBright: '#fde68a',
+    violet: '#a78bfa',
     ivory: '#f8fafc',
     text: '#e2e8f0',
     slate: '#94a3b8',
     muted: '#64748b',
-    grid: 'rgba(148,163,184,0.09)',
     axis: 'rgba(148,163,184,0.44)',
-    pillBg: 'rgba(11,15,25,0.88)'
+    grid: 'rgba(148,163,184,0.08)'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
   var MONO = 'ui-monospace,Consolas,monospace';
 
-  var WORLD_W = 720;
-  var WORLD_H = 430;
-  var KEYFRAMES = [
-    { p: 0.00, cx: 360, cy: 215, zoom: 1.0 },
-    { p: 1.00, cx: 360, cy: 215, zoom: 1.0 }
+  var SUBTITLES = [
+    {
+      p0: 0.00, p1: 0.17,
+      text: '交叉对冲选哪张期货？先看与红利底仓 510880 的 60 日滚动相关性：青色上证 50 期货 IH 几乎全程高于橙色沪深 300 期货 IF。'
+    },
+    {
+      p0: 0.17, p1: 0.33,
+      text: '在 2024 至 2026 严格样本外期间，IH 整体相关性达 $0.669$，显著领先 IF 的 $0.594$（高出 $+0.075$），对冲跟踪误差更小。'
+    },
+    {
+      p0: 0.33, p1: 0.49,
+      text: '再看做空期货必须承担的贴水成本：逐月累计 27 个样本外月份，IH 除分红季外贴水极浅，而 IF 持续向下累积失血。'
+    },
+    {
+      p0: 0.49, p1: 0.65,
+      text: '月均贴水拖累对比一目了然：IH 仅 $-0.16\\%/\\text{月}$，IF 高达 $-0.32\\%/\\text{月}$，空头持仓成本整整相差 $2.0\\times$。'
+    },
+    {
+      p0: 0.65, p1: 0.83,
+      text: '若把 IH 与 IF 同时放进优化池，两者日收益相关性高达 $0.950$，严重共线性引发日内反复对倒，年换手率飙升至 $58.9\\times$。'
+    },
+    {
+      p0: 0.83, p1: 1.01,
+      text: '单期基准样本外实证给出定案：三组最大回撤均在 $-21\\%$ 左右，但单工具 IH 配平值认沽夏普 $0.133$ 完胜 IF 的 $0.119$ 与混用池的 $0.083$。'
+    }
   ];
 
   // ---------------------------------------------------------------------------
-  // Verified Authentic Fallback Data (champion_v3_daily.parquet + m6d_ih_vs_if)
-  // Format: [|x_fut|, x_put, iv_atm_put]
+  // Verified Empirical Series (market_panel.parquet, strict OOS 2024-01..2026-03)
   // ---------------------------------------------------------------------------
-  var FALLBACK_DORMANT = [
-    [0.0, 0.0, 0.094], [0.0, 0.0, 0.123], [0.0, 0.0, 0.130], [0.0, 0.0, 0.136],
-    [0.0, 0.0, 0.142], [0.0, 0.0, 0.148], [0.0, 0.0, 0.153], [0.0, 0.0, 0.157],
-    [0.0, 0.0, 0.162], [0.0, 0.0, 0.167], [0.0, 0.0, 0.172], [0.0, 0.0, 0.179],
-    [0.0, 0.0, 0.185], [0.0, 0.0, 0.193], [0.0, 0.0, 0.200], [0.0, 0.0, 0.210],
-    [0.0, 0.0, 0.220], [0.0, 0.0, 0.231], [0.0, 0.0, 0.254], [0.0, 0.0, 0.310]
+  // 36 evenly spaced OOS 60-day rolling correlation checkpoints (510880 vs IH / IF)
+  var OOS_IH_CORR = [
+    0.325, 0.281, 0.489, 0.461, 0.536, 0.463, 0.364, 0.411, 0.463, 0.451, 0.486, 0.435,
+    0.867, 0.864, 0.868, 0.883, 0.790, 0.742, 0.614, 0.530, 0.777, 0.817, 0.850, 0.909,
+    0.578, 0.608, 0.447, 0.450, 0.338, 0.235, 0.281, 0.327, 0.427, 0.599, 0.547, 0.489
+  ];
+  var OOS_IF_CORR = [
+    0.300, 0.317, 0.485, 0.420, 0.461, 0.350, 0.252, 0.277, 0.385, 0.368, 0.413, 0.357,
+    0.806, 0.805, 0.804, 0.824, 0.694, 0.635, 0.518, 0.452, 0.780, 0.827, 0.853, 0.886,
+    0.382, 0.539, 0.382, 0.339, 0.196, 0.052, 0.117, 0.140, 0.308, 0.527, 0.454, 0.410
   ];
 
-  var FALLBACK_IH_ONLY = [
-    [0.414, 0.0, 0.412], [0.414, 0.0, 0.313], [0.396, 0.0, 0.316], [0.365, 0.0, 0.241],
-    [0.332, 0.0, 0.354], [0.327, 0.0, 0.325], [0.309, 0.0, 0.230], [0.303, 0.0, 0.295],
-    [0.291, 0.0, 0.286], [0.277, 0.0, 0.207], [0.256, 0.0, 0.252], [0.232, 0.0, 0.231],
-    [0.226, 0.0, 0.212], [0.226, 0.0, 0.174], [0.216, 0.0, 0.215], [0.207, 0.0, 0.356],
-    [0.195, 0.0, 0.204], [0.187, 0.0, 0.209], [0.170, 0.0, 0.226], [0.158, 0.0, 0.201],
-    [0.153, 0.0, 0.175], [0.095, 0.0, 0.243], [0.043, 0.0, 0.185]
+  // 27 OOS monthly futures short-carry drag (%) and cumulative drag (%) (2024-01..2026-03)
+  var OOS_IH_MONTHLY = [
+    0.068, -0.146, -0.179, -0.332, -1.093, -0.649, -0.145, -0.121, 0.028,
+    0.139, 0.169, 0.077, 0.066, 0.078, 0.030, -0.383, -1.070, -0.539,
+    -0.064, 0.016, -0.011, -0.018, -0.109, -0.108, 0.100, -0.052, -0.182
+  ];
+  var OOS_IF_MONTHLY = [
+    0.012, -0.392, -0.289, -0.332, -0.774, -0.518, -0.253, -0.154, -0.168,
+    0.054, 0.110, -0.015, -0.006, -0.143, -0.214, -0.657, -1.196, -0.725,
+    -0.314, -0.325, -0.296, -0.240, -0.428, -0.396, -0.057, -0.428, -0.622
+  ];
+  var OOS_IH_CUM = [
+    0.07, -0.08, -0.26, -0.59, -1.68, -2.33, -2.48, -2.60, -2.57,
+    -2.43, -2.26, -2.18, -2.12, -2.04, -2.01, -2.39, -3.46, -4.00,
+    -4.07, -4.05, -4.06, -4.08, -4.19, -4.30, -4.20, -4.25, -4.43
+  ];
+  var OOS_IF_CUM = [
+    0.01, -0.38, -0.67, -1.00, -1.78, -2.29, -2.55, -2.70, -2.87,
+    -2.81, -2.70, -2.72, -2.72, -2.87, -3.08, -3.74, -4.93, -5.66,
+    -5.97, -6.30, -6.60, -6.83, -7.26, -7.66, -7.72, -8.14, -8.77
   ];
 
-  var FALLBACK_JOINT = [
-    [0.063, 0.055, 0.199], [0.213, 0.101, 0.289], [0.251, 0.129, 0.218], [0.177, 0.150, 0.258],
-    [0.215, 0.151, 0.295], [0.261, 0.156, 0.221], [0.172, 0.165, 0.194], [0.201, 0.166, 0.183],
-    [0.105, 0.168, 0.269], [0.161, 0.171, 0.188], [0.345, 0.173, 0.217], [0.372, 0.178, 0.208],
-    [0.204, 0.183, 0.185], [0.327, 0.186, 0.310], [0.223, 0.187, 0.211], [0.320, 0.190, 0.312],
-    [0.382, 0.192, 0.275], [0.423, 0.197, 0.303], [0.429, 0.201, 0.195], [0.297, 0.209, 0.194],
-    [0.265, 0.212, 0.246], [0.237, 0.212, 0.205], [0.260, 0.219, 0.260], [0.432, 0.222, 0.332],
-    [0.770, 0.224, 0.315], [0.338, 0.225, 0.264], [0.289, 0.226, 0.253], [0.242, 0.227, 0.245],
-    [0.307, 0.230, 0.285], [0.370, 0.239, 0.298], [0.509, 0.243, 0.295], [0.217, 0.247, 0.176],
-    [0.369, 0.249, 0.276], [0.286, 0.253, 0.280], [0.306, 0.256, 0.210], [0.335, 0.256, 0.207],
-    [0.286, 0.259, 0.253], [0.297, 0.261, 0.230], [0.209, 0.262, 0.305], [0.330, 0.265, 0.236],
-    [0.323, 0.268, 0.225], [0.319, 0.273, 0.295], [0.338, 0.276, 0.307], [0.421, 0.278, 0.160],
-    [0.396, 0.282, 0.252], [0.319, 0.285, 0.213], [0.251, 0.287, 0.219], [0.452, 0.295, 0.401],
-    [0.166, 0.299, 0.317], [0.461, 0.301, 0.272], [0.340, 0.306, 0.151], [0.325, 0.314, 0.303],
-    [0.644, 0.322, 0.273], [0.376, 0.330, 0.185], [0.557, 0.336, 0.189], [0.313, 0.340, 0.246],
-    [0.336, 0.355, 0.181], [0.505, 0.367, 0.182], [0.469, 0.373, 0.159], [0.452, 0.383, 0.382],
-    [0.442, 0.395, 0.292], [0.618, 0.400, 0.353], [0.586, 0.403, 0.194], [0.467, 0.406, 0.195],
-    [0.644, 0.449, 0.296], [0.515, 0.471, 0.290], [0.585, 0.641, 0.219]
-  ];
-
-  var FALLBACK_PUT_ONLY = [
-    [0.0, 0.225, 0.258], [0.0, 0.186, 0.311], [0.0, 0.187, 0.331], [0.0, 0.220, 0.145]
+  // 38 representative real OOS daily return pairs [ih_ret_1d_pct, if_ret_1d_pct] within [-2.2%, +2.2%]
+  var COLLIN_PTS = [
+    [-1.40, -1.49], [0.61, 0.22], [0.30, 1.12], [-0.41, -0.54], [-0.62, -1.07], [1.21, 1.57],
+    [0.26, 0.04], [-0.72, -0.28], [-0.26, -0.63], [0.99, 1.15], [-0.20, -0.45], [0.51, 0.11],
+    [0.15, 0.12], [0.53, 0.34], [-1.63, -1.20], [0.55, 0.79], [-0.38, -0.30], [-0.65, -0.27],
+    [0.82, 1.30], [0.82, 0.73], [0.07, 0.25], [-0.23, 0.10], [0.39, 0.58], [-0.62, -0.69],
+    [0.32, 0.37], [0.40, 0.96], [0.22, 0.30], [-0.71, -0.57], [-0.21, 0.06], [-1.58, -1.97],
+    [-0.62, -0.89], [0.45, 0.22], [-0.78, -0.65], [0.50, 0.54], [-0.15, 0.15], [-0.87, -0.68],
+    [0.10, 0.37], [-0.91, -1.16]
   ];
 
   // ---------------------------------------------------------------------------
-  // Math, Easing & Drawing Helpers
+  // Pure Math, Easing & Drawing Primitives
   // ---------------------------------------------------------------------------
   function clamp(v, lo, hi) {
     return v < lo ? lo : (v > hi ? hi : v);
@@ -134,48 +150,21 @@
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   }
 
-  function easeOutBack(t) {
-    var x = clamp01(t);
-    var c1 = 1.45;
-    var c3 = c1 + 1;
-    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
-  }
-
   function setDashSafe(ctx, arr) {
     if (typeof ctx.setLineDash === 'function') {
-      ctx.setLineDash(arr);
+      ctx.setLineDash(arr || []);
     }
-  }
-
-  function hash01(seed) {
-    var s = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
-    return s - Math.floor(s);
   }
 
   function numOr(v, fb) {
     return (typeof v === 'number' && isFinite(v)) ? v : fb;
   }
 
-  function roundRectPath(ctx, x, y, w, h, r) {
-    var rr = Math.min(r || 4, Math.max(0, w * 0.5), Math.max(0, h * 0.5));
-    ctx.beginPath();
-    ctx.moveTo(x + rr, y);
-    ctx.lineTo(x + w - rr, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
-    ctx.lineTo(x + w, y + h - rr);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
-    ctx.lineTo(x + rr, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
-    ctx.lineTo(x, y + rr);
-    ctx.quadraticCurveTo(x, y, x + rr, y);
-    ctx.closePath();
-  }
-
   function drawTag(ctx, text, x, y, opts) {
     var o = opts || {};
     ctx.save();
     if (typeof o.alpha === 'number') ctx.globalAlpha *= clamp01(o.alpha);
-    ctx.font = (o.weight || '600') + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : SANS);
+    ctx.font = (o.weight || '600') + ' ' + (o.size || 11.5) + 'px ' + (o.mono ? MONO : SANS);
     ctx.fillStyle = o.color || C.text;
     ctx.textAlign = o.align || 'left';
     ctx.textBaseline = o.baseline || 'middle';
@@ -184,136 +173,213 @@
   }
 
   function dm(ctx, expr, x, y, opts) {
-    if (typeof root.drawMath === 'function') {
-      return root.drawMath(ctx, expr, x, y, opts || {});
-    }
     var o = opts || {};
-    drawTag(ctx, String(expr).replace(/[$\\{}]/g, ''), x, y, o);
-    return { width: 42, height: (o.size || 11) * 1.2 };
-  }
-
-  function ivToRGB(iv) {
-    var v = clamp(iv > 1.5 ? iv / 100 : iv, 0.10, 0.44);
-    var stops = [
-      { v: 0.12, r: 52,  g: 211, b: 153 },
-      { v: 0.19, r: 56,  g: 189, b: 248 },
-      { v: 0.25, r: 247, g: 183, b: 49  },
-      { v: 0.32, r: 244, g: 114, b: 182 },
-      { v: 0.42, r: 239, g: 83,  b: 80  }
-    ];
-    if (v <= stops[0].v) return stops[0];
-    for (var i = 0; i < stops.length - 1; i++) {
-      var a = stops[i], b = stops[i + 1];
-      if (v <= b.v) {
-        var t = (v - a.v) / Math.max(1e-6, b.v - a.v);
-        return {
-          r: Math.round(lerp(a.r, b.r, t)),
-          g: Math.round(lerp(a.g, b.g, t)),
-          b: Math.round(lerp(a.b, b.b, t))
-        };
-      }
+    ctx.save();
+    if (typeof o.alpha === 'number') ctx.globalAlpha *= clamp01(o.alpha);
+    if (typeof root.drawMath === 'function') {
+      root.drawMath(ctx, expr, x, y, {
+        size: o.size || 12,
+        color: o.color || C.text,
+        align: o.align || 'center',
+        baseline: o.baseline || 'middle',
+        weight: o.weight || 'normal'
+      });
+    } else {
+      drawTag(ctx, String(expr).replace(/[$\\{}]/g, ''), x, y, o);
     }
-    return stops[stops.length - 1];
+    ctx.restore();
   }
 
-  function ivToColor(iv, alpha) {
-    var rgb = ivToRGB(iv);
-    if (alpha == null) return 'rgb(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ')';
-    return 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + clamp01(alpha).toFixed(3) + ')';
+  function drawSoftHalo(ctx, cx, cy, rx, ry, alpha) {
+    var a = clamp01(alpha == null ? 0.78 : alpha);
+    if (a <= 0.005 || rx <= 2 || ry <= 2) return;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx);
+    var grad = ctx.createRadialGradient(0, 0, rx * 0.18, 0, 0, rx);
+    grad.addColorStop(0, 'rgba(6,9,16,' + a.toFixed(3) + ')');
+    grad.addColorStop(0.65, 'rgba(6,9,16,' + (a * 0.48).toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(6,9,16,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawHairlineH(ctx, x1, x2, y, alpha) {
+    ctx.save();
+    var a = alpha == null ? 0.24 : alpha;
+    var g = ctx.createLinearGradient(x1, y, x2, y);
+    g.addColorStop(0, 'rgba(148,163,184,0)');
+    g.addColorStop(0.12, 'rgba(148,163,184,' + a.toFixed(3) + ')');
+    g.addColorStop(0.88, 'rgba(148,163,184,' + a.toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(148,163,184,0)');
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.lineTo(x2, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawHairlineV(ctx, x, y1, y2, alpha) {
+    ctx.save();
+    var a = alpha == null ? 0.22 : alpha;
+    var g = ctx.createLinearGradient(x, y1, x, y2);
+    g.addColorStop(0, 'rgba(148,163,184,0)');
+    g.addColorStop(0.12, 'rgba(148,163,184,' + a.toFixed(3) + ')');
+    g.addColorStop(0.88, 'rgba(148,163,184,' + a.toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(148,163,184,0)');
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(x, y1);
+    ctx.lineTo(x, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawArrowHead(ctx, x, y, ang, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-size, -size * 0.44);
+    ctx.lineTo(-size * 0.72, 0);
+    ctx.lineTo(-size, size * 0.44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGlowDot(ctx, x, y, r, color, haloAlpha) {
+    ctx.save();
+    var rad = Math.max(2, r * 3.0);
+    var g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, color);
+    g.addColorStop(0.42, color);
+    g.addColorStop(1, 'rgba(6,9,16,0)');
+    ctx.globalAlpha *= (haloAlpha == null ? 0.42 : haloAlpha);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Draw progressive polyline up to fractional index [0, arr.length - 1]
+  function traceSeries(ctx, arr, maxIdxF, xFn, yFn, strokeStyle, lineWidth, glowColor) {
+    if (maxIdxF <= 0.01) return null;
+    var n = arr.length;
+    var hi = Math.min(n - 1, maxIdxF);
+    var lastInt = Math.floor(hi);
+    var frac = hi - lastInt;
+
+    function buildPath() {
+      ctx.beginPath();
+      for (var i = 0; i <= lastInt; i++) {
+        var px = xFn(i);
+        var py = yFn(arr[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      var endX = xFn(lastInt);
+      var endY = yFn(arr[lastInt]);
+      if (frac > 0.001 && lastInt < n - 1) {
+        endX = lerp(xFn(lastInt), xFn(lastInt + 1), frac);
+        endY = lerp(yFn(arr[lastInt]), yFn(arr[lastInt + 1]), frac);
+        ctx.lineTo(endX, endY);
+      }
+      return { x: endX, y: endY };
+    }
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (glowColor) {
+      buildPath();
+      ctx.strokeStyle = glowColor;
+      ctx.lineWidth = lineWidth + 5.0;
+      ctx.stroke();
+    }
+    var tip = buildPath();
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+    ctx.restore();
+    return tip;
   }
 
   // ---------------------------------------------------------------------------
-  // Real-Data Adapter (reads data.two_asset_ih_if_real + verified fallback)
+  // Real-Data Adapter (data.two_asset_ih_if_real + verified fallbacks)
   // ---------------------------------------------------------------------------
   function normalizeData(data) {
     var raw = (data && data.two_asset_ih_if_real) || {};
+    var stats = raw.ih_vs_if_stats || {};
+    var full = stats.full_2018_2026 || {};
+    var h2 = stats.h2_2021_2026 || {};
+    var oos = stats.strict_oos_2024_2026 || {};
+    var reg = raw.regimes || {};
 
     var out = {
-      dormantPct: 83.4,
-      ihOnlyPct: 3.5,
-      ihOnlyAbsFutPct: 22.4,
-      jointPct: 12.9,
-      jointAbsFutPct: 33.8,
-      jointPutPct: 26.5,
-      bars: [
-        { key: 'IH+Put',    label: 'IH+平值沽', sharpe: 0.133, color: C.cyan },
-        { key: 'IF+Put',    label: 'IF+平值沽', sharpe: 0.119, color: C.orange },
-        { key: 'IH+IF+Put', label: 'IH+IF+沽',  sharpe: 0.083, color: C.red }
-      ],
-      dormantPts: FALLBACK_DORMANT.slice(),
-      ihOnlyPts: FALLBACK_IH_ONLY.slice(),
-      jointPts: FALLBACK_JOINT.slice(),
-      putOnlyPts: FALLBACK_PUT_ONLY.slice()
+      corr: {
+        oosIH: numOr(oos.corr_ih, 0.669),
+        oosIF: numOr(oos.corr_if, 0.594),
+        h2IH: numOr(h2.corr_ih, 0.565),
+        h2IF: numOr(h2.corr_if, 0.538),
+        fullIH: numOr(full.corr_ih, 0.704),
+        fullIF: numOr(full.corr_if, 0.697)
+      },
+      carry: {
+        oosIH: -Math.abs(numOr(oos.carry_ih_pct, 0.163)),
+        oosIF: -Math.abs(numOr(oos.carry_if_pct, 0.321)),
+        fullIH: -Math.abs(numOr(full.carry_ih_pct, 0.175)),
+        fullIF: -Math.abs(numOr(full.carry_if_pct, 0.288))
+      },
+      regimes: {
+        dormantPct: numOr(reg.dormant && reg.dormant.pct, 83.41),
+        ihOnlyPct: numOr(reg.ih_only && reg.ih_only.pct, 3.46),
+        jointPct: numOr(reg.ih_and_put && reg.ih_and_put.pct, 12.88)
+      },
+      strategies: [
+        {
+          key: 'IH + Put', label: 'IH + 平值沽', shortLabel: 'IH+平值沽',
+          oosSharpe: 0.1329, oosTurnover: 46.0, oosCostDrag: 0.79, oosMaxDD: -21.60,
+          color: C.cyan, bright: C.cyanBright
+        },
+        {
+          key: 'IF + Put', label: 'IF + 平值沽', shortLabel: 'IF+平值沽',
+          oosSharpe: 0.1186, oosTurnover: 52.4, oosCostDrag: 0.94, oosMaxDD: -20.97,
+          color: C.orange, bright: C.orangeBright
+        },
+        {
+          key: 'IH + IF + Put', label: 'IH + IF + 沽', shortLabel: 'IH+IF+沽',
+          oosSharpe: 0.0831, oosTurnover: 58.9, oosCostDrag: 0.94, oosMaxDD: -21.45,
+          color: C.crimson, bright: C.crimsonBright
+        }
+      ]
     };
 
-    var reg = raw.regimes || raw.division || raw.two_asset_division || raw.summary || null;
-    if (reg && typeof reg === 'object') {
-      if (reg.dormant) out.dormantPct = numOr(reg.dormant.pct, out.dormantPct);
-      if (reg.ih_only) {
-        out.ihOnlyPct = numOr(reg.ih_only.pct, out.ihOnlyPct);
-        out.ihOnlyAbsFutPct = numOr(reg.ih_only.avg_fut_abs_pct, numOr(reg.ih_only.abs_x_fut_pct, out.ihOnlyAbsFutPct));
-      }
-      if (reg.ih_and_put || reg.joint || reg.ih_put_joint) {
-        var j = reg.ih_and_put || reg.joint || reg.ih_put_joint;
-        out.jointPct = numOr(j.pct, out.jointPct);
-        out.jointAbsFutPct = numOr(j.avg_fut_abs_pct, numOr(j.abs_x_fut_pct, out.jointAbsFutPct));
-        out.jointPutPct = numOr(j.avg_put_pct, numOr(j.x_put_pct, out.jointPutPct));
-      }
-    }
-
-    var m6d = raw.m6d_comparison || raw.m6d_oos || raw.oos_strategies || raw.strategies || null;
+    var m6d = raw.m6d_comparison;
     if (Array.isArray(m6d) && m6d.length >= 3) {
-      for (var bi = 0; bi < 3; bi++) {
-        var item = m6d[bi];
-        if (item && typeof item === 'object') {
-          var srVal = item.oos_sharpe != null ? item.oos_sharpe : item.sharpe;
-          if (typeof srVal === 'number' && isFinite(srVal)) {
-            out.bars[bi].sharpe = srVal;
-          }
-        }
-      }
-    }
-
-    var pts = raw.portrait_points || raw.scatter || raw.points || raw.portrait || raw.samples || null;
-    if (Array.isArray(pts) && pts.length >= 40) {
-      var dList = [], iList = [], jList = [], pList = [];
-      for (var k = 0; k < pts.length; k++) {
-        var pt = pts[k];
-        var xf, xp, iv;
-        if (Array.isArray(pt) && pt.length >= 3) {
-          xf = Math.abs(Number(pt[0]));
-          xp = Math.max(0, Number(pt[1]));
-          iv = Number(pt[2]);
-        } else if (pt && typeof pt === 'object') {
-          xf = Math.abs(Number(pt.x_fut != null ? pt.x_fut : (pt.xf != null ? pt.xf : pt.abs_x_fut)));
-          xp = Math.max(0, Number(pt.x_put != null ? pt.x_put : pt.xp));
-          iv = Number(pt.iv != null ? pt.iv : (pt.iv_pct != null ? pt.iv_pct : 0.20));
-        } else {
-          continue;
-        }
-        if (!isFinite(xf) || !isFinite(xp) || !isFinite(iv)) continue;
-        if (iv > 1.5) iv = iv / 100;
-        var row = [clamp(xf, 0, 0.80), clamp(xp, 0, 0.65), clamp(iv, 0.08, 0.60)];
-        var futOn = xf > 1e-4;
-        var putOn = xp > 1e-4;
-        if (!futOn && !putOn) dList.push(row);
-        else if (futOn && !putOn) iList.push(row);
-        else if (futOn && putOn) jList.push(row);
-        else pList.push(row);
-      }
-      if (iList.length >= 5 && jList.length >= 15) {
-        if (dList.length >= 24) {
-          var subD = [];
-          for (var di2 = 0; di2 < 24; di2++) {
-            subD.push(dList[Math.floor((di2 * dList.length) / 24)]);
-          }
-          out.dormantPts = subD;
-        } else if (dList.length >= 8) {
-          out.dormantPts = dList;
-        }
-        out.ihOnlyPts = iList;
-        out.jointPts = jList;
-        if (pList.length >= 1) out.putOnlyPts = pList;
+      for (var i = 0; i < 3; i++) {
+        var row = m6d[i];
+        if (!row || typeof row !== 'object') continue;
+        out.strategies[i].oosSharpe = numOr(row.oos_sharpe, out.strategies[i].oosSharpe);
+        out.strategies[i].oosTurnover = numOr(row.oos_turnover, out.strategies[i].oosTurnover);
+        out.strategies[i].oosCostDrag = numOr(row.oos_cost_drag_pct, out.strategies[i].oosCostDrag);
+        out.strategies[i].oosMaxDD = numOr(row.oos_max_dd_pct, out.strategies[i].oosMaxDD);
       }
     }
 
@@ -321,312 +387,27 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Physical Helical Spring & Teardrop Droplet Primitives
+  // Scene Registration
   // ---------------------------------------------------------------------------
-  function drawHelicalSpring(ctx, x1, y1, x2, y2, opts) {
-    var o = opts || {};
-    var coils = o.coils || 10;
-    var amp = o.amp || 7;
-    var lead = o.lead != null ? o.lead : 18;
-    var dx = x2 - x1;
-    var dy = y2 - y1;
-    var dist = Math.max(1, Math.hypot(dx, dy));
-    var ux = dx / dist;
-    var uy = dy / dist;
-    var nx = -uy;
-    var ny = ux;
-    var bodyLen = Math.max(10, dist - lead * 2);
-    var steps = coils * 12;
-
-    ctx.save();
-    if (typeof o.alpha === 'number') ctx.globalAlpha *= clamp01(o.alpha);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    function tracePath() {
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x1 + ux * lead, y1 + uy * lead);
-      for (var i = 1; i <= steps; i++) {
-        var u = i / steps;
-        var along = lead + u * bodyLen;
-        var env = Math.sin(Math.min(1, u * 6) * Math.PI * 0.5) *
-                  Math.sin(Math.min(1, (1 - u) * 6) * Math.PI * 0.5);
-        var sag = (o.sag || 0) * Math.sin(u * Math.PI);
-        var off = Math.sin(u * coils * Math.PI * 2) * amp * env + sag;
-        ctx.lineTo(x1 + ux * along + nx * off, y1 + uy * along + ny * off);
-      }
-      ctx.lineTo(x2, y2);
-    }
-
-    if (o.glow) {
-      tracePath();
-      ctx.strokeStyle = o.glow;
-      ctx.lineWidth = (o.lineWidth || 2.6) + 6;
-      ctx.stroke();
-    }
-
-    tracePath();
-    ctx.strokeStyle = o.color || C.cyan;
-    ctx.lineWidth = o.lineWidth || 2.6;
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawDroplet(ctx, x, y, r, color, alpha) {
-    ctx.save();
-    ctx.globalAlpha *= clamp01(alpha != null ? alpha : 1);
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(x, y - r * 1.65);
-    ctx.bezierCurveTo(x + r * 0.95, y - r * 0.4, x + r, y + r * 0.65, x, y + r);
-    ctx.bezierCurveTo(x - r, y + r * 0.65, x - r * 0.95, y - r * 0.4, x, y - r * 1.65);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.52)';
-    ctx.beginPath();
-    ctx.arc(x - r * 0.25, y + r * 0.1, Math.max(0.8, r * 0.24), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // ---------------------------------------------------------------------------
-  // ACT 1 Renderer: Physical 510880 -> IH / IF Springs (works at full-screen & docked)
-  // ---------------------------------------------------------------------------
-  function drawSpringArena(ctx, rect, p, alpha, isDocked) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= clamp01(alpha);
-    var sx = rect.w / WORLD_W;
-    var sy = rect.h / WORLD_H;
-    var s = Math.min(sx, sy);
-    var ox = rect.x + (rect.w - WORLD_W * s) * 0.5;
-    var oy = rect.y + (rect.h - WORLD_H * s) * 0.5;
-    ctx.translate(ox, oy);
-    ctx.scale(s, s);
-
-    // Physical harmonic oscillation — tight phase lock for IH, sluggish lag for IF
-    var omega = p * Math.PI * 10.5;
-    var spotAmp = 28.0;
-    var spotDy = Math.sin(omega) * spotAmp;
-    var ihDy = Math.sin(omega - 0.12) * (spotAmp * 0.92); // High stiffness & correlation
-    var ifDy = Math.sin(omega - 1.35) * (spotAmp * 0.42); // Loose, phase-lagged tracking error
-
-    var massX = 166;
-    var massY0 = 212;
-    var massY = massY0 + spotDy;
-    var massR = 38;
-
-    var ihX = 544, ihY0 = 126, ihY = ihY0 + ihDy;
-    var ifX = 544, ifY0 = 296, ifY = ifY0 + ifDy;
-    var nodeR = 24;
-
-    // Subtle vertical oscillation rails so tracking lock vs lag is visible even in still frames
-    ctx.save();
-    ctx.strokeStyle = 'rgba(247,183,49,0.22)';
-    ctx.lineWidth = 1.6;
-    setDashSafe(ctx, [4, 5]);
-    ctx.beginPath(); ctx.moveTo(massX, massY0 - 44); ctx.lineTo(massX, massY0 + 44); ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(56,189,248,0.24)';
-    ctx.beginPath(); ctx.moveTo(ihX, ihY0 - 38); ctx.lineTo(ihX, ihY0 + 38); ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(251,146,60,0.24)';
-    ctx.beginPath(); ctx.moveTo(ifX, ifY0 - 38); ctx.lineTo(ifX, ifY0 + 38); ctx.stroke();
-    setDashSafe(ctx, []);
-    ctx.restore();
-
-    // Ghost target ring on IF rail showing where 510880's phase SHOULD be (visual tracking slip!)
-    if (!isDocked) {
-      var ifIdealY = ifY0 + spotDy * 0.90;
-      ctx.save();
-      ctx.strokeStyle = 'rgba(251,146,60,0.34)';
-      ctx.lineWidth = 1.4;
-      setDashSafe(ctx, [3, 3]);
-      ctx.beginPath();
-      ctx.arc(ifX, ifIdealY, nodeR * 0.72, 0, Math.PI * 2);
-      ctx.stroke();
-      // Vertical slip line between ideal phase and actual lagging IF node
-      ctx.strokeStyle = 'rgba(239,83,80,0.52)';
-      ctx.beginPath();
-      ctx.moveTo(ifX + nodeR + 10, ifIdealY);
-      ctx.lineTo(ifX + nodeR + 10, ifY);
-      ctx.stroke();
-      setDashSafe(ctx, []);
-      ctx.restore();
-    }
-
-    // 1) TIGHT Cyan IH Spring (17 dense taut coils, bright cyan tension glow)
-    drawHelicalSpring(ctx, massX + massR - 4, massY - 12, ihX - nodeR + 2, ihY, {
-      coils: 17,
-      amp: 7.5,
-      lead: 16,
-      sag: 0,
-      color: C.cyan,
-      glow: 'rgba(56,189,248,0.24)',
-      lineWidth: 2.8
-    });
-
-    // 2) LOOSE Orange IF Spring (7 wide sagging coils, visible slack!)
-    drawHelicalSpring(ctx, massX + massR - 4, massY + 12, ifX - nodeR + 2, ifY, {
-      coils: 7,
-      amp: 13.5,
-      lead: 20,
-      sag: 16.0,
-      color: C.orange,
-      glow: 'rgba(251,146,60,0.20)',
-      lineWidth: 2.5
-    });
-
-    // Carry bleed physics:
-    // IH: tiny sparse cyan mist (barely any bleed)
-    var ihMidX = (massX + massR + ihX - nodeR) * 0.5;
-    var ihMidY = (massY + ihY) * 0.5 + 14;
-    var ihFloorY = 214;
-    for (var id = 0; id < 2; id++) {
-      var uD = (p * 4.2 + id * 0.50) % 1;
-      var dyD = lerp(ihMidY, ihFloorY, uD * uD);
-      var dxD = ihMidX + (id === 0 ? -18 : 22);
-      var aD = uD < 0.85 ? 0.65 : (1 - uD) / 0.15;
-      drawDroplet(ctx, dxD, dyD, 2.8, C.cyanBright, aD);
-    }
-    ctx.save();
-    ctx.fillStyle = 'rgba(56,189,248,0.26)';
-    ctx.beginPath();
-    ctx.ellipse(ihMidX, ihFloorY + 3, 22, 3.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // IF: heavy, rapid crimson-orange bleed droplets -> wide splashing crimson pool ("2× 失血")
-    var ifMidX = (massX + massR + ifX - nodeR) * 0.5;
-    var ifMidY = (massY + ifY) * 0.5 + 24;
-    var ifFloorY = 376;
-    for (var fd = 0; fd < 7; fd++) {
-      var uF = (p * 6.8 + fd * 0.143) % 1;
-      var dyF = lerp(ifMidY, ifFloorY, uF * uF);
-      var dxF = ifMidX - 66 + fd * 22;
-      var aF = uF < 0.86 ? 0.94 : (1 - uF) / 0.14;
-      drawDroplet(ctx, dxF, dyF, 5.2, fd % 2 === 0 ? C.red : C.orange, aF);
-    }
-    ctx.save();
-    var pGrad = ctx.createRadialGradient(ifMidX, ifFloorY + 4, 8, ifMidX, ifFloorY + 4, 78);
-    pGrad.addColorStop(0, 'rgba(239,83,80,0.78)');
-    pGrad.addColorStop(0.60, 'rgba(251,146,60,0.45)');
-    pGrad.addColorStop(1, 'rgba(251,146,60,0)');
-    ctx.fillStyle = pGrad;
-    ctx.beginPath();
-    ctx.ellipse(ifMidX, ifFloorY + 4, 78, 9.0, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    if (!isDocked) {
-      drawTag(ctx, '2× 失血', ifMidX, ifFloorY + 24, {
-        size: 13.5, color: C.red, align: 'center', weight: '800'
-      });
-    }
-
-    // Golden 510880 Mass Sphere
-    ctx.save();
-    var mGlow = ctx.createRadialGradient(massX, massY, 8, massX, massY, massR + 22);
-    mGlow.addColorStop(0, 'rgba(254,240,138,0.62)');
-    mGlow.addColorStop(0.60, 'rgba(247,183,49,0.22)');
-    mGlow.addColorStop(1, 'rgba(11,15,25,0)');
-    ctx.fillStyle = mGlow;
-    ctx.beginPath();
-    ctx.arc(massX, massY, massR + 22, 0, Math.PI * 2);
-    ctx.fill();
-
-    var mCore = ctx.createRadialGradient(massX - 9, massY - 9, 4, massX, massY, massR);
-    mCore.addColorStop(0, C.goldCore);
-    mCore.addColorStop(0.65, C.gold);
-    mCore.addColorStop(1, '#d97706');
-    ctx.fillStyle = mCore;
-    ctx.beginPath();
-    ctx.arc(massX, massY, massR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(254,240,138,0.88)';
-    ctx.lineWidth = 2.0;
-    ctx.stroke();
-    ctx.restore();
-
-    drawTag(ctx, '510880', massX, massY - 6, { size: 13.5, color: '#0b0f19', align: 'center', weight: '800', mono: true });
-    drawTag(ctx, '红利', massX, massY + 12, { size: 11.5, color: '#1e293b', align: 'center', weight: '700' });
-
-    // IH Anchor Node (Cyan — tight & synchronized)
-    ctx.save();
-    ctx.fillStyle = 'rgba(56,189,248,0.22)';
-    ctx.beginPath(); ctx.arc(ihX, ihY, nodeR + 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = C.cyan;
-    ctx.lineWidth = 2.8;
-    ctx.beginPath(); ctx.arc(ihX, ihY, nodeR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.restore();
-    drawTag(ctx, 'IH', ihX, ihY, { size: 15, color: C.cyanBright, align: 'center', weight: '800', mono: true });
-    if (!isDocked) {
-      drawTag(ctx, 'IH(50期货)', ihX + nodeR + 12, ihY, {
-        size: 11.5, color: C.cyanBright, align: 'left', weight: '700'
-      });
-    }
-
-    // IF Anchor Node (Orange — loose & lagging)
-    ctx.save();
-    ctx.fillStyle = 'rgba(251,146,60,0.18)';
-    ctx.beginPath(); ctx.arc(ifX, ifY, nodeR + 10, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = C.orange;
-    ctx.lineWidth = 2.8;
-    ctx.beginPath(); ctx.arc(ifX, ifY, nodeR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.restore();
-    drawTag(ctx, 'IF', ifX, ifY, { size: 15, color: C.orange, align: 'center', weight: '800', mono: true });
-    if (!isDocked) {
-      drawTag(ctx, 'IF(300期货)', ifX + nodeR + 16, ifY - 8, {
-        size: 11.5, color: C.orange, align: 'left', weight: '700'
-      });
-      drawTag(ctx, '跟踪误差 2×', ifX + nodeR + 16, ifY + 10, {
-        size: 10.5, color: C.red, align: 'left', weight: '700'
-      });
-    }
-
-    if (!isDocked) {
-      drawTag(ctx, 'IH 胜过 IF', 28, 26, { size: 13.5, color: C.gold, align: 'left', weight: '700' });
-    }
-
-    ctx.restore();
-  }
-
-  // ===========================================================================
-  // Scene 50 Registration
-  // ===========================================================================
   root.SCENE_STUDIO['w-two-asset-synergy-ih-if'] = function (el, data) {
-    if (!el || typeof root.createStudioStage !== 'function') return null;
+    var factory = typeof root.createStudioStage === 'function'
+      ? root.createStudioStage
+      : (typeof root.createStudioCanvas === 'function' ? root.createStudioCanvas : null);
+    if (!el || !factory) return null;
 
     var D = normalizeData(data);
 
-    var SUBTITLES = [
-      {
-        p0: 0.00, p1: 0.34,
-        text: '先看跨品种期货选型：上证 50 期货 IH 与红利底仓联动更紧密（相关 $0.669$ 胜过 IF 的 $0.594$），且月均贴水失血只有沪深 300 期货 IF 的一半（$-0.16\\%$ 对比 $-0.32\\%$）。'
-      },
-      {
-        p0: 0.34, p1: 0.68,
-        text: '再看双工具日常分工：全样本 $83.4\\%$ 的交易日锁零休眠不折腾，波动初起时由 IH 单腿轻仓护盘，真正危机爆发才沿对角切入 IH 加平值认沽的联合保护象限（占 $12.9\\%$）。'
-      },
-      {
-        p0: 0.68, p1: 1.01,
-        text: '最后在无 DRO 的单期 CVaR 基准对照里检验样本外表现：IH 配平值认沽夏普 $0.133$ 胜过 IF 的 $0.119$；若同时混用 IH 和 IF，高度共线性会把年换手推高到 $58.9\\times$，夏普反而跌至 $0.083$。'
-      }
-    ];
-
-    return root.createStudioStage(el, {
-      title: '双工具分工与 IH 胜过 IF 的实证',
+    return factory(el, {
       height: WORLD_H,
-      duration: 12.5,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
+        // Full-bleed dark canvas
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        if (st && st.setSubtitle) {
+        // Sync subtitle bar
+        if (st && typeof st.setSubtitle === 'function') {
           var subText = SUBTITLES[SUBTITLES.length - 1].text;
           for (var si = 0; si < SUBTITLES.length; si++) {
             if (p >= SUBTITLES[si].p0 && p < SUBTITLES[si].p1) {
@@ -637,540 +418,824 @@
           st.setSubtitle(subText);
         }
 
-        var cam = typeof root.applyTrackCamera === 'function'
-          ? root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, KEYFRAMES, p)
-          : { apply: function () {}, reset: function () {} };
-        cam.apply(ctx);
+        // Uniform 780x440 world fit (zoom = 1.0)
+        var sc = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * sc) * 0.5;
+        var oy = (h - WORLD_H * sc) * 0.5;
+
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sc, sc);
+
+        // Subtle ambient radial glow
+        var bgGrad = ctx.createRadialGradient(390, 220, 32, 390, 220, 480);
+        bgGrad.addColorStop(0, 'rgba(30,41,59,0.22)');
+        bgGrad.addColorStop(1, 'rgba(6,9,16,0)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
         // =====================================================================
-        // ACT 1 (p = 0.00..0.34): Full-Screen Physical Springs — clean fade to alpha=0 (ZERO ghosting in Act 2!)
+        // ACT 1 (p = 0.00..0.33): 60 日滚动相关性对比 (510880 vs IH vs IF)
         // =====================================================================
-        var fullRect = { x: 0, y: 0, w: WORLD_W, h: WORLD_H };
-        var springAlpha = 1 - easeOutCubic(seg(p, 0.28, 0.34));
-
-        if (springAlpha > 0.001) {
-          drawSpringArena(ctx, fullRect, p, springAlpha, false);
-        }
-
-        // =====================================================================
-        // ACT 2 (p = 0.34..0.71): FULL-SCREEN (|x_fut|, x_put) Phase Portrait
-        // =====================================================================
-        var pAct2In  = easeOutCubic(seg(p, 0.34, 0.40));
-        var pAct2Out = 1 - easeOutCubic(seg(p, 0.65, 0.71));
-        var act2Alpha = pAct2In * pAct2Out;
-
-        if (act2Alpha > 0.01) {
+        var act1A = easeOutCubic(seg(p, 0.00, 0.03)) * (1 - easeInOutCubic(seg(p, 0.308, 0.338)));
+        if (act1A > 0.005) {
           ctx.save();
-          ctx.globalAlpha *= act2Alpha;
+          ctx.globalAlpha = act1A;
 
-          var axX = 96, axY = 56, axW = 540, axH = 316;
-          var axX2 = axX + axW; // 636 (cleanly centered full-screen stage, zero right-edge ghost!)
-          var axY2 = axY + axH; // 372
+          var pL = 66, pR = 528, pT = 68, pB = 368;
+          var nPts = OOS_IH_CORR.length;
+          function xCorr(idx) { return pL + (idx / (nPts - 1)) * (pR - pL); }
+          function yCorr(val) { return pB - clamp01(val) * (pB - pT); }
 
-          function mapX(xf) { return axX + (clamp(xf, 0, 0.80) / 0.80) * axW; }
-          function mapY(xp) { return axY2 - (clamp(xp, 0, 0.65) / 0.65) * axH; }
+          // Act eyebrow (borderless, no top bar)
+          drawTag(ctx, '① 60 日滚动相关性：510880 红利底仓 vs 股指期货', 40, 30, {
+            size: 13, color: C.goldBright, weight: '700'
+          });
 
-          // Cluster sequential animation progress
-          var pDormant = easeOutCubic(seg(p, 0.35, 0.42));
-          var pIhGlide = easeOutCubic(seg(p, 0.41, 0.49));
-          var pJoint   = easeOutCubic(seg(p, 0.48, 0.61));
-          var pPutOnly = easeOutCubic(seg(p, 0.52, 0.60));
-
-          // Active cluster spotlighting while keeping 83.4% + 3.7% + 12.9% = 100% cleanly legible!
-          var aDormLbl = pDormant * (1 - 0.30 * seg(p, 0.43, 0.50));
-          var aIhLbl   = seg(pIhGlide, 0.35, 0.90) * (1 - 0.25 * seg(p, 0.50, 0.54));
-          var aJntLbl  = seg(pJoint, 0.25, 0.78);
-
-          drawTag(ctx, '双工具分工', 28, 26, { size: 13.5, color: C.cyan, align: 'left', weight: '700' });
-
-          // Open coordinate grid & axes (zero bordered boxes!)
-          ctx.save();
+          // Horizontal grid & Y ticks
           ctx.strokeStyle = C.grid;
           ctx.lineWidth = 1;
-          [0.20, 0.40, 0.60, 0.80].forEach(function (xv) {
-            var gx = mapX(xv);
-            ctx.beginPath(); ctx.moveTo(gx, axY); ctx.lineTo(gx, axY2); ctx.stroke();
-          });
-          [0.20, 0.40, 0.60].forEach(function (yv) {
-            var gy = mapY(yv);
-            ctx.beginPath(); ctx.moveTo(axX, gy); ctx.lineTo(axX2, gy); ctx.stroke();
-          });
-
-          // Soft joint quadrant aura intensifying as Cluster 3 bursts
-          var jCx = mapX(D.jointAbsFutPct / 100);
-          var jCy = mapY(D.jointPutPct / 100);
-          if (pJoint > 0.02) {
-            var qGrad = ctx.createRadialGradient(jCx, jCy, 16, jCx, jCy, 185);
-            qGrad.addColorStop(0, 'rgba(192,132,252,' + (0.18 * pJoint).toFixed(3) + ')');
-            qGrad.addColorStop(0.55, 'rgba(56,189,248,' + (0.09 * pJoint).toFixed(3) + ')');
-            qGrad.addColorStop(1, 'rgba(11,15,25,0)');
-            ctx.fillStyle = qGrad;
-            ctx.fillRect(axX, axY, axW, axH);
+          for (var gVal = 0.2; gVal <= 1.01; gVal += 0.2) {
+            var gy = yCorr(gVal);
+            ctx.beginPath();
+            ctx.moveTo(pL, gy);
+            ctx.lineTo(pR, gy);
+            ctx.stroke();
           }
-
           ctx.strokeStyle = C.axis;
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 1.25;
           ctx.beginPath();
-          ctx.moveTo(axX, axY - 6);
-          ctx.lineTo(axX, axY2);
-          ctx.lineTo(axX2 + 6, axY2);
+          ctx.moveTo(pL, pT - 8);
+          ctx.lineTo(pL, pB);
+          ctx.lineTo(pR + 8, pB);
           ctx.stroke();
-          ctx.restore();
+          drawArrowHead(ctx, pL, pT - 8, -Math.PI * 0.5, 6, C.axis);
 
-          // Clean axis ticks & titles
-          [0, 20, 40, 60].forEach(function (pct) {
-            drawTag(ctx, pct + '%', axX - 8, mapY(pct / 100), { size: 10, color: C.slate, align: 'right', mono: true });
+          [0.0, 0.2, 0.4, 0.6, 0.8, 1.0].forEach(function (v) {
+            drawTag(ctx, v.toFixed(1), pL - 9, yCorr(v), {
+              size: 10, color: C.slate, align: 'right', mono: true
+            });
           });
-          [0, 20, 40, 60, 80].forEach(function (pct) {
-            drawTag(ctx, pct + '%', mapX(pct / 100), axY2 + 15, { size: 10, color: C.slate, align: 'center', mono: true });
+          dm(ctx, '$\\rho_{60\\text{d}}$', pL - 10, pT - 20, {
+            size: 11.5, color: C.slate, align: 'right'
           });
-          dm(ctx, '$x_{\\text{put}}$', axX + 6, 44, { size: 12, color: C.put, align: 'left', baseline: 'middle', weight: 'bold' });
-          drawTag(ctx, '平值认沽', axX + 42, 44, { size: 10.5, color: C.put, align: 'left', weight: '600' });
-          dm(ctx, '$|x_{\\text{fut}}|\\ (\\text{IH})$', axX2, axY2 + 34, { size: 11.5, color: C.cyan, align: 'right', baseline: 'middle', weight: 'bold' });
 
-          // Cyan IH-Only physical rail along X-axis
-          if (pIhGlide > 0.01) {
-            var curRailX2 = lerp(axX + 20, mapX(0.45), pIhGlide);
-            ctx.save();
-            ctx.strokeStyle = 'rgba(56,189,248,' + (0.62 * pIhGlide).toFixed(3) + ')';
-            ctx.lineWidth = 5.5;
-            ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(axX + 2, axY2); ctx.lineTo(curRailX2, axY2); ctx.stroke();
-            ctx.strokeStyle = C.cyanBright;
-            ctx.lineWidth = 1.6;
-            ctx.beginPath(); ctx.moveTo(axX + 2, axY2); ctx.lineTo(curRailX2, axY2); ctx.stroke();
-            ctx.restore();
-          }
-
-          // Cluster 1: Origin Dormant Emerald Vortex (83.4%) — offset inside quadrant & clipped so 0% ticks stay crisp!
-          var pulse = 0.5 + 0.5 * Math.sin(p * Math.PI * 14);
-          var wellX = axX + 6;
-          var wellY = axY2 - 6;
-          var wellR = (22 + pulse * 4) * pDormant;
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(axX + 1, axY, axW, axH - 1);
-          ctx.clip();
-
-          var oGrad = ctx.createRadialGradient(wellX, wellY, 3, wellX, wellY, Math.max(4, wellR + 6));
-          oGrad.addColorStop(0, 'rgba(52,211,153,0.82)');
-          oGrad.addColorStop(0.55, 'rgba(56,189,248,0.24)');
-          oGrad.addColorStop(1, 'rgba(11,15,25,0)');
-          ctx.fillStyle = oGrad;
-          ctx.beginPath();
-          ctx.arc(wellX, wellY, Math.max(4, wellR + 6), 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = 'rgba(52,211,153,0.78)';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.arc(wellX, wellY, Math.max(3, (12 + pulse * 1.8) * pDormant), 0, Math.PI * 2);
-          ctx.stroke();
-
-          for (var di = 0; di < D.dormantPts.length; di++) {
-            var dpt = D.dormantPts[di];
-            var ang = (di / D.dormantPts.length) * Math.PI * 2 + p * 6.5 + (di % 3) * 0.7;
-            var rad = (3.0 + (di % 5) * 1.8) * pDormant;
-            ctx.fillStyle = ivToColor(dpt[2], 0.88);
+          // X ticks (strict OOS 2024.01 -> 2026.03)
+          var xLabels1 = [
+            { idx: 0, lbl: '2024.01' },
+            { idx: 12, lbl: '2024.09' },
+            { idx: 24, lbl: '2025.05' },
+            { idx: 35, lbl: '2026.03' }
+          ];
+          xLabels1.forEach(function (tk) {
+            var tx = xCorr(tk.idx);
+            ctx.strokeStyle = C.axis;
+            ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.arc(wellX + Math.cos(ang) * rad, wellY + Math.sin(ang) * rad, 2.4, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
+            ctx.moveTo(tx, pB);
+            ctx.lineTo(tx, pB + 4);
+            ctx.stroke();
+            drawTag(ctx, tk.lbl, tx, pB + 16, {
+              size: 10, color: C.slate, align: 'center', mono: true
+            });
+          });
+          drawTag(ctx, '严格样本外 538 个交易日', pR, pB + 35, {
+            size: 10.5, color: C.muted, align: 'right'
+          });
 
-          // Cluster 1 label (cleanly above-right of (0,0), zero overlap with 0% tick!)
-          if (aDormLbl > 0.02) {
+          // Subtle 924 pulse guide at idx = 12
+          var pTrace1 = easeInOutCubic(seg(p, 0.025, 0.175));
+          var maxIdx1 = pTrace1 * (nPts - 1);
+          if (maxIdx1 >= 12) {
+            var a924 = easeOutCubic(seg(maxIdx1, 12, 14.5));
+            var x924 = xCorr(12);
             ctx.save();
-            ctx.globalAlpha *= aDormLbl;
-            ctx.strokeStyle = 'rgba(52,211,153,0.68)';
-            ctx.lineWidth = 1.1;
-            setDashSafe(ctx, [2, 2]);
+            ctx.globalAlpha = act1A * a924 * 0.55;
+            setDashSafe(ctx, [3, 4]);
+            ctx.strokeStyle = C.gold;
+            ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(axX + 10, axY2 - 12);
-            ctx.lineTo(122, 330);
+            ctx.moveTo(x924, pT + 14);
+            ctx.lineTo(x924, pB);
             ctx.stroke();
             setDashSafe(ctx, []);
-            ctx.restore();
-            drawTag(ctx, '休眠 ' + D.dormantPct.toFixed(1) + '%', 124, 322, {
-              size: 12.5, color: C.emerald, align: 'left', weight: '800', alpha: aDormLbl
+            drawTag(ctx, '924 脉冲', x924, pT + 4, {
+              size: 9.8, color: C.goldBright, align: 'center', weight: '600'
             });
-          }
-
-          // Cluster 2: IH-Only Horizontal Rail Glide
-          if (pIhGlide > 0.01) {
-            ctx.save();
-            for (var ii = 0; ii < D.ihOnlyPts.length; ii++) {
-              var ipt = D.ihOnlyPts[ii];
-              var delayI = (ii / D.ihOnlyPts.length) * 0.40;
-              var uI = easeOutCubic(clamp01((pIhGlide - delayI * 0.45) / (1 - delayI * 0.45)));
-              var txI = mapX(ipt[0]);
-              var cxI = lerp(axX, txI, uI);
-              var cyI = axY2 + (hash01(ii * 19 + 7) - 0.5) * 7.5 * uI;
-
-              if (uI > 0.04 && uI < 0.96) {
-                var trX = lerp(axX, txI, Math.max(0, uI - 0.28));
-                var trG = ctx.createLinearGradient(trX, cyI, cxI, cyI);
-                trG.addColorStop(0, 'rgba(56,189,248,0)');
-                trG.addColorStop(1, 'rgba(56,189,248,0.72)');
-                ctx.strokeStyle = trG;
-                ctx.lineWidth = 2.0;
-                ctx.beginPath(); ctx.moveTo(trX, cyI); ctx.lineTo(cxI, cyI); ctx.stroke();
-              }
-              if (uI > 0.02) {
-                ctx.fillStyle = ivToColor(ipt[2], 0.45 + 0.52 * uI);
-                ctx.beginPath(); ctx.arc(cxI, cyI, 3.8, 0, Math.PI * 2); ctx.fill();
-                ctx.strokeStyle = 'rgba(56,189,248,0.75)';
-                ctx.lineWidth = 0.9;
-                ctx.stroke();
-              }
-            }
             ctx.restore();
           }
 
-          // Cluster 2 label (cleanly above cyan rail, dims once Cluster 3 bursts)
-          if (aIhLbl > 0.02) {
-            var ihMeanX = mapX(D.ihOnlyAbsFutPct / 100);
+          // Emerald shaded advantage ribbon wherever IH > IF
+          if (maxIdx1 > 1) {
+            var hiInt = Math.floor(maxIdx1);
             ctx.save();
-            ctx.globalAlpha *= aIhLbl;
-            ctx.fillStyle = C.cyan;
-            ctx.strokeStyle = C.ivory;
-            ctx.lineWidth = 1.4;
+            ctx.fillStyle = 'rgba(52,211,153,0.13)';
             ctx.beginPath();
-            ctx.moveTo(ihMeanX, axY2 - 6.5);
-            ctx.lineTo(ihMeanX + 6.5, axY2);
-            ctx.lineTo(ihMeanX, axY2 + 6.5);
-            ctx.lineTo(ihMeanX - 6.5, axY2);
+            for (var ri = 0; ri <= hiInt; ri++) {
+              var rx = xCorr(ri);
+              var ry = yCorr(Math.max(OOS_IH_CORR[ri], OOS_IF_CORR[ri]));
+              if (ri === 0) ctx.moveTo(rx, ry);
+              else ctx.lineTo(rx, ry);
+            }
+            for (var rj = hiInt; rj >= 0; rj--) {
+              ctx.lineTo(xCorr(rj), yCorr(OOS_IF_CORR[rj]));
+            }
             ctx.closePath();
             ctx.fill();
-            ctx.stroke();
-            ctx.restore();
-            var ihSlicePct = Math.max(0, 100 - Number(D.dormantPct.toFixed(1)) - Number(D.jointPct.toFixed(1)));
-            drawTag(ctx, '仅IH ' + ihSlicePct.toFixed(1) + '%', ihMeanX + 16, axY2 - 22, {
-              size: 12.5, color: C.cyanBright, align: 'left', weight: '800', alpha: aIhLbl
-            });
-          }
-
-          // Cluster 3: Joint (IH + ATM Put) Diagonal Burst — THE LIT FOCAL POINT OF ACT 2!
-          if (pJoint > 0.01) {
-            ctx.save();
-            for (var ji = 0; ji < D.jointPts.length; ji++) {
-              var jpt = D.jointPts[ji];
-              var delayJ = (ji / D.jointPts.length) * 0.40;
-              var uJ = easeOutCubic(clamp01((pJoint - delayJ * 0.55) / (1 - delayJ * 0.55)));
-              if (uJ <= 0.01) continue;
-
-              var txJ = mapX(jpt[0]);
-              var tyJ = mapY(jpt[1]);
-              var ctrlX = lerp(axX, txJ, 0.72);
-              var ctrlY = axY2;
-              var inv = 1 - uJ;
-              var curX = inv * inv * axX + 2 * inv * uJ * ctrlX + uJ * uJ * txJ;
-              var curY = inv * inv * axY2 + 2 * inv * uJ * ctrlY + uJ * uJ * tyJ;
-
-              if (uJ < 0.95) {
-                var uP = Math.max(0, uJ - 0.22);
-                var invP = 1 - uP;
-                var prevX = invP * invP * axX + 2 * invP * uP * ctrlX + uP * uP * txJ;
-                var prevY = invP * invP * axY2 + 2 * invP * uP * ctrlY + uP * uP * tyJ;
-                var jtG = ctx.createLinearGradient(prevX, prevY, curX, curY);
-                jtG.addColorStop(0, 'rgba(192,132,252,0)');
-                jtG.addColorStop(1, ivToColor(jpt[2], 0.65));
-                ctx.strokeStyle = jtG;
-                ctx.lineWidth = 1.8;
-                ctx.beginPath(); ctx.moveTo(prevX, prevY); ctx.lineTo(curX, curY); ctx.stroke();
-              }
-
-              var radJ = 3.8 + clamp01((jpt[2] - 0.18) / 0.22) * 1.8;
-              ctx.fillStyle = ivToColor(jpt[2], 0.20 * uJ);
-              ctx.beginPath(); ctx.arc(curX, curY, radJ + 3.2, 0, Math.PI * 2); ctx.fill();
-              ctx.fillStyle = ivToColor(jpt[2], 0.42 + 0.56 * uJ);
-              ctx.beginPath(); ctx.arc(curX, curY, radJ, 0, Math.PI * 2); ctx.fill();
-            }
             ctx.restore();
           }
 
-          // Subtle Put-only dots along Y-axis (unlabeled to keep focus strictly on the 3 main clusters)
-          if (pPutOnly > 0.05) {
+          // Trace IF (ORANGE) then IH (CYAN)
+          var tipIF1 = traceSeries(ctx, OOS_IF_CORR, maxIdx1, xCorr, yCorr, C.orange, 2.0, 'rgba(251,146,60,0.18)');
+          var tipIH1 = traceSeries(ctx, OOS_IH_CORR, maxIdx1, xCorr, yCorr, C.cyan, 2.6, 'rgba(34,211,238,0.22)');
+          if (tipIF1) drawGlowDot(ctx, tipIF1.x, tipIF1.y, 3.2, C.orangeBright, 0.45);
+          if (tipIH1) drawGlowDot(ctx, tipIH1.x, tipIH1.y, 3.8, C.cyanBright, 0.55);
+
+          // Inline curve legend top-left inside open plot
+          ctx.save();
+          ctx.strokeStyle = C.cyan;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(82, 82); ctx.lineTo(104, 82); ctx.stroke();
+          drawTag(ctx, 'IH (上证 50 期货)', 110, 82, { size: 11, color: C.cyanBright, weight: '700' });
+          ctx.strokeStyle = C.orange;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath(); ctx.moveTo(82, 102); ctx.lineTo(104, 102); ctx.stroke();
+          drawTag(ctx, 'IF (沪深 300 期货)', 110, 102, { size: 11, color: C.orangeBright, weight: '600' });
+          ctx.restore();
+
+          // Horizontal OOS mean reference lines (p = 0.17..0.24)
+          var pMean1 = easeOutCubic(seg(p, 0.17, 0.23));
+          if (pMean1 > 0.01) {
+            var yMeanIH = yCorr(D.corr.oosIH);
+            var yMeanIF = yCorr(D.corr.oosIF);
+            var endMeanX = lerp(pL, pR, pMean1);
+
             ctx.save();
-            ctx.globalAlpha *= pPutOnly * 0.75;
-            for (var pi = 0; pi < D.putOnlyPts.length; pi++) {
-              var pyP = lerp(axY2, mapY(D.putOnlyPts[pi][1]), pPutOnly);
-              ctx.fillStyle = C.put;
-              ctx.beginPath(); ctx.arc(axX, pyP, 3.2, 0, Math.PI * 2); ctx.fill();
-            }
-            ctx.restore();
-          }
+            ctx.globalAlpha = act1A * pMean1;
+            setDashSafe(ctx, [5, 4]);
+            ctx.strokeStyle = C.cyanBright;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(pL, yMeanIH); ctx.lineTo(endMeanX, yMeanIH); ctx.stroke();
 
-          // Cluster 3 Contour + Centroid Bullseye + SINGLE bright headline label "联合 12.9%"
-          if (aJntLbl > 0.02) {
-            ctx.save();
-            ctx.globalAlpha *= aJntLbl;
-            ctx.strokeStyle = 'rgba(192,132,252,0.55)';
-            ctx.lineWidth = 1.6;
-            setDashSafe(ctx, [5, 5]);
-            ctx.beginPath();
-            ctx.ellipse(jCx + 10, jCy - 6, 110, 56, -0.32, 0, Math.PI * 2);
-            ctx.stroke();
-            setDashSafe(ctx, []);
-
-            ctx.fillStyle = C.put;
-            ctx.strokeStyle = C.ivory;
-            ctx.lineWidth = 2.0;
-            ctx.beginPath(); ctx.arc(jCx, jCy, 5.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-            ctx.strokeStyle = 'rgba(192,132,252,0.72)';
+            ctx.strokeStyle = C.orangeBright;
             ctx.lineWidth = 1.3;
-            setDashSafe(ctx, [3, 3]);
-            ctx.beginPath();
-            ctx.moveTo(jCx - 6, jCy - 8);
-            ctx.quadraticCurveTo(jCx - 30, 146, 250, 120);
-            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(pL, yMeanIF); ctx.lineTo(endMeanX, yMeanIF); ctx.stroke();
             setDashSafe(ctx, []);
-            ctx.restore();
 
-            drawTag(ctx, '联合 ' + D.jointPct.toFixed(1) + '%', 248, 108, {
-              size: 16, color: C.ivory, align: 'center', weight: '800', alpha: aJntLbl
+            // Delta bracket right edge
+            if (pMean1 > 0.7) {
+              var aBr = seg(pMean1, 0.7, 1.0);
+              ctx.globalAlpha = act1A * aBr;
+              var bx = pR + 10;
+              ctx.strokeStyle = C.emeraldBright;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(bx - 3, yMeanIH); ctx.lineTo(bx + 3, yMeanIH);
+              ctx.moveTo(bx, yMeanIH); ctx.lineTo(bx, yMeanIF);
+              ctx.moveTo(bx - 3, yMeanIF); ctx.lineTo(bx + 3, yMeanIF);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // Vertical separator & Right Summary Rail (x = 562..752)
+          drawHairlineV(ctx, 558, 56, 392, 0.24);
+
+          var pRail1 = easeOutCubic(seg(p, 0.14, 0.23));
+          if (pRail1 > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act1A * pRail1;
+
+            drawTag(ctx, '严格样本外均值 (2024–2026)', 578, 72, {
+              size: 10.8, color: C.slate, weight: '600'
             });
+
+            drawTag(ctx, 'IH (上证 50)', 578, 108, { size: 12, color: C.cyanBright, weight: '700' });
+            dm(ctx, '$' + D.corr.oosIH.toFixed(3) + '$', 752, 108, {
+              size: 18, color: C.cyanBright, align: 'right', weight: 'bold'
+            });
+
+            drawTag(ctx, 'IF (沪深 300)', 578, 146, { size: 12, color: C.orangeBright, weight: '600' });
+            dm(ctx, '$' + D.corr.oosIF.toFixed(3) + '$', 752, 146, {
+              size: 18, color: C.orangeBright, align: 'right', weight: 'bold'
+            });
+
+            var corrGap = D.corr.oosIH - D.corr.oosIF;
+            drawTag(ctx, 'IH 领先幅度', 578, 184, { size: 11.5, color: C.emeraldBright, weight: '700' });
+            dm(ctx, '$+' + corrGap.toFixed(3) + '$', 752, 184, {
+              size: 15, color: C.emeraldBright, align: 'right', weight: 'bold'
+            });
+            drawTag(ctx, '大盘金融/央企权重更贴合红利', 578, 206, {
+              size: 10, color: C.muted
+            });
+
+            drawHairlineH(ctx, 578, 752, 228, 0.22);
+
+            // Multi-window consistency verification
+            var pWin = easeOutCubic(seg(p, 0.22, 0.28));
+            if (pWin > 0.01) {
+              ctx.globalAlpha = act1A * pRail1 * pWin;
+              drawTag(ctx, '三窗口相关性一致胜出', 578, 248, {
+                size: 10.8, color: C.slate, weight: '600'
+              });
+
+              var winRows = [
+                { lbl: '全样本 18–26', ih: D.corr.fullIH, iff: D.corr.fullIF, hi: false },
+                { lbl: '后半期 21–26', ih: D.corr.h2IH, iff: D.corr.h2IF, hi: false },
+                { lbl: '严格 OOS 24–26', ih: D.corr.oosIH, iff: D.corr.oosIF, hi: true }
+              ];
+              for (var wi = 0; wi < winRows.length; wi++) {
+                var wr = winRows[wi];
+                var wy = 280 + wi * 40;
+                drawTag(ctx, wr.lbl, 578, wy - 10, {
+                  size: 10.2, color: wr.hi ? C.goldBright : C.slate, weight: wr.hi ? '700' : '600'
+                });
+                drawTag(ctx, wr.ih.toFixed(3) + ' vs ' + wr.iff.toFixed(3), 752, wy - 10, {
+                  size: 10.2, color: wr.hi ? C.cyanBright : C.text, align: 'right', mono: true, weight: wr.hi ? '700' : '600'
+                });
+
+                var bWMax = 174;
+                // IH mini bar
+                ctx.fillStyle = wr.hi ? C.cyan : 'rgba(34,211,238,0.68)';
+                ctx.fillRect(578, wy + 2, bWMax * wr.ih * pWin, 5);
+                // IF mini bar
+                ctx.fillStyle = wr.hi ? C.orange : 'rgba(251,146,60,0.58)';
+                ctx.fillRect(578, wy + 10, bWMax * wr.iff * pWin, 4.5);
+              }
+            }
+            ctx.restore();
           }
 
           ctx.restore();
         }
 
         // =====================================================================
-        // ACT 3 (p = 0.68..1.00): SINGLE FULL-SCREEN OOS Sharpe Climax
-        // (Zero sprawl: ONE panel, sequential bars, 3rd bar CRACKS & SINKS!)
+        // ACT 2 (p = 0.33..0.65): 期货月度贴水拖累 (-0.16%/月 vs -0.32%/月, 2.0×)
         // =====================================================================
-        var pAct3In = easeOutCubic(seg(p, 0.68, 0.74));
-        if (pAct3In > 0.01) {
+        var act2A = easeOutCubic(seg(p, 0.332, 0.365)) * (1 - easeInOutCubic(seg(p, 0.628, 0.658)));
+        if (act2A > 0.005) {
           ctx.save();
-          ctx.globalAlpha *= pAct3In;
+          ctx.globalAlpha = act2A;
 
-          // Subtle deterministic camera impact shake right when Bar 3 cracks (p = 0.85..0.93)
-          var pCrackFx = seg(p, 0.85, 0.93);
-          var shakeImp = (pCrackFx > 0 && pCrackFx < 1) ? Math.sin(pCrackFx * Math.PI) * 0.75 : 0;
-          var shake = (shakeImp > 0.01 && typeof root.applyImpactShake === 'function')
-            ? root.applyImpactShake(ctx, shakeImp, t, { maxAmp: 3.2, freq: 44 })
-            : null;
+          var cL = 66, cR = 478, cT = 68, cB = 368;
+          var nM = OOS_IH_CUM.length; // 27 months
+          // Y range: +1.0% to -10.0%
+          function xMon(idx) { return cL + (idx / (nM - 1)) * (cR - cL); }
+          function yDrag(pct) { return cT + ((1.0 - pct) / 11.0) * (cB - cT); }
+          var yZero2 = yDrag(0);
 
-          var bx = 132, by = 78, bw = 456, bh = 274;
-          var bx2 = bx + bw; // 588
-          var by2 = by + bh; // 352
-          var colXs = [212, 360, 508];
-          var barW = 86;
-
-          function mapSR(sr) { return by2 - (clamp(sr, 0, 0.15) / 0.15) * bh; }
-
-          // Clean centered top baseline chip (away from || icon!)
-          ctx.save();
-          roundRectPath(ctx, 272, 20, 176, 24, 6);
-          ctx.fillStyle = 'rgba(30,41,59,0.86)';
-          ctx.fill();
-          ctx.restore();
-          drawTag(ctx, '单期基准 CVaR (无DRO)', 360, 32, {
-            size: 11, color: C.ivory, align: 'center', weight: '700'
+          drawTag(ctx, '② 期货空头贴水拖累：27 个月累计成本与月均对比', 40, 30, {
+            size: 13, color: C.goldBright, weight: '700'
           });
 
-          // Open coordinate grid & single Y-axis (OOS Sharpe ONLY — zero dual-axis clutter!)
-          ctx.save();
+          // Horizontal grid
           ctx.strokeStyle = C.grid;
           ctx.lineWidth = 1;
-          [0.05, 0.10, 0.15].forEach(function (sv) {
-            var gy = mapSR(sv);
-            ctx.beginPath(); ctx.moveTo(bx, gy); ctx.lineTo(bx2, gy); ctx.stroke();
+          [0, -2, -4, -6, -8, -10].forEach(function (v) {
+            var gy = yDrag(v);
+            ctx.beginPath();
+            ctx.moveTo(cL, gy);
+            ctx.lineTo(cR, gy);
+            ctx.stroke();
           });
+
+          // Highlighted 0% baseline + Y axis
           ctx.strokeStyle = C.axis;
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 1.25;
           ctx.beginPath();
-          ctx.moveTo(bx, by - 4);
-          ctx.lineTo(bx, by2);
-          ctx.lineTo(bx2 + 6, by2);
+          ctx.moveTo(cL, cT - 6);
+          ctx.lineTo(cL, cB + 4);
+          ctx.moveTo(cL, yZero2);
+          ctx.lineTo(cR + 6, yZero2);
           ctx.stroke();
-          ctx.restore();
 
-          [0.00, 0.05, 0.10, 0.15].forEach(function (sv) {
-            drawTag(ctx, sv.toFixed(2), bx - 10, mapSR(sv), { size: 10.5, color: C.slate, align: 'right', mono: true });
+          [0, -2, -4, -6, -8, -10].forEach(function (v) {
+            drawTag(ctx, v + '%', cL - 9, yDrag(v), {
+              size: 10, color: v === 0 ? C.ivory : C.slate, align: 'right', mono: true
+            });
           });
-          drawTag(ctx, 'OOS 夏普', bx, by - 16, { size: 11, color: C.slate, align: 'left', weight: '600' });
+          drawTag(ctx, '累计贴水', cL - 6, cT - 16, { size: 10.5, color: C.slate, align: 'right' });
 
-          // Sequential rising timings for the 3 bars
-          var pBar0 = easeOutCubic(seg(p, 0.70, 0.77));
-          var pBar1 = easeOutCubic(seg(p, 0.76, 0.82));
-          // Bar 2 climbs toward 0.130 first, then CRACKS & SINKS down to 0.083!
-          var pBar2Climb = easeOutCubic(seg(p, 0.80, 0.85));
-          var pBar2Crack = easeInOutCubic(seg(p, 0.85, 0.92));
-          var pStamp = easeOutBack(seg(p, 0.86, 0.92));
+          // X ticks
+          var mTicks = [
+            { idx: 0, lbl: '2024.01' },
+            { idx: 8, lbl: '2024.09' },
+            { idx: 16, lbl: '2025.05' },
+            { idx: 26, lbl: '2026.03' }
+          ];
+          mTicks.forEach(function (tk) {
+            var tx = xMon(tk.idx);
+            ctx.strokeStyle = C.axis;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(tx, cB);
+            ctx.lineTo(tx, cB + 4);
+            ctx.stroke();
+            drawTag(ctx, tk.lbl, tx, cB + 16, {
+              size: 10, color: C.slate, align: 'center', mono: true
+            });
+          });
+          drawTag(ctx, '27 个严格样本外月份 (2024.01–2026.03)', cR, cB + 35, {
+            size: 10.2, color: C.muted, align: 'right'
+          });
 
-          // Gently dim Bar 1 once Bar 2's fracture climax hits, keeping IH+Put winner & cracked IH+IF sharp
-          var dimBar1 = 1 - 0.35 * pBar2Crack;
+          // Progressive trace
+          var pTrace2 = easeInOutCubic(seg(p, 0.358, 0.515));
+          var maxM = pTrace2 * (nM - 1);
+          var hiM = Math.floor(maxM);
 
-          for (var i = 0; i < 3; i++) {
-            var b = D.bars[i];
-            var cxB = colXs[i];
-            var curSR, barAlpha = 1;
+          // Subtle monthly bar ticks near zero baseline showing dividend-season spikes
+          for (var mi = 0; mi <= hiM; mi++) {
+            var mx = xMon(mi);
+            var hIH = Math.abs(OOS_IH_MONTHLY[mi]) * 18;
+            var hIF = Math.abs(OOS_IF_MONTHLY[mi]) * 18;
+            ctx.fillStyle = 'rgba(34,211,238,0.22)';
+            ctx.fillRect(mx - 3, OOS_IH_MONTHLY[mi] < 0 ? yZero2 : yZero2 - hIH, 2.8, hIH);
+            ctx.fillStyle = 'rgba(251,146,60,0.24)';
+            ctx.fillRect(mx + 0.5, OOS_IF_MONTHLY[mi] < 0 ? yZero2 : yZero2 - hIF, 2.8, hIF);
+          }
 
-            if (i === 0) {
-              curSR = b.sharpe * pBar0;
-            } else if (i === 1) {
-              curSR = b.sharpe * pBar1;
-              barAlpha = dimBar1;
-            } else {
-              var peakSR = 0.128;
-              curSR = pBar2Crack > 0
-                ? lerp(peakSR, b.sharpe, pBar2Crack)
-                : peakSR * pBar2Climb;
+          // Crimson carry-loss gap ribbon between IH and IF cumulative drag
+          if (hiM >= 1) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(239,83,80,0.16)';
+            ctx.beginPath();
+            for (var ci = 0; ci <= hiM; ci++) {
+              var cx = xMon(ci);
+              var cy = yDrag(OOS_IH_CUM[ci]);
+              if (ci === 0) ctx.moveTo(cx, cy);
+              else ctx.lineTo(cx, cy);
             }
+            for (var cj = hiM; cj >= 0; cj--) {
+              ctx.lineTo(xMon(cj), yDrag(OOS_IF_CUM[cj]));
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
 
-            var curTop = mapSR(curSR);
-            var curH = Math.max(0, by2 - curTop);
+          var tipIF2 = traceSeries(ctx, OOS_IF_CUM, maxM, xMon, yDrag, C.orange, 2.5, 'rgba(251,146,60,0.22)');
+          var tipIH2 = traceSeries(ctx, OOS_IH_CUM, maxM, xMon, yDrag, C.cyan, 2.7, 'rgba(34,211,238,0.24)');
+          if (tipIF2) drawGlowDot(ctx, tipIF2.x, tipIF2.y, 3.6, C.orangeBright, 0.5);
+          if (tipIH2) drawGlowDot(ctx, tipIH2.x, tipIH2.y, 3.8, C.cyanBright, 0.55);
 
-            if (curH > 1) {
+          // Endpoint cumulative callouts once traced
+          var pEnd2 = easeOutCubic(seg(p, 0.495, 0.54));
+          if (pEnd2 > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act2A * pEnd2;
+            var yEndIH = yDrag(OOS_IH_CUM[nM - 1]);
+            var yEndIF = yDrag(OOS_IF_CUM[nM - 1]);
+            drawTag(ctx, 'IH -4.43%', cR + 8, yEndIH, {
+              size: 11, color: C.cyanBright, weight: '700', mono: true
+            });
+            drawTag(ctx, 'IF -8.77%', cR + 8, yEndIF, {
+              size: 11, color: C.orangeBright, weight: '700', mono: true
+            });
+
+            // Gap arrow between cumulative endpoints
+            var gx2 = cR + 34;
+            ctx.strokeStyle = C.crimsonBright;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(gx2, yEndIH + 10);
+            ctx.lineTo(gx2, yEndIF - 10);
+            ctx.stroke();
+            drawArrowHead(ctx, gx2, yEndIF - 10, Math.PI * 0.5, 5, C.crimsonBright);
+            drawTag(ctx, '多亏 4.34%', gx2, (yEndIH + yEndIF) * 0.5, {
+              size: 9.8, color: C.crimsonBright, align: 'center', weight: '700'
+            });
+            ctx.restore();
+          }
+
+          // Vertical separator & Right Monthly Mean Bar Comparison (x = 560..754)
+          drawHairlineV(ctx, 558, 56, 392, 0.24);
+
+          var pBars2 = easeOutCubic(seg(p, 0.44, 0.56));
+          if (pBars2 > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act2A * easeOutCubic(seg(p, 0.41, 0.46));
+
+            drawTag(ctx, '月均贴水拖累 (严格 OOS)', 658, 72, {
+              size: 11.2, color: C.slate, align: 'center', weight: '600'
+            });
+
+            var zY = 114;
+            var pxPerPct2 = 590; // 0.321% -> ~189px
+            ctx.strokeStyle = C.axis;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            ctx.moveTo(584, zY);
+            ctx.lineTo(744, zY);
+            ctx.stroke();
+            drawTag(ctx, '0%', 578, zY, { size: 9.8, color: C.muted, align: 'right', mono: true });
+
+            var ihDragAbs = Math.abs(D.carry.oosIH); // 0.163
+            var ifDragAbs = Math.abs(D.carry.oosIF); // 0.321
+            var hBarIH = ihDragAbs * pxPerPct2 * pBars2;
+            var hBarIF = ifDragAbs * pxPerPct2 * pBars2;
+            var bw2 = 46;
+            var xBarIH = 618;
+            var xBarIF = 702;
+
+            // IH Bar (CYAN)
+            var gIH = ctx.createLinearGradient(0, zY, 0, zY + Math.max(4, hBarIH));
+            gIH.addColorStop(0, 'rgba(34,211,238,0.88)');
+            gIH.addColorStop(1, 'rgba(34,211,238,0.28)');
+            ctx.fillStyle = gIH;
+            ctx.fillRect(xBarIH - bw2 * 0.5, zY, bw2, hBarIH);
+            ctx.strokeStyle = C.cyanBright;
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(xBarIH - bw2 * 0.5, zY, bw2, hBarIH);
+
+            // IF Bar (ORANGE -> CRIMSON)
+            var gIF = ctx.createLinearGradient(0, zY, 0, zY + Math.max(4, hBarIF));
+            gIF.addColorStop(0, 'rgba(251,146,60,0.85)');
+            gIF.addColorStop(1, 'rgba(239,83,80,0.78)');
+            ctx.fillStyle = gIF;
+            ctx.fillRect(xBarIF - bw2 * 0.5, zY, bw2, hBarIF);
+            ctx.strokeStyle = C.crimsonBright;
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(xBarIF - bw2 * 0.5, zY, bw2, hBarIF);
+
+            // Column headers above 0% baseline
+            drawTag(ctx, 'IH', xBarIH, zY - 14, { size: 12.5, color: C.cyanBright, align: 'center', weight: '800', mono: true });
+            drawTag(ctx, 'IF', xBarIF, zY - 14, { size: 12.5, color: C.orangeBright, align: 'center', weight: '800', mono: true });
+
+            // Numeric values under each bar
+            if (pBars2 > 0.45) {
+              var aNum2 = seg(pBars2, 0.45, 0.90);
               ctx.save();
-              ctx.globalAlpha *= barAlpha;
-              var bGrad = ctx.createLinearGradient(0, curTop, 0, by2);
-              if (i === 0) {
-                bGrad.addColorStop(0, 'rgba(56,189,248,0.95)');
-                bGrad.addColorStop(1, 'rgba(52,211,153,0.45)');
-              } else if (i === 1) {
-                bGrad.addColorStop(0, 'rgba(251,146,60,0.85)');
-                bGrad.addColorStop(1, 'rgba(251,146,60,0.28)');
-              } else {
-                bGrad.addColorStop(0, 'rgba(239,83,80,0.88)');
-                bGrad.addColorStop(1, 'rgba(100,116,139,0.28)');
-              }
-              roundRectPath(ctx, cxB - barW * 0.5, curTop, barW, curH, 6);
-              ctx.fillStyle = bGrad;
-              ctx.fill();
-
-              // Crisp top glow edge
-              ctx.strokeStyle = b.color;
-              ctx.lineWidth = i === 0 ? 2.4 : 1.6;
-              ctx.beginPath();
-              ctx.moveTo(cxB - barW * 0.5 + 4, curTop + 0.5);
-              ctx.lineTo(cxB + barW * 0.5 - 4, curTop + 0.5);
-              ctx.stroke();
-
-              // Winner emerald halo on Col 0 (IH + 平值沽)
-              if (i === 0 && pBar0 > 0.85) {
-                ctx.strokeStyle = 'rgba(52,211,153,' + (0.65 * seg(pBar0, 0.85, 1.0)).toFixed(3) + ')';
-                ctx.lineWidth = 2.0;
-                roundRectPath(ctx, cxB - barW * 0.5 - 3, curTop - 3, barW + 6, curH + 3, 7);
-                ctx.stroke();
-              }
-
-              // UNIFIED GOLDEN FRACTURE CRACK + FALLING SHARDS + IMPACT FLASH on Col 2 (IH+IF+沽)!
-              if (i === 2 && pBar2Crack > 0.04) {
-                // Single unified glowing fracture zig-zag (no crossing dark branch!)
-                ctx.save();
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
-                ctx.strokeStyle = 'rgba(254,240,138,0.32)';
-                ctx.lineWidth = 6.0;
-                ctx.beginPath();
-                ctx.moveTo(cxB - barW * 0.48, curTop + 14);
-                ctx.lineTo(cxB - 16, curTop + 26);
-                ctx.lineTo(cxB + 6, curTop + 17);
-                ctx.lineTo(cxB + 22, curTop + 31);
-                ctx.lineTo(cxB + barW * 0.48, curTop + 23);
-                ctx.stroke();
-
-                ctx.strokeStyle = C.goldCore;
-                ctx.lineWidth = 2.2;
-                ctx.stroke();
-                ctx.restore();
-
-                // Deterministic impact flash burst right on fracture initiation
-                if (pCrackFx > 0 && pCrackFx < 1 && typeof root.drawImpactFlash === 'function') {
-                  root.drawImpactFlash(ctx, cxB, curTop + 22, 44, pCrackFx, {
-                    color: C.red,
-                    sparks: 8
-                  });
-                }
-
-                // Falling glowing crimson shards breaking off the sinking top!
-                var shardBaseY = mapSR(0.128);
-                for (var sh = 0; sh < 7; sh++) {
-                  var uS = clamp01(pBar2Crack * 1.15 - sh * 0.06);
-                  if (uS <= 0 || uS >= 1) continue;
-                  var shX = cxB - 32 + sh * 11 + (sh % 2 === 0 ? -1 : 1) * uS * 18;
-                  var shY = shardBaseY + uS * uS * 95;
-                  var shRot = uS * (sh % 2 === 0 ? 2.4 : -2.6);
-                  ctx.save();
-                  ctx.globalAlpha = (1 - uS) * 0.92;
-                  ctx.translate(shX, shY);
-                  ctx.rotate(shRot);
-                  ctx.fillStyle = sh % 2 === 0 ? C.red : C.orange;
-                  ctx.beginPath();
-                  ctx.moveTo(-5, -3);
-                  ctx.lineTo(6, -1);
-                  ctx.lineTo(2, 5);
-                  ctx.closePath();
-                  ctx.fill();
-                  ctx.restore();
-                }
-              }
-
+              ctx.globalAlpha = act2A * aNum2;
+              dm(ctx, '$-' + ihDragAbs.toFixed(2) + '\\%/\\text{月}$', xBarIH, zY + hBarIH + 18, {
+                size: 11.5, color: C.cyanBright, align: 'center', weight: 'bold'
+              });
+              dm(ctx, '$-' + ifDragAbs.toFixed(2) + '\\%/\\text{月}$', xBarIF, zY + hBarIF + 18, {
+                size: 11.5, color: C.crimsonBright, align: 'center', weight: 'bold'
+              });
               ctx.restore();
             }
 
-            // Clean numerical value above each bar (prominent climax on 0.083 & 0.133)
-            if (i === 0 && pBar0 > 0.45) {
-              dm(ctx, '$' + b.sharpe.toFixed(3) + '$', cxB, curTop - 16, {
-                size: 14, color: C.cyanBright, align: 'center', baseline: 'middle', weight: 'bold',
-                alpha: seg(pBar0, 0.45, 0.90)
+            // 2.0x ratio bracket
+            var pRatio = easeOutCubic(seg(p, 0.54, 0.60));
+            if (pRatio > 0.01) {
+              var yBotIH = zY + ihDragAbs * pxPerPct2;
+              var yBotIF = zY + ifDragAbs * pxPerPct2;
+              ctx.save();
+              ctx.globalAlpha = act2A * pRatio;
+              setDashSafe(ctx, [3, 3]);
+              ctx.strokeStyle = 'rgba(103,232,249,0.55)';
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.moveTo(xBarIH + bw2 * 0.5, yBotIH);
+              ctx.lineTo(xBarIF - bw2 * 0.5, yBotIH);
+              ctx.stroke();
+              setDashSafe(ctx, []);
+
+              var ratioX = xBarIH;
+              drawSoftHalo(ctx, ratioX, yBotIH + 48, 42, 16, 0.72);
+              dm(ctx, '$2.0\\times$ 拖累', ratioX, yBotIH + 50, {
+                size: 13.5, color: C.crimsonBright, align: 'center', weight: 'bold'
               });
-            } else if (i === 1 && pBar1 > 0.45) {
-              dm(ctx, '$' + b.sharpe.toFixed(3) + '$', cxB, curTop - 15, {
-                size: 12.5, color: C.orange, align: 'center', baseline: 'middle', weight: 'bold',
-                alpha: seg(pBar1, 0.45, 0.90) * dimBar1
+
+              drawHairlineH(ctx, 576, 748, 344, 0.22);
+              drawTag(ctx, '全样本月均：IH -0.18% vs IF -0.29%', 662, 364, {
+                size: 10.2, color: C.slate, align: 'center'
               });
-            } else if (i === 2 && pBar2Crack > 0.35) {
-              var aClimax = seg(pBar2Crack, 0.35, 0.85);
-              dm(ctx, '$' + b.sharpe.toFixed(3) + '$', cxB, curTop - 18, {
-                size: 16.5, color: C.red, align: 'center', baseline: 'middle', weight: 'bold',
-                alpha: aClimax
+              drawTag(ctx, '单用 IH 节省约一半贴水摩擦', 662, 386, {
+                size: 11.2, color: C.emeraldBright, align: 'center', weight: '700'
               });
+              ctx.restore();
             }
 
-            // Category X-label
-            drawTag(ctx, b.label, cxB, by2 + 18, {
-              size: 11.5,
-              color: i === 0 ? C.cyanBright : (i === 1 ? C.orange : C.red),
-              align: 'center',
-              weight: '700',
-              alpha: i === 1 ? dimBar1 : 1
-            });
-          }
-
-          // Final Climax Stamp "共线退化" + 1-line freshman gloss above the fractured sinking 3rd bar!
-          if (pStamp > 0.05) {
-            var aStamp = clamp01(pStamp);
-            var yStamp = mapSR(D.bars[2].sharpe) - 62;
-            ctx.save();
-            ctx.globalAlpha *= aStamp;
-            ctx.translate(colXs[2], yStamp);
-            var sc = lerp(1.30, 1.0, aStamp);
-            ctx.scale(sc, sc);
-            roundRectPath(ctx, -40, -12, 80, 24, 5);
-            ctx.fillStyle = 'rgba(239,83,80,0.18)';
-            ctx.fill();
-            ctx.strokeStyle = C.red;
-            ctx.lineWidth = 1.6;
-            ctx.stroke();
             ctx.restore();
-
-            drawTag(ctx, '共线退化', colXs[2], yStamp, {
-              size: 12.5, color: C.red, align: 'center', weight: '800', alpha: aStamp
-            });
-            drawTag(ctx, '两期货高度相关 → 过拟合', colXs[2], yStamp + 22, {
-              size: 10.0, color: '#fca5a5', align: 'center', weight: '600', alpha: aStamp
-            });
           }
 
-          if (shake) shake.restore(ctx);
           ctx.restore();
         }
 
-        cam.reset(ctx);
+        // =====================================================================
+        // ACT 3 (p = 0.65..1.00): 共线性换手爆炸 (58.9×) + 单期基准 OOS 实证
+        // =====================================================================
+        var act3A = easeOutCubic(seg(p, 0.652, 0.688));
+        if (act3A > 0.005) {
+          ctx.save();
+          ctx.globalAlpha = act3A;
+
+          drawTag(ctx, '③ 双期货共线性对倒（58.9× 换手）与严格样本外实证定案', 40, 30, {
+            size: 13, color: C.goldBright, weight: '700'
+          });
+
+          // -------------------------------------------------------------------
+          // Left Top (x = 46..368, y = 56..218): IH vs IF Collinearity Scatter
+          // -------------------------------------------------------------------
+          var sCx = 148, sCy = 138, sHalf = 66;
+          var sMaxRet = 2.2;
+          function sxRet(r) { return sCx + (clamp(r, -sMaxRet, sMaxRet) / sMaxRet) * sHalf; }
+          function syRet(r) { return sCy - (clamp(r, -sMaxRet, sMaxRet) / sMaxRet) * sHalf; }
+
+          drawTag(ctx, 'IH vs IF 日收益散点 (OOS)', 52, 58, {
+            size: 10.8, color: C.slate, weight: '600'
+          });
+
+          // Crosshair axes + 45-degree collinearity ridge
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(sCx - sHalf, sCy); ctx.lineTo(sCx + sHalf, sCy);
+          ctx.moveTo(sCx, sCy - sHalf); ctx.lineTo(sCx, sCy + sHalf);
+          ctx.stroke();
+
+          setDashSafe(ctx, [4, 3]);
+          ctx.strokeStyle = 'rgba(239,83,80,0.58)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(sxRet(-2.0), syRet(-2.0));
+          ctx.lineTo(sxRet(2.0), syRet(2.0));
+          ctx.stroke();
+          setDashSafe(ctx, []);
+
+          drawTag(ctx, 'IH', sCx + sHalf + 6, sCy, { size: 9.8, color: C.cyanBright, mono: true, weight: '700' });
+          drawTag(ctx, 'IF', sCx, sCy - sHalf - 10, { size: 9.8, color: C.orangeBright, align: 'center', mono: true, weight: '700' });
+
+          // Scatter points animating in
+          var pScat = easeOutCubic(seg(p, 0.665, 0.745));
+          var nShow = Math.round(COLLIN_PTS.length * pScat);
+          for (var si3 = 0; si3 < nShow; si3++) {
+            var pt3 = COLLIN_PTS[si3];
+            var px3 = sxRet(pt3[0]);
+            var py3 = syRet(pt3[1]);
+            ctx.fillStyle = 'rgba(252,165,165,0.82)';
+            ctx.beginPath();
+            ctx.arc(px3, py3, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Collinearity readout to the right of scatter
+          var pColTxt = easeOutCubic(seg(p, 0.695, 0.755));
+          if (pColTxt > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act3A * pColTxt;
+            drawTag(ctx, 'IH 与 IF 日相关系数', 238, 86, { size: 10.5, color: C.slate });
+            dm(ctx, '$r = 0.950$', 238, 114, {
+              size: 19, color: C.crimsonBright, align: 'left', weight: 'bold'
+            });
+            drawTag(ctx, '高度共线 → 权重互相替代', 238, 144, {
+              size: 10.8, color: C.crimsonBright, weight: '700'
+            });
+            drawTag(ctx, '双期货均仓拆裂对倒：', 238, 170, { size: 10, color: C.muted });
+            drawTag(ctx, 'IH -26.2%  |  IF -16.3%', 238, 190, {
+              size: 10.5, color: C.text, mono: true, weight: '600'
+            });
+            ctx.restore();
+          }
+
+          drawHairlineH(ctx, 46, 368, 224, 0.24);
+
+          // -------------------------------------------------------------------
+          // Left Bottom (x = 46..368, y = 240..382): Annual Turnover Explosion
+          // -------------------------------------------------------------------
+          var pTurn = easeOutCubic(seg(p, 0.72, 0.82));
+          if (pTurn > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act3A * easeOutCubic(seg(p, 0.70, 0.74));
+            drawTag(ctx, '严格样本外年换手率（单期基准）', 46, 246, {
+              size: 11, color: C.slate, weight: '600'
+            });
+
+            var barX0 = 132;
+            var barMaxW = 164;
+            var maxTurn = 64.0;
+            for (var ti = 0; ti < 3; ti++) {
+              var stItem = D.strategies[ti];
+              var ty = 282 + ti * 38;
+              var delayT = ti * 0.14;
+              var uT = easeOutCubic(clamp01((pTurn - delayT) / (1 - delayT)));
+              var bwT = (stItem.oosTurnover / maxTurn) * barMaxW * uT;
+
+              drawTag(ctx, stItem.shortLabel, barX0 - 10, ty, {
+                size: 11, color: stItem.bright, align: 'right', weight: ti === 2 ? '800' : '600'
+              });
+
+              var gTurn = ctx.createLinearGradient(barX0, 0, barX0 + Math.max(4, bwT), 0);
+              if (ti === 0) {
+                gTurn.addColorStop(0, 'rgba(34,211,238,0.45)');
+                gTurn.addColorStop(1, 'rgba(34,211,238,0.92)');
+              } else if (ti === 1) {
+                gTurn.addColorStop(0, 'rgba(251,146,60,0.40)');
+                gTurn.addColorStop(1, 'rgba(251,146,60,0.88)');
+              } else {
+                gTurn.addColorStop(0, 'rgba(239,83,80,0.50)');
+                gTurn.addColorStop(1, 'rgba(239,83,80,0.96)');
+              }
+              ctx.fillStyle = gTurn;
+              ctx.fillRect(barX0, ty - 9, bwT, 18);
+
+              if (ti === 2 && uT > 0.7) {
+                ctx.strokeStyle = C.crimsonBright;
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(barX0, ty - 9, bwT, 18);
+              }
+
+              if (uT > 0.35) {
+                var valTurn = (stItem.oosTurnover * uT).toFixed(1) + '×';
+                drawTag(ctx, valTurn, barX0 + bwT + 8, ty, {
+                  size: ti === 2 ? 12.5 : 11,
+                  color: ti === 2 ? C.crimsonBright : stItem.bright,
+                  weight: ti === 2 ? '800' : '700',
+                  mono: true
+                });
+              }
+            }
+
+            // +28% turnover surge note
+            var pSurge = easeOutCubic(seg(p, 0.80, 0.85));
+            if (pSurge > 0.01) {
+              ctx.save();
+              ctx.globalAlpha = act3A * pSurge;
+              drawTag(ctx, '比单用 IH 暴增 +28%', 366, 382, {
+                size: 10.2, color: C.crimsonBright, align: 'right', weight: '700'
+              });
+              ctx.restore();
+            }
+            ctx.restore();
+          }
+
+          // Vertical separator between Left & Right columns
+          drawHairlineV(ctx, 386, 56, 384, 0.24);
+
+          // -------------------------------------------------------------------
+          // Right Column (x = 408..752): OOS Sharpe Bars + Aligned MaxDD Table
+          // -------------------------------------------------------------------
+          drawTag(ctx, '单期名义 CVaR 基准（严格样本外 538 日）', 408, 58, {
+            size: 11, color: C.slate, weight: '600'
+          });
+
+          var rL = 446, rR = 742, rT = 92, rB = 250;
+          var colXs = [500, 594, 688];
+          var barW3 = 52;
+          function ySR(sr) { return rB - (clamp(sr, 0, 0.16) / 0.16) * (rB - rT); }
+
+          // Open grid & Y axis
+          ctx.strokeStyle = C.grid;
+          ctx.lineWidth = 1;
+          [0.05, 0.10, 0.15].forEach(function (sv) {
+            var gy = ySR(sv);
+            ctx.beginPath(); ctx.moveTo(rL, gy); ctx.lineTo(rR, gy); ctx.stroke();
+          });
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(rL, rT - 6);
+          ctx.lineTo(rL, rB);
+          ctx.lineTo(rR + 4, rB);
+          ctx.stroke();
+
+          [0.00, 0.05, 0.10, 0.15].forEach(function (sv) {
+            drawTag(ctx, sv.toFixed(2), rL - 8, ySR(sv), {
+              size: 9.8, color: C.slate, align: 'right', mono: true
+            });
+          });
+          drawTag(ctx, 'OOS 夏普', rL - 4, rT - 15, { size: 10, color: C.slate, align: 'right' });
+
+          // Sequential rise of 3 Sharpe bars
+          var pSR = [
+            easeOutCubic(seg(p, 0.74, 0.80)),
+            easeOutCubic(seg(p, 0.78, 0.84)),
+            easeOutCubic(seg(p, 0.82, 0.88))
+          ];
+
+          for (var bi = 0; bi < 3; bi++) {
+            var sObj = D.strategies[bi];
+            var uSR = pSR[bi];
+            var cx3 = colXs[bi];
+            var curSR = sObj.oosSharpe * uSR;
+            var topY = ySR(curSR);
+            var bh3 = Math.max(0, rB - topY);
+
+            if (bh3 > 1) {
+              var gSR = ctx.createLinearGradient(0, topY, 0, rB);
+              if (bi === 0) {
+                gSR.addColorStop(0, 'rgba(34,211,238,0.94)');
+                gSR.addColorStop(1, 'rgba(52,211,153,0.34)');
+              } else if (bi === 1) {
+                gSR.addColorStop(0, 'rgba(251,146,60,0.88)');
+                gSR.addColorStop(1, 'rgba(251,146,60,0.22)');
+              } else {
+                gSR.addColorStop(0, 'rgba(239,83,80,0.88)');
+                gSR.addColorStop(1, 'rgba(239,83,80,0.22)');
+              }
+              ctx.fillStyle = gSR;
+              ctx.fillRect(cx3 - barW3 * 0.5, topY, barW3, bh3);
+
+              // Crisp top edge
+              ctx.strokeStyle = bi === 0 ? C.emeraldBright : sObj.bright;
+              ctx.lineWidth = bi === 0 ? 2.4 : 1.8;
+              ctx.beginPath();
+              ctx.moveTo(cx3 - barW3 * 0.5, topY);
+              ctx.lineTo(cx3 + barW3 * 0.5, topY);
+              ctx.stroke();
+            }
+
+            if (uSR > 0.4) {
+              dm(ctx, '$' + sObj.oosSharpe.toFixed(3) + '$', cx3, topY - 14, {
+                size: bi === 0 ? 13.5 : (bi === 2 ? 13.5 : 12),
+                color: bi === 0 ? C.cyanBright : sObj.bright,
+                align: 'center',
+                weight: 'bold',
+                alpha: seg(uSR, 0.4, 0.9)
+              });
+            }
+
+            drawTag(ctx, sObj.shortLabel, cx3, rB + 16, {
+              size: 10.8, color: sObj.bright, align: 'center', weight: bi === 0 ? '800' : '600'
+            });
+          }
+
+          // Clean quantitative Sharpe degradation arrow (-37.5%) from IH+Put (0.133) -> IH+IF+Put (0.083)
+          var pDrop = easeOutCubic(seg(p, 0.87, 0.92));
+          if (pDrop > 0.01) {
+            var yWin = ySR(D.strategies[0].oosSharpe);
+            var yLose = ySR(D.strategies[2].oosSharpe);
+            ctx.save();
+            ctx.globalAlpha = act3A * pDrop;
+            setDashSafe(ctx, [4, 3]);
+            ctx.strokeStyle = 'rgba(103,232,249,0.52)';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(colXs[0] + barW3 * 0.5 + 4, yWin);
+            ctx.lineTo(colXs[2] + 4, yWin);
+            ctx.stroke();
+            setDashSafe(ctx, []);
+
+            ctx.strokeStyle = C.crimsonBright;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(colXs[2], yWin + 2);
+            ctx.lineTo(colXs[2], yLose - 28);
+            ctx.stroke();
+            drawArrowHead(ctx, colXs[2], yLose - 28, Math.PI * 0.5, 5.5, C.crimsonBright);
+
+            var dropPct = ((D.strategies[2].oosSharpe / D.strategies[0].oosSharpe - 1) * 100).toFixed(1);
+            drawSoftHalo(ctx, colXs[2], yWin - 12, 40, 12, 0.72);
+            drawTag(ctx, '夏普 ' + dropPct + '%', colXs[2], yWin - 12, {
+              size: 10.8, color: C.crimsonBright, align: 'center', weight: '800', mono: true
+            });
+            ctx.restore();
+          }
+
+          // Aligned OOS MaxDD & Cost Drag Quantitative Rows (zero bordered boxes!)
+          var pTbl = easeOutCubic(seg(p, 0.84, 0.91));
+          if (pTbl > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act3A * pTbl;
+            drawHairlineH(ctx, 408, 748, 286, 0.22);
+
+            drawTag(ctx, 'OOS 回撤', 408, 308, { size: 10.5, color: C.slate, weight: '600' });
+            drawTag(ctx, '年化成本', 408, 338, { size: 10.5, color: C.slate, weight: '600' });
+            drawTag(ctx, '执行结论', 408, 368, { size: 10.5, color: C.slate, weight: '600' });
+
+            var verdicts = ['最干净胜出', '贴水高 2×', '共线退化'];
+            for (var vi = 0; vi < 3; vi++) {
+              var sv = D.strategies[vi];
+              var vx = colXs[vi];
+              drawTag(ctx, sv.oosMaxDD.toFixed(2) + '%', vx, 308, {
+                size: 11, color: C.text, align: 'center', mono: true, weight: '600'
+              });
+              drawTag(ctx, sv.oosCostDrag.toFixed(2) + '%', vx, 338, {
+                size: 11, color: vi === 0 ? C.emeraldBright : C.orangeBright, align: 'center', mono: true, weight: vi === 0 ? '700' : '600'
+              });
+              drawTag(ctx, verdicts[vi], vx, 368, {
+                size: 10.5, color: vi === 0 ? C.emeraldBright : (vi === 1 ? C.orangeBright : C.crimsonBright),
+                align: 'center', weight: '700'
+              });
+            }
+            ctx.restore();
+          }
+
+          // Bottom Full-Width Synthesis Strip (fades in p = 0.90..0.96)
+          var pEnd3 = easeOutCubic(seg(p, 0.90, 0.96));
+          if (pEnd3 > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act3A * pEnd3;
+            drawHairlineH(ctx, 40, 748, 394, 0.28);
+            var dStr = D.regimes.dormantPct.toFixed(1) + '%';
+            var iStr = D.regimes.ihOnlyPct.toFixed(1) + '%';
+            var jStr = D.regimes.jointPct.toFixed(1) + '%';
+            drawTag(
+              ctx,
+              '最终定案：单工具 IH 期货 + 平值认沽分工最优（全样本休眠 ' + dStr + ' · 仅 IH ' + iStr + ' · 联合保护 ' + jStr + '）',
+              390,
+              414,
+              { size: 11.5, color: C.emeraldBright, align: 'center', weight: '700' }
+            );
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        ctx.restore();
       }
     });
   };

@@ -493,10 +493,37 @@
     }
     var SOCKET_Y = 392;
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.095,
+        text: '模型参数有没有过拟合？我们先让三组候选参数配置同台对照——跨行情稳健的策略 A、专赌特定波段的策略 B 和表现平庸的策略 C——并把历史切成 $B_1$ 到 $B_4$ 四段做组合对称交叉验证（CSCV）。'
+      },
+      {
+        p0: 0.095, p1: 0.225,
+        text: '先看第一组切分 $(B_1, B_3)$ 作样本内训练：策略 B 以夏普 $+1.35$ 夺冠，但放进样本外 $(B_2, B_4)$ 瞬间跌至 $-0.25$ 垫底，对数秩次 $\\omega = -1.10 < 0$，被当场抓出过拟合。'
+      },
+      {
+        p0: 0.225, p1: 0.500,
+        text: '接着洗牌遍历 $C(4,2)=6$ 种对称切分：换了训练与检验组合后，真正稳健的策略 A 凭借跨周期一致性连续守住样本内外前列，每次检验都满足 $\\omega \\ge 0$。'
+      },
+      {
+        p0: 0.500, p1: 0.690,
+        text: '到第六组切分 $(B_3, B_4)$，策略 A 以 $0.75 > 0.50$ 拿下样本内外双冠；六次切分里只有 $(B_1, B_3)$ 发生一次反转，过拟合概率 $\\text{PBO} = 1/6 = 16.67\\%$。'
+      },
+      {
+        p0: 0.690, p1: 0.850,
+        text: '把这套方法扩展到实盘 $1{,}995$ 个交易日，细分为 $16$ 块并穷举 $\\binom{16}{8}=12{,}870$ 种对称切分：实证过拟合概率 $\\text{PBO}=0.3571 < 0.50$，有 $64.29\\%$ 的切分稳落 $\\omega \\ge 0$ 稳健区。'
+      },
+      {
+        p0: 0.850, p1: 1.010,
+        text: '同时看右侧校准夏普比率仪表：扣除多重检验与收益分布偏度峰度偏差后，指针越过 $0.50$ 门槛并定格在 $\\text{DSR}=0.6959$，确认策略优势真实可靠。'
+      }
+    ];
+
     return root.createStudioStage(el, {
-      title: '过拟合概率检验 (CSCV-PBO & DSR)',
       height: WORLD_H,
       duration: 12.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
@@ -513,19 +540,6 @@
         var splitU = p < 0.68
           ? clamp01((p - curSplit.pStart) / Math.max(1e-6, curSplit.pEnd - curSplit.pStart))
           : 1.0;
-
-        // Documentary subtitle synced with beats
-        if (st && st.setSubtitle) {
-          if (p < 0.22) {
-            st.setSubtitle('切分 $(B_1,B_3)$：策略 B 样本内夏普 $1.35$ 夺冠，但样本外跌至 $-0.25$ 垫底（$\\omega=-1.10<0$）$\\to$ 唯一过拟合！');
-          } else if (p < 0.50) {
-            st.setSubtitle('洗牌遍历 $C(4,2)=6$ 种对称切分：策略 A 凭借稳健结构连续在样本内外保持前列（$\\omega\\ge 0$）。');
-          } else if (p < 0.68) {
-            st.setSubtitle('切分 $(B_3,B_4)$ 中策略 A（$0.75>0.50$）样本内外双冠！$6$ 次仅 $1$ 次反转 $\\Rightarrow \\text{PBO}=1/6\\,(16.67\\%)$。');
-          } else {
-            st.setSubtitle('实盘扩至 $16$ 块 $\\binom{16}{8}=12{,}870$ 次切分：$\\text{PBO}=0.3571<0.50$ 且校准夏普 $\\text{DSR}=0.6959>0.50$。');
-          }
-        }
 
         var cam = typeof root.applyTrackCamera === 'function'
           ? root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, CAM_KEYFRAMES, p)

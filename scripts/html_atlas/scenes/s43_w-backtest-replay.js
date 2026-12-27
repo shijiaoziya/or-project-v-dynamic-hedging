@@ -421,10 +421,33 @@
     // Interactive mode: 'model' (策略K线, default per #802) or 'spot' (现货K线)
     var klineMode = 'model';
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.250,
+        text: '确认没有过拟合之后，我们把整套系统放到 2018 到 2026 年共 $1{,}995$ 个交易日、包含 $538$ 天严格样本外封存期的真实行情里逐日回放：开局面对 $2018$ 年 $-23.63\\%$ 的大熊市，中栏期货空单 $x_{\\text{fut}}$ 与认沽期权 $x_{\\text{put}}$ 迅速亮起收窄回撤。'
+      },
+      {
+        p0: 0.250, p1: 0.420,
+        text: '进入 $2020$ 年疫情急跌，策略月 K 线成功稳住阵脚，底部保证金峰值也只用到 $11.46\\%$，距离 $30\\%$ 警戒红线仍留有充裕缓冲空间。'
+      },
+      {
+        p0: 0.420, p1: 0.560,
+        text: '到了 $2021$ 至 $2023$ 年的红利慢牛，系统自动退回零仓静默——八年里共有 $83.4\\%$ 的交易日完全不动手，安心吃满现货涨幅并跨入 $2024$ 年样本外封存期。'
+      },
+      {
+        p0: 0.560, p1: 0.850,
+        text: '在 $538$ 天严格样本外窗口内，模型仅在 $2024$ 年 $9.24$ 剧烈波动期短暂出击便迅速归零，策略净值相对 $510880$ 裸持持续拉开 $+' + endDiff.toFixed(2) + '\\text{亿}$ 的超额差距。'
+      },
+      {
+        p0: 0.850, p1: 1.010,
+        text: '八年全周期收官：$1.00\\text{亿}$ 稳步增至 $' + endModel.toFixed(2) + '\\text{亿}$（现货裸持 $' + endSpot.toFixed(2) + '\\text{亿}$），年化 $+8.73\\%$ 对 $+5.74\\%$、全样本夏普 $0.614$ 对 $0.412$、样本外夏普 $0.887$，保证金均值仅 $0.76\\%$ 且全程零违约。'
+      }
+    ];
+
     return root.createStudioStage(el, {
-      title: '八年全周期回放',
       height: WORLD_H,
       duration: 10.5,
+      subtitles: SUBTITLES,
       buildControls: function (stage, st, renderNow) {
         ensureControlStyles();
         var bar = document.createElement('div');
@@ -480,20 +503,6 @@
 
         var isModelMode = klineMode !== 'spot';
         var primaryCandles = isModelMode ? candlesModel : candlesSpot;
-
-        if (p < 0.26) {
-          st.setSubtitle(
-            isModelMode
-              ? '2018 熊市检验：动态对冲真实月 K 线在 $-23.63\\%$ 裸跌中显著收窄阴线，对冲带（$x_{\\text{fut}},\\,x_{\\text{put}}$）精准激活。'
-              : '2018 熊市检验：$510880$ 现货月 K 线深跌 $-23.63\\%$，对冲带（$x_{\\text{fut}},\\,x_{\\text{put}}$）激活护航，保证金远低于 $30\\%$ 红线。'
-          );
-        } else if (p < 0.60) {
-          st.setSubtitle('2020 疫情冲击保证金峰值仅 $11.46\\% < 30\\%$；随后 $2022\\text{--}23$ 逾八成交易日零仓静默（$83.4\\%$），红阳 K 线稳步爬升。');
-        } else if (p < 0.84) {
-          st.setSubtitle('2024 样本外窗口于 $9.24$ 波动脉冲短暂出击即回归静默，策略净值相对 $510880$ 裸持持续拉开 $+' + endDiff.toFixed(2) + '\\text{亿}$ 超额。');
-        } else {
-          st.setSubtitle('全样本 $1,995$ 日策略月 K 线：$1.00\\text{亿}\\to ' + endModel.toFixed(2) + '\\text{亿}$ vs 现货 $' + endSpot.toFixed(2) + '\\text{亿}$（年化 $+8.73\\%$ vs $+5.74\\%$，$\\text{SR}\\;0.614$ vs $0.412$）。');
-        }
 
         var cam = root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, KEYFRAMES, p);
         cam.apply(ctx);

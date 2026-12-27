@@ -354,15 +354,8 @@ def restore_math_anims_and_hud(
         scene_id = meta["id"]
         wid = str(meta["widgetId"])
         ch = meta["chapter"]
-        next_btn_html = (
-            f'<button type="button" class="anim-next-btn" data-next-scene="{scene_num + 1}" '
-            f'title="平滑滚动到下一动画">下一动画 ↓</button>'
-            if scene_num < len(scenes_meta)
-            else ""
-        )
         div_html = (
             f'<div class="anim-card" data-scene="{scene_num}" data-chapter="{ch}" id="{scene_id}">'
-            f'{next_btn_html}'
             f'<div id="{html.escape(wid, quote=True)}"></div></div>'
         )
         body_html = body_html.replace(f"<p>{token}</p>", div_html)
@@ -795,38 +788,6 @@ __KATEX_INLINED_CSS__
       scroll-margin-top: calc(var(--topbar-h) + 18px);
       border-radius: 14px;
       transition: box-shadow 0.25s ease;
-    }
-
-    .anim-next-btn {
-      position: absolute;
-      top: 10px;
-      right: 46px;
-      z-index: 20;
-      background: rgba(15, 23, 42, 0.78);
-      color: #f8fafc;
-      border: 1px solid rgba(247, 183, 49, 0.34);
-      border-radius: 6px;
-      padding: 3px 8px;
-      font-size: 11.5px;
-      font-weight: 600;
-      line-height: 1.3;
-      cursor: pointer;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-      font-family: inherit;
-    }
-
-    .anim-card:hover .anim-next-btn,
-    .anim-next-btn:focus-visible {
-      opacity: 0.62;
-      pointer-events: auto;
-    }
-
-    .anim-next-btn:hover {
-      opacity: 0.95;
-      border-color: var(--accent);
-      color: var(--accent);
     }
 
     .anim-card.in-view {
@@ -1971,14 +1932,6 @@ __SCENE_STUDIO_SCRIPTS__
         if (sNum < totalNavScenes) {
           smoothScrollToScene(sNum + 1);
         }
-      });
-
-      var nextCardBtns = Array.prototype.slice.call(document.querySelectorAll('.anim-next-btn[data-next-scene]'));
-      nextCardBtns.forEach(function (b) {
-        b.addEventListener('click', function (e) {
-          e.stopPropagation();
-          smoothScrollToScene(Number(b.getAttribute('data-next-scene')) || (currentNavScene + 1));
-        });
       });
 
       if (navPrevBtn) {

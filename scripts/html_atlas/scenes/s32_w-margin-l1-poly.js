@@ -321,22 +321,15 @@
     ctx.restore();
   }
 
-  // Subtitle script covering the 3 acts cleanly
+  // Declarative spoken subtitles aligned 1-to-1 with the 3-act choreography
   var SUBTITLES = [
-    { until: 0.14, text: '第一幕：期货从 $-0.20$ 调到 $-0.35$，绝对值 $|\\Delta x|$ 在原点有尖角，线性规划（LP）直尺无法直接处理！' },
-    { until: 0.28, text: '第一幕：把尖角拆成绿色右买 $u^+ \\ge 0$ 与红色左卖 $u^- \\ge 0$ 双单向棘轮，得到纯线性等式 $x_t = x_{t-1}^{\\text{eff}} + u^+ - u^-$。' },
-    { until: 0.42, text: '第二幕（对倒反例）：先右买 $u^+=0.05$ 到 $-0.15$、再左卖 $u^-=0.20$ 到 $-0.35$，重叠区往返踩两遍，总换手飙至 $0.25$（多交 $0.10$ 冤枉费）！' },
-    { until: 0.64, text: '第二幕（同步剪除）：金色卡钳同时从 $u^+,u^-$ 各砍掉 $\\delta=0.05$，目标钉子 $-0.35$ 纹丝不动，换手柱直降至 $0.15$（立省 $2\\alpha c\\delta$）！' },
-    { until: 0.86, text: '第三幕（命题 2 几何证明）：在 $(u^+,u^-)$ 象限沿 45° 等净调仓轨 $u^+-u^-=-0.15$，金色成本压板 $\\min(u^++u^-)$ 将对倒珠 $(0.05,0.20)$ 向下推滑。' },
-    { until: 1.01, text: '第三幕：小珠撞停在红色 $u^-$ 纵轴 $(0,0.15)$，严格锁定互补条件 $u^+ \\cdot u^- = 0$，最优解绝无左手倒右手对倒！' }
+    { p0: 0.000, p1: 0.140, text: '接过上一幕的昨日底仓 $-0.20$，如果今天要加空到 $-0.35$，净变动是 $-0.15$。但换手成本里的绝对值 $|\\Delta x|$ 在零点存在尖锐折角，线性规划无法直接处理。' },
+    { p0: 0.140, p1: 0.280, text: '解法很干脆：把双向调仓拆成两个非负单向变量——买入量 $u_t^+ \\ge 0$ 与卖出量 $u_t^- \\ge 0$，写成纯线性等式 $x_t = x_{t-1}^{\\text{eff}} + u_t^+ - u_t^-$，总换手就是 $u_t^+ + u_t^-$。' },
+    { p0: 0.280, p1: 0.420, text: '但拆分后会不会出现同一天又买又卖的对倒？看这个反例：先买 $u_t^+=0.05$ 到 $-0.15$，再卖 $u_t^-=0.20$ 到 $-0.35$，终点没变，总换手却飙到 $0.25$，白白多出 $0.10$ 的往返重叠。' },
+    { p0: 0.420, p1: 0.640, text: '目标函数里的换手惩罚写成 $\\alpha c (u_t^+ + u_t^-)$，其中 $\\alpha = 10$ 是换手成本惩罚权重，$c$ 是单边交易费率。只要把 $u_t^+$ 和 $u_t^-$ 同时减去多余的 $0.05$，终点 $-0.35$ 纹丝不动，目标成本却立刻省下 $2\\alpha c \\times 0.05$。' },
+    { p0: 0.640, p1: 0.860, text: '放到 $(u_t^+, u_t^-)$ 第一象限里更直观：所有能到达 $-0.35$ 的方案都落在 $45^\\circ$ 斜线 $u_t^+ - u_t^- = -0.15$ 上，而最小化成本 $\\min(u_t^+ + u_t^-)$ 相当于把金色等值线不断向左下方压低。' },
+    { p0: 0.860, p1: 1.010, text: '可行点最终死死撞停在纵轴 $(0, 0.15)$ 上，严格满足互补条件 $u_t^+ \\cdot u_t^- = 0$。也就是说，只要费率与惩罚权重为正，线性规划的最优解天生杜绝左手倒右手的对倒。' }
   ];
-
-  function pickSubtitle(p) {
-    for (var i = 0; i < SUBTITLES.length; i++) {
-      if (p < SUBTITLES[i].until) return SUBTITLES[i].text;
-    }
-    return SUBTITLES[SUBTITLES.length - 1].text;
-  }
 
   root.SCENE_STUDIO['w-margin-l1-poly'] = function (el) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
@@ -370,6 +363,7 @@
     var state = root.createStudioStage(el, {
       height: WORLD_H,
       duration: 16.0,
+      subtitles: SUBTITLES,
       buildControls: function (stage, st, renderNow) {
         if (typeof document === 'undefined' || !stage || typeof stage.appendChild !== 'function') return;
         var bar = document.createElement('div');
@@ -459,9 +453,6 @@
         var liveDeltaAct3 = userDelta !== null ? userDelta : WASH_DELTA * (1 - pSlide3);
         var activeDelta = p >= 0.64 ? liveDeltaAct3 : (p >= 0.28 ? liveDeltaAct2 : WASH_DELTA);
 
-        if (st && st.setSubtitle) {
-          st.setSubtitle(pickSubtitle(p));
-        }
         syncControls(activeDelta);
 
         var cam = typeof root.applyTrackCamera === 'function'

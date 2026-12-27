@@ -1783,56 +1783,27 @@
 
     state.advanceBeat = function () {
       function emitDone() {
+        cancelLoop();
+        state.paused = true;
+        state.waitingForClick = false;
+        state._beatStopT = null;
+        updateBtn();
+        notifyBeatUpdate();
         if (root.STORY_BUS && typeof root.STORY_BUS.emit === 'function') {
           root.STORY_BUS.emit('slide_scene_done', { id: el.id || '' });
         }
         return 'scene_done';
       }
 
-      if (state.t >= duration - 0.02) {
-        return emitDone();
-      }
-
       syncBeatIndex();
-      var curBeat = beats[state.beatIndex];
-      var curStop = beatStopTime(curBeat);
-
-      // If currently playing -> snap straight to end of current mini-slide and pause for narration
-      if (!state.paused) {
-        var targetT = state._beatStopT != null ? state._beatStopT : curStop;
-        cancelLoop();
-        state.t = Math.min(duration, targetT);
-        state.paused = true;
-        state.waitingForClick = true;
-        state._beatStopT = null;
-        renderNow();
-        notifyBeatUpdate();
-        return 'beat_stopped';
-      }
-
-      // If paused at/near end of final mini-slide -> signal next animation smooth scroll
-      if (state.beatIndex >= beats.length - 1 && state.t >= curStop - 0.02) {
+      // Final mini-slide (whether animating or settled) -> jump straight to next animation
+      if (state.beatIndex >= beats.length - 1 || state.t >= duration - 0.02) {
         return emitDone();
       }
 
-      // If paused at/near end of current mini-slide -> advance into next mini-slide
-      if (state.t >= curStop - 0.02) {
-        var nextIdx = Math.min(beats.length - 1, state.beatIndex + 1);
-        state.beatIndex = nextIdx;
-        state.t = Math.max(state.t, Math.min(duration, beats[nextIdx].t0 + 0.002));
-        state._beatStopT = isStepMode() ? beatStopTime(beats[nextIdx]) : null;
-      } else {
-        // Paused mid-slide -> resume current mini-slide to its stop point
-        state._beatStopT = isStepMode() ? curStop : null;
-      }
-
-      state.paused = false;
-      state.waitingForClick = false;
-      state.hasPlayed = true;
-      renderNow();
-      notifyBeatUpdate();
-      startLoop();
-      return 'playing';
+      // PowerPoint behavior: every click immediately jumps to and plays the NEXT mini-slide
+      var nextIdx = state.beatIndex + 1;
+      return state.goToBeat(nextIdx);
     };
 
     state.prevBeat = function () {
@@ -1848,11 +1819,19 @@
       return state.goToBeat(targetIdx);
     };
 
-    // Click anywhere on canvas blank area -> advance discrete mini-slide
+    // Click anywhere on canvas or subtitle strip -> immediately jump to next mini-slide (PPT style)
     canvas.addEventListener('click', function (e) {
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       state.advanceBeat();
     });
+    var subElClick = stage.querySelector('.cinema-subtitle');
+    if (subElClick) {
+      subElClick.style.cursor = 'pointer';
+      subElClick.addEventListener('click', function (e) {
+        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+        state.advanceBeat();
+      });
+    }
 
     btn.addEventListener('click', function (e) {
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();

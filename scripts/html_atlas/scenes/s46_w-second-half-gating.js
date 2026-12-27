@@ -489,7 +489,7 @@
       var tailMeanAbs = Math.abs(Number(m.tail_z50_mean) || -0.995);
       if (code === 'GATE_2_CORR_NEG') {
         corrBadgeExpr = 'r=' + corrMin.toFixed(2);
-        subtitle = '先看 2021 年四季度煤炭急跌：红利底仓回撤 $' + (m.mdd_510880_pct || -10.9).toFixed(1) + '\\%$，但与上证 50 的 60 日相关性掉到 $' + corrMin.toFixed(2) + '$，峰值日梯度 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，撞上第一道 $\\rho$ 闸门直接锁零。';
+        subtitle = '进入 2021 到 2026 年后半期，对冲激活频率从前半期的 $32.88\\%$ 骤降至 $7.19\\%$，因为期货梯度信号 $\\|g_{\\text{fut}}\\| \\approx \\hat{\\sigma}_{50} \\cdot |\\mathbb{E}[z_{50} \\mid \\text{tail}]|$ 必须连续击穿 $\\rho=0.05$ 与 $\\theta=0.15$ 两道闸门；先看 2021 年四季度煤炭急跌，红利底仓虽回撤 $' + (m.mdd_510880_pct || -10.9).toFixed(1) + '\\%$，但与上证 50 相关性掉到 $' + corrMin.toFixed(2) + '$，峰值梯度仅 $' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，撞上第一道 $\\rho$ 闸门直接锁零。';
       } else if (code === 'GATE_2_DRO_CORR') {
         corrBadgeExpr = 'r=+' + corrMean.toFixed(2);
         subtitle = '再看 2022 年 4 月急跌：510880 现货波动率段峰虽冲到 $' + spotSigMax.toFixed(2) + '\\%$，但峰值日上证 50 波动率 $\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\%$ 且残差池相关塌至 $' + scCorr.toFixed(3) + '$，梯度 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，仍被 $\\rho$ 闸挡在零仓位。';
@@ -1075,8 +1075,8 @@
     var E_MAX = 2.40;   // vertical axis span
 
     // Single crisp mathematical identity at top
-    dm(ctx, '\\|g\\| = \\hat{\\sigma}_{50} \\times |\\mathbb{E}[z_{50}\\mid\\text{尾}]|', 540, 146, {
-      size: 11.2, color: C.ivory, align: 'center', baseline: 'middle', weight: 'bold'
+    dm(ctx, '\\|g_{\\text{fut}}\\| \\approx \\hat{\\sigma}_{50} \\cdot |\\mathbb{E}[z_{50} \\mid \\text{tail}]|', 540, 146, {
+      size: 10.6, color: C.ivory, align: 'center', baseline: 'middle', weight: 'bold'
     });
 
     // Strict linear pixel scaling from (0,0): rectW * rectH = (maxW * maxH / (SIG_MAX/100 * E_MAX)) * ||g||

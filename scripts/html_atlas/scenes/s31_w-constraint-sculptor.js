@@ -109,11 +109,12 @@
   root.SCENE_STUDIO['w-constraint-sculptor'] = function (el) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
-    var subtitles = [
-      '第一刀：红色激光封锁做多期货与裸卖认沽禁区，仅留第 II 象限纯防守矩形 $[-1,0]\\times[0,1]$。',
-      '常态市场（$P/S = 3\\%$）：推满防角点 $(-1,+1)$，右侧 $3{,}000$ 万资金槽仅占 $12\\%+3\\%=15\\%$，矩形完好无损。',
-      '危机爆发（$P/S: 3\\% \\to 24\\%$）：期权费暴涨 $8$ 倍冲破 $30\\%$ 红线（$36\\%$ 爆红），$C_3$ 激光铡刀一刀切飞左上角形成五边形！',
-      '沿新切斜边 $(-1,0.75)\\leftrightarrow(-0.50,1)$ 滑动，蓝紫液面此消彼长而总高度死死贴平 $30.0\\%$，随后锚定 $x_{t-1}^{\\text{eff}}=-0.20$ 交棒下一幕。'
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.280, text: '先来看可行域的第一刀：红线直接封死做多期货和裸卖认沽两个禁区，纯防守头寸只保留在第二象限的单位矩形 $[-1,0]\\times[0,1]$ 内。' },
+      { p0: 0.280, p1: 0.520, text: '常态市场里，平值认沽期权价格占标的市值之比 $P/S = 3\\%$。把防守推满到角点 $(-1,+1)$，期货按 $0.12$ 的保证金率占 $12\\%$、期权权利金占 $3\\%$，合计仅 $15\\%$，距离 $30\\%$ 的总保证金占用红线还有一半余量。' },
+      { p0: 0.520, p1: 0.750, text: '一旦危机爆发，$P/S$ 飙涨 $8$ 倍冲到 $24\\%$，角点总占用达到 $36\\%$ 直接击穿 $30\\%$ 红线。预算约束 $0.12|x_{\\text{fut}}| + (P/S)x_{\\text{put}} \\le 0.30$ 立刻切掉左上角，把矩形削成凸五边形。' },
+      { p0: 0.750, p1: 0.930, text: '沿着新切出的斜边在 $(-1,0.75)$ 和 $(-0.50,1)$ 之间滑动，期货和期权的资金占比此消彼长，但右侧液面始终紧贴 $30.0\\%$ 红线——风险预算就这样被硬编码进了几何边界。' },
+      { p0: 0.930, p1: 1.010, text: '可行域定型后，我们在横轴锚定 $x_{t-1}^{\\text{eff}} = -0.20$，也就是扣除展期衰减后的昨日有效持仓，把它交给下一幕来建模调仓换手成本。' }
     ];
 
     var keyframes = [
@@ -124,14 +125,10 @@
     var state = root.createStudioStage(el, {
       height: 440,
       duration: 16.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (st && st.setSubtitle) {
-          var subIdx = p < 0.28 ? 0 : (p < 0.52 ? 1 : (p < 0.76 ? 2 : 3));
-          st.setSubtitle(subtitles[subIdx]);
-        }
 
         var cam = typeof root.applyTrackCamera === 'function'
           ? root.applyTrackCamera(ctx, w, h, 720, 440, keyframes, p)

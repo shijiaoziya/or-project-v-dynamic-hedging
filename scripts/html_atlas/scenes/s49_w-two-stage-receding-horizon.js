@@ -646,10 +646,19 @@
     var maxP = series.maxP;
     var M = series.metrics;
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.170, text: '把时间拉长到 2020 年 2 月到 3 月的 $24$ 个真实交易日，先看单期短视模型：窄红窗 $[t, t+5]$ 只盯着眼前五天，一遇大阴线就恐慌猛加空仓。' },
+      { p0: 0.170, p1: 0.340, text: '第二天只要出现阳线反抽，它又立刻急砍仓位——追涨杀跌一路扯出剧烈震荡的红色锯齿，全年换手率被推高到 $27.11\\times$。' },
+      { p0: 0.340, p1: 0.530, text: '换成两期滚动规划后，视野拉宽到十天：当期蓝窗 $[t, t+5]$ 加上次期紫窗 $[t+5, t+10]$。紫色的次期影子规划 $x_{t+1}^*$ 提前把后五天的风险和返程调仓成本算进来，像金色阻尼弹簧一样拉住当期仓位 $x_t^*$。' },
+      { p0: 0.530, p1: 0.720, text: '每天收盘只落地执行当期最优解 $x_t^*$，次期影子 $x_{t+1}^*$ 完成牵引任务后就消散不下单，明天窗口整体右移一天重新求解，轨迹立刻变成平滑的青色曲线。' },
+      { p0: 0.720, p1: 0.880, text: '实证结果非常直接：两期滚动把年换手率从 $27.11\\times$ 压降到 $14.25\\times$，降幅达到 $47\\%$；年化交易摩擦成本同步从 $0.48\\%$ 降到 $0.28\\%$，省下 $42\\%$。' },
+      { p0: 0.880, p1: 1.010, text: '到这里，两期规划的框架已经搭完整了。但这 $300$ 条历史情景只是有限样本，万一真实世界比这 $300$ 个样本更极端怎么办？这就是分布鲁棒优化要解决的问题。' }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '两期滚动规划：当期执行与次期影子',
       height: 430,
       duration: 12.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, W, H, tSec, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, W, H);
@@ -696,19 +705,6 @@
         var shakeHandle = (shockImpulse > 0.02 && typeof root.applyImpactShake === 'function')
           ? root.applyImpactShake(ctx, shockImpulse, tSec, { maxAmp: 2.6, freq: 38 })
           : null;
-
-        // ---------------------------------------------------------------------
-        // Narration Subtitles (rich off-canvas math + explanation)
-        // ---------------------------------------------------------------------
-        if (st && typeof st.setSubtitle === 'function') {
-          if (act === 1) {
-            st.setSubtitle('第 1 幕（单期短视）：窄窗 $[t,t+5]$ 紧追单日噪音——骤跌恐慌猛加、反抽急速减仓，一路扯出高频红锯齿（年换手 $27.11\\times$）。');
-          } else if (act === 2) {
-            st.setSubtitle('第 2 幕（两期弹簧阻尼）：双窗前瞻 $[t,t+5]+[t+5,t+10]$ 引入次期影子锚 $x_{t+1}^*$ 与未来成本惩罚，金色阻尼弹簧拉住 $x_t^*$ 熨平锯齿，落印当期后次期消散重算。');
-          } else {
-            st.setSubtitle('第 3 幕（实证降噪）：两期滚动将年换手由 $27.11\\times$ 腰斩至 $14.25\\times$（$-47\\%$），年化摩擦成本由 $0.48\\%$ 降至 $0.28\\%$（省 $42\\%$）。');
-          }
-        }
 
         // ---------------------------------------------------------------------
         // Smooth Geometry via window.tweenTransform (Acts 1-2 Full -> Act 3 Upper Dock)

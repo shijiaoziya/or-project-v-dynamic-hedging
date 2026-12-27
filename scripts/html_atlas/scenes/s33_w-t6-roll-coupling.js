@@ -367,27 +367,22 @@
       { p: 1.00, cx: 360, cy: 220, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.160, text: '先看短视单期模型的陷阱：今天是 $T\\text{-}6$，也就是强制展期前一天。单期模型只看眼前，仓促建起 $25\\%$ 旧合约，先付出 $1.15\\text{ bps}$ 成本——这里 $\\text{bps}$ 是基点，$1\\text{ bps} = 0.01\\%$。' },
+      { p0: 0.160, p1: 0.340, text: '结果第二天就撞上 $T\\text{-}5$ 强制展期日（$r = 1$）：旧合约被迫清零、再重新买入新合约，又交一次 $1.15\\text{ bps}$，短短两天白白付出双倍摩擦 $2.30\\text{ bps}$。' },
+      { p0: 0.340, p1: 0.510, text: '怎样把换月规则写进优化模型？看中央这条跨期耦合方程 $x_{t+1} = (1 - r) \\odot x_t + u_{t+1}^+ - u_{t+1}^-$。平时不展期时 $r = 0$，$(1 - 0) \\cdot x_t = x_t$，当期旧仓无缝继承到下一期，零换月费。' },
+      { p0: 0.510, p1: 0.660, text: '一旦遇到 $T\\text{-}5$ 强制展期日，开关拨到 $r = 1$，$(1 - 1) \\cdot x_t = 0$，当期旧仓 $x_t$ 瞬间被切断归零，下一期 $x_{t+1}$ 只能靠 $u_{t+1}^+, u_{t+1}^-$ 从头花钱建仓。' },
+      { p0: 0.660, p1: 0.840, text: '现在切入两期前瞻优化：模型给覆盖两期的 $10$ 日联合风险赋予了 $w_{10\\text{d}} = 0.75$ 的两期串联权重，把今明两笔交易放在同一目标里算总账——在 $T\\text{-}6$ 自动选择跳过旧约（$x_t = 0$）。' },
+      { p0: 0.840, p1: 1.010, text: '等到 $T\\text{-}5$ 强制展期日，策略一步到位直接买入 $25\\%$ 新合约：右侧对比一目了然，累计成本从 $2.30\\text{ bps}$ 压回 $1.15\\text{ bps}$，直接省下整整 $50\\%$。' }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: 'T-6 短视的双倍费',
       height: H,
       duration: 12.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (st && typeof st.setSubtitle === 'function') {
-          if (p < 0.16) {
-            st.setSubtitle('第1幕（短视单期）：今天 $T\\text{-}6$ 刚建 $25\\%$ 旧合约，先交第一笔手续费 $1.15\\text{ bps}$。');
-          } else if (p < 0.34) {
-            st.setSubtitle('明天 $T\\text{-}5$ 撞上强制换月闸门 ($r=1$)：旧约被迫清零重买新约，再交 $1.15\\text{ bps}$，白交双倍费 $2.30\\text{ bps}$！');
-          } else if (p < 0.52) {
-            st.setSubtitle('第2幕（开关方程）：平时 $r=0$，$(1-0)\\cdot x_1 = x_1$，昨天买的旧仓无缝继承到明天，零换月费。');
-          } else if (p < 0.66) {
-            st.setSubtitle('一旦遇到 $T\\text{-}5$ 换月日 $r=1$：$(1-1)\\cdot x_1 = 0$，闸门瞬间切断旧仓，明天只能重新花钱买新约！');
-          } else {
-            st.setSubtitle('第3幕（两期前瞻 $w_{10d}=0.75$）：预判明天 $r=1$ 闸门，今天 $T\\text{-}6$ 跳过旧约 ($x_1=0$)，一步直买新约仅付 $1.15\\text{ bps}$，立省 $50\\%$！');
-          }
-        }
 
         var cam = typeof root.applyTrackCamera === 'function'
           ? root.applyTrackCamera(ctx, w, h, W, H, keyframes, p)
@@ -748,12 +743,12 @@
           safeTween(ctx, eqDockT, eqCenterRect, eqDockRect, function (c, rect, dockEase) {
             var cx = rect.x + rect.w * 0.5;
             var cy = rect.y + rect.h * 0.5;
-            var fontSize = lerp(20, 11.5, dockEase);
+            var fontSize = lerp(18.5, 11.0, dockEase);
             var eqAlpha = eqEnterA * lerp(1.0, 0.25, dockEase);
 
             c.save();
             c.globalAlpha = eqAlpha;
-            drawMathSafe(c, '$x_2 = (1 - r) \\odot x_1 + u^+ - u^-$', cx, cy, {
+            drawMathSafe(c, '$x_{t+1} = (1 - r) \\odot x_t + u_{t+1}^+ - u_{t+1}^-$', cx, cy, {
               size: fontSize,
               color: dockEase > 0.5 ? C.title : C.ivory,
               align: 'center',
@@ -768,14 +763,14 @@
             ctx.save();
             ctx.globalAlpha = swAlpha;
 
-            // Term micro-annotations cleanly BELOW the 20px formula (y = 228)
+            // Term micro-annotations cleanly BELOW the formula (y = 232)
             var flipP = easeInOutCubic(seg(p, 0.50, 0.55)); // 0 -> r=0 (平时), 1 -> r=1 (换月)
             var isRoll = flipP > 0.5;
 
-            drawTag(ctx, '第2期仓位', 222, 232, { size: 10.5, color: C.title });
-            drawTag(ctx, '换月开关', 312, 232, { size: 10.5, color: isRoll ? C.spot : C.down });
-            drawTag(ctx, '旧仓', 392, 232, { size: 10.5, color: C.fut });
-            drawTag(ctx, '新花钱买卖', 474, 232, { size: 10.5, color: C.upSoft });
+            drawTag(ctx, '第2期仓位', 198, 232, { size: 10.5, color: C.title });
+            drawTag(ctx, '换月开关', 298, 232, { size: 10.5, color: isRoll ? C.spot : C.down });
+            drawTag(ctx, '当期旧仓', 382, 232, { size: 10.5, color: C.fut });
+            drawTag(ctx, '新花钱买卖', 484, 232, { size: 10.5, color: C.upSoft });
 
             // Physical Toggle Switch Pill (r = 0 平时  <-->  r = 1 换月) at y = 272
             var swX = 360;
@@ -820,8 +815,8 @@
             ctx.roundRect(leftX - 56, pipeY - 22, 112, 44, 8);
             ctx.fill();
             ctx.stroke();
-            drawMathSafe(ctx, '$x_1 = 25\\%$', leftX, pipeY - 6, { size: 12.5, color: C.ivory, align: 'center' });
-            drawTag(ctx, '昨天旧仓', leftX, pipeY + 12, { size: 10, color: C.fut });
+            drawMathSafe(ctx, '$x_t = 25\\%$', leftX, pipeY - 6, { size: 12.5, color: C.ivory, align: 'center' });
+            drawTag(ctx, '当期旧仓', leftX, pipeY + 12, { size: 10, color: C.fut });
 
             // Left conduit pipe (leftX+56 .. 340)
             ctx.strokeStyle = isRoll ? C.spot : C.down;
@@ -937,8 +932,8 @@
 
             // Live algebraic evaluation right below gate (y = 388)
             var evalExpr = isRoll
-              ? '$(1 - 1) \\cdot x_1 = 0 \\;\\Rightarrow\\; \\text{昨天买的全作废}$'
-              : '$(1 - 0) \\cdot x_1 = x_1 \\;\\Rightarrow\\; \\text{原封不动带到明天}$';
+              ? '$(1 - 1) \\cdot x_t = 0 \\;\\Rightarrow\\; \\text{当期买的全作废}$'
+              : '$(1 - 0) \\cdot x_t = x_t \\;\\Rightarrow\\; \\text{原封不动带到下期}$';
             drawMathSafe(ctx, evalExpr, 360, 388, {
               size: 13.5,
               color: isRoll ? C.spot : C.down,
@@ -972,7 +967,7 @@
 
           // Clean Act 3 header + horizon weight formula
           drawTag(ctx, '两期前瞻', tlX, trY3 - 18, { size: 11.5, color: C.spot, align: 'left' });
-          drawMathSafe(ctx, '$w_{5d}=0.25,\\;w_{10d}=0.75$', 276, trY3 - 18, {
+          drawMathSafe(ctx, '$w_{5\\text{d}}=0.25,\\;w_{10\\text{d}}=0.75$', 276, trY3 - 18, {
             size: 11, color: C.spot, align: 'center'
           });
 
@@ -1011,7 +1006,7 @@
           ctx.lineWidth = 1.4;
           ctx.strokeRect(xGhost - barWGhost * 0.5, trBase3 - fullBarH3, barWGhost, fullBarH3);
           ctx.setLineDash([]);
-          drawMathSafe(ctx, '$x_1=0$', xGhost - 8, trBase3 - 44, {
+          drawMathSafe(ctx, '$x_t=0$', xGhost - 8, trBase3 - 44, {
             size: 10.5, color: C.down, align: 'center', pill: true
           });
           drawTag(ctx, '跳过旧约', xGhost - 8, trBase3 - 22, {

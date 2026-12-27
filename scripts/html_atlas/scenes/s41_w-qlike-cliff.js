@@ -1433,26 +1433,43 @@
       ctx.restore();
     }
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.115,
+        text: '如何评判波动率预测的优劣？我们先看方差比 $r = \\sigma_{\\text{real}}^2 / \\hat{\\sigma}^2$ 与拟似然损失 $\\text{QLIKE} = r - \\ln r - 1$——它是真实方差与预测方差比值的非对称损失，高估时（$r<1$）仅轻度惩罚，一旦低估暴跌风险（$r>1$）就会招致极重惩罚。'
+      },
+      {
+        p0: 0.115, p1: 0.240,
+        text: '为了确认模型优势是不是统计巧合，我们引入 Diebold–Mariano（DM）检验 $\\text{DM} = \\bar{d} / \\text{SE}_{\\text{HAC}}(d)$，其中 $\\text{SE}_{\\text{HAC}}$ 是针对 $5$ 日重叠窗口自相关修正后的稳健标准误；只要 $\\text{DM} < -1.96$，就达到 $5\\%$ 统计显著。'
+      },
+      {
+        p0: 0.240, p1: 0.500,
+        text: '切入实证主图，看探针沿 $\\text{QLIKE}$ 曲线滑动：在左侧高估缓坡上，就算把方差高估 $50\\%$（$r=0.67$），损失也只有 $0.0721$；落到精准预测点 $r=1$ 时，损失恰好归零 $f(1)=0$。'
+      },
+      {
+        p0: 0.500, p1: 0.690,
+        text: '但只要越过 $r=1$ 进入低估区，曲线立刻变成陡峭悬崖：$r=2$ 时损失跳到 $0.3069$（$4.3\\times$），当真实方差达到预测的 $4$ 倍（$r=4$、低估 $75\\%$），损失暴涨到 $1.6137$，足足是同等高估罚分的 $22.4$ 倍。'
+      },
+      {
+        p0: 0.690, p1: 0.835,
+        text: '极端冲击下 $r=10$ 的单日损失飙升至 $6.697$；这些剧烈惩罚脉冲不断推高右侧基准模型 Bolt-Tiny 的平均 QLIKE 至 $0.648$，而微调后的 LoRA 避开了低估悬崖，稳守在 $0.591$（$\\Delta = -0.057$）。'
+      },
+      {
+        p0: 0.835, p1: 1.010,
+        text: '看右上角的 Diebold–Mariano（DM）检验仪表：指针果断跨过 $-1.96$ 临界线、定格在 $\\text{DM} = -2.06$，对应 $p = 0.039 < 0.05$，证明 LoRA 超越基准绝非运气。'
+      }
+    ];
+
     return root.createStudioStage(el, {
-      title: 'QLIKE 不对称悬崖',
       height: H,
       duration: 15.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
         var act0End = 0.24;
         var pm = clamp01((p - act0End) / (1 - act0End));
-
-        if (p < act0End) {
-          st.setSubtitle('核心概念：方差比 $r = \\sigma_{\\text{real}}^2 / \\hat{\\sigma}^2$（$r<1$ 高估保守，$r=1$ 精准，$r>1$ 低估危险）与 $\\text{DM} = \\bar{d} / \\text{SE}_{\\text{HAC}}(d)$ 检验（$\\text{DM} < -1.96$ 显著占优）。');
-        } else if (pm < 0.32) {
-          st.setSubtitle('QLIKE 损失 $f(r) = r - \\ln r - 1$（$r = \\sigma_{\\text{real}}^2 / \\hat{\\sigma}^2$）：高估缓坡轻罚（$0.193$、$0.0721$），$r=1$ 精准零损失。');
-        } else if (pm < 0.68) {
-          st.setSubtitle('低估波动率触发指数悬崖：$r=4$ 暴罚 $1.6137$（$22.4\\times$），$r=10$ 飙升至 $6.697$，惩罚脉冲直击 Bolt-Tiny！');
-        } else {
-          st.setSubtitle('规避低估悬崖带来显著收益：LoRA 平均 QLIKE $0.591$ 优于 Bolt-Tiny $0.648$（$\\text{DM} = -2.06,\\; p = 0.039$）。');
-        }
 
         var cam = typeof root.applyTrackCamera === 'function'
           ? root.applyTrackCamera(ctx, w, h, W, H, keyframes, p)
