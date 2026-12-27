@@ -14,6 +14,9 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
   root.STUDIO_STAGES = root.STUDIO_STAGES || {};
+  if (typeof root.SLIDE_STEP_MODE === 'undefined') {
+    root.SLIDE_STEP_MODE = true;
+  }
 
   // ---------------------------------------------------------------------------
   // Symbol & Font Tables
@@ -942,10 +945,13 @@
       '.cinema-subtitle{position:relative;width:100%;box-sizing:border-box;padding:10px 16px 14px;min-height:44px;text-align:center;font-size:13.5px;line-height:1.48;color:#e2e8f0;background:rgba(11,15,25,0.92);border-top:1px solid rgba(255,255,255,0.06);white-space:normal;overflow-wrap:anywhere;pointer-events:none;z-index:4;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;}',
       '.cinema-subtitle .katex{font-size:1.02em;color:#f8fafc;}',
       '.cinema-subtitle code{background:rgba(148,163,184,0.16);color:#f8fafc;padding:1px 5px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.92em;}',
-      '.cinema-progress{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:pointer;z-index:6;user-select:none;touch-action:none;}',
-      '.cinema-progress-track{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(148,163,184,0.22);transition:height 0.12s ease;}',
-      '.cinema-progress:hover .cinema-progress-track{height:4px;}',
-      '.cinema-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#f7b731,#fb923c);border-radius:0 1px 1px 0;}',
+      '.cinema-progress{position:relative;display:flex;align-items:center;gap:4px;width:100%;box-sizing:border-box;padding:5px 12px 7px;background:rgba(11,15,25,0.95);border-top:1px solid rgba(255,255,255,0.04);cursor:pointer;z-index:6;user-select:none;touch-action:none;}',
+      '.cinema-seg{flex:1;height:4px;border-radius:999px;background:rgba(148,163,184,0.22);overflow:hidden;position:relative;transition:height 0.14s ease,background 0.14s ease;}',
+      '.cinema-seg:hover{height:6px;background:rgba(148,163,184,0.36);}',
+      '.cinema-seg.is-active{height:5px;background:rgba(247,183,49,0.24);}',
+      '.cinema-seg-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#3b82f6,#f7b731);pointer-events:none;}',
+      '.cinema-seg.is-active .cinema-seg-fill{background:linear-gradient(90deg,#f7b731,#fb923c);}',
+      '.cinema-seg-count{font-size:11px;line-height:1;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cbd5e1;opacity:0.58;margin-left:6px;flex-shrink:0;pointer-events:none;user-select:none;}',
       '.cinema-ghost-btn{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:7px;border:none;background:rgba(15,23,42,0.55);color:#e2e8f0;font-size:13px;line-height:28px;text-align:center;padding:0;cursor:pointer;opacity:0.35;transition:opacity 0.2s ease,background 0.2s ease;z-index:5;user-select:none;}',
       '.cinema-ghost-btn:hover{opacity:1;background:rgba(30,41,59,0.85);}'
     ].join('\n');
@@ -1071,22 +1077,6 @@
       subEl.style.display = '';
       subEl.innerHTML = renderSubtitleHtml(text);
     }
-
-    // Presentation step-mode fallback for legacy scenes without opts.subtitles
-    if (root.PRESENTATION_STEP_MODE === true && prevText && text) {
-      var ctrl = (el && el.__studioCtrl) || (subEl && subEl.parentNode && subEl.parentNode.__studioCtrl);
-      if (ctrl && (!ctrl.beats || ctrl.beats.length === 0) && !ctrl.paused && !ctrl._ignoreSubPause) {
-        if (ctrl.t > 0.35 && (ctrl.t - (ctrl._lastSubPauseT || 0)) > 0.35) {
-          ctrl.paused = true;
-          ctrl.waitingForClick = true;
-          ctrl._lastSubPauseT = ctrl.t;
-          if (typeof ctrl._updateBtn === 'function') ctrl._updateBtn();
-          if (typeof root.__onStudioBeatUpdate === 'function') {
-            try { root.__onStudioBeatUpdate(ctrl); } catch (err) {}
-          }
-        }
-      }
-    }
     return subEl;
   }
 
@@ -1105,35 +1095,75 @@
       stage.appendChild(subEl);
     }
 
+    var beats = (state && Array.isArray(state.beats) && state.beats.length)
+      ? state.beats
+      : [
+          { idx: 0, p0: 0.00, p1: 0.25, t0: 0.00 * dur, t1: 0.25 * dur, text: '' },
+          { idx: 1, p0: 0.25, p1: 0.50, t0: 0.25 * dur, t1: 0.50 * dur, text: '' },
+          { idx: 2, p0: 0.50, p1: 0.75, t0: 0.50 * dur, t1: 0.75 * dur, text: '' },
+          { idx: 3, p0: 0.75, p1: 1.00, t0: 0.75 * dur, t1: 1.00 * dur, text: '' }
+        ];
+
     var progEl = stage.querySelector('.cinema-progress');
     if (!progEl) {
       progEl = document.createElement('div');
       progEl.className = 'cinema-progress';
-      var track = document.createElement('div');
-      track.className = 'cinema-progress-track';
-      var fill = document.createElement('div');
-      fill.className = 'cinema-progress-fill';
-      track.appendChild(fill);
-      progEl.appendChild(track);
       stage.appendChild(progEl);
     }
+
+    // Build discrete segmented capsule progress bar (.cinema-seg + .cinema-seg-count)
+    progEl.innerHTML = '';
+    var segEls = [];
+    var segFills = [];
+    for (var si = 0; si < beats.length; si++) {
+      var segEl = document.createElement('div');
+      segEl.className = 'cinema-seg';
+      segEl.setAttribute('data-beat-idx', String(si));
+      var segFill = document.createElement('div');
+      segFill.className = 'cinema-seg-fill';
+      segEl.appendChild(segFill);
+      progEl.appendChild(segEl);
+      segEls.push(segEl);
+      segFills.push(segFill);
+    }
+    var countEl = document.createElement('span');
+    countEl.className = 'cinema-seg-count';
+    countEl.textContent = '1/' + beats.length;
+    progEl.appendChild(countEl);
 
     // Ensure DOM order inside .cinema-stage: <canvas> -> .cinema-subtitle -> .cinema-progress
     if (subEl.parentNode !== stage || subEl.nextSibling !== progEl) {
       stage.insertBefore(subEl, progEl);
     }
 
-    var fillEl = progEl.querySelector('.cinema-progress-fill');
-    var lastPct = -1;
+    var lastKey = '';
 
     function syncProgress(tVal) {
       var t = typeof tVal === 'number' ? tVal : (state ? state.t || 0 : 0);
-      var ratio = Math.max(0, Math.min(1, t / dur));
-      var pct = Math.round(ratio * 2000) / 20; // 0.05% precision
-      if (pct !== lastPct) {
-        lastPct = pct;
-        fillEl.style.width = pct + '%';
+      var clampedT = Math.max(0, Math.min(dur, t));
+      var curIdx = 0;
+      for (var i = 0; i < beats.length; i++) {
+        if (clampedT >= beats[i].t0 - 1e-4) curIdx = i;
       }
+      var curBeat = beats[curIdx];
+      var span = Math.max(1e-4, curBeat.t1 - curBeat.t0);
+      var localPct = Math.max(0, Math.min(100, Math.round(((clampedT - curBeat.t0) / span) * 1000) / 10));
+      var key = curIdx + ':' + localPct;
+      if (key === lastKey) return;
+      lastKey = key;
+
+      for (var j = 0; j < segEls.length; j++) {
+        var isAct = (j === curIdx);
+        segEls[j].classList.toggle('is-active', isAct);
+        if (j < curIdx) {
+          segFills[j].style.width = '100%';
+        } else if (isAct) {
+          segFills[j].style.width = localPct + '%';
+        } else {
+          segFills[j].style.width = '0%';
+        }
+      }
+      countEl.textContent = (curIdx + 1) + '/' + beats.length;
     }
 
     function seekFromEvent(e) {
@@ -1155,17 +1185,39 @@
     }
 
     var dragging = false;
+    var downSegIdx = -1;
+    var downClientX = 0;
+    var didDrag = false;
     var activePointerId = null;
+
+    function findSegIdx(target) {
+      var node = target;
+      while (node && node !== progEl) {
+        if (node.classList && node.classList.contains('cinema-seg')) {
+          var v = parseInt(node.getAttribute('data-beat-idx'), 10);
+          return isNaN(v) ? -1 : v;
+        }
+        node = node.parentNode;
+      }
+      return -1;
+    }
+
     function onPointerDown(e) {
       if (e.button !== undefined && e.button !== 0) return;
       dragging = true;
+      didDrag = false;
+      downClientX = e.touches && e.touches.length ? e.touches[0].clientX : (e.clientX || 0);
+      downSegIdx = findSegIdx(e.target);
       activePointerId = e.pointerId;
       if (typeof e.preventDefault === 'function') e.preventDefault();
       if (typeof e.stopPropagation === 'function') e.stopPropagation();
       if (typeof progEl.setPointerCapture === 'function' && e.pointerId !== undefined) {
         try { progEl.setPointerCapture(e.pointerId); } catch (err) {}
       }
-      seekFromEvent(e);
+      // Keep proportional seek compatibility when pointerdown targets .cinema-progress directly (e.g. seek_and_snap)
+      if (downSegIdx < 0) {
+        seekFromEvent(e);
+      }
     }
     function onProgClick(e) {
       if (typeof e.stopPropagation === 'function') e.stopPropagation();
@@ -1174,7 +1226,13 @@
     function onPointerMove(e) {
       if (!dragging) return;
       if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
-      seekFromEvent(e);
+      var cx = e.touches && e.touches.length ? e.touches[0].clientX : (e.clientX || 0);
+      if (!didDrag && Math.abs(cx - downClientX) >= 4) {
+        didDrag = true;
+      }
+      if (didDrag || downSegIdx < 0) {
+        seekFromEvent(e);
+      }
     }
     function onPointerUp(e) {
       if (!dragging) return;
@@ -1182,6 +1240,16 @@
       if (typeof progEl.releasePointerCapture === 'function' && activePointerId !== null) {
         try { progEl.releasePointerCapture(activePointerId); } catch (err) {}
       }
+      if (!didDrag && downSegIdx >= 0) {
+        if (state && typeof state.goToBeat === 'function') {
+          state.goToBeat(downSegIdx);
+        } else if (state && beats[downSegIdx]) {
+          state.t = beats[downSegIdx].t0;
+          syncProgress(state.t);
+          if (typeof state.render === 'function') state.render();
+        }
+      }
+      downSegIdx = -1;
       activePointerId = null;
     }
 
@@ -1447,6 +1515,7 @@
     canvas.style.width = '100%';
     canvas.style.height = heightPx + 'px';
     canvas.style.flexShrink = '0';
+    canvas.style.cursor = 'pointer';
     stage.appendChild(canvas);
 
     var btn = document.createElement('button');
@@ -1462,7 +1531,7 @@
     var reduced = typeof root.matchMedia === 'function' &&
       root.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Parse subtitle cue boundaries into ordered beat checkpoints
+    // Parse subtitle cue boundaries into discrete mini-slides; fallback to 4 equal slides
     var beats = [];
     if (Array.isArray(o.subtitles) && o.subtitles.length) {
       for (var bi = 0; bi < o.subtitles.length; bi++) {
@@ -1482,6 +1551,20 @@
       beats.sort(function (a, b) { return a.p0 - b.p0; });
       for (var bj = 0; bj < beats.length; bj++) {
         beats[bj].idx = bj;
+      }
+    }
+    if (!beats.length) {
+      for (var dk = 0; dk < 4; dk++) {
+        var dp0 = dk * 0.25;
+        var dp1 = (dk + 1) * 0.25;
+        beats.push({
+          idx: dk,
+          p0: dp0,
+          p1: dp1,
+          t0: dp0 * duration,
+          t1: dp1 * duration,
+          text: ''
+        });
       }
     }
 
@@ -1547,15 +1630,14 @@
       }
     }
 
+    function isStepMode() {
+      return root.SLIDE_STEP_MODE !== false;
+    }
+
     function setupHiDPI() {
       var dpr = Math.min(root.devicePixelRatio || 1, 2.5);
       var w = Math.max(stage.clientWidth || el.clientWidth || 720, 300);
-      var isPres = typeof document !== 'undefined' &&
-        document.body &&
-        document.body.classList.contains('presentation-mode');
-      var h = isPres
-        ? Math.max(Math.round(canvas.clientHeight || heightPx), 260)
-        : heightPx;
+      var h = heightPx;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       state.width = w;
@@ -1622,7 +1704,7 @@
       if (!state.paused) {
         state.t += dt * (root.CINEMA_PACE || 0.48);
 
-        if (root.PRESENTATION_STEP_MODE === true && beats.length > 0) {
+        if (isStepMode() && beats.length > 0) {
           if (state._beatStopT == null) {
             syncBeatIndex();
             state._beatStopT = beatStopTime(beats[state.beatIndex]);
@@ -1638,7 +1720,7 @@
         if (state.t >= duration) {
           state.t = duration;
           state.paused = true;
-          if (root.PRESENTATION_STEP_MODE === true) {
+          if (isStepMode()) {
             state.waitingForClick = true;
           }
           state._beatStopT = null;
@@ -1679,96 +1761,74 @@
       notifyBeatUpdate();
     };
 
-    state.startFirstBeat = function () {
+    state.goToBeat = function (idx) {
       cancelLoop();
-      state.t = 0;
-      state.beatIndex = 0;
+      var clamped = Math.max(0, Math.min(beats.length - 1, Number(idx) || 0));
+      state.beatIndex = clamped;
+      state.t = beats[clamped].t0;
       state.waitingForClick = false;
-      state._lastSubPauseT = 0;
-      state._beatStopT = (root.PRESENTATION_STEP_MODE === true && beats.length > 0)
-        ? beatStopTime(beats[0])
-        : null;
+      state._beatStopT = isStepMode() ? beatStopTime(beats[clamped]) : null;
       state.paused = false;
       state.hasPlayed = true;
-      state._ignoreSubPause = true;
       renderNow();
-      state._ignoreSubPause = false;
       notifyBeatUpdate();
       startLoop();
+      return 'playing';
+    };
+
+    state.startFirstBeat = function () {
+      return state.goToBeat(0);
     };
 
     state.advanceBeat = function () {
-      // Scene already finished -> signal shell to jump to next animation
-      if (state.t >= duration - 0.02) {
+      function emitDone() {
+        if (root.STORY_BUS && typeof root.STORY_BUS.emit === 'function') {
+          root.STORY_BUS.emit('slide_scene_done', { id: el.id || '' });
+        }
         return 'scene_done';
       }
 
-      if (beats.length > 0) {
-        syncBeatIndex();
-        var curBeat = beats[state.beatIndex];
-        var curStop = beatStopTime(curBeat);
-
-        // If currently playing -> snap straight to end of current beat and pause for narration
-        if (!state.paused) {
-          var targetT = state._beatStopT != null ? state._beatStopT : curStop;
-          cancelLoop();
-          state.t = Math.min(duration, targetT);
-          state.paused = true;
-          state.waitingForClick = true;
-          state._beatStopT = null;
-          renderNow();
-          notifyBeatUpdate();
-          return 'beat_stopped';
-        }
-
-        // If paused at/near the end of the final beat -> scene done
-        if (state.beatIndex >= beats.length - 1 && state.t >= curStop - 0.02) {
-          return 'scene_done';
-        }
-
-        // If paused at/near end of current beat -> advance into next beat
-        if (state.t >= curStop - 0.02) {
-          var nextIdx = Math.min(beats.length - 1, state.beatIndex + 1);
-          state.beatIndex = nextIdx;
-          state.t = Math.max(state.t, Math.min(duration, beats[nextIdx].t0 + 0.002));
-          state._beatStopT = (root.PRESENTATION_STEP_MODE === true)
-            ? beatStopTime(beats[nextIdx])
-            : null;
-        } else {
-          // Paused mid-beat -> resume current beat to its checkpoint
-          state._beatStopT = (root.PRESENTATION_STEP_MODE === true)
-            ? curStop
-            : null;
-        }
-
-        state.paused = false;
-        state.waitingForClick = false;
-        state.hasPlayed = true;
-        renderNow();
-        notifyBeatUpdate();
-        startLoop();
-        return 'playing';
+      if (state.t >= duration - 0.02) {
+        return emitDone();
       }
 
-      // Fallback for legacy scenes without opts.subtitles
+      syncBeatIndex();
+      var curBeat = beats[state.beatIndex];
+      var curStop = beatStopTime(curBeat);
+
+      // If currently playing -> snap straight to end of current mini-slide and pause for narration
       if (!state.paused) {
+        var targetT = state._beatStopT != null ? state._beatStopT : curStop;
         cancelLoop();
-        state.t = duration;
+        state.t = Math.min(duration, targetT);
         state.paused = true;
         state.waitingForClick = true;
-        state._lastSubPauseT = duration;
-        state._ignoreSubPause = true;
+        state._beatStopT = null;
         renderNow();
-        state._ignoreSubPause = false;
         notifyBeatUpdate();
         return 'beat_stopped';
       }
 
+      // If paused at/near end of final mini-slide -> signal next animation smooth scroll
+      if (state.beatIndex >= beats.length - 1 && state.t >= curStop - 0.02) {
+        return emitDone();
+      }
+
+      // If paused at/near end of current mini-slide -> advance into next mini-slide
+      if (state.t >= curStop - 0.02) {
+        var nextIdx = Math.min(beats.length - 1, state.beatIndex + 1);
+        state.beatIndex = nextIdx;
+        state.t = Math.max(state.t, Math.min(duration, beats[nextIdx].t0 + 0.002));
+        state._beatStopT = isStepMode() ? beatStopTime(beats[nextIdx]) : null;
+      } else {
+        // Paused mid-slide -> resume current mini-slide to its stop point
+        state._beatStopT = isStepMode() ? curStop : null;
+      }
+
       state.paused = false;
       state.waitingForClick = false;
       state.hasPlayed = true;
-      state._lastSubPauseT = state.t;
-      updateBtn();
+      renderNow();
       notifyBeatUpdate();
       startLoop();
       return 'playing';
@@ -1776,65 +1836,33 @@
 
     state.prevBeat = function () {
       cancelLoop();
-      if (beats.length > 0) {
-        syncBeatIndex();
-        if (state.beatIndex <= 0 && state.t <= 0.15) {
-          return 'scene_start';
-        }
-        var curBeat = beats[state.beatIndex];
-        var targetIdx = (state.t > curBeat.t0 + 0.40)
-          ? state.beatIndex
-          : Math.max(0, state.beatIndex - 1);
-        state.beatIndex = targetIdx;
-        state.t = beats[targetIdx].t0;
-        state.waitingForClick = false;
-        state._beatStopT = (root.PRESENTATION_STEP_MODE === true)
-          ? beatStopTime(beats[targetIdx])
-          : null;
-        state.paused = false;
-        state.hasPlayed = true;
-        renderNow();
-        notifyBeatUpdate();
-        startLoop();
-        return 'playing';
-      }
-
-      if (state.t <= 0.15) {
+      syncBeatIndex();
+      if (state.beatIndex <= 0 && state.t <= 0.15) {
         return 'scene_start';
       }
-      state.t = Math.max(0, state.t - Math.max(2.0, duration * 0.2));
-      state._lastSubPauseT = state.t;
-      state.waitingForClick = false;
-      state.paused = false;
-      state.hasPlayed = true;
-      state._ignoreSubPause = true;
-      renderNow();
-      state._ignoreSubPause = false;
-      notifyBeatUpdate();
-      startLoop();
-      return 'playing';
+      var curBeat = beats[state.beatIndex];
+      var targetIdx = (state.t > curBeat.t0 + 0.40)
+        ? state.beatIndex
+        : Math.max(0, state.beatIndex - 1);
+      return state.goToBeat(targetIdx);
     };
+
+    // Click anywhere on canvas blank area -> advance discrete mini-slide
+    canvas.addEventListener('click', function (e) {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      state.advanceBeat();
+    });
 
     btn.addEventListener('click', function (e) {
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       if (state.t >= duration) {
-        state.t = 0;
-        state.paused = false;
-        state.waitingForClick = false;
-        state._beatStopT = (root.PRESENTATION_STEP_MODE === true && beats.length > 0)
-          ? beatStopTime(beats[0])
-          : null;
-        updateBtn();
-        notifyBeatUpdate();
-        startLoop();
+        state.startFirstBeat();
       } else {
         state.paused = !state.paused;
         state.waitingForClick = false;
         if (!state.paused) {
           syncBeatIndex();
-          state._beatStopT = (root.PRESENTATION_STEP_MODE === true && beats.length > 0)
-            ? beatStopTime(beats[state.beatIndex])
-            : null;
+          state._beatStopT = isStepMode() ? beatStopTime(beats[state.beatIndex]) : null;
         }
         updateBtn();
         notifyBeatUpdate();
@@ -1854,18 +1882,13 @@
 
     if (typeof root.IntersectionObserver === 'function') {
       io = new root.IntersectionObserver(function (entries) {
-        if (document.body && document.body.classList.contains('presentation-mode')) {
-          return;
-        }
         for (var i = 0; i < entries.length; i++) {
           var entry = entries[i];
           if (entry.isIntersecting && entry.intersectionRatio >= 0.45) {
             if (!state.hasPlayed) {
               state.hasPlayed = true;
               if (!reduced) {
-                state.paused = false;
-                updateBtn();
-                startLoop();
+                state.startFirstBeat();
               }
             }
           } else if (!entry.isIntersecting) {
