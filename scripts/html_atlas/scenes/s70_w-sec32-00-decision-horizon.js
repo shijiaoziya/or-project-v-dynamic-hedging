@@ -1,0 +1,975 @@
+/**
+ * Scene 70 (ID: w-sec32-00-decision-horizon) — Duration: 26.0 s
+ * Section 3.2.0: 4 个核心决策变量与两期 10 日滚动时间轴
+ *
+ * 本幕唯一使命：让读者一眼看懂 4 个连续决策变量 (x_t, x_{t+1}) 如何覆盖未来
+ * 10 个交易日 (5 日 + 5 日)，以及“按 5 日分期规划、按日滚动执行”的滑动窗口机制。
+ *
+ * Stage: 780 x 440, zoom = 1.0, dark #060910 full-bleed canvas, ZERO PPT boxes,
+ * ZERO top title bar, ultra-low canvas text.
+ *
+ * 3-Act Structure:
+ *   - Act 1 (p = 0.00..0.34, 8.8 s): 1 亿元现货底仓基准 + 10 日标尺 t -> t+5 -> t+10，
+ *     展示第 1 期实盘 (x_{t,fut}=-0.40, x_{t,put}=+0.30) 与第 2 期影子 (x_{t+1,fut}=-0.24, x_{t+1,put}=+0.18)。
+ *   - Act 2 (p = 0.34..0.66, 8.3 s): 10 日 K 线路径分两段 (Day 1..5 配对 x_t，Day 6..10
+ *     配对 x_{t+1})，下方两段收益首尾相连汇总为 W_{10}^{(s)} = W_1^{(s)} + W_2^{(s)}。
+ *   - Act 3 (p = 0.66..1.00, 8.8 s): 按日滚动前瞻日历 (t, t+1, ..., t+12)，三行依次演示
+ *     仅执行第 1 期、丢弃昨日影子、整体右移 1 天重新求解两期。
+ *
+ * Registers: window.SCENE_STUDIO['w-sec32-00-decision-horizon']
+ */
+(function (root) {
+  'use strict';
+
+  root.SCENE_STUDIO = root.SCENE_STUDIO || {};
+
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 26.0;
+
+  var C = {
+    bg: '#060910',
+    cyan: '#22d3ee',
+    cyanBright: '#67e8f9',
+    emerald: '#34d399',
+    emeraldBright: '#6ee7b7',
+    crimson: '#ef5350',
+    crimsonBright: '#fca5a5',
+    gold: '#f7b731',
+    goldBright: '#fde68a',
+    slate: '#94a3b8',
+    text: '#e2e8f0',
+    muted: '#64748b'
+  };
+
+  var SUBTITLES = [
+    {
+      p0: 0.00, p1: 0.16,
+      text: '每个交易日收盘后，以 $1$ 亿元现货为基准，优化器同时求解 $4$ 个连续决策变量。'
+    },
+    {
+      p0: 0.16, p1: 0.34,
+      text: '下标 $t,\\,t+1$ 代表两段 $5$ 日规划期：第 $1$ 期实盘下单，第 $2$ 期作为影子规划。'
+    },
+    {
+      p0: 0.34, p1: 0.50,
+      text: '第 $1$ 期仓位 $x_t$ 与前 $5$ 天情景 $(h_{1,t}^{(s)}, \\Sigma_{1,t,s})$ 配对，第 $2$ 期 $x_{t+1}$ 与后 $5$ 天配对。'
+    },
+    {
+      p0: 0.50, p1: 0.66,
+      text: '两段收益首尾相连，仅凭 $4$ 个变量即可完整覆盖未来 $10$ 个交易日的联合尾部风险。'
+    },
+    {
+      p0: 0.66, p1: 0.78,
+      text: '虽然每次求解两期 $10$ 日方案，但当日 15:00 真正下单执行的只有第 $1$ 期实盘仓位 $x_t^*$。'
+    },
+    {
+      p0: 0.78, p1: 0.90,
+      text: '次日新行情到来后，昨日第 $2$ 期影子规划直接丢弃，整个 $10$ 日双期窗口右移 $1$ 天重算。'
+    },
+    {
+      p0: 0.90, p1: 1.01,
+      text: '“按 $5$ 日分两期规划、按日滚动执行”：既前瞻未来 $10$ 日风险与换月，又保持每日灵活响应。'
+    }
+  ];
+
+  // Deterministic 10-day TradingView-style OHLC path (Day 1..5 solid, Day 6..10 continuation)
+  // Price values normalized around 100
+  var CANDLES_10D = [
+    { d: 1,  o: 100.2, c: 99.6,  h: 100.7, l: 99.1 },
+    { d: 2,  o: 99.6,  c: 98.1,  h: 99.9,  l: 97.6 },
+    { d: 3,  o: 98.1,  c: 96.4,  h: 98.5,  l: 95.8 },
+    { d: 4,  o: 96.4,  c: 97.2,  h: 97.8,  l: 95.9 },
+    { d: 5,  o: 97.2,  c: 96.6,  h: 97.6,  l: 96.0 },
+    { d: 6,  o: 96.6,  c: 95.7,  h: 97.0,  l: 95.2 },
+    { d: 7,  o: 95.7,  c: 96.8,  h: 97.3,  l: 95.4 },
+    { d: 8,  o: 96.8,  c: 97.5,  h: 98.1,  l: 96.4 },
+    { d: 9,  o: 97.5,  c: 98.4,  h: 98.9,  l: 97.1 },
+    { d: 10, o: 98.4,  c: 99.0,  h: 99.5,  l: 97.9 }
+  ];
+
+  // ---------------------------------------------------------------------------
+  // Pure Math & Drawing Helpers
+  // ---------------------------------------------------------------------------
+  function clamp01(v) {
+    return v < 0 ? 0 : (v > 1 ? 1 : v);
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function seg(p, a, b) {
+    if (b <= a) return p >= b ? 1 : 0;
+    return clamp01((p - a) / (b - a));
+  }
+
+  function easeOutCubic(t) {
+    var u = 1 - clamp01(t);
+    return 1 - u * u * u;
+  }
+
+  function easeInOutCubic(t) {
+    var x = clamp01(t);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+
+  function setDashSafe(ctx, arr) {
+    if (typeof ctx.setLineDash === 'function') {
+      ctx.setLineDash(arr);
+    }
+  }
+
+  function drawArrowHead(ctx, tipX, tipY, ang, headLen, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(tipX, tipY);
+    ctx.lineTo(tipX - headLen * Math.cos(ang - 0.44), tipY - headLen * Math.sin(ang - 0.44));
+    ctx.lineTo(tipX - headLen * Math.cos(ang + 0.44), tipY - headLen * Math.sin(ang + 0.44));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCurlyBraceDown(ctx, x0, x1, yTop, depth, color, lw) {
+    var mid = (x0 + x1) * 0.5;
+    var r = Math.min(12, (x1 - x0) * 0.08);
+    var yMid = yTop + depth * 0.52;
+    var yTip = yTop + depth;
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw || 1.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, yTop);
+    ctx.quadraticCurveTo(x0, yMid, x0 + r, yMid);
+    ctx.lineTo(mid - r, yMid);
+    ctx.quadraticCurveTo(mid, yMid, mid, yTip);
+    ctx.quadraticCurveTo(mid, yMid, mid + r, yMid);
+    ctx.lineTo(x1 - r, yMid);
+    ctx.quadraticCurveTo(x1, yMid, x1, yTop);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBracketTop(ctx, x0, x1, yBase, tickH, color, lw) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw || 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x0, yBase + tickH);
+    ctx.lineTo(x0, yBase);
+    ctx.lineTo(x1, yBase);
+    ctx.lineTo(x1, yBase + tickH);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Main Scene Registration
+  // ---------------------------------------------------------------------------
+  root.SCENE_STUDIO['w-sec32-00-decision-horizon'] = function (el) {
+    var factory = typeof root.createStudioStage === 'function'
+      ? root.createStudioStage
+      : (typeof root.createStudioCanvas === 'function' ? root.createStudioCanvas : null);
+    if (!el || !factory) return null;
+
+    return factory(el, {
+      height: WORLD_H,
+      duration: DURATION,
+      subtitles: SUBTITLES,
+      draw: function (ctx, w, h, t, p, st) {
+        // Full-bleed dark canvas background
+        ctx.fillStyle = C.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Sync documentary subtitle bar
+        if (st && typeof st.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var si = 0; si < SUBTITLES.length; si++) {
+            if (p >= SUBTITLES[si].p0 && p < SUBTITLES[si].p1) {
+              subText = SUBTITLES[si].text;
+              break;
+            }
+          }
+          st.setSubtitle(subText);
+        }
+
+        // Uniform 780 x 440 world fit (zoom = 1.0)
+        var sc = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * sc) * 0.5;
+        var oy = (h - WORLD_H * sc) * 0.5;
+
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sc, sc);
+
+        // Subtle radial atmosphere
+        var bgGrad = ctx.createRadialGradient(390, 220, 30, 390, 220, 470);
+        bgGrad.addColorStop(0, 'rgba(30,41,59,0.20)');
+        bgGrad.addColorStop(1, 'rgba(6,9,16,0)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        // Clean non-overlapping Act envelopes (zero ghosting across Acts)
+        var act1A = easeOutCubic(seg(p, 0.00, 0.032)) * (1 - easeOutCubic(seg(p, 0.318, 0.338)));
+        var act2A = easeOutCubic(seg(p, 0.342, 0.372)) * (1 - easeOutCubic(seg(p, 0.638, 0.658)));
+        var act3A = easeOutCubic(seg(p, 0.662, 0.692));
+
+        // =====================================================================
+        // ACT 1 (p = 0.00..0.34): 4 CORE DECISION VARIABLES ON 1 亿元 SPOT BASE
+        // =====================================================================
+        if (act1A > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = act1A;
+
+          var spotGrow = easeOutCubic(seg(p, 0.01, 0.075));
+          var rulerGrow = easeOutCubic(seg(p, 0.04, 0.105));
+          var p1Grow = easeOutCubic(seg(p, 0.08, 0.165));
+          var p2Grow = easeOutCubic(seg(p, 0.165, 0.245));
+          var p1LblIn = easeOutCubic(seg(p, 0.11, 0.17));
+          var p2LblIn = easeOutCubic(seg(p, 0.195, 0.255));
+          var noteIn = easeOutCubic(seg(p, 0.055, 0.11));
+
+          // --- Left: 1 亿元 Spot Column (x = 92..154, base y = 336, height 200 px) ---
+          var spotX = 92;
+          var spotW = 62;
+          var spotBaseY = 336;
+          var spotFullH = 200;
+          var spotH = spotFullH * spotGrow;
+
+          // Subtle baseline & scale ticks on left of spot column
+          ctx.strokeStyle = 'rgba(148,163,184,0.34)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(74, spotBaseY);
+          ctx.lineTo(176, spotBaseY);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+          ctx.beginPath();
+          ctx.moveTo(84, spotBaseY - 100);
+          ctx.lineTo(90, spotBaseY - 100);
+          ctx.moveTo(84, spotBaseY - 200);
+          ctx.lineTo(90, spotBaseY - 200);
+          ctx.stroke();
+
+          root.drawMath(ctx, '$0$', 76, spotBaseY, {
+            size: 10, color: C.muted, align: 'right', baseline: 'middle'
+          });
+          root.drawMath(ctx, '$0.5$亿', 78, spotBaseY - 100, {
+            size: 10, color: C.muted, align: 'right', baseline: 'middle'
+          });
+          root.drawMath(ctx, '$1.0$亿', 78, spotBaseY - 200, {
+            size: 10, color: C.cyanBright, align: 'right', baseline: 'middle'
+          });
+
+          // CYAN spot column fill
+          if (spotH > 1) {
+            var spotGrad = ctx.createLinearGradient(0, spotBaseY - spotH, 0, spotBaseY);
+            spotGrad.addColorStop(0, 'rgba(34,211,238,0.34)');
+            spotGrad.addColorStop(1, 'rgba(34,211,238,0.08)');
+            ctx.fillStyle = spotGrad;
+            ctx.fillRect(spotX, spotBaseY - spotH, spotW, spotH);
+
+            ctx.strokeStyle = C.cyan;
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(spotX, spotBaseY - spotH, spotW, spotH);
+
+            // Bright top cap
+            ctx.strokeStyle = C.cyanBright;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(spotX, spotBaseY - spotH);
+            ctx.lineTo(spotX + spotW, spotBaseY - spotH);
+            ctx.stroke();
+          }
+
+          root.drawMath(ctx, '510880 底仓', 123, 92, {
+            size: 13, color: C.cyanBright, align: 'center'
+          });
+          root.drawMath(ctx, '$1.00$ 亿元（基准 $1$）', 123, 114, {
+            size: 11.5, color: C.text, align: 'center'
+          });
+
+          if (p2LblIn > 0.01) {
+            ctx.save();
+            ctx.globalAlpha *= p2LblIn;
+            root.drawMath(ctx, '共 $4$ 个连续变量', 123, 376, {
+              size: 12, color: C.goldBright, align: 'center'
+            });
+            ctx.restore();
+          }
+
+          // Subtle vertical separator between spot column and right 10-day horizon
+          ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(222, 62);
+          ctx.lineTo(222, 392);
+          ctx.stroke();
+
+          // --- Right Top: 10-Day Horizon Ruler (t -> t+5 -> t+10) ---
+          var rLeft = 276;
+          var rMid = 506;
+          var rRight = 736;
+          var rY = 100;
+          var dayPx = (rRight - rLeft) / 10; // 46 px / trading day
+
+          if (noteIn > 0.01) {
+            ctx.save();
+            ctx.globalAlpha *= noteIn;
+            root.drawMath(ctx, '下标 $t,\\,t+1$ = 两段 $5$ 日规划期（非今天 / 明天）', rMid, 38, {
+              size: 12.2, color: C.goldBright, align: 'center'
+            });
+            ctx.restore();
+          }
+
+          // Ruler baseline & ticks
+          var rEndCur = lerp(rLeft, rRight, rulerGrow);
+          ctx.strokeStyle = 'rgba(148,163,184,0.52)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(rLeft, rY);
+          ctx.lineTo(rEndCur, rY);
+          ctx.stroke();
+
+          if (rulerGrow > 0.92) {
+            drawArrowHead(ctx, rRight + 4, rY, 0, 6, 'rgba(148,163,184,0.65)');
+          }
+
+          for (var d = 0; d <= 10; d++) {
+            var dx = rLeft + d * dayPx;
+            if (dx > rEndCur + 2) break;
+            var isMajor = (d === 0 || d === 5 || d === 10);
+            ctx.strokeStyle = isMajor ? C.text : 'rgba(148,163,184,0.38)';
+            ctx.lineWidth = isMajor ? 1.6 : 1.0;
+            ctx.beginPath();
+            ctx.moveTo(dx, rY - (isMajor ? 6 : 3.5));
+            ctx.lineTo(dx, rY + (isMajor ? 6 : 3.5));
+            ctx.stroke();
+
+            if (isMajor) {
+              var mLbl = d === 0 ? '$t$' : (d === 5 ? '$t+5$' : '$t+10$');
+              root.drawMath(ctx, mLbl, dx, rY + 20, {
+                size: 11.8, color: C.text, align: 'center'
+              });
+            } else {
+              root.drawMath(ctx, String(d), dx, rY + 18, {
+                size: 9.5, color: C.muted, align: 'center'
+              });
+            }
+          }
+
+          // Period 1 & Period 2 brackets above ruler
+          if (p1Grow > 0.05) {
+            ctx.save();
+            ctx.globalAlpha *= p1Grow;
+            drawBracketTop(ctx, rLeft + 2, rMid - 4, 82, 7, C.emerald, 1.3);
+            root.drawMath(ctx, '第 $1$ 期 $[t,\\,t+5]$ · 当期实盘', (rLeft + rMid) * 0.5, 70, {
+              size: 11.8, color: C.emeraldBright, align: 'center'
+            });
+            ctx.restore();
+          }
+
+          if (p2Grow > 0.05) {
+            ctx.save();
+            ctx.globalAlpha *= p2Grow;
+            setDashSafe(ctx, [4, 3]);
+            drawBracketTop(ctx, rMid + 4, rRight - 2, 82, 7, C.cyan, 1.3);
+            setDashSafe(ctx, []);
+            root.drawMath(ctx, '第 $2$ 期 $[t+5,\\,t+10]$ · 影子规划', (rMid + rRight) * 0.5, 70, {
+              size: 11.8, color: C.cyanBright, align: 'center'
+            });
+            ctx.restore();
+          }
+
+          // Vertical dashed divider at t+5 (x = 506)
+          ctx.save();
+          setDashSafe(ctx, [4, 4]);
+          ctx.strokeStyle = 'rgba(148,163,184,0.24)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(rMid, 134);
+          ctx.lineTo(rMid, 396);
+          ctx.stroke();
+          setDashSafe(ctx, []);
+          ctx.restore();
+
+          // --- Right Lower: Zero-Position Axis + 4 Decision Variable Bars ---
+          var zY = 266;
+          var posScale = 190; // 1.0 -> 190 px
+
+          ctx.strokeStyle = 'rgba(148,163,184,0.38)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(rLeft - 8, zY);
+          ctx.lineTo(rRight + 4, zY);
+          ctx.stroke();
+
+          root.drawMath(ctx, '$0$', rLeft - 14, zY, {
+            size: 10.5, color: C.muted, align: 'right', baseline: 'middle'
+          });
+
+          // Period 1 SOLID bars: x_{t,put} = +0.30 (EMERALD up), x_{t,fut} = -0.40 (CRIMSON down)
+          if (p1Grow > 0.01) {
+            var p1PutH = 0.30 * posScale * p1Grow; // 57 px
+            var p1FutH = 0.40 * posScale * p1Grow; // 76 px
+
+            // Solid EMERALD put bar
+            ctx.fillStyle = 'rgba(52,211,153,0.32)';
+            ctx.fillRect(310, zY - p1PutH, 66, p1PutH);
+            ctx.strokeStyle = C.emerald;
+            ctx.lineWidth = 1.8;
+            ctx.strokeRect(310, zY - p1PutH, 66, p1PutH);
+
+            // Solid CRIMSON futures bar
+            ctx.fillStyle = 'rgba(239,83,80,0.32)';
+            ctx.fillRect(404, zY, 66, p1FutH);
+            ctx.strokeStyle = C.crimson;
+            ctx.lineWidth = 1.8;
+            ctx.strokeRect(404, zY, 66, p1FutH);
+
+            if (p1LblIn > 0.01) {
+              ctx.save();
+              ctx.globalAlpha *= p1LblIn;
+              root.drawMath(ctx, '$x_{t,\\text{put}} = +0.30$', 343, zY - 57 - 16, {
+                size: 12, color: C.emeraldBright, align: 'center'
+              });
+              root.drawMath(ctx, '买认沽 $+3,000$万', 343, zY - 57 - 36, {
+                size: 10.8, color: C.text, align: 'center'
+              });
+
+              root.drawMath(ctx, '$x_{t,\\text{fut}} = -0.40$', 437, zY + 76 + 18, {
+                size: 12, color: C.crimsonBright, align: 'center'
+              });
+              root.drawMath(ctx, '空期货 $-4,000$万', 437, zY + 76 + 38, {
+                size: 10.8, color: C.text, align: 'center'
+              });
+              ctx.restore();
+            }
+          }
+
+          // Period 2 DASHED shadow bars: x_{t+1,put} = +0.18, x_{t+1,fut} = -0.24
+          if (p2Grow > 0.01) {
+            var p2PutH = 0.18 * posScale * p2Grow; // 34.2 px
+            var p2FutH = 0.24 * posScale * p2Grow; // 45.6 px
+
+            ctx.save();
+            setDashSafe(ctx, [5, 3.5]);
+
+            ctx.fillStyle = 'rgba(52,211,153,0.14)';
+            ctx.fillRect(540, zY - p2PutH, 66, p2PutH);
+            ctx.strokeStyle = C.emeraldBright;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(540, zY - p2PutH, 66, p2PutH);
+
+            ctx.fillStyle = 'rgba(239,83,80,0.14)';
+            ctx.fillRect(634, zY, 66, p2FutH);
+            ctx.strokeStyle = C.crimsonBright;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(634, zY, 66, p2FutH);
+
+            setDashSafe(ctx, []);
+            ctx.restore();
+
+            if (p2LblIn > 0.01) {
+              ctx.save();
+              ctx.globalAlpha *= p2LblIn;
+              root.drawMath(ctx, '$x_{t+1,\\text{put}} = +0.18$', 573, zY - 34.2 - 16, {
+                size: 11.8, color: C.emeraldBright, align: 'center'
+              });
+              root.drawMath(ctx, '预演 $+1,800$万', 573, zY - 34.2 - 36, {
+                size: 10.8, color: C.slate, align: 'center'
+              });
+
+              root.drawMath(ctx, '$x_{t+1,\\text{fut}} = -0.24$', 667, zY + 45.6 + 18, {
+                size: 11.8, color: C.crimsonBright, align: 'center'
+              });
+              root.drawMath(ctx, '预演 $-2,400$万', 667, zY + 45.6 + 38, {
+                size: 10.8, color: C.slate, align: 'center'
+              });
+              ctx.restore();
+            }
+          }
+
+          ctx.restore();
+        }
+
+        // =====================================================================
+        // ACT 2 (p = 0.34..0.66): TWO-SEGMENT 5d + 5d CANDLESTICK PAIRING
+        // =====================================================================
+        if (act2A > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = act2A;
+
+          var cLeft = 78;
+          var cMid = 390;
+          var cRight = 702;
+          var cTop = 76;
+          var cBot = 178;
+
+          // Price mapping: [95.0, 101.0] -> [cBot, cTop]
+          function priceToY(pr) {
+            return cBot - ((pr - 95.0) / 6.0) * (cBot - cTop);
+          }
+
+          // Subtle shaded period backdrops behind candles (no borders!)
+          var seg1In = easeOutCubic(seg(p, 0.35, 0.435));
+          var seg2In = easeOutCubic(seg(p, 0.435, 0.515));
+
+          ctx.fillStyle = 'rgba(52,211,153,' + (0.045 * seg1In).toFixed(3) + ')';
+          ctx.fillRect(cLeft, cTop - 4, cMid - cLeft, cBot - cTop + 10);
+
+          ctx.fillStyle = 'rgba(34,211,238,' + (0.045 * seg2In).toFixed(3) + ')';
+          ctx.fillRect(cMid, cTop - 4, cRight - cMid, cBot - cTop + 10);
+
+          // Horizontal chart hairlines
+          ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          for (var gl = 0; gl < 3; gl++) {
+            var gy = lerp(cTop, cBot, gl / 2);
+            ctx.moveTo(cLeft, gy);
+            ctx.lineTo(cRight, gy);
+          }
+          ctx.stroke();
+
+          // Vertical Day-5 split divider
+          ctx.save();
+          setDashSafe(ctx, [4, 4]);
+          ctx.strokeStyle = 'rgba(247,183,49,0.45)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(cMid, cTop - 12);
+          ctx.lineTo(cMid, cBot + 24);
+          ctx.stroke();
+          setDashSafe(ctx, []);
+          ctx.restore();
+
+          // Top segment brackets
+          drawBracketTop(ctx, cLeft + 4, cMid - 4, 58, 6, C.emerald, 1.3);
+          root.drawMath(ctx, '前 $5$ 天 $[t,\\,t+5]$', (cLeft + cMid) * 0.5, 46, {
+            size: 12.2, color: C.emeraldBright, align: 'center'
+          });
+
+          if (seg2In > 0.05) {
+            ctx.save();
+            ctx.globalAlpha *= seg2In;
+            setDashSafe(ctx, [4, 3]);
+            drawBracketTop(ctx, cMid + 4, cRight - 4, 58, 6, C.cyan, 1.3);
+            setDashSafe(ctx, []);
+            root.drawMath(ctx, '后 $5$ 天 $[t+5,\\,t+10]$', (cMid + cRight) * 0.5, 46, {
+              size: 12.2, color: C.cyanBright, align: 'center'
+            });
+            ctx.restore();
+          }
+
+          // 10 TradingView Candlesticks (Day 1..5 solid, Day 6..10 translucent continuation)
+          var pitch = (cRight - cLeft) / 10; // 62.4 px
+          for (var ci = 0; ci < CANDLES_10D.length; ci++) {
+            var cd = CANDLES_10D[ci];
+            var isP2 = ci >= 5;
+            var cStart = isP2 ? (0.435 + (ci - 5) * 0.015) : (0.352 + ci * 0.015);
+            var cProg = easeOutCubic(seg(p, cStart, cStart + 0.025));
+            if (cProg <= 0.01) continue;
+
+            var cx = cLeft + (ci + 0.5) * pitch;
+            var yO = priceToY(cd.o);
+            var yC = priceToY(cd.c);
+            var yH = priceToY(cd.h);
+            var yL = priceToY(cd.l);
+            var isUp = cd.c >= cd.o;
+
+            var bodyTop = Math.min(yO, yC);
+            var bodyH = Math.max(4, Math.abs(yC - yO));
+            var cCol = isUp ? C.emerald : C.crimson;
+
+            ctx.save();
+            ctx.globalAlpha *= cProg * (isP2 ? 0.72 : 1.0);
+
+            // Wick
+            ctx.strokeStyle = cCol;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(cx, lerp(bodyTop + bodyH * 0.5, yH, cProg));
+            ctx.lineTo(cx, lerp(bodyTop + bodyH * 0.5, yL, cProg));
+            ctx.stroke();
+
+            // Candle body
+            if (isP2) {
+              ctx.fillStyle = isUp ? 'rgba(52,211,153,0.28)' : 'rgba(239,83,80,0.28)';
+              ctx.fillRect(cx - 8, bodyTop, 16, bodyH);
+              ctx.strokeStyle = cCol;
+              ctx.lineWidth = 1.3;
+              ctx.strokeRect(cx - 8, bodyTop, 16, bodyH);
+            } else {
+              ctx.fillStyle = cCol;
+              ctx.fillRect(cx - 8, bodyTop, 16, bodyH);
+            }
+
+            // Day tick label below
+            root.drawMath(ctx, 'D' + cd.d, cx, cBot + 16, {
+              size: 9.8, color: isP2 ? C.cyan : C.slate, align: 'center'
+            });
+            ctx.restore();
+          }
+
+          // Pairing callouts directly beneath each 5-day candle window
+          var pair1A = easeOutCubic(seg(p, 0.40, 0.44));
+          var pair2A = easeOutCubic(seg(p, 0.485, 0.525));
+
+          if (pair1A > 0.01) {
+            ctx.save();
+            ctx.globalAlpha *= pair1A;
+            root.drawMath(ctx, '情景 $(h_{1,t}^{(s)},\\,\\Sigma_{1,t,s})$ 配对 $x_t$', (cLeft + cMid) * 0.5, 222, {
+              size: 12.2, color: C.emeraldBright, align: 'center'
+            });
+            ctx.restore();
+          }
+
+          if (pair2A > 0.01) {
+            ctx.save();
+            ctx.globalAlpha *= pair2A;
+            root.drawMath(ctx, '情景 $(h_{2,t}^{(s)},\\,\\Sigma_{2,t,s})$ 配对 $x_{t+1}$', (cMid + cRight) * 0.5, 222, {
+              size: 12.2, color: C.cyanBright, align: 'center'
+            });
+            ctx.restore();
+          }
+
+          // --- Bottom Zone: Connected Two-Segment Return Bar + GOLD Brace ---
+          var barY = 270;
+          var barH = 42;
+          var bLeft = 98;
+          var bMid = 390;
+          var bRight = 682;
+
+          var w1Grow = easeOutCubic(seg(p, 0.43, 0.49));
+          var w2Grow = easeOutCubic(seg(p, 0.505, 0.56));
+          var braceIn = easeOutCubic(seg(p, 0.555, 0.605));
+
+          // Vertical connector arrows from candle pairing down to return bars
+          if (w1Grow > 0.05) {
+            ctx.save();
+            ctx.globalAlpha *= w1Grow;
+            ctx.strokeStyle = 'rgba(52,211,153,0.55)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(244, 234);
+            ctx.lineTo(244, barY - 6);
+            ctx.stroke();
+            drawArrowHead(ctx, 244, barY - 3, Math.PI * 0.5, 5.5, C.emerald);
+
+            // EMERALD Segment 1 bar
+            var w1Cur = (bMid - bLeft) * w1Grow;
+            ctx.fillStyle = 'rgba(52,211,153,0.20)';
+            ctx.fillRect(bLeft, barY, w1Cur, barH);
+            ctx.strokeStyle = C.emerald;
+            ctx.lineWidth = 1.7;
+            ctx.strokeRect(bLeft, barY, w1Cur, barH);
+
+            if (w1Grow > 0.72) {
+              root.drawMath(
+                ctx,
+                '$W_1^{(s)}(x_t) = h_{1,t}^{(s)} + \\Sigma_{1,t,s}\\,x_t$',
+                (bLeft + bMid) * 0.5, barY + barH * 0.5,
+                { size: 11.8, color: C.emeraldBright, align: 'center', baseline: 'middle' }
+              );
+            }
+            ctx.restore();
+          }
+
+          if (w2Grow > 0.05) {
+            ctx.save();
+            ctx.globalAlpha *= w2Grow;
+            ctx.strokeStyle = 'rgba(34,211,238,0.55)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(536, 234);
+            ctx.lineTo(536, barY - 6);
+            ctx.stroke();
+            drawArrowHead(ctx, 536, barY - 3, Math.PI * 0.5, 5.5, C.cyan);
+
+            // CYAN Segment 2 bar (dashed shadow outline)
+            var w2Cur = (bRight - bMid) * w2Grow;
+            ctx.fillStyle = 'rgba(34,211,238,0.16)';
+            ctx.fillRect(bMid, barY, w2Cur, barH);
+            setDashSafe(ctx, [5, 3.5]);
+            ctx.strokeStyle = C.cyan;
+            ctx.lineWidth = 1.7;
+            ctx.strokeRect(bMid, barY, w2Cur, barH);
+            setDashSafe(ctx, []);
+
+            if (w2Grow > 0.72) {
+              root.drawMath(
+                ctx,
+                '$W_2^{(s)}(x_{t+1}) = h_{2,t}^{(s)} + \\Sigma_{2,t,s}\\,x_{t+1}$',
+                (bMid + bRight) * 0.5, barY + barH * 0.5,
+                { size: 11.8, color: C.cyanBright, align: 'center', baseline: 'middle' }
+              );
+            }
+
+            // Plus sign neatly above junction
+            root.drawMath(ctx, '$+$', bMid, barY - 12, {
+              size: 14, color: C.goldBright, align: 'center'
+            });
+            ctx.restore();
+          }
+
+          // GOLD Brace uniting both 5-day segments into 10-day cumulative return
+          if (braceIn > 0.01) {
+            ctx.save();
+            ctx.globalAlpha *= braceIn;
+            var halfSpan = (bRight - bLeft) * 0.5 * braceIn;
+            drawCurlyBraceDown(ctx, bMid - halfSpan, bMid + halfSpan, barY + barH + 8, 18, C.gold, 1.8);
+
+            root.drawMath(
+              ctx,
+              '$W_{10}^{(s)}(x_t, x_{t+1}) = W_1^{(s)}(x_t) + W_2^{(s)}(x_{t+1})$',
+              390, 366,
+              { size: 14.5, color: C.goldBright, align: 'center', weight: 'bold' }
+            );
+            root.drawMath(
+              ctx,
+              '$4$ 个决策变量 $\\rightarrow$ 覆盖完整 $10$ 个交易日',
+              390, 396,
+              { size: 12.2, color: C.text, align: 'center' }
+            );
+
+            // Subtle gold lock flash at brace tip
+            var bFlash = seg(p, 0.575, 0.615);
+            if (bFlash > 0.01 && bFlash < 0.99 && typeof root.drawImpactFlash === 'function') {
+              root.drawImpactFlash(ctx, bMid, barY + barH + 26, 26, bFlash, {
+                color: C.gold, sparks: 8
+              });
+            }
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        // =====================================================================
+        // ACT 3 (p = 0.66..1.00): DAILY SLIDING RECEDING-HORIZON CALENDAR
+        // =====================================================================
+        if (act3A > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = act3A;
+
+          var calLeft = 152;
+          var calStep = 48.5; // 12 steps -> 152 + 12*48.5 = 734 <= 756
+          var calTopY = 72;
+          var calBotY = 324;
+
+          root.drawMath(ctx, '交易日历', 136, 52, {
+            size: 11.8, color: C.goldBright, align: 'right', baseline: 'middle'
+          });
+
+          // Horizontal calendar axis + 13 ticks (t .. t+12)
+          ctx.strokeStyle = 'rgba(148,163,184,0.42)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(calLeft, calTopY);
+          ctx.lineTo(calLeft + 12 * calStep + 10, calTopY);
+          ctx.stroke();
+          drawArrowHead(ctx, calLeft + 12 * calStep + 14, calTopY, 0, 5.5, 'rgba(148,163,184,0.55)');
+
+          for (var k = 0; k <= 12; k++) {
+            var kx = calLeft + k * calStep;
+            var isKeyDay = (k <= 2 || k === 5 || k === 10 || k === 12);
+
+            // Vertical calendar column hairline
+            ctx.strokeStyle = 'rgba(148,163,184,0.09)';
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            ctx.moveTo(kx, calTopY);
+            ctx.lineTo(kx, calBotY);
+            ctx.stroke();
+
+            // Tick mark
+            ctx.strokeStyle = isKeyDay ? C.text : 'rgba(148,163,184,0.40)';
+            ctx.lineWidth = isKeyDay ? 1.4 : 1.0;
+            ctx.beginPath();
+            ctx.moveTo(kx, calTopY - 4);
+            ctx.lineTo(kx, calTopY + 4);
+            ctx.stroke();
+
+            var tickStr = k === 0 ? '$t$' : ('$t+' + k + '$');
+            root.drawMath(ctx, tickStr, kx, 52, {
+              size: 10.2,
+              color: (k <= 2) ? C.goldBright : C.slate,
+              align: 'center',
+              baseline: 'middle'
+            });
+          }
+
+          // Progressive 3-Row Receding-Horizon Cascade
+          var row1In = easeOutCubic(seg(p, 0.672, 0.728));
+          var row1Dissolve = easeOutCubic(seg(p, 0.768, 0.805));
+          var row2In = easeOutCubic(seg(p, 0.768, 0.822));
+          var row2Dissolve = easeOutCubic(seg(p, 0.848, 0.885));
+          var row3In = easeOutCubic(seg(p, 0.848, 0.902));
+          var footIn = easeOutCubic(seg(p, 0.898, 0.942));
+
+          var rows = [
+            {
+              dayOff: 0,
+              y: 120,
+              enter: row1In,
+              dissolve: row1Dissolve,
+              rowLbl: '第 $t$ 日 15:00',
+              p1Lbl: '$x_t^*$（执行 ✓）',
+              p2Lbl: '$x_{t+1}^*$（影子）',
+              shiftFrom: -1
+            },
+            {
+              dayOff: 1,
+              y: 202,
+              enter: row2In,
+              dissolve: row2Dissolve,
+              rowLbl: '第 $t+1$ 日 15:00',
+              p1Lbl: '新第 $1$ 期（执行 ✓）',
+              p2Lbl: '新影子 $[t+6,t+11]$',
+              shiftFrom: 0
+            },
+            {
+              dayOff: 2,
+              y: 284,
+              enter: row3In,
+              dissolve: 0,
+              rowLbl: '第 $t+2$ 日 15:00',
+              p1Lbl: '新第 $1$ 期（执行 ✓）',
+              p2Lbl: '新影子 $[t+7,t+12]$',
+              shiftFrom: 1
+            }
+          ];
+
+          var winW = 5 * calStep; // 242.5 px
+          var rowH = 34;
+
+          for (var ri = 0; ri < rows.length; ri++) {
+            var rw = rows[ri];
+            if (rw.enter <= 0.01) continue;
+
+            var xStart = calLeft + rw.dayOff * calStep;
+            var xMid = xStart + winW;
+            var xEnd = xMid + winW;
+
+            ctx.save();
+            ctx.globalAlpha *= rw.enter;
+
+            // "+1 day" golden shift arrow between consecutive rows
+            if (rw.shiftFrom >= 0) {
+              var prevX = calLeft + rw.shiftFrom * calStep;
+              var midRowY = rw.y - 41;
+              ctx.strokeStyle = C.gold;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(prevX + 2, midRowY);
+              ctx.lineTo(xStart - 5, midRowY);
+              ctx.stroke();
+              drawArrowHead(ctx, xStart - 1, midRowY, 0, 5.5, C.gold);
+
+              root.drawMath(ctx, '右移 $1$ 天', xStart + 6, midRowY, {
+                size: 10.5, color: C.goldBright, align: 'left', baseline: 'middle'
+              });
+            }
+
+            // Left row timestamp
+            root.drawMath(ctx, rw.rowLbl, calLeft - 14, rw.y, {
+              size: 11.5, color: C.text, align: 'right', baseline: 'middle'
+            });
+
+            // Period 1 SOLID Execution Bar (EMERALD)
+            var p1CurW = winW * rw.enter;
+            ctx.fillStyle = 'rgba(52,211,153,0.24)';
+            ctx.fillRect(xStart, rw.y - rowH * 0.5, p1CurW, rowH);
+            ctx.strokeStyle = C.emerald;
+            ctx.lineWidth = 1.9;
+            ctx.strokeRect(xStart, rw.y - rowH * 0.5, p1CurW, rowH);
+
+            // Highlighted first-day active slice on left edge
+            ctx.fillStyle = 'rgba(52,211,153,0.42)';
+            ctx.fillRect(xStart, rw.y - rowH * 0.5, Math.min(calStep, p1CurW), rowH);
+
+            if (rw.enter > 0.65) {
+              root.drawMath(ctx, rw.p1Lbl, xStart + winW * 0.5, rw.y, {
+                size: 11.8, color: C.emeraldBright, align: 'center', baseline: 'middle', weight: 'bold'
+              });
+            }
+
+            // Period 2 DASHED Shadow Bar (CYAN -> dissolves to MUTED when next day arrives)
+            var p2Alpha = lerp(1.0, 0.34, rw.dissolve);
+            ctx.save();
+            ctx.globalAlpha *= p2Alpha;
+            setDashSafe(ctx, [5, 3.5]);
+            ctx.fillStyle = rw.dissolve > 0.4 ? 'rgba(100,116,139,0.10)' : 'rgba(34,211,238,0.14)';
+            ctx.fillRect(xMid, rw.y - rowH * 0.5, p1CurW, rowH);
+            ctx.strokeStyle = rw.dissolve > 0.4 ? C.muted : C.cyan;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(xMid, rw.y - rowH * 0.5, p1CurW, rowH);
+            setDashSafe(ctx, []);
+
+            // Subtle diagonal discard stroke on dissolved shadow
+            if (rw.dissolve > 0.45) {
+              ctx.strokeStyle = 'rgba(148,163,184,0.55)';
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(xMid + 14, rw.y + rowH * 0.32);
+              ctx.lineTo(xEnd - 14, rw.y - rowH * 0.32);
+              ctx.stroke();
+            }
+            ctx.restore();
+
+            if (rw.enter > 0.65) {
+              if (rw.dissolve > 0.45) {
+                root.drawMath(ctx, '丢弃重算', xMid + winW * 0.5, rw.y, {
+                  size: 11.2, color: C.slate, align: 'center', baseline: 'middle'
+                });
+              } else {
+                root.drawMath(ctx, rw.p2Lbl, xMid + winW * 0.5, rw.y, {
+                  size: 11.5, color: C.cyanBright, align: 'center', baseline: 'middle'
+                });
+              }
+            }
+
+            ctx.restore();
+          }
+
+          // Subtle impact flash on Row 3 sliding lock
+          var r3Flash = seg(p, 0.895, 0.935);
+          if (r3Flash > 0.01 && r3Flash < 0.99 && typeof root.drawImpactFlash === 'function') {
+            root.drawImpactFlash(ctx, calLeft + 2 * calStep, 284, 24, r3Flash, {
+              color: C.emerald, sparks: 8
+            });
+          }
+
+          // Crisp bottom summary line
+          if (footIn > 0.01) {
+            ctx.save();
+            ctx.globalAlpha *= footIn;
+            root.drawMath(
+              ctx,
+              '每天解两期（$10$ 日视野）$\\rightarrow$ 仅执行第 $1$ 期 $\\rightarrow$ 次日右移 $1$ 天重算',
+              390, 366,
+              { size: 13.5, color: C.goldBright, align: 'center', weight: 'bold' }
+            );
+            root.drawMath(
+              ctx,
+              '$5$ 日分期规划，按日滚动执行',
+              390, 396,
+              { size: 11.8, color: C.slate, align: 'center' }
+            );
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+    });
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,36 +1,37 @@
 /**
  * Scene 6 (#w-sec33-06-kink-vs-parabola): 一维对比：平方惩罚必漂移，绝对值尖点锁零（次梯度）
- * Section 3.3 Unified Master Script — 3-Act, 24.0s 3Blue1Brown Mathematical Cinema
+ * Section 3.3 Unified Master Script (Wave R22b) — 4-Act, 30.0s 3Blue1Brown Mathematical Cinema
  * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
  *
- * 本幕唯一使命：光滑的谷底切线必须水平，所以任何非零 g 都会把解推离零点；
- * V 形尖点下方有一整把支撑斜率 [-0.05, 0.05]，所以只要 |g| <= 0.05，解就锁在 0。
+ * 本幕唯一使命：先用名义 CVaR(x) 在空仓处的切线斜率视觉引出边际尾部风险 g = +0.018，
+ * 再展示光滑谷底切线必水平（任何非零 g 都会推离零点），而 V 形尖点下方有一整把支撑斜率
+ * [-0.05, 0.05]，所以只要 |g| <= 0.05，解就锁在 0。
  *
- * Act 1 (p = 0.00..0.33, 7.92s): 光滑谷底：切线水平
- *   - Opens seamlessly from Scene 5 handoff (GOLD V-shape y = 0.05|x|, vertex (330, 300),
- *     x-scale 260 px/unit, y-scale 5000 px/unit).
- *   - BLUE smooth quadratic penalty (rho/2)x^2 appears beside GOLD V-shape with horizontal
- *     tangent (slope 0) at x = 0.
- *   - ORANGE marginal tail risk g = 0.018 tilts parabola to F_2(x) = gx + (rho/2)x^2;
- *     BLUE minimum glides from 0 to x* = -g/rho = -0.36 while its tangent stays strictly flat.
+ * Opening 0px Handoff (p = 0.000..0.025):
+ *   - Opens seamlessly from s69 (GOLD V-shape y = 0.05|x|, vertex (330, 300), SX = 260, SY = 5000,
+ *     x in [-1.0, 0.6], lw = 2.6, #f7b731) with axes through (330, 300); GOLD V dims softly to 0.16
+ *     during p = 0.020..0.055.
  *
- * Act 2 (p = 0.33..0.66, 7.92s): 尖点：两侧都是上坡
- *   - Parabola dims to 0.25 alpha; GOLD V-shape tilts to F_1(x) = gx + rho|x| while its
- *     minimum stays locked at x* = 0; left/right slope triangles show g - rho = -0.032 and
- *     g + rho = +0.068 with uphill arrows pointing away from 0.
- *   - Sweeps g = 0.005 -> 0.018 -> 0.040 -> 0.072 with clean 3-column readout (no borders):
- *     quadratic drifts (-0.10, -0.36, -0.80, -1.44 -> -1) while kink locks at 0 until
- *     g = 0.072 > 0.05 flips the left slope to +0.022 and releases x* to boundary -1.
- *   - Returns to g = 0.018 for a breathing frame before Act 3.
+ * Act 0 (p = 0.025..0.240, 6.45s): 视觉引出边际尾部风险 g = d CVaR / dx |_{x=0} = +0.018
+ *   - Draws smooth convex nominal CVaR(x) = 0.022 + 0.018x + 0.018x^2 above the origin, highlights
+ *     empty position (0, CVaR(0)) at (330, 190), and marks 做空 (x<0) / 做多 (x>0).
+ *   - Draws ORANGE tangent at (330, 190), glides probe to x = +0.50 (460, 145) pulling out right slope
+ *     triangle (dx = +0.5, dCVaR = +0.009, slope g = +0.018) and left downward shorting arrow.
+ *   - Right panel shows CVaR(x) approx CVaR(0) + g x and g = d CVaR/dx|_{x=0} = +0.018; tangent then
+ *     translates vertically down onto (330, 300) as dashed y = g x = 0.018 x while GOLD V brightens to 1.0.
  *
- * Act 3 (p = 0.66..1.00, 8.16s): 次梯度：托得住图像的支撑线
- *   - g returns to 0; a sweeping GOLD fan of supporting lines v in [-0.05, 0.05] rests
- *     beneath the kink while a REJECT-styled dashed line (slope 0.07, MUTED) pierces above.
- *   - Supporting slopes collect onto the vertical slope axis at x = 690 (length 180 px)
- *     forming GOLD interval [-0.05, 0.05] vs BLUE singleton {0}, with ORANGE g = 0.018 inside
- *     and optimality condition 0 in g + [-rho, rho] iff |g| <= rho.
- *   - Closing 0.8s handoff: GOLD interval translates from x = 690 to (300, 230), lays flat
- *     horizontally (no spin rotation), and scales from 180 px to 240 px for Scene 7.
+ * Act 1 (p = 0.240..0.480, 7.20s): 光滑谷底：切线水平
+ *   - BLUE parabola (rho/2)x^2 appears beside GOLD V; dashed orange y = g x blends into
+ *     F_2(x) = g x + (rho/2)x^2 while the flat horizontal tangent glides from 0 to x* = -0.36.
+ *
+ * Act 2 (p = 0.480..0.740, 7.80s): 尖点：两侧都是上坡
+ *   - Parabola dims to 0.25 alpha; GOLD V tilts to F_1(x) = g x + rho|x| locked at x* = 0 with left/right
+ *     slope triangles (-0.032 / +0.068) and 4-level sweep g = 0.005 -> 0.018 -> 0.040 -> 0.072 -> 0.018.
+ *
+ * Act 3 (p = 0.740..1.000, 7.80s): 次梯度：托得住图像的支撑线 + s66 0px 交接
+ *   - Sweeping GOLD supporting-line fan [-0.05, 0.05] vs REJECT dashed slope 0.07; collects onto vertical
+ *     slope axis at x = 690 vs BLUE {0} + ORANGE g = 0.018; p = 0.968..0.996 lays GOLD bar flat horizontally
+ *     at (300, 230), length 240 px, lw = 5.0 for exact 0px handoff to s66.
  *
  * Registers: window.SCENE_STUDIO['w-sec33-06-kink-vs-parabola']
  */
@@ -41,13 +42,15 @@
 
   var WORLD_W = 780;
   var WORLD_H = 440;
-  var DURATION = 24.0;
+  var DURATION = 30.0;
 
   // Visual Bible exact palette (strict 1-to-1 mathematical object color mapping)
   var C = {
     bg: '#060910',
     axis: 'rgba(148,163,184,0.48)',
     grid: 'rgba(148,163,184,0.08)',
+    cyan: '#22d3ee',
+    cyanBright: '#67e8f9',
     gold: '#f7b731',
     goldBright: '#fde68a',
     blue: '#60a5fa',
@@ -58,7 +61,7 @@
     muted: '#64748b'
   };
 
-  // Plot geometry (exact handoff coordinates from Scene 5)
+  // Plot geometry (exact handoff coordinates from s69)
   var OX = 330;
   var OY = 300;
   var SX = 260;      // 260 px per unit x
@@ -69,12 +72,12 @@
   var PLOT_TOP = 24;
   var PLOT_BOT = 418;
 
-  // Vertical slope axis in Act 3 (exact handoff source to Scene 7)
+  // Vertical slope axis in Act 3 (exact handoff source to s66)
   var SLOPE_AX_X = 690;
   var SLOPE_AX_CY = 230;
   var SLOPE_HALF_H = 90; // +-0.05 -> +-90 px (180 px total)
 
-  // Closing handoff target (Scene 7 opening frame)
+  // Closing handoff target (s66 opening frame)
   var HANDOFF_CX = 300;
   var HANDOFF_CY = 230;
   var HANDOFF_HALF_W = 120; // 240 px total horizontal segment
@@ -87,13 +90,16 @@
   ];
 
   var SUBTITLES = [
-    { p0: 0.00, p1: 0.12, text: '一维对比：平方惩罚 $\\frac{\\rho}{2}x^2$ 在原点光滑，切线斜率为 0；$\\rho|x|$ 在原点有一个尖点。' },
-    { p0: 0.12, p1: 0.33, text: '加上很弱的尾部信号 $g = 0.018$：光滑谷底必须切线水平，最优点被推到 $-0.36$。' },
-    { p0: 0.33, p1: 0.46, text: '尖点两侧斜率为 $-0.032$ 和 $+0.068$，向哪边走都是上坡，最优点留在 0。' },
-    { p0: 0.46, p1: 0.66, text: '只要 $|g| \\le 0.05$ 就锁在零点；$g = 0.072$ 超过 $0.05$，才离开零点。' },
-    { p0: 0.66, p1: 0.80, text: '次梯度：一条过尖点、始终不高于函数图像的支撑线的斜率。' },
-    { p0: 0.80, p1: 0.92, text: '所有次梯度组成次微分 $[-0.05, 0.05]$；光滑抛物线只有一个斜率 $\\{0\\}$。' },
-    { p0: 0.92, p1: 1.01, text: '最优性条件：$0 \\in g + [-\\rho, \\rho]$，即 $|g| \\le \\rho$。只有尖点才托得住零仓位。' }
+    { p0: 0.000, p1: 0.095, text: '先看边际尾部风险 $g$ 从何而来：空仓 $x=0$ 附近，名义 $\\text{CVaR}(x)$ 做空下降、做多上升。' },
+    { p0: 0.095, p1: 0.175, text: '在 $x=0$ 处画切线：横跨 $\\Delta x=+0.5$，风险增 $\\Delta\\text{CVaR}=+0.009$，斜率 $g=+0.018$。' },
+    { p0: 0.175, p1: 0.245, text: '去掉不影响最优解的常数 $\\text{CVaR}(0)$，总目标化为线性倾斜项加惩罚：$F(x) = g\\,x + P(x)$。' },
+    { p0: 0.245, p1: 0.320, text: '对比两种惩罚：平方惩罚 $P_2(x)=\\frac{\\rho}{2}x^2$ 原点光滑切线水平，$P_1(x)=\\rho|x|$ 原点有尖点。' },
+    { p0: 0.320, p1: 0.480, text: '竖向叠加 $+g\\,x$ 得 $F_2(x)=g\\,x+\\frac{\\rho}{2}x^2$：光滑谷底切线必水平，最优点被推离到 $-0.36$。' },
+    { p0: 0.480, p1: 0.585, text: '同样叠加 $+g\\,x$ 得 $F_1(x)=g\\,x+\\rho|x|$：原点钉死且两侧斜率 $-0.032 / +0.068$ 皆上坡，锁在 0。' },
+    { p0: 0.585, p1: 0.740, text: '只要 $|g| \\le 0.05$ 就锁在零点；$g = 0.072$ 超过 $0.05$，才离开零点。' },
+    { p0: 0.740, p1: 0.850, text: '次梯度：一条过尖点、始终不高于函数图像的支撑线的斜率。' },
+    { p0: 0.850, p1: 0.935, text: '所有次梯度组成次微分 $[-0.05, 0.05]$；光滑抛物线只有一个斜率 $\\{0\\}$。' },
+    { p0: 0.935, p1: 1.010, text: '最优性条件：$0 \\in g + [-\\rho, \\rho]$，即 $|g| \\le \\rho$。只有尖点才托得住零仓位。' }
   ];
 
   // ---------------------------------------------------------------------------
@@ -134,6 +140,10 @@
 
   function mapY(val) {
     return OY - val * SY;
+  }
+
+  function cvarPlot(x) {
+    return 0.022 + 0.018 * x + 0.018 * x * x;
   }
 
   function fQuad(x, g) {
@@ -324,120 +334,148 @@
     ctx.restore();
   }
 
-  // Draw plot axes, faint grid, and x = -1 boundary hatch
-  function drawPlotAxes(ctx, alpha, hideZeroTick) {
-    if (alpha <= 0.01) return;
+  // Draw clipped line segment y = offset + slope * x across [xA, xB]
+  function drawLinearClipped(ctx, offset, slope, xA, xB, color, lw, dash) {
     ctx.save();
-    ctx.globalAlpha *= alpha;
+    ctx.beginPath();
+    ctx.rect(mapX(X_MIN) - 2, PLOT_TOP, mapX(X_MAX) - mapX(X_MIN) + 4, PLOT_BOT - PLOT_TOP);
+    ctx.clip();
+
+    if (dash) setDashSafe(ctx, dash);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw || 2.0;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(mapX(xA), mapY(offset + slope * xA));
+    ctx.lineTo(mapX(xB), mapY(offset + slope * xB));
+    ctx.stroke();
+    if (dash) setDashSafe(ctx, []);
+    ctx.restore();
+  }
+
+  // Draw plot axes, faint grid, and x = -1 boundary hatch
+  // At p = 0.000, axes match s69's outgoing axes at (330, 300); labels/grid fade in after 0.012
+  function drawPlotAxes(ctx, axesAlpha, detailAlpha, hideZeroTick) {
+    if (axesAlpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha *= axesAlpha;
 
     var leftX = mapX(X_MIN);   // 70
     var rightX = mapX(X_MAX);  // 486
 
-    // Faint reference grid
-    ctx.strokeStyle = C.grid;
-    ctx.lineWidth = 1;
-    var yLevels = [0.04, 0.02, -0.02];
-    for (var yi = 0; yi < yLevels.length; yi++) {
-      var gy = mapY(yLevels[yi]);
+    // Horizontal x-axis and vertical f(x)-axis (present from p = 0.000 to match s69 handoff)
+    drawArrow(ctx, leftX - 6, OY, rightX + 16, OY, C.axis, 1.25, 6.2);
+    drawArrow(ctx, OX, 410, OX, 38, C.axis, 1.25, 6.2);
+
+    var detA = clamp01(detailAlpha);
+    if (detA > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= detA;
+
+      // Faint reference grid
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      var yLevels = [0.04, 0.02, -0.02];
+      for (var yi = 0; yi < yLevels.length; yi++) {
+        var gy = mapY(yLevels[yi]);
+        ctx.beginPath();
+        ctx.moveTo(leftX, gy);
+        ctx.lineTo(rightX, gy);
+        ctx.stroke();
+      }
+
+      // Boundary x = -1 vertical line + diagonal hatching on infeasible left side
+      ctx.strokeStyle = 'rgba(100,116,139,0.58)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.moveTo(leftX, gy);
-      ctx.lineTo(rightX, gy);
+      ctx.moveTo(leftX, 38);
+      ctx.lineTo(leftX, 412);
       ctx.stroke();
-    }
 
-    // Boundary x = -1 vertical line + diagonal hatching on infeasible left side
-    ctx.strokeStyle = 'rgba(100,116,139,0.58)';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(leftX, 38);
-    ctx.lineTo(leftX, 412);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(100,116,139,0.28)';
-    ctx.lineWidth = 1.0;
-    for (var hy = 46; hy <= 406; hy += 12) {
-      ctx.beginPath();
-      ctx.moveTo(leftX, hy);
-      ctx.lineTo(leftX - 9, hy + 8);
-      ctx.stroke();
-    }
-    drawM(ctx, '$x = -1$', leftX - 4, 28, {
-      size: 11, color: C.muted, align: 'center', baseline: 'middle'
-    });
-
-    // Horizontal x-axis and vertical f(x)-axis
-    drawArrow(ctx, leftX - 6, OY, rightX + 16, OY, C.axis, 1.3, 6.5);
-    drawArrow(ctx, OX, 410, OX, 38, C.axis, 1.3, 6.5);
-
-    drawM(ctx, '$x$', rightX + 22, OY, {
-      size: 12.5, color: C.muted, align: 'left', baseline: 'middle'
-    });
-    drawM(ctx, '$f(x)$', OX, 27, {
-      size: 12.5, color: C.muted, align: 'center', baseline: 'middle'
-    });
-
-    // Axis ticks (-1, -0.5, 0, 0.5)
-    var ticks = [
-      { v: -0.5, lbl: '$-0.5$' },
-      { v: 0, lbl: '$0$' },
-      { v: 0.5, lbl: '$0.5$' }
-    ];
-    ctx.strokeStyle = C.axis;
-    ctx.lineWidth = 1.1;
-    for (var ti = 0; ti < ticks.length; ti++) {
-      var tx = mapX(ticks[ti].v);
-      ctx.beginPath();
-      ctx.moveTo(tx, OY - 3);
-      ctx.lineTo(tx, OY + 3);
-      ctx.stroke();
-      if (ticks[ti].v === 0 && hideZeroTick) continue;
-      drawM(ctx, ticks[ti].lbl, ticks[ti].v === 0 ? tx + 10 : tx, OY + 14, {
-        size: 10.5, color: C.muted, align: 'center', baseline: 'middle'
+      ctx.strokeStyle = 'rgba(100,116,139,0.28)';
+      ctx.lineWidth = 1.0;
+      for (var hy = 46; hy <= 406; hy += 12) {
+        ctx.beginPath();
+        ctx.moveTo(leftX, hy);
+        ctx.lineTo(leftX - 9, hy + 8);
+        ctx.stroke();
+      }
+      drawM(ctx, '$x = -1$', leftX - 4, 28, {
+        size: 11, color: C.muted, align: 'center', baseline: 'middle'
       });
+
+      drawM(ctx, '$x$', rightX + 22, OY, {
+        size: 12.5, color: C.muted, align: 'left', baseline: 'middle'
+      });
+      drawM(ctx, '$f(x)$', OX, 27, {
+        size: 12.5, color: C.muted, align: 'center', baseline: 'middle'
+      });
+
+      // Axis ticks (-0.5, 0, 0.5)
+      var ticks = [
+        { v: -0.5, lbl: '$-0.5$' },
+        { v: 0, lbl: '$0$' },
+        { v: 0.5, lbl: '$0.5$' }
+      ];
+      ctx.strokeStyle = C.axis;
+      ctx.lineWidth = 1.1;
+      for (var ti = 0; ti < ticks.length; ti++) {
+        var tx = mapX(ticks[ti].v);
+        ctx.beginPath();
+        ctx.moveTo(tx, OY - 3);
+        ctx.lineTo(tx, OY + 3);
+        ctx.stroke();
+        if (ticks[ti].v === 0 && hideZeroTick) continue;
+        drawM(ctx, ticks[ti].lbl, ticks[ti].v === 0 ? tx + 10 : tx, OY + 14, {
+          size: 10.5, color: C.muted, align: 'center', baseline: 'middle'
+        });
+      }
+
+      ctx.restore();
     }
 
     ctx.restore();
   }
 
-  // Evaluate Act 2 sweep state for p in [0.450, 0.660]
+  // Evaluate Act 2 sweep state for p in [0.580, 0.740]
   function evalAct2Sweep(p) {
-    // 4 stages: 0.005 (0.455..0.495), 0.018 (0.495..0.535), 0.040 (0.535..0.575),
-    // 0.072 (0.575..0.625), then smoothly back to 0.018 (0.625..0.640) + hold to 0.660.
+    // 4 stages: 0.005 (0.580..0.610), 0.018 (0.610..0.642), 0.040 (0.642..0.674),
+    // 0.072 (0.674..0.712), then smoothly back to 0.018 (0.712..0.726) + hold to 0.740.
     var g = 0.018;
     var activeRow = -1;
     var visibleRows = 0;
     var kinkX = 0;
 
-    if (p < 0.455) {
+    if (p < 0.580) {
       g = 0.018;
       activeRow = -1;
       visibleRows = 0;
-    } else if (p < 0.495) {
-      g = lerp(0.018, 0.005, easeInOutCubic(seg(p, 0.455, 0.468)));
+    } else if (p < 0.610) {
+      g = lerp(0.018, 0.005, easeInOutCubic(seg(p, 0.580, 0.592)));
       activeRow = 0;
       visibleRows = 1;
-    } else if (p < 0.535) {
-      g = lerp(0.005, 0.018, easeInOutCubic(seg(p, 0.495, 0.508)));
+    } else if (p < 0.642) {
+      g = lerp(0.005, 0.018, easeInOutCubic(seg(p, 0.610, 0.622)));
       activeRow = 1;
       visibleRows = 2;
-    } else if (p < 0.575) {
-      g = lerp(0.018, 0.040, easeInOutCubic(seg(p, 0.535, 0.548)));
+    } else if (p < 0.674) {
+      g = lerp(0.018, 0.040, easeInOutCubic(seg(p, 0.642, 0.654)));
       activeRow = 2;
       visibleRows = 3;
-    } else if (p < 0.625) {
-      var u3 = easeInOutCubic(seg(p, 0.575, 0.592));
+    } else if (p < 0.712) {
+      var u3 = easeInOutCubic(seg(p, 0.674, 0.688));
       g = lerp(0.040, 0.072, u3);
       activeRow = 3;
       visibleRows = 4;
       // Kink breaks away once g exceeds 0.05
-      var slideFrac = easeOutCubic(seg(p, 0.583, 0.602));
+      var slideFrac = easeOutCubic(seg(p, 0.680, 0.696));
       kinkX = lerp(0, -1.0, slideFrac);
     } else {
-      var uBack = easeInOutCubic(seg(p, 0.625, 0.642));
+      var uBack = easeInOutCubic(seg(p, 0.712, 0.726));
       g = lerp(0.072, 0.018, uBack);
       activeRow = 1;
       visibleRows = 4;
-      kinkX = lerp(-1.0, 0, easeInOutCubic(seg(p, 0.625, 0.640)));
+      kinkX = lerp(-1.0, 0, easeInOutCubic(seg(p, 0.712, 0.725)));
     }
 
     var quadUnconstrained = -g / RHO;
@@ -498,33 +536,282 @@
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // Global fade-out of non-handoff elements during closing 0.8s handoff (p = 0.958..0.976)
-        var stageFadeOut = 1 - easeInOutCubic(seg(p, 0.958, 0.976));
+        // Global fade-out of non-handoff elements during closing 0.8s handoff (p = 0.960..0.976)
+        var stageFadeOut = 1 - easeInOutCubic(seg(p, 0.960, 0.976));
 
-        // Axes fade in right at start and remain until closing handoff
-        var axesAlpha = easeOutCubic(seg(p, 0.002, 0.035)) * stageFadeOut;
-        var hideZeroTick = (p >= 0.06 && p < 0.33);
-        drawPlotAxes(ctx, axesAlpha, hideZeroTick);
+        // Axes match s69 outgoing frame at p = 0.000; grid & labels appear over 0.015..0.040
+        var axesDetailA = easeOutCubic(seg(p, 0.015, 0.040));
+        var hideZeroTick = (p >= 0.285 && p < 0.480);
+        drawPlotAxes(ctx, stageFadeOut, axesDetailA, hideZeroTick);
 
         // =====================================================================
-        // ACT 1 (p = 0.000..0.330): Smooth Valley Tangent Must Be Flat
+        // ACT 0 (p = 0.000..0.240): Opening 0px s69 Handoff + Derive g = +0.018
         // =====================================================================
-        if (p < 0.330) {
-          var act1Hold = 1 - easeInOutCubic(seg(p, 0.312, 0.329));
+        if (p < 0.240) {
+          // GOLD V opens at 1.0 (0px s69 handoff), dims to 0.16 in 0.020..0.055,
+          // then brightens back to 1.0 in 0.184..0.214 in sync with tangent drop
+          var vDim0 = lerp(1.0, 0.16, easeInOutCubic(seg(p, 0.020, 0.055)));
+          var vRise0 = lerp(vDim0, 1.0, easeInOutCubic(seg(p, 0.184, 0.214)));
+          ctx.save();
+          ctx.globalAlpha = vRise0;
+          drawVClipped(ctx, 0, C.gold, 2.6);
+          ctx.restore();
 
-          // GOLD V-shape is ALREADY at 1.0 alpha at p = 0.00 (seamless Scene 5 handoff)
-          var vAlpha1 = lerp(1.0, 0.24, easeInOutCubic(seg(p, 0.105, 0.155)));
+          // Phase 0A (0.035..0.198): Smooth convex nominal CVaR(x) curve & x=0 point
+          var cvarDraw0 = easeOutCubic(seg(p, 0.035, 0.088));
+          var cvarFade0 = 1 - easeInOutCubic(seg(p, 0.182, 0.198));
+          if (cvarDraw0 > 0.01 && cvarFade0 > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = cvarFade0;
 
-          // BLUE parabola draws in over p = 0.015..0.085
-          var quadDraw1 = easeOutCubic(seg(p, 0.015, 0.085));
-          var tilt1 = easeInOutCubic(seg(p, 0.130, 0.245));
+            drawCurveClipped(ctx, cvarPlot, C.cyan, 2.6, cvarDraw0);
+
+            // Curve label cleanly above left-upper branch
+            var cLblA = easeOutCubic(seg(p, 0.055, 0.088));
+            drawM(ctx, '$\\text{CVaR}(x)$', 104, 168, {
+              size: 13.0, color: C.cyanBright, align: 'left', alpha: cLblA, weight: 'bold', halo: true
+            });
+
+            // Highlight empty-position point (0, CVaR(0)) = (330, 190)
+            var pt0A = easeOutCubic(seg(p, 0.055, 0.090));
+            if (pt0A > 0.01) {
+              ctx.save();
+              ctx.globalAlpha *= pt0A;
+              setDashSafe(ctx, [3, 3]);
+              ctx.strokeStyle = 'rgba(103,232,249,0.38)';
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.moveTo(OX, OY);
+              ctx.lineTo(OX, mapY(cvarPlot(0)));
+              ctx.stroke();
+              setDashSafe(ctx, []);
+
+              drawGlowDot(ctx, OX, mapY(cvarPlot(0)), 5.0, C.cyanBright, 0.55);
+              drawM(ctx, '空仓 $(0,\\ \\text{CVaR}(0))$', OX - 14, 164, {
+                size: 11.8, color: C.cyanBright, align: 'right', halo: true
+              });
+
+              // Compact direction hints below x-axis
+              drawM(ctx, '做空 ($x < 0$)', 195, 340, {
+                size: 11.4, color: C.cyanBright, align: 'center'
+              });
+              drawM(ctx, '做多 ($x > 0$)', 418, 340, {
+                size: 11.4, color: C.orangeBright, align: 'center'
+              });
+              ctx.restore();
+            }
+
+            ctx.restore();
+          }
+
+          // Phase 0B (0.085..0.240): Orange tangent at (330, 190) -> slope triangle -> drop to origin
+          var tanIn0 = easeOutCubic(seg(p, 0.085, 0.108));
+          if (tanIn0 > 0.01) {
+            // Finish vertical drop by p = 0.214 so tangent is cleanly settled at origin by p = 0.215
+            var dropT0 = easeInOutCubic(seg(p, 0.184, 0.214));
+            var curOffset0 = lerp(0.022, 0.0, dropT0);
+            // Keep left tangent tail clean of left-lower label during slope phase, extend when dropped
+            var tanXMin0 = lerp(-0.46, -0.75, dropT0);
+
+            ctx.save();
+            ctx.globalAlpha = tanIn0;
+
+            // Tangent becomes dashed as it drops to the origin as y = gx = 0.018x
+            var useDash = dropT0 > 0.25 ? [6, 4] : null;
+            drawLinearClipped(ctx, curOffset0, 0.018, tanXMin0, 0.60, C.orange, 2.2, useDash);
+
+            // Origin marker rides down with the tangent from (330, 190) to (330, 300)
+            if (dropT0 > 0.02) {
+              drawGlowDot(ctx, OX, mapY(curOffset0), 4.0, C.orangeBright, 0.45);
+              // Vertical downward drop arrow showing subtraction of constant CVaR(0)
+              var dropEndY = lerp(192, 282, dropT0);
+              if (dropEndY - 192 > 8) {
+                drawArrow(ctx, OX + 12, 192, OX + 12, dropEndY, C.cyanBright, 1.8, 6.5);
+              }
+              var dropLblA = easeOutCubic(seg(p, 0.198, 0.210));
+              if (dropLblA > 0.01) {
+                drawM(ctx, '去常数 $\\text{CVaR}(0)$', OX, 174, {
+                  size: 11.8, color: C.cyanBright, align: 'center', alpha: dropLblA, weight: 'bold', halo: true
+                });
+              }
+            }
+            if (dropT0 > 0.65) {
+              var gxTagA = easeOutCubic(clamp01((dropT0 - 0.65) / 0.35));
+              // Cleanly below the dashed orange line (y=269..246), well clear of GOLD V (y<=213) and x=0.5 tick (y=314)
+              drawM(ctx, '$y = g\\,x = 0.018\\,x$', 422, 284, {
+                size: 12.0, color: C.orangeBright, align: 'left', alpha: gxTagA, weight: 'bold', halo: true
+              });
+            }
+
+            ctx.restore();
+
+            // Probe + orange right slope triangle (0.095..0.198)
+            var tri0Fade = 1 - easeInOutCubic(seg(p, 0.182, 0.198));
+            var probeT0 = easeInOutCubic(seg(p, 0.092, 0.128));
+            if (probeT0 > 0.01 && tri0Fade > 0.01) {
+              var xProbe = 0.50 * probeT0;
+              var px0 = OX;
+              var py0 = mapY(0.022); // 190
+              var pxP = mapX(xProbe);
+              var pyP = mapY(0.022 + 0.018 * xProbe); // 190 -> 145
+
+              ctx.save();
+              ctx.globalAlpha = tri0Fade;
+
+              // Right-angle triangle legs
+              setDashSafe(ctx, [4, 3]);
+              ctx.strokeStyle = C.orangeBright;
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(px0, py0);
+              ctx.lineTo(pxP, py0);
+              ctx.lineTo(pxP, pyP);
+              ctx.stroke();
+              setDashSafe(ctx, []);
+
+              // Moving probe dot along tangent
+              drawGlowDot(ctx, pxP, pyP, 4.6, C.orangeBright, 0.50);
+
+              // Triangle numeric callouts (cleanly clear of right panel x >= 540)
+              var triLblA = easeOutCubic(seg(p, 0.108, 0.128));
+              if (triLblA > 0.01) {
+                drawM(ctx, '$\\Delta x = +0.5$', 395, 208, {
+                  size: 11.8, color: C.orangeBright, align: 'center', alpha: triLblA, halo: true
+                });
+                drawM(ctx, '$\\Delta\\text{CVaR}$', 468, 159, {
+                  size: 11.2, color: C.orangeBright, align: 'left', alpha: triLblA, halo: true
+                });
+                drawM(ctx, '$= +0.009$', 468, 176, {
+                  size: 11.2, color: C.orangeBright, align: 'left', alpha: triLblA, halo: true
+                });
+                drawM(ctx, '斜率 $g = \\frac{+0.009}{+0.5} = +0.018$', 418, 92, {
+                  size: 12.4, color: C.orangeBright, align: 'center', alpha: triLblA, weight: 'bold', halo: true
+                });
+              }
+
+              // Short left downward arrow showing shorting lowers CVaR, label cleanly in open space away from tangent
+              var shortArrA = easeOutCubic(seg(p, 0.106, 0.124));
+              if (shortArrA > 0.01) {
+                var sxL = mapX(-0.45);
+                ctx.save();
+                ctx.globalAlpha *= shortArrA;
+                drawArrow(ctx, sxL, 190, sxL, 212, C.cyanBright, 2.0, 6.5);
+                drawM(ctx, '做空 $\\Rightarrow$ CVaR 降', 182, 266, {
+                  size: 11.8, color: C.cyanBright, align: 'center', weight: 'bold', halo: true
+                });
+                ctx.restore();
+              }
+
+              ctx.restore();
+            }
+          }
+        }
+
+        // Phase 0C right-panel derivation block (stays alpha = 1.00 across 0.165..0.268,
+        // fades cleanly 0.268..0.296 strictly before Act 1 right-panel enters at 0.310)
+        if (p >= 0.148 && p < 0.296) {
+          var rp0In = easeOutCubic(seg(p, 0.148, 0.165));
+          var rp0Out = 1 - easeInOutCubic(seg(p, 0.268, 0.295));
+          var rp0A = rp0In * rp0Out;
+          if (rp0A > 0.01) {
+            drawM(ctx, '$\\text{CVaR}(x) \\approx \\text{CVaR}(0) + g\\,x$', 542, 66, {
+              size: 12.8, color: C.text, align: 'left', alpha: rp0A
+            });
+            drawM(ctx, '$g = \\left.\\frac{\\mathrm{d}\\,\\text{CVaR}}{\\mathrm{d}x}\\right|_{x=0} = +0.018$', 542, 122, {
+              size: 13.0, color: C.orangeBright, align: 'left', alpha: rp0A, weight: 'bold'
+            });
+            drawM(ctx, '边际尾部风险', 542, 154, {
+              size: 11.4, color: C.muted, align: 'left', alpha: rp0A
+            });
+            var fIntroA = easeOutCubic(seg(p, 0.172, 0.192)) * rp0Out;
+            if (fIntroA > 0.01) {
+              drawM(ctx, '去常数 $\\text{CVaR}(0)$：', 542, 196, {
+                size: 11.8, color: C.cyanBright, align: 'left', alpha: fIntroA
+              });
+              drawM(ctx, '$\\Rightarrow F(x) = g\\,x + P(x)$', 542, 222, {
+                size: 13.2, color: C.goldBright, align: 'left', alpha: fIntroA, weight: 'bold'
+              });
+            }
+          }
+        }
+
+        // Smooth fade-out tail for drop arrow & label right after Act 0 ends (0.240..0.258)
+        if (p >= 0.240 && p < 0.258) {
+          var dropTailA = 1 - easeInOutCubic(seg(p, 0.240, 0.258));
+          if (dropTailA > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = dropTailA;
+            drawArrow(ctx, OX + 12, 192, OX + 12, 282, C.cyanBright, 1.8, 6.5);
+            drawM(ctx, '去常数 $\\text{CVaR}(0)$', OX, 174, {
+              size: 11.8, color: C.cyanBright, align: 'center', weight: 'bold', halo: true
+            });
+            ctx.restore();
+          }
+        }
+
+        // =====================================================================
+        // ACT 1 (p = 0.240..0.480): Smooth Valley Tangent Must Be Flat
+        // =====================================================================
+        if (p >= 0.240 && p < 0.480) {
+          var act1Hold = 1 - easeInOutCubic(seg(p, 0.464, 0.479));
+
+          // GOLD V dims smoothly 1.0 -> 0.24 while parabola takes focus
+          var vAlpha1 = lerp(1.0, 0.24, easeInOutCubic(seg(p, 0.312, 0.352)));
+
+          // BLUE parabola draws in over p = 0.246..0.296
+          var quadDraw1 = easeOutCubic(seg(p, 0.246, 0.296));
+          var tilt1 = easeInOutCubic(seg(p, 0.320, 0.382));
           var g1 = 0.018 * tilt1;
 
-          // Draw BLUE parabola beneath GOLD V (so V stays on top layer as specified)
+          // Carry over dashed orange y = gx from Act 0 (stays visible during superposition, dims softly after)
+          var gxCarryA = lerp(0.82, 0.34, easeInOutCubic(seg(p, 0.375, 0.425))) * act1Hold;
+          if (gxCarryA > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = gxCarryA;
+            drawLinearClipped(ctx, 0, 0.018, -0.75, 0.60, C.orange, 1.8, [6, 4]);
+            ctx.restore();
+          }
+
+          // Faint dashed BLUE ghost of pure P_2(x) = (rho/2)x^2 during tilt superposition
+          var p2GhostA = easeOutCubic(seg(p, 0.318, 0.336)) * act1Hold;
+          if (p2GhostA > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = p2GhostA * 0.36;
+            drawCurveClipped(ctx, function (x) { return fQuad(x, 0); }, C.blue, 1.6, 1.0, [5, 4]);
+            ctx.restore();
+          }
+
+          // Draw BLUE parabola beneath GOLD V (so V stays on top layer)
           if (quadDraw1 > 0.01) {
             ctx.save();
             ctx.globalAlpha = 1.0;
             drawCurveClipped(ctx, function (x) { return fQuad(x, g1); }, C.blueBright, 2.8, quadDraw1);
+            ctx.restore();
+          }
+
+          // Two vertical ORANGE superposition arrows (+gx) at x = -0.55 (down) and x = +0.35 (up)
+          var sup1A = easeOutCubic(seg(p, 0.326, 0.352)) * (1 - easeInOutCubic(seg(p, 0.438, 0.464))) * act1Hold;
+          if (sup1A > 0.01 && tilt1 > 0.08) {
+            ctx.save();
+            ctx.globalAlpha = sup1A;
+            var sxL1 = mapX(-0.55);
+            var syL1a = mapY(fQuad(-0.55, 0));
+            var syL1b = mapY(fQuad(-0.55, g1));
+            if (Math.abs(syL1b - syL1a) > 6) {
+              drawArrow(ctx, sxL1, syL1a, sxL1, syL1b, C.orangeBright, 1.8, 6.2);
+              drawM(ctx, '$+gx$', sxL1 - 8, (syL1a + syL1b) * 0.5, {
+                size: 11.4, color: C.orangeBright, align: 'right', weight: 'bold', halo: true
+              });
+            }
+            var sxR1 = mapX(0.35);
+            var syR1a = mapY(fQuad(0.35, 0));
+            var syR1b = mapY(fQuad(0.35, g1));
+            if (Math.abs(syR1b - syR1a) > 6) {
+              drawArrow(ctx, sxR1, syR1a, sxR1, syR1b, C.orangeBright, 1.8, 6.2);
+              drawM(ctx, '$+gx$', sxR1 + 8, (syR1a + syR1b) * 0.5, {
+                size: 11.4, color: C.orangeBright, align: 'left', weight: 'bold', halo: true
+              });
+            }
             ctx.restore();
           }
 
@@ -534,19 +821,19 @@
           drawVClipped(ctx, 0, C.gold, 2.6);
           ctx.restore();
 
-          // Curve identification labels in opening phase (fade before right-panel detail)
-          var introLblA = easeOutCubic(seg(p, 0.040, 0.085)) * (1 - easeInOutCubic(seg(p, 0.125, 0.160)));
+          // Pure penalty curve labels P_1(x), P_2(x) in opening phase (fade before right-panel detail)
+          var introLblA = easeOutCubic(seg(p, 0.256, 0.286)) * (1 - easeInOutCubic(seg(p, 0.308, 0.324)));
           if (introLblA > 0.01) {
-            drawM(ctx, '$\\rho|x|$', 456, 134, {
-              size: 14.5, color: C.goldBright, align: 'left', alpha: introLblA, halo: true
+            drawM(ctx, '$P_1(x) = \\rho|x|$', 446, 134, {
+              size: 13.6, color: C.goldBright, align: 'left', alpha: introLblA, halo: true
             });
-            drawM(ctx, '$\\frac{\\rho}{2}x^2$', 456, 232, {
-              size: 14.5, color: C.blueBright, align: 'left', alpha: introLblA, halo: true
+            drawM(ctx, '$P_2(x) = \\frac{\\rho}{2}x^2$', 446, 232, {
+              size: 13.6, color: C.blueBright, align: 'left', alpha: introLblA, halo: true
             });
           }
 
           // Horizontal tangent at parabola minimum (slides with minimum from 0 to -0.36)
-          var tanA1 = easeOutCubic(seg(p, 0.060, 0.100)) * act1Hold;
+          var tanA1 = easeOutCubic(seg(p, 0.280, 0.312)) * act1Hold;
           if (tanA1 > 0.01) {
             var xMin1 = -g1 / RHO;
             var yMinVal1 = fQuad(xMin1, g1);
@@ -589,47 +876,47 @@
               size: 12.2, color: C.blueBright, align: 'center', halo: true
             });
 
-            // Numeric x* readout above x-axis once settled near -0.36
-            var xTagA = easeOutCubic(seg(p, 0.215, 0.260)) * act1Hold;
+            // Numeric x* readout above x-axis once settled near -0.36 (full alpha = 1.0 by p = 0.380)
+            var xTagA = easeOutCubic(seg(p, 0.352, 0.376)) * act1Hold;
             if (xTagA > 0.01) {
               drawM(ctx, '$x^* = -0.36$', pxMin1, OY - 26, {
-                size: 12.2, color: C.blueBright, align: 'center', alpha: xTagA, halo: true
+                size: 12.4, color: C.blueBright, align: 'center', alpha: xTagA, weight: 'bold', halo: true
               });
             }
 
             ctx.restore();
           }
 
-          // Right-panel Act 1: g = 0.018 indicator & formula readout (x >= 540, align:'left')
-          var gIntroA = easeOutCubic(seg(p, 0.100, 0.145)) * act1Hold;
+          // Right-panel Act 1: total objective composition & formula readout (x >= 540, align:'left')
+          var gIntroA = easeOutCubic(seg(p, 0.310, 0.342)) * act1Hold;
           if (gIntroA > 0.01) {
             ctx.save();
             ctx.globalAlpha = gIntroA;
-            drawArrow(ctx, 540, 56, 578, 56, C.orange, 2.2, 7.5);
-            drawM(ctx, '$g = 0.018$', 588, 56, {
-              size: 14.5, color: C.orangeBright, align: 'left', weight: 'bold'
+            drawArrow(ctx, 540, 54, 578, 54, C.orange, 2.2, 7.5);
+            drawM(ctx, '$g = 0.018$', 588, 54, {
+              size: 14.2, color: C.orangeBright, align: 'left', weight: 'bold'
             });
-            drawM(ctx, '边际尾部风险', 540, 79, {
-              size: 11.5, color: C.muted, align: 'left'
+            drawM(ctx, '总目标 $=$ 风险斜率 $+$ 平方惩罚', 540, 82, {
+              size: 11.6, color: C.text, align: 'left'
             });
             ctx.restore();
           }
 
-          var eq1A = easeOutCubic(seg(p, 0.105, 0.142)) * act1Hold;
+          var eq1A = easeOutCubic(seg(p, 0.315, 0.348)) * act1Hold;
           if (eq1A > 0.01) {
-            drawM(ctx, '$F_2(x) = gx + \\frac{\\rho}{2}x^2$', 540, 122, {
+            drawM(ctx, '$F_2(x) = g\\,x + \\frac{\\rho}{2}x^2$', 540, 122, {
               size: 14.4, color: C.blueBright, align: 'left', alpha: eq1A, weight: 'bold'
             });
           }
 
-          var sol1A = easeOutCubic(seg(p, 0.185, 0.232)) * act1Hold;
+          var sol1A = easeOutCubic(seg(p, 0.340, 0.365)) * act1Hold;
           if (sol1A > 0.01) {
             drawM(ctx, '$x^* = -\\frac{g}{\\rho} = -\\frac{0.018}{0.05} = -0.36$', 540, 172, {
               size: 14.2, color: C.blueBright, align: 'left', alpha: sol1A, weight: 'bold'
             });
           }
 
-          var note1A = easeOutCubic(seg(p, 0.250, 0.295)) * act1Hold;
+          var note1A = easeOutCubic(seg(p, 0.412, 0.445)) * act1Hold;
           if (note1A > 0.01) {
             drawM(ctx, '光滑谷底切线必水平', 540, 224, {
               size: 12.5, color: C.text, align: 'left', alpha: note1A
@@ -641,23 +928,23 @@
         }
 
         // =====================================================================
-        // ACT 2 (p = 0.330..0.660): Kink Locks Zero Until |g| > 0.05
+        // ACT 2 (p = 0.480..0.740): Kink Locks Zero Until |g| > 0.05
         // =====================================================================
-        if (p >= 0.330 && p < 0.660) {
-          var act2In = easeOutCubic(seg(p, 0.332, 0.354));
-          var act2Out = 1 - easeInOutCubic(seg(p, 0.642, 0.659));
+        if (p >= 0.480 && p < 0.740) {
+          var act2In = easeOutCubic(seg(p, 0.482, 0.502));
+          var act2Out = 1 - easeInOutCubic(seg(p, 0.724, 0.739));
           var act2A = act2In * act2Out;
 
-          // Determine current g & minima (Phase 2A: 0.33..0.45 fixed g=0.018 tilt; Phase 2B: sweep)
-          var tiltV2 = easeInOutCubic(seg(p, 0.340, 0.398));
+          // Phase 2A: 0.480..0.580 fixed g=0.018 tilt; Phase 2B: 0.580..0.740 sweep
+          var tiltV2 = easeInOutCubic(seg(p, 0.488, 0.526));
           var sw = evalAct2Sweep(p);
-          var gV2 = p < 0.455 ? (0.018 * tiltV2) : sw.g;
-          var gQ2 = p < 0.455 ? 0.018 : sw.g;
-          var kinkX2 = p < 0.455 ? 0 : sw.kinkX;
-          var quadX2 = p < 0.455 ? -0.36 : sw.quadX;
+          var gV2 = p < 0.580 ? (0.018 * tiltV2) : sw.g;
+          var gQ2 = p < 0.580 ? 0.018 : sw.g;
+          var kinkX2 = p < 0.580 ? 0 : sw.kinkX;
+          var quadX2 = p < 0.580 ? -0.36 : sw.quadX;
 
           // Smoothly dim BLUE parabola from 1.0 -> 0.25 at Act 2 entry, then fade to 0 at exit
-          var quadGhostA = lerp(1.0, 0.25, easeInOutCubic(seg(p, 0.330, 0.356))) * act2Out;
+          var quadGhostA = lerp(1.0, 0.25, easeInOutCubic(seg(p, 0.480, 0.502))) * act2Out;
           if (quadGhostA > 0.01) {
             ctx.save();
             ctx.globalAlpha = quadGhostA;
@@ -669,7 +956,6 @@
             ctx.beginPath();
             ctx.arc(qpx, qpyDraw, 4.2, 0, Math.PI * 2);
             ctx.fill();
-            // Subtle downward chevron if clamped parabola value sits below plot floor
             if (qpyRaw > PLOT_BOT - 4) {
               ctx.strokeStyle = C.blueBright;
               ctx.lineWidth = 1.4;
@@ -682,12 +968,46 @@
             ctx.restore();
           }
 
+          // Faint dashed GOLD ghost of pure P_1(x) = rho|x| + vertical +gx arrows during initial tilt (0.486..0.550)
+          var p1SupA = easeOutCubic(seg(p, 0.486, 0.500)) * (1 - easeInOutCubic(seg(p, 0.540, 0.550)));
+          if (p1SupA > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = p1SupA * 0.36;
+            drawCurveClipped(ctx, function (x) { return fKink(x, 0); }, C.gold, 1.6, 1.0, [5, 4]);
+            ctx.restore();
+          }
+
           // Active GOLD V-shape F_1(x) = g*x + rho*|x| (smoothly rises from 0.24 -> 1.0 at entry)
-          var vAlpha2 = lerp(0.24, 1.0, easeInOutCubic(seg(p, 0.330, 0.354)));
+          var vAlpha2 = lerp(0.24, 1.0, easeInOutCubic(seg(p, 0.480, 0.502)));
           ctx.save();
           ctx.globalAlpha = vAlpha2;
           drawVClipped(ctx, gV2, C.gold, 2.8);
           ctx.restore();
+
+          // Two short vertical ORANGE superposition arrows (+gx) at x = -0.55 & x = +0.35 before slope triangles enter
+          if (p1SupA > 0.01 && tiltV2 > 0.10) {
+            ctx.save();
+            ctx.globalAlpha = p1SupA;
+            var sxL2 = mapX(-0.55);
+            var syL2a = mapY(fKink(-0.55, 0));
+            var syL2b = mapY(fKink(-0.55, gV2));
+            if (Math.abs(syL2b - syL2a) > 6) {
+              drawArrow(ctx, sxL2, syL2a, sxL2, syL2b, C.orangeBright, 1.8, 6.2);
+              drawM(ctx, '$+gx$', sxL2 - 8, (syL2a + syL2b) * 0.5, {
+                size: 11.4, color: C.orangeBright, align: 'right', weight: 'bold', halo: true
+              });
+            }
+            var sxR2 = mapX(0.35);
+            var syR2a = mapY(fKink(0.35, 0));
+            var syR2b = mapY(fKink(0.35, gV2));
+            if (Math.abs(syR2b - syR2a) > 6) {
+              drawArrow(ctx, sxR2, syR2a, sxR2, syR2b, C.orangeBright, 1.8, 6.2);
+              drawM(ctx, '$+gx$', sxR2 + 8, (syR2a + syR2b) * 0.5, {
+                size: 11.4, color: C.orangeBright, align: 'left', weight: 'bold', halo: true
+              });
+            }
+            ctx.restore();
+          }
 
           // GOLD optimum dot (stays locked at (330, 300) for |g| <= 0.05; slides to -1 at g = 0.072)
           var kpx = mapX(kinkX2);
@@ -699,14 +1019,14 @@
             ctx.restore();
           }
 
-          // Impact flash at kink when g breaks past 0.05 (p = 0.580..0.606)
-          var breakFlashP = seg(p, 0.580, 0.606);
+          // Impact flash at kink when g breaks past 0.05 (p = 0.678..0.698)
+          var breakFlashP = seg(p, 0.678, 0.698);
           if (breakFlashP > 0.01 && breakFlashP < 0.99 && typeof root.drawImpactFlash === 'function') {
             root.drawImpactFlash(ctx, OX, OY, 34, breakFlashP, { color: C.gold, sparks: 10 });
           }
 
-          // Phase 2A (p = 0.382..0.460): Left & right slope triangles + uphill arrows
-          var triA = easeOutCubic(seg(p, 0.382, 0.415)) * (1 - easeInOutCubic(seg(p, 0.448, 0.462)));
+          // Phase 2A (p = 0.551..0.584): Left & right slope triangles + uphill arrows (strictly after +gx arrows exit)
+          var triA = easeOutCubic(seg(p, 0.551, 0.562)) * (1 - easeInOutCubic(seg(p, 0.574, 0.584)));
           if (triA > 0.01) {
             ctx.save();
             ctx.globalAlpha = triA;
@@ -772,7 +1092,7 @@
           }
 
           // Left-branch positive slope callout when g = 0.072 pushes GOLD dot to -1
-          var breakLblA = easeOutCubic(seg(p, 0.588, 0.604)) * (1 - easeInOutCubic(seg(p, 0.622, 0.634)));
+          var breakLblA = easeOutCubic(seg(p, 0.684, 0.698)) * (1 - easeInOutCubic(seg(p, 0.708, 0.718)));
           if (breakLblA > 0.01) {
             drawM(ctx, '$g - \\rho = +0.022 > 0$', 146, 336, {
               size: 12.2, color: C.goldBright, align: 'left', alpha: breakLblA, halo: true
@@ -782,25 +1102,24 @@
           }
 
           // Top-right formula throughout Act 2
-          drawM(ctx, '$F_1(x) = gx + \\rho|x|$', 544, 52, {
-            size: 14.5, color: C.goldBright, align: 'left', alpha: act2A, weight: 'bold'
+          drawM(ctx, '总目标 $F_1(x) = g\\,x + \\rho|x|$', 540, 52, {
+            size: 13.4, color: C.goldBright, align: 'left', alpha: act2A, weight: 'bold'
           });
 
           // Live g readout during Phase 2A (before table takes over)
-          var gRead2A = easeOutCubic(seg(p, 0.345, 0.375)) * (1 - easeInOutCubic(seg(p, 0.448, 0.464)));
+          var gRead2A = easeOutCubic(seg(p, 0.492, 0.516)) * (1 - easeInOutCubic(seg(p, 0.572, 0.584)));
           if (gRead2A > 0.01) {
             drawM(ctx, '$g = 0.018 < 0.05$', 544, 84, {
               size: 13.0, color: C.orangeBright, align: 'left', alpha: gRead2A
             });
           }
 
-          // Phase 2B (p = 0.455..0.665): 3-column aligned readout (NO table lines, NO boxes)
-          var tblA = easeOutCubic(seg(p, 0.455, 0.475)) * act2Out;
+          // Phase 2B (p = 0.580..0.739): 3-column aligned readout (NO table lines, NO boxes)
+          var tblA = easeOutCubic(seg(p, 0.580, 0.598)) * act2Out;
           if (tblA > 0.01) {
             ctx.save();
             ctx.globalAlpha = tblA;
 
-            // Column headers (right-aligned, generous spacing)
             var col1X = 592;
             var col2X = 684;
             var col3X = 754;
@@ -843,12 +1162,11 @@
         }
 
         // =====================================================================
-        // ACT 3 (p = 0.660..1.000): Subgradients, Slope Axis & Scene 7 Handoff
+        // ACT 3 (p = 0.740..1.000): Subgradients, Slope Axis & s66 0px Handoff
         // =====================================================================
-        if (p >= 0.660) {
-          var act3In = easeOutCubic(seg(p, 0.660, 0.688));
+        if (p >= 0.740) {
           // g smoothly drops from 0.018 back to 0 at start of Act 3
-          var g3 = lerp(0.018, 0, easeInOutCubic(seg(p, 0.660, 0.685)));
+          var g3 = lerp(0.018, 0, easeInOutCubic(seg(p, 0.740, 0.760)));
 
           // Draw GOLD V-shape until closing handoff fade
           if (stageFadeOut > 0.01) {
@@ -859,18 +1177,16 @@
           }
 
           // Supporting line fan through kink (OX, OY)
-          var fanA = easeOutCubic(seg(p, 0.682, 0.720)) * stageFadeOut;
+          var fanA = easeOutCubic(seg(p, 0.758, 0.788)) * stageFadeOut;
           if (fanA > 0.01) {
             ctx.save();
             ctx.globalAlpha = fanA;
 
-            // Clip fan neatly inside plot box
             ctx.save();
             ctx.beginPath();
             ctx.rect(mapX(X_MIN), PLOT_TOP, mapX(X_MAX) - mapX(X_MIN), PLOT_BOT - PLOT_TOP);
             ctx.clip();
 
-            // Subtle wedge fill between slope -0.05 and +0.05 on both sides of kink
             ctx.fillStyle = 'rgba(247,183,49,0.065)';
             ctx.beginPath();
             ctx.moveTo(OX, OY);
@@ -886,7 +1202,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Static faint fan rays spanning [-0.05, +0.05]
             var nRays = 9;
             ctx.strokeStyle = 'rgba(247,183,49,0.22)';
             ctx.lineWidth = 1.0;
@@ -898,8 +1213,7 @@
               ctx.stroke();
             }
 
-            // Bright animated sweeping supporting line v(p) in [-0.05, +0.05]
-            var sweepPhase = seg(p, 0.685, 0.920);
+            var sweepPhase = seg(p, 0.760, 0.945);
             var activeSlope = 0.046 * Math.sin(sweepPhase * Math.PI * 3.4);
             ctx.strokeStyle = C.goldBright;
             ctx.lineWidth = 2.0;
@@ -910,13 +1224,12 @@
 
             ctx.restore();
 
-            // Kink vertex dot
             drawGlowDot(ctx, OX, OY, 4.8, C.gold, 0.45);
             ctx.restore();
           }
 
           // Rejected non-supporting line: slope +0.07 (MUTED dashed, pierces above right branch)
-          var rejA = easeOutCubic(seg(p, 0.720, 0.748)) * (1 - easeInOutCubic(seg(p, 0.782, 0.799)));
+          var rejA = easeOutCubic(seg(p, 0.788, 0.810)) * (1 - easeInOutCubic(seg(p, 0.834, 0.847)));
           if (rejA > 0.01) {
             ctx.save();
             ctx.globalAlpha = rejA;
@@ -936,12 +1249,10 @@
             setDashSafe(ctx, []);
             ctx.restore();
 
-            // Piercing point marker above V right branch at x = 0.44
             var pierceX = mapX(0.44);
             var pierceY = mapY(0.07 * 0.44);
             drawRejectCross(ctx, pierceX, pierceY, 5.5, C.muted, 2.0);
 
-            // Clean leader line to open space above right branch
             ctx.strokeStyle = 'rgba(100,116,139,0.55)';
             ctx.lineWidth = 1.0;
             ctx.beginPath();
@@ -956,8 +1267,8 @@
             ctx.restore();
           }
 
-          // Phase 3A definition (p = 0.680..0.799) — retires completely before slope axis enters at 0.800
-          var def3A = easeOutCubic(seg(p, 0.680, 0.712)) * (1 - easeInOutCubic(seg(p, 0.782, 0.799)));
+          // Phase 3A definition (p = 0.756..0.847) — retires completely before slope axis enters at 0.848
+          var def3A = easeOutCubic(seg(p, 0.756, 0.782)) * (1 - easeInOutCubic(seg(p, 0.834, 0.847)));
           if (def3A > 0.01) {
             drawM(ctx, '次梯度 $v$：', 540, 118, {
               size: 13.5, color: C.goldBright, align: 'left', alpha: def3A, weight: 'bold'
@@ -970,20 +1281,18 @@
             });
           }
 
-          // Phase 3B (p = 0.800..0.976): Vertical slope axis at x = 690
-          var axis3A = easeOutCubic(seg(p, 0.800, 0.826)) * stageFadeOut;
+          // Phase 3B (p = 0.848..0.976): Vertical slope axis at x = 690
+          var axis3A = easeOutCubic(seg(p, 0.848, 0.868)) * stageFadeOut;
           if (axis3A > 0.01) {
             ctx.save();
             ctx.globalAlpha = axis3A;
 
-            // Vertical slope axis spine
             drawArrow(ctx, SLOPE_AX_X, SLOPE_AX_CY + 118, SLOPE_AX_X, SLOPE_AX_CY - 126, C.axis, 1.4, 6.5);
             drawM(ctx, '斜率 $v$', SLOPE_AX_X, SLOPE_AX_CY - 144, {
               size: 12.0, color: C.muted, align: 'center'
             });
 
-            // Subtle collector arcs routed cleanly BELOW the subdifferential formula (zero graze)
-            var collectA = easeOutCubic(seg(p, 0.804, 0.836)) * (1 - easeInOutCubic(seg(p, 0.890, 0.925)));
+            var collectA = easeOutCubic(seg(p, 0.850, 0.875)) * (1 - easeInOutCubic(seg(p, 0.916, 0.942)));
             if (collectA > 0.01) {
               ctx.save();
               ctx.globalAlpha *= collectA * 0.34;
@@ -1000,7 +1309,6 @@
               ctx.restore();
             }
 
-            // Ticks on slope axis (+0.05, 0, -0.05)
             ctx.strokeStyle = C.axis;
             ctx.lineWidth = 1.2;
             var sTicks = [
@@ -1018,8 +1326,7 @@
               });
             }
 
-            // Freshman gloss + bright subdifferential formula cleanly above collector arc
-            var subLblA = easeOutCubic(seg(p, 0.806, 0.830));
+            var subLblA = easeOutCubic(seg(p, 0.852, 0.872));
             drawM(ctx, '次微分（支撑线斜率范围）', SLOPE_AX_X - 28, 104, {
               size: 11.8, color: C.text, align: 'right', alpha: subLblA, halo: true
             });
@@ -1027,8 +1334,7 @@
               size: 13.0, color: C.goldBright, align: 'right', alpha: subLblA, weight: 'bold', halo: true
             });
 
-            // Parabola singleton {0} on slope axis (BLUE dot)
-            var blueDotA = easeOutCubic(seg(p, 0.842, 0.872));
+            var blueDotA = easeOutCubic(seg(p, 0.880, 0.904));
             if (blueDotA > 0.01) {
               ctx.save();
               ctx.globalAlpha *= blueDotA;
@@ -1039,10 +1345,9 @@
               ctx.restore();
             }
 
-            // ORANGE g = 0.018 marker inside [-0.05, 0.05] (p = 0.918..0.960)
-            var gMarkA = easeOutCubic(seg(p, 0.918, 0.942));
+            var gMarkA = easeOutCubic(seg(p, 0.932, 0.950));
             if (gMarkA > 0.01) {
-              var gyMark = SLOPE_AX_CY - (0.018 / RHO) * SLOPE_HALF_H; // 230 - 32.4 = 197.6
+              var gyMark = SLOPE_AX_CY - (0.018 / RHO) * SLOPE_HALF_H;
               ctx.save();
               ctx.globalAlpha *= gMarkA;
               drawGlowDot(ctx, SLOPE_AX_X, gyMark, 4.8, C.orange, 0.55);
@@ -1050,7 +1355,6 @@
                 size: 12.0, color: C.orangeBright, align: 'right', weight: 'bold', halo: true
               });
 
-              // Optimality condition formula (align:'left' as specified)
               drawM(ctx, '$0 \\in g + [-\\rho, \\rho]$ 当且仅当 $|g| \\le \\rho$', 506, 386, {
                 size: 12.8, color: C.goldBright, align: 'left', weight: 'bold', halo: true
               });
@@ -1061,17 +1365,16 @@
           }
 
           // ===================================================================
-          // GOLD Subdifferential Interval & Closing 0.8s Handoff to Scene 7
-          // Vertical at x=690, len=180px -> Horizontal at (300,230), len=240px
+          // GOLD Subdifferential Interval & Closing 0px Handoff to s66
+          // Vertical at x=690, len=180px -> Horizontal at (300,230), len=240px, lw=5.0
           // NO full rotation in Scene 6 (only lays flat from vertical to horizontal)
           // ===================================================================
-          var barAppear = easeOutCubic(seg(p, 0.818, 0.858));
+          var barAppear = easeOutCubic(seg(p, 0.858, 0.888));
           if (barAppear > 0.01) {
-            var handoffT = easeInOutCubic(seg(p, 0.964, 0.996));
+            var handoffT = easeInOutCubic(seg(p, 0.968, 0.996));
             var cx = lerp(SLOPE_AX_X, HANDOFF_CX, handoffT);
             var cy = lerp(SLOPE_AX_CY, HANDOFF_CY, handoffT);
             var halfL = lerp(SLOPE_HALF_H * barAppear, HANDOFF_HALF_W, handoffT);
-            // Vertical (-pi/2) smoothly lays down flat to horizontal (0)
             var angle = lerp(-Math.PI * 0.5, 0, handoffT);
 
             var dx = Math.cos(angle) * halfL;
@@ -1082,7 +1385,6 @@
             var yB = cy + dy;
 
             ctx.save();
-            // Outer warm glow along interval
             ctx.strokeStyle = 'rgba(247,183,49,0.28)';
             ctx.lineWidth = lerp(9.5, 11.5, handoffT);
             ctx.lineCap = 'round';
@@ -1091,7 +1393,6 @@
             ctx.lineTo(xB, yB);
             ctx.stroke();
 
-            // Core GOLD interval bar
             ctx.strokeStyle = C.gold;
             ctx.lineWidth = lerp(4.2, 5.0, handoffT);
             ctx.lineCap = 'round';
@@ -1100,11 +1401,9 @@
             ctx.lineTo(xB, yB);
             ctx.stroke();
 
-            // Closed interval endpoints [-0.05, +0.05]
             drawGlowDot(ctx, xA, yA, 4.4, C.goldBright, 0.45);
             drawGlowDot(ctx, xB, yB, 4.4, C.goldBright, 0.45);
 
-            // Subtle midpoint marker when landed horizontally for Scene 7 pivot
             if (handoffT > 0.5) {
               var midA = clamp01((handoffT - 0.5) * 2);
               ctx.globalAlpha = midA;
