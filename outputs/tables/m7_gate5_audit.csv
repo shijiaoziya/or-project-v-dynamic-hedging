@@ -1,0 +1,2 @@
+n_days,n_trials,sr_period_std,max_sr_ann,max_dsr,n_bh_rejected,pbo,pbo_n_splits,pbo_mean_rel_rank
+1995.0,17.0,0.008932047136851414,0.4609441455237633,0.7137692588529048,0.0,0.2714285714285714,70.0,0.425

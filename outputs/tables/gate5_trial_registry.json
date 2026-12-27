@@ -1,0 +1,488 @@
+{
+  "n_trials": 70,
+  "n_days": 1995,
+  "summary": {
+    "n_days": 1995.0,
+    "n_trials": 70.0,
+    "sr_period_std": 0.0076369298882027455,
+    "max_sr_ann": 0.4609441455237633,
+    "max_dsr": 0.6825228430819298,
+    "n_bh_rejected": 0.0,
+    "pbo": 0.2571428571428571,
+    "pbo_n_splits": 70.0,
+    "pbo_mean_rel_rank": 0.35113871635610777
+  },
+  "pure_tradable_summary": {
+    "n_days": 1995.0,
+    "n_trials": 67.0,
+    "sr_period_std": 0.0075221735683096095,
+    "max_sr_ann": 0.4609441455237633,
+    "max_dsr": 0.6887802338433294,
+    "n_bh_rejected": 0.0,
+    "pbo": 0.2571428571428571,
+    "pbo_n_splits": 70.0,
+    "pbo_mean_rel_rank": 0.3419913419913419
+  },
+  "trials": [
+    {
+      "name": "M5_Baseline_No_Hedge",
+      "stage": "M5",
+      "group": "baseline"
+    },
+    {
+      "name": "M5_Baseline_Beta_Delta",
+      "stage": "M5",
+      "group": "baseline"
+    },
+    {
+      "name": "M5_Frontier_SAA_MV_alpha_0",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "SAA_MV",
+      "alpha": 0.0
+    },
+    {
+      "name": "M5_Frontier_SAA_MV_alpha_0.25",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "SAA_MV",
+      "alpha": 0.25
+    },
+    {
+      "name": "M5_Frontier_SAA_MV_alpha_1",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "SAA_MV",
+      "alpha": 1.0
+    },
+    {
+      "name": "M5_Frontier_SAA_MV_alpha_2.5",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "SAA_MV",
+      "alpha": 2.5
+    },
+    {
+      "name": "M5_Frontier_SAA_MV_alpha_5",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "SAA_MV",
+      "alpha": 5.0
+    },
+    {
+      "name": "M5_Frontier_SAA_MV_alpha_10",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "SAA_MV",
+      "alpha": 10.0
+    },
+    {
+      "name": "M5_Frontier_SAA_MV_alpha_20",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "SAA_MV",
+      "alpha": 20.0
+    },
+    {
+      "name": "M5_Frontier_SAA_MV_alpha_50",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "SAA_MV",
+      "alpha": 50.0
+    },
+    {
+      "name": "M5_Frontier_SAA_MV_alpha_100",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "SAA_MV",
+      "alpha": 100.0
+    },
+    {
+      "name": "M5_Frontier_SAA_MV_alpha_200",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "SAA_MV",
+      "alpha": 200.0
+    },
+    {
+      "name": "M5_Frontier_GJR_GARCH_MV_alpha_0",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "GJR_GARCH_MV",
+      "alpha": 0.0
+    },
+    {
+      "name": "M5_Frontier_GJR_GARCH_MV_alpha_0.25",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "GJR_GARCH_MV",
+      "alpha": 0.25
+    },
+    {
+      "name": "M5_Frontier_GJR_GARCH_MV_alpha_1",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "GJR_GARCH_MV",
+      "alpha": 1.0
+    },
+    {
+      "name": "M5_Frontier_GJR_GARCH_MV_alpha_2.5",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "GJR_GARCH_MV",
+      "alpha": 2.5
+    },
+    {
+      "name": "M5_Frontier_GJR_GARCH_MV_alpha_5",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "GJR_GARCH_MV",
+      "alpha": 5.0
+    },
+    {
+      "name": "M5_Frontier_GJR_GARCH_MV_alpha_10",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "GJR_GARCH_MV",
+      "alpha": 10.0
+    },
+    {
+      "name": "M5_Frontier_GJR_GARCH_MV_alpha_20",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "GJR_GARCH_MV",
+      "alpha": 20.0
+    },
+    {
+      "name": "M5_Frontier_GJR_GARCH_MV_alpha_50",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "GJR_GARCH_MV",
+      "alpha": 50.0
+    },
+    {
+      "name": "M5_Frontier_GJR_GARCH_MV_alpha_100",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "GJR_GARCH_MV",
+      "alpha": 100.0
+    },
+    {
+      "name": "M5_Frontier_GJR_GARCH_MV_alpha_200",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "GJR_GARCH_MV",
+      "alpha": 200.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_MV_alpha_0",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_MV",
+      "alpha": 0.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_MV_alpha_0.25",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_MV",
+      "alpha": 0.25
+    },
+    {
+      "name": "M5_Frontier_Chronos_MV_alpha_1",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_MV",
+      "alpha": 1.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_MV_alpha_2.5",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_MV",
+      "alpha": 2.5
+    },
+    {
+      "name": "M5_Frontier_Chronos_MV_alpha_5",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_MV",
+      "alpha": 5.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_MV_alpha_10",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_MV",
+      "alpha": 10.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_MV_alpha_20",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_MV",
+      "alpha": 20.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_MV_alpha_50",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_MV",
+      "alpha": 50.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_MV_alpha_100",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_MV",
+      "alpha": 100.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_MV_alpha_200",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_MV",
+      "alpha": 200.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_SemiVar_alpha_0",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_SemiVar",
+      "alpha": 0.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_SemiVar_alpha_0.25",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_SemiVar",
+      "alpha": 0.25
+    },
+    {
+      "name": "M5_Frontier_Chronos_SemiVar_alpha_1",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_SemiVar",
+      "alpha": 1.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_SemiVar_alpha_2.5",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_SemiVar",
+      "alpha": 2.5
+    },
+    {
+      "name": "M5_Frontier_Chronos_SemiVar_alpha_5",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_SemiVar",
+      "alpha": 5.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_SemiVar_alpha_10",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_SemiVar",
+      "alpha": 10.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_SemiVar_alpha_20",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_SemiVar",
+      "alpha": 20.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_SemiVar_alpha_50",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_SemiVar",
+      "alpha": 50.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_SemiVar_alpha_100",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_SemiVar",
+      "alpha": 100.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_SemiVar_alpha_200",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_SemiVar",
+      "alpha": 200.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_CVaR_alpha_0",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_CVaR",
+      "alpha": 0.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_CVaR_alpha_0.25",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_CVaR",
+      "alpha": 0.25
+    },
+    {
+      "name": "M5_Frontier_Chronos_CVaR_alpha_1",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_CVaR",
+      "alpha": 1.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_CVaR_alpha_2.5",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_CVaR",
+      "alpha": 2.5
+    },
+    {
+      "name": "M5_Frontier_Chronos_CVaR_alpha_5",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_CVaR",
+      "alpha": 5.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_CVaR_alpha_10",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_CVaR",
+      "alpha": 10.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_CVaR_alpha_20",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_CVaR",
+      "alpha": 20.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_CVaR_alpha_50",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_CVaR",
+      "alpha": 50.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_CVaR_alpha_100",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_CVaR",
+      "alpha": 100.0
+    },
+    {
+      "name": "M5_Frontier_Chronos_CVaR_alpha_200",
+      "stage": "M5",
+      "group": "frontier",
+      "family": "Chronos_CVaR",
+      "alpha": 200.0
+    },
+    {
+      "name": "M5_Sens_Weekly_5D",
+      "stage": "M5",
+      "group": "sensitivity"
+    },
+    {
+      "name": "M5_Sens_Zero_Cost",
+      "stage": "M5",
+      "group": "sensitivity"
+    },
+    {
+      "name": "M5_Sens_2x_Cost",
+      "stage": "M5",
+      "group": "sensitivity"
+    },
+    {
+      "name": "M5_Sens_VRP_0.02",
+      "stage": "M5",
+      "group": "sensitivity"
+    },
+    {
+      "name": "M5_Sens_VRP_0.04",
+      "stage": "M5",
+      "group": "sensitivity"
+    },
+    {
+      "name": "M5_Sens_Zero_Basis",
+      "stage": "M5",
+      "group": "sensitivity"
+    },
+    {
+      "name": "M6a_DRO_rho_0.005",
+      "stage": "M6a",
+      "group": "dro",
+      "dro_rho": 0.005
+    },
+    {
+      "name": "M6a_DRO_rho_0.01",
+      "stage": "M6a",
+      "group": "dro",
+      "dro_rho": 0.01
+    },
+    {
+      "name": "M6a_DRO_rho_0.02",
+      "stage": "M6a",
+      "group": "dro",
+      "dro_rho": 0.02
+    },
+    {
+      "name": "M6a_DRO_rho_0.05",
+      "stage": "M6a",
+      "group": "dro",
+      "dro_rho": 0.05
+    },
+    {
+      "name": "M6d_IF_Put",
+      "stage": "M6d",
+      "group": "futures_universe"
+    },
+    {
+      "name": "M6d_IH_IF_Put",
+      "stage": "M6d",
+      "group": "futures_universe"
+    },
+    {
+      "name": "M7_Chronos2_ZS_MV",
+      "stage": "M7",
+      "group": "chronos2_ablation",
+      "model": "Chronos2_ZS"
+    },
+    {
+      "name": "M7_Chronos2_ZS_CVaR",
+      "stage": "M7",
+      "group": "chronos2_ablation",
+      "model": "Chronos2_ZS"
+    },
+    {
+      "name": "M7_Chronos2_ZS_DRO_0.05",
+      "stage": "M7",
+      "group": "chronos2_ablation",
+      "model": "Chronos2_ZS"
+    },
+    {
+      "name": "M7_Chronos2_LoRA_MV",
+      "stage": "M7",
+      "group": "chronos2_ablation",
+      "model": "Chronos2_LoRA"
+    },
+    {
+      "name": "M7_Chronos2_LoRA_CVaR",
+      "stage": "M7",
+      "group": "chronos2_ablation",
+      "model": "Chronos2_LoRA"
+    },
+    {
+      "name": "M7_Chronos2_LoRA_DRO_0.05",
+      "stage": "M7",
+      "group": "chronos2_ablation",
+      "model": "Chronos2_LoRA"
+    }
+  ]
+}

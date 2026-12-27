@@ -1,6 +1,9 @@
-# Virtual environments
+# Virtual environments & external TTS caches
 .venv/
 venv/
+.tts_cache/
+GenieData/
+Cache/
 
 # Python caches & build artifacts
 __pycache__/
@@ -17,17 +20,15 @@ build/
 .env
 .env.*
 
-# Data, outputs & model checkpoints
-data/raw/*
-data/processed/*
-outputs/*
-checkpoints/*
+# Large upstream pretrained model weights (download via HuggingFace)
+data/raw/chronos-2/
+data/raw/chronos-bolt-tiny/
+data/processed/m7_chronos2_folds/dry_run/
+data/processed/m7_chronos2_folds/ckpt_*/checkpoint-*/
+checkpoints/
 *.pt
 *.pth
 *.ckpt
-*.parquet
-*.csv
-!**/.gitkeep
 
 # OS files
 .DS_Store

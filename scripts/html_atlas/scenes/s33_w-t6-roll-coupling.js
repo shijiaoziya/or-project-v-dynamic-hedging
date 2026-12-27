@@ -5,9 +5,9 @@
  * Unified Calendar: T-8 .. T-6 (今天) .. T-5 (强制换月日 r=1) .. T-4 .. T-2
  * Top Strip: 28 tight 60-min bars (4 A-share hours/day × 7 days) matching real
  *            510050 daily OHLC around Oct-2022 option expiry (with GBM fallback).
- * Act 1 (0.00..0.34): 短视单期陷阱 — 买旧约 1.15 + 换月重买 1.15 = 2.30 bps ✕
+ * Act 1 (0.00..0.34): 短视单期陷阱 — 买旧合约 1.15 + 换月重买 1.15 = 2.30 bps ✕
  * Act 2 (0.34..0.66): 跨期耦合开关方程 — x_2 = (1-r)⊙x_1 + u^+ - u^- (r=0 -> r=1)
- * Act 3 (0.66..1.00): 两期前瞻破局 — 跳过旧约，一步买新约 1.15 bps，立省 50% ✓
+ * Act 3 (0.66..1.00): 两期前瞻优化 — 跳过旧合约，一步买新合约 1.15 bps，节省 50% ✓
  *
  * Registers: window.SCENE_STUDIO['w-t6-roll-coupling']
  */
@@ -371,12 +371,7 @@
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 0.160, text: '先考察短视单期模型的局限：当前处于 $T\\text{-}6$，即强制展期前一日。单期模型仅优化当期风险，按 $0.25\\times$ 名义仓位（即底仓的 $25\\%$）买入旧合约，先支付 $1.15\\text{ bps}$ 交易成本（$1\\text{ bps} = 0.01\\%$）。' },
-      { p0: 0.160, p1: 0.340, text: '次日即迎来 $T\\text{-}5$ 强制展期日（$r = 1$）：旧合约被迫清零并重新买入新合约，再次支付 $1.15\\text{ bps}$，连续两日额外付出双倍摩擦成本 $2.30\\text{ bps}$。' },
-      { p0: 0.340, p1: 0.510, text: '如何将展期规则嵌入优化模型？核心在于跨期耦合方程 $x_{t+1} = (1 - r) \\odot x_t + u_{t+1}^+ - u_{t+1}^-$。常规非展期日 $r = 0$，$(1 - 0) \\cdot x_t = x_t$，当期持仓无缝延续至下一期，无展期成本。' },
-      { p0: 0.510, p1: 0.660, text: '当到达 $T\\text{-}5$ 强制展期日时，指标切换为 $r = 1$，$(1 - 1) \\cdot x_t = 0$，当期旧仓 $x_t$ 即被切断归零，下一期 $x_{t+1}$ 必须通过 $u_{t+1}^+, u_{t+1}^-$ 重新支付成本建仓。' },
-      { p0: 0.660, p1: 0.840, text: '引入两期前瞻优化后，模型为覆盖两期的 $10$ 日联合风险赋予 $w_{10\\text{d}} = 0.75$ 的串联权重，将两期交易成本纳入统一目标函数统筹权衡，从而在 $T\\text{-}6$ 自动跳过旧合约（$x_t = 0$）。' },
-      { p0: 0.840, p1: 1.010, text: '待至 $T\\text{-}5$ 强制展期日，策略按 $0.25\\times$ 名义仓位一步建仓 $25\\%$ 新合约：右侧对比清晰显示，累计摩擦成本由 $2.30\\text{ bps}$ 降至 $1.15\\text{ bps}$，直接节省 $50\\%$。' }
+      { p0: 0.000, p1: 1.010, text: '如果只做单期短视优化，在到期前第 $6$ 个交易日（$T\\text{-}6$）买入近月合约后，次日 $T\\text{-}5$ 就会触发强制换月（开关 $r=1$），此时不得不平掉近月合约并重新买入次月合约，仅双边开仓就会至少重复支付 $2.30\\text{ bps}$ 的交易费用。为了避免这种无效损耗，我们引入两期跨期耦合方程 $x_{t+1}=(1-r)\\odot x_t+u_{t+1}^+-u_{t+1}^-$ 与前瞻换月权重；这样优化器就能提前预见到次日的换月重置，直接跳过近月合约并在次月合约上一步建仓，从而将交易成本降至 $1.15\\text{ bps}$，节省了 $50\\%$。' }
     ];
 
     var state = root.createStudioStage(el, {
@@ -517,7 +512,7 @@
 
         // Top-right compact status badge (stage indicator, zero clutter)
         ctx.save();
-        var actLabel = p < 0.34 ? '阶段 1 · 短视陷阱' : (p < 0.66 ? '阶段 2 · 开关方程' : '阶段 3 · 前瞻破局');
+        var actLabel = p < 0.34 ? '阶段 1 · 短视陷阱' : (p < 0.66 ? '阶段 2 · 开关方程' : '阶段 3 · 两期前瞻');
         var actColor = p < 0.34 ? C.up : (p < 0.66 ? C.ivory : C.spot);
         drawTag(ctx, actLabel, 612, 58, {
           size: 12,
@@ -544,7 +539,7 @@
         }
 
         // =====================================================================
-        // ACT 1 (p = 0.00..0.34): 短视单期陷阱 — 买旧约 1.15 + 换月重买 1.15 = 2.30 bps ✕
+        // ACT 1 (p = 0.00..0.34): 短视单期陷阱 — 买旧合约 1.15 + 换月重买 1.15 = 2.30 bps ✕
         // Uses tweenTransform to smoothly dock & dim <= 0.16 during Act 2!
         // =====================================================================
         if (p < 0.66) {
@@ -601,11 +596,11 @@
                 c.strokeRect(xT6 - barW * 0.5, trBase - oldH, barW, oldH);
               }
               if (pCollapse < 0.45) {
-                drawTag(c, '25% 旧约', xT6, trBase - fullBarH - 13, {
+                drawTag(c, '25% 旧合约', xT6, trBase - fullBarH - 13, {
                   size: 10.5, color: C.upSoft, align: 'center', pill: true
                 });
               } else {
-                drawTag(c, '旧约清零', xT6, trBase - fullBarH - 13, {
+                drawTag(c, '旧合约清零', xT6, trBase - fullBarH - 13, {
                   size: 10.5, color: C.upSoft, align: 'center', pill: true
                 });
                 // Crisp downward collapse arrow inside ghost bar
@@ -661,17 +656,17 @@
                 c.strokeRect(xT4 - barW * 0.5, trBase - t4H, barW, t4H);
               }
               if (pRebuy > 0.45) {
-                drawTag(c, '25% 新约', xT5 + 30, trBase - fullBarH - 13, {
+                drawTag(c, '25% 新合约', xT5 + 30, trBase - fullBarH - 13, {
                   size: 10.5, color: C.upSoft, align: 'center', pill: true
                 });
               }
             }
 
-            // Flying Coin 1: -1.15 bps (买旧约) from T-6 -> Right Fee Counter
+            // Flying Coin 1: -1.15 bps (买旧合约) from T-6 -> Right Fee Counter
             var coin1Fly = seg(p, 0.08, 0.17);
             if (coin1Fly > 0 && coin1Fly < 0.98 && a1Alpha > 0.5) {
               var c1Pt = quadPoint(xT6, trBase - fullBarH * 0.6, 390, trY + 18, myoX, bpsToY(0.65), easeInOutCubic(coin1Fly));
-              drawFeeCoin(c, c1Pt.x, c1Pt.y, '-1.15 买旧', 'rgba(239,83,80,0.88)', C.upSoft, Math.sin(coin1Fly * Math.PI) * 1.4);
+              drawFeeCoin(c, c1Pt.x, c1Pt.y, '-1.15 开旧仓', 'rgba(239,83,80,0.88)', C.upSoft, Math.sin(coin1Fly * Math.PI) * 1.4);
             }
 
             // Flying Coin 2: -1.15 bps (换月重买) from T-5 -> Right Fee Counter
@@ -746,14 +741,14 @@
           safeTween(ctx, eqDockT, eqCenterRect, eqDockRect, function (c, rect, dockEase) {
             var cx = rect.x + rect.w * 0.5;
             var cy = rect.y + rect.h * 0.5;
-            var fontSize = lerp(18.5, 11.0, dockEase);
-            var eqAlpha = eqEnterA * lerp(1.0, 0.25, dockEase);
+            var fontSize = lerp(18.5, 12.2, dockEase);
+            var eqAlpha = eqEnterA * lerp(1.0, 0.90, dockEase);
 
             c.save();
             c.globalAlpha = eqAlpha;
             drawMathSafe(c, '$x_{t+1} = (1 - r) \\odot x_t + u_{t+1}^+ - u_{t+1}^-$', cx, cy, {
               size: fontSize,
-              color: dockEase > 0.5 ? C.title : C.ivory,
+              color: dockEase > 0.5 ? C.text : C.ivory,
               align: 'center',
               pill: true
             });
@@ -949,7 +944,7 @@
         }
 
         // =====================================================================
-        // ACT 3 (p = 0.66..1.00): 两期前瞻破局 — 跳过旧约，一步买新约，立省 50% ✓
+        // ACT 3 (p = 0.66..1.00): 两期前瞻优化 — 跳过旧合约，一步买新合约，节省 50% ✓
         // =====================================================================
         if (p >= 0.66) {
           var a3Alpha = easeOutCubic(act3EnterP);
@@ -1000,7 +995,7 @@
           });
           ctx.restore();
 
-          // T-6 skipped hollow ghost bar (x_1 = 0 · 跳过旧约), exact height = 25% tick line
+          // T-6 skipped hollow ghost bar (x_1 = 0 · 跳过旧合约), exact height = 25% tick line
           var xGhost = xT6 - 6; // 200 (186..214, clears r=1 墙 pill at 215..257!)
           var barWGhost = 28;
           ctx.save();
@@ -1012,7 +1007,7 @@
           drawMathSafe(ctx, '$x_t=0$', xGhost - 8, trBase3 - 44, {
             size: 10.5, color: C.down, align: 'center', pill: true
           });
-          drawTag(ctx, '跳过旧约', xGhost - 8, trBase3 - 22, {
+          drawTag(ctx, '跳过旧合约', xGhost - 8, trBase3 - 22, {
             size: 10, color: C.down, align: 'center', pill: true
           });
           ctx.restore();
@@ -1089,7 +1084,7 @@
               ctx.strokeRect(xNew2 - barWGold * 0.5, trBase3 - hCarry, barWGold, hCarry);
             }
             if (pNewBar > 0.5) {
-              drawTag(ctx, '一步买新约 25%', (xNew1 + xNew2) * 0.5, trBase3 - fullBarH3 - 15, {
+              drawTag(ctx, '一步建新合约 25%', (xNew1 + xNew2) * 0.5, trBase3 - fullBarH3 - 15, {
                 size: 10.5, color: C.spot, align: 'center', pill: true
               });
             }

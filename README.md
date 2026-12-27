@@ -1,95 +1,83 @@
-# Project V: 基于时序情景预测的衍生品动态对冲与分布鲁棒凸优化
+# Project V: 高股息红利 ETF 跨品种衍生品动态对冲与分布鲁棒优化系统
 
-运筹学通论期末小组作业工程仓库。面向低利率资产荒下险企 FVOCI 红利锁仓底仓与央行互换便利（SFISF）红利资产风控需求，以华泰柏瑞上证红利 ETF（`510880`）为不可卖出底仓，构建严格因果、全真实衍生品市场数据驱动的四代凸优化动态对冲系统。
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> 📖 **核心文档**：
-> - [Project V 数学与建模技术讲义（docs/study_guide.md）](docs/study_guide.md) —— 纯数学第一性原理讲义（无代码黑话），涵盖 BS 定价、Paired FHS 情景生成、**`v3.0.0` 两期前瞻 Wasserstein DRO-CVaR 与非对称滞回带**、1 亿元保证金核算、两期 Birge–Louveaux 随机规划价值与 Daily MTM 会计恒等式。
-> - [Project V 完整实证技术报告（docs/final_report.md）](docs/final_report.md) —— 2018–2026 完整实证表格、日历年分年拆解、1 亿元保证金/流动性审计、$\pm 20\%$ 参数高原检验、两期 VSS/EVPI 与 Gate 5 防过拟合审计。
+面向**保险机构与耐心资本长期锁仓高股息红利 ETF（`510880`）**场景的跨品种衍生品动态对冲系统：结合 **Chronos-2 LoRA 联合波动率预测**、**同日成对滤波历史模拟（FHS）**、**两期前瞻 Wasserstein 分布鲁棒优化（DRO-CVaR SOCP）** 与 **非对称四阈值施密特触发器滞回执行**，在严守现货锁仓、第二象限纯防守与 `30%` 保证金约束的前提下，实现 2018–2026 年 `8.2` 年（`1,995` 个交易日）全周期与 `538` 日严格样本外（OOS）稳健风控与净值增强。
 
-## 研究与数据规格
+---
 
-- **现货与真实衍生品数据**：以 `510880` 分红再投资总回报净值（TR NAV）为现货底仓，结合 `510050` TR NAV、中金所真实 `IH` / `IF` 股指期货全合约日线（同合约收盘收益率、展期零跳变、20 日滚动 ADV）、上交所 50ETF 期权真实收盘/结算隐含波动率与日线（含除权合约乘数追踪）及 SHIBOR/国债利率。
-- **统一纯真实回测窗口**：`2018-01-02` 至 `2026-03-26` 共 **1,995 个交易日（约 8.2 年）**，实现 **100% 真实期权平值 IV 池、0% IV 接缝回退、主合约 0.00% / 换仓旧合约 0.55%（11/1,995）BS 兜底、核心策略 0% ADV 容量违约**；其中 `2024-01-02` 至 `2026-03-26` 共 **538 个交易日**为单次使用严格样本外留出集（Strict OOS），完整覆盖 2018 熊市、2020 疫情分化、2022–2023 红利独涨与 2024–2026 样本外牛市四大周期。
-- **终极主线架构（`v3.0.0` Champion）**：预测层采用多变量 `Chronos-2`（9 折滚动 LoRA 微调 + 11 维期权曲面与期货基差严格因果协变量，$S=300$ Paired FHS 联合情景）；优化层在单步 `Wasserstein-1 DRO-CVaR`（$\rho = 0.05$）基础上升级为**两期前瞻 Wasserstein-1 DRO-CVaR SOCP**（$w_{10\text{d}} = 0.75, \beta_{\text{cost2}} = 0.80, \beta_{\text{roll}} = 1.00, \rho = 0.05$），并叠加**非对称滞回执行带**（$\theta_{\text{enter}} = 0.15,\; \delta_{\text{inc}} = 0.03,\; \delta_{\text{dec}} = 0.20,\; \theta_{\text{exit}} = 0.03$），采用 `CVXPY`（DPP）调用 **COPT**（回退 `CLARABEL`）求解；同步开展 `IH` vs `IF` vs `IH+IF` 跨品种对比（M6d）与 Gate 5 多重检验过拟合审计（DSR / CSCV-PBO / BH-FDR）。
+## 一、交互式讲义与汇报系统使用指南（`docs/study_guide.html`）
 
-## 核心实证表现一览（2018–2026 全样本 & 2024–2026 Strict OOS）
+本项目提供完全离线、零外部网络依赖的单文件交互式动画讲义 [`docs/study_guide.html`](docs/study_guide.html)（以及配套 AI 配音 [`docs/audio/`](docs/audio/)），在浏览器直接打开本地文件或访问 GitHub Pages 即可使用：
 
-| 策略（默认 $\alpha = 10.0$） | 全样本 CAGR | 全样本波动 | 全样本 MaxDD | 全样本 Sharpe | 全样本 CVaR95 | OOS CAGR | OOS 波动 | OOS Sharpe |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `No Hedge`（红利底仓基准） | +5.74% | 17.10% | -23.63% | 0.4124 | 2.54% | +12.28% | 16.30% | 0.7927 |
-| `SAA + MV` | +2.60% | 12.30% | -34.30% | 0.2702 | **1.72%** | +4.70% | **12.08%** | 0.4408 |
-| `Chronos-Bolt + MV` | +0.64% | 12.79% | -39.41% | 0.1141 | 1.85% | +1.66% | 12.32% | 0.1948 |
-| `Chronos-Bolt + SemiVar` | +0.32% | 12.65% | -38.04% | 0.0884 | 1.85% | -0.27% | 12.54% | 0.0410 |
-| `Chronos-Bolt + CVaR` | -0.09% | 12.71% | -40.37% | 0.0565 | 1.84% | +0.88% | 12.58% | 0.1329 |
-| `Chronos-Bolt + DRO-CVaR(0.05)` | +5.60% | 14.98% | -21.63% | 0.4390 | 2.21% | **+13.39%** | 16.00% | 0.8656 |
-| `Chronos-2 LoRA + DRO-CVaR(0.05)`（单步基石） | +5.87% | 14.74% | **-19.41%** | 0.4609 | **2.17%** | +13.29% | **15.66%** | 0.8754 |
-| **`Champion v3.0.0 (2P LA DRO-CVaR + Hyst)`** | **+8.73%** | 15.63% | -20.31% | **0.6137** | 2.26% | **+13.61%** | 15.81% | **0.8867** |
+1. **📖 学习模式（默认进入）**
+   - 完整收录 **63 幕** 3Blue1Brown 风格高帧率 Canvas 交互动画与讲义正文，支持左侧章节目录跳转、点击动画区“上一动 / 下一动”逐句对照详细讲解，以及右侧 **目标函数（`O1–O7`）与约束条件（`C1–C12`）** 滚动同步定位。
+2. **🎬 汇报模式（顶栏一键切换）**
+   - 专为 **8 分钟课堂/答辩正式汇报** 打造（精选 **17 幕、24 动**，去除正文与目录干扰，近全屏展示）。
+   - **操作方式**：第 01 幕默认暂停等待首次点击启动，第 02–17 幕切换后自动播放本幕第 1 动，每动结尾等待点击切换；顶部 **17 段离散进度条** 可点击任意幕数跳转；右侧 **目标函数与约束条件** 面板未解锁项以灰色常驻显示，点击任意条目可直接跳转至对应解锁幕。
+3. **▶ 自动演练（汇报模式专属）**
+   - 点击顶栏 **`▶ 自动演练`**（快捷键 `Esc` 停止），系统将自动同步播放 **24 段本地中文少女配音（`docs/audio/pres_01_b1.mp3` .. `pres_17_b3.mp3`）** 与对应动画节拍，全程约 **7 分 45 秒（`464.73s <= 480s`）**，可直接用于演练计时与口播打样。
+4. **讲稿导出**
+   - 完整讲稿与 8 分钟汇报讲稿已同步导出至 [`docs/presentation_script.md`](docs/presentation_script.md) 与 [`docs/presentation_script_8min.md`](docs/presentation_script_8min.md)。
 
-- **`v3.0.0` Champion 核心亮点**：
-  - **全样本与 OOS 全面领跑**：全样本年化收益由 `No Hedge` 的 `+5.74%` 跃升至 **`+8.73%`**、夏普由 `0.4124` 跃升至 **`0.6137`**（Calmar `0.4298` vs `0.2431`），年化换手仅 `14.25x`（年化磨耗 `0.28%`）；Strict OOS 年化 **`+13.61%`**、夏普 **`0.8867`**（换手 `0.89x`、磨耗 `0.02%`）；在 2018–2026 共 9 个日历年中 **8 年跑赢或持平 `No Hedge`**（2020 年 `+13.47%` vs `-0.77%`）。
-  - **1 亿元保证金与流动性零违约**：全样本最大保证金占用 **`11.46%`**（均值 `0.76%`，远低于 `30%` 制度上限）、最大 ADV 参与率 **`2.86%`**（远低于 `10%` 上限），`0 / 1,995` 次违约。
-  - **$\pm 20\%$ 参数高原与两期 Birge–Louveaux 验证**：在 $w_{10\text{d}} \in [0.50, 0.90]$ 与滞回带 $\pm 20\%$ 邻域内全样本夏普稳居 **`0.5758–0.6137`**（Strict OOS **`0.8494–0.8980`**），非孤立针尖峰过拟合；两期目标函数在全部 `1,995` 日严格满足 `WS <= RP <= EEV`（**`0` 违约**），实盘 `RP` 全面击败退化为零仓位的 `EV`（`0.6137` vs `0.4124`）。
-  - **Gate 5 防过拟合审计**：纳入 `v3.0.0` 与高原试验后，合规试验池 **`PBO = 0.3571 < 0.50`**（全合并池 `0.4286 < 0.50`）、Champion **`DSR = 0.6959`**（`PSR = 0.9570`, `p = 0.0430`）。
-- **自动化质量门禁**：`60 passed` 全量单元测试通过（含 Gate 2 五项因果/零跳空不变量与资金守恒校验），`ruff` 静态检查零警告。
+---
 
-## 核心实证图表清单（`outputs/figures/`）
+## 二、核心实证指标（2018-01-02 至 2026-03-26，1,995 个交易日）
 
-- `fig0_forecast_validation.png`：Gate 3 波动率预测精度（QLIKE）与 5 日非重叠尾部校准
-- `fig1_equity_curves.png`：M5 主线策略 2018–2026 净值曲线与动态回撤
-- `fig2_efficient_frontier.png`：五大优化家族（$\alpha \in [0, 200]$）与 Champion `DRO-CVaR`（$\rho \in [0, 0.08]$）有效前沿
-- `fig3_weights_structure.png`：DRO-CVaR 动态对冲权重结构与换手演化
-- `fig4_sensitivity_and_stress.png`：成本/基差/VRP 敏感性与四大市场周期压力测试
-- `fig5_dro_robustness.png`：Wasserstein-1 DRO 鲁棒半径 $\rho$ 单调效应与组稀疏门控
-- `fig6_ih_vs_if_comparison.png`：`IH` vs `IF` vs `IH + IF` 跨品种期货对冲对比
-- `fig7_chronos2_lora_ablation.png`：M7 多变量 `Chronos-2` Zero-Shot 与 9 折滚动 LoRA 消融对比
-- `fig8_vss_evpi_analysis.png`：Birge–Louveaux 随机规划价值（VSS / EVPI）与确定性均值解实盘对比
+| 指标 | 无对冲基准（`510880` 1 亿元） | Project V v3.0（两期 DRO + 滞回） |
+| :--- | :---: | :---: |
+| 8.2 年期末净值 | `1.56 亿元` | **`1.94 亿元`**（净增 `+0.38 亿元`） |
+| 全样本年化收益 / 夏普比率 | `+5.74%` / `0.412` | **`+8.73%` / `0.614`** |
+| 538 日严格 OOS 夏普比率 | `0.793` | **`0.887`** |
+| 2020 疫情期最大回撤 | `-17.13%` | **`-9.38%`** |
+| 日历年跑赢或持平胜率 | — | **`8 / 9` 年（零保证金/容量违约）** |
+| 防过拟合检验（70 组 CSCV / 81 试验） | — | **`PBO = 0.3571 < 0.50` · `DSR = 0.6959 > 0.50`** |
 
-## 目录结构
+---
+
+## 三、目录结构与开源数据集说明
 
 ```text
 project-v-hedging/
-├── configs/                 # 唯一配置真源（setup.yaml）
-├── data/                    # 原始与处理后数据（默认 gitignore）
-├── docs/                    # 技术讲义（study_guide.md）、技术报告（final_report.md）与原理图
-├── outputs/                 # 实证结果 CSV（tables/）与核心图表 fig0–fig8（figures/）
-├── scripts/                 # 数据清洗、情景构建、回测、消融、审计与绘图脚本
-├── src/hedging/             # 核心代码包
-│   ├── data/                # 真实期货/期权清洗与 11 维期权曲面因果特征
-│   ├── forecasting/         # EWMA、GJR-GARCH、Chronos-Bolt、Chronos-2 LoRA 与 Paired FHS
-│   ├── pricing/             # Black-Scholes 定价、Greeks 与月度合约展期调度
-│   ├── optimization/        # CVXPY DPP + COPT 四代凸优化求解器（含 DRO-CVaR）
-│   └── backtest/            # Daily MTM 会计引擎、冲击成本、指标、绘图与 Gate 5 审计
-└── tests/                   # 60 项自动化单元测试与不变量门禁
+├── configs/                # 唯一实验真源配置 (setup.yaml)
+├── data/
+│   ├── raw/                # 原始日频行情、期货、期权及无风险利率 (.parquet)
+│   └── processed/          # 对齐回测面板、9折滚动特征及 m7_chronos2_folds 预测缓存 (.npz) 与 LoRA 适配器
+├── docs/
+│   ├── study_guide.html    # 离线双模式交互讲义（学习模式 62 幕 + 汇报模式 17 幕）
+│   ├── study_guide.md      # 完整讲义 Markdown 原稿
+│   ├── final_report.md     # 完整实证研究报告
+│   ├── real_data_bundle.json # 动画真值数据包
+│   └── audio/              # 汇报模式 24 段配音 MP3 与 manifest.json
+├── outputs/
+│   ├── tables/             # 全量实证、消融、有效前沿与 Gate 5 统计检验结果 (.csv)
+│   └── figures/            # 技术报告与讲义配图
+├── scripts/                # 回测主程序、HTML 构建器、配音合成与讲稿导出脚本
+├── src/hedging/            # 核心源码（data / forecasting / scenarios / optimization / backtest）
+└── tests/                  # 单元测试与数学不变量测试（60 项 pytest）
 ```
 
-## 环境安装
+> 注：上游大型预训练底座权重 `chronos-2/`（~456 MB）与 `chronos-bolt-tiny/`（~33 MB）未直接提交至 Git 仓库，可通过 HuggingFace 按需下载；仓库内已完整保留**全部微调后的 LoRA 适配器权重（`finetuned-ckpt/`）、9 折预测 `.npz` 缓存及全部实证输出表**，可直接复现优化与回测结果。
 
-### 1. 本机轻量环境（CPU / 优化与回测）
+---
+
+## 四、快速复现与开发命令
 
 ```bash
-uv sync --python 3.11
-# 若本机已安装 COPT License，建议同时启用 COPT 求解器：
-uv sync --python 3.11 --extra copt
-```
-
-### 2. 云端 / GPU 机器（含深度学习时序预测）
-
-```bash
-uv sync --python 3.11 --extra dl
-```
-
-## 复现实验与测试命令（Windows PowerShell）
-
-```powershell
-uv run python scripts/build_data.py
-uv run python scripts/clean_real_derivatives.py
-uv run python scripts/build_scenarios.py
-uv run python scripts/run_gate3_forecast_eval.py
-uv run python scripts/run_m5_backtest.py
-uv run python scripts/run_m6_extensions.py
-uv run python scripts/run_m7_chronos2_lora.py
-uv run python scripts/run_gate5_audit.py
-uv run python scripts/build_study_guide_figures.py
+# 1. 运行全部单元测试与不变量检验
 uv run pytest -v
+
+# 2. 代码规范检查
 uv run ruff check src tests scripts
+
+# 3. 重建离线交互式讲义与汇报讲稿
+E:\Python\python.exe scripts/build_study_guide_html.py
+E:\Python\python.exe scripts/export_presentation_script.py
 ```
+
+---
+
+## 五、开源协议与声学资源署名
+
+- 本项目代码、技术文档与实验数据采用 **[MIT License](LICENSE)** 开源。
+- 汇报模式内置中文少女配音（`docs/audio/*.mp3`）采用社区开源音色模型 **大肥鱼（`da_fei_yu`）**（基于 `YinZilu/da-fei-yu-girl-voice-zh` 与 `sirmn6/da-fei-yu-gpt-sovits` 在本地通过 `High-Logic/Genie-TTS` ONNX 引擎合成），遵循 **`CC BY-NC 4.0`** 协议，仅限非商业学术研究与课程展示使用。

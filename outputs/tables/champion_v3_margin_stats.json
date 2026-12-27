@@ -1,0 +1,18 @@
+{
+  "n_days": 1995,
+  "max_margin_usage": 0.11459815856492955,
+  "p99_margin_usage": 0.0797856020040021,
+  "p95_margin_usage": 0.05357747639253595,
+  "mean_margin_usage": 0.007581964810422654,
+  "margin_limit": 0.3,
+  "n_margin_breaches": 0,
+  "max_adv_participation": 0.02859335960603602,
+  "max_part_fut": 0.007610530402962366,
+  "max_part_put": 0.02859335960603602,
+  "adv_limit": 0.1,
+  "n_adv_breaches": 0,
+  "avg_fut_weight": -0.051275026441667884,
+  "avg_put_weight": 0.03465797142652704,
+  "pct_days_fut_active": 0.16340852130325814,
+  "pct_days_put_active": 0.13132832080200502
+}

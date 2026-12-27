@@ -2,8 +2,8 @@
  * Scene 36 (ID: w-kkt-hysteresis) — Duration: 26.0 s
  * Section 3.4: 经典有向施密特触发器滞回箭头环与 6 日执行轨迹
  *
- * 本幕唯一使命：用经典的施密特触发器有向箭头滞回环直观展示“严进 0.15 / 快加 0.03 /
- * 慢减 0.20 / 净退 0.03”非对称滞回如何把 6 日 6 次原始建议过滤为 4 次有效执行。
+ * 本幕唯一使命：用经典的施密特触发器有向箭头滞回环直观展示“入场门槛 0.15 / 加仓步长 0.03 /
+ * 减仓死区 0.20 / 清仓线 0.03”非对称滞回如何把 6 日 6 次原始建议过滤为 4 次有效执行。
  *
  * Stage: 780 x 440, zoom = 1.0, dark #060910 full-bleed canvas, ZERO PPT boxes,
  * ZERO top title bar.
@@ -52,43 +52,31 @@
 
   var SUBTITLES = [
     {
-      p0: 0.00, p1: 0.15,
-      text: '在优化器输出端，我们叠加了一道经典的施密特触发器滞回环，定下四条非对称门槛：入场门槛 $\\theta_{\\text{enter}} = 0.15$（严进）、加仓步长 $\\delta_{\\text{inc}} = 0.03$（快加）、减仓死区 $\\delta_{\\text{dec}} = 0.20$（慢减）、清仓线 $\\theta_{\\text{exit}} = 0.03$（净退）。'
+      p0: 0.000, p1: 0.150,
+      text: '即便优化器每日都给出连续的微调建议，实盘中如果逐日跟单，依然会滋生大量无效换手。因此，我们在优化输出端叠加了有向施密特触发器滞回执行层，并设定了四项非对称阈值：较高的入场门槛 $\\theta_{\\text{enter}} = 0.15$、灵敏的加仓步长 $\\delta_{\\text{inc}} = 0.03$、较宽的减仓死区 $\\delta_{\\text{dec}} = 0.20$ 以及彻底的清仓线 $\\theta_{\\text{exit}} = 0.03$，从而在过滤噪声与快速应对危机之间取得平衡。'
     },
     {
-      p0: 0.15, p1: 0.28,
-      text: '第一天市场小幅回调，优化器给出原始建议 $|x_1^{\\text{raw}}| = 0.10$，还没碰到 $\\theta_{\\text{enter}} = 0.15$ 的入场线，状态点留在底轨休眠，实际执行维持空仓 $0.00$。'
+      p0: 0.150, p1: 0.550,
+      text: '下面我们追踪第 $1$ 至第 $3$ 日的危机演进过程。第 $1$ 日市场仅出现轻度回调，原始建议仓位 $|x_t^{\\text{raw}}|=0.10$ 低于入场门槛 $0.15$，因此状态点沿底部轨道保持零仓休眠；到了第 $2$ 日，市场暴跌推动建议仓位跃升至 $0.22 \\ge 0.15$，立即触发入场开仓；第 $3$ 日风险继续扩散，建议仓位再增加 $0.06 \\ge \\delta_{\\text{inc}} = 0.03$，于是组合沿主对角斜轨迅速跟进加仓至 $0.28$。'
     },
     {
-      p0: 0.28, p1: 0.42,
-      text: '第二天急跌加速，建议一口气跳到 $0.22$，越过了 $\\theta_{\\text{enter}} = 0.15$，状态点垂直跃上主对角线，果断建仓至 $0.22$。'
+      p0: 0.550, p1: 0.700,
+      text: '第 $4$ 日市场出现盘中震荡反抽，优化器的原始建议短暂回落至 $0.20$；此时如果没有滞回机制，组合就会被迫减仓并承担往返滑点。然而，滞回执行层计算出本次建议相对当前持仓 $0.28$ 的回撤幅度只有 $0.08$，远小于减仓死区 $\\delta_{\\text{dec}} = 0.20$，因此状态点沿顶部平台水平左移、维持锁仓，实际执行仓位稳守在 $0.28$ 不动，避免了危机中途过早撤防。'
     },
     {
-      p0: 0.42, p1: 0.55,
-      text: '第三天跌势加深，建议再增 $0.06$，超过快加门槛 $0.03$，执行仓位立刻沿斜轨跟进增援到 $0.28$，紧紧护住底仓。'
-    },
-    {
-      p0: 0.55, p1: 0.70,
-      text: '第四天出现震荡反抽，建议回落到 $0.20$；但这点 $0.08$ 的回撤远不到 $0.20$ 的减仓宽死区，状态点在顶部平台横移锁仓，继续按兵不动守在 $0.28$。'
-    },
-    {
-      p0: 0.70, p1: 0.85,
-      text: '第五天反弹延续，建议降至 $0.06$，相对持仓累计回撤达 $0.22$ 越过减仓门槛，仓位随之台阶式降回 $0.06$。'
-    },
-    {
-      p0: 0.85, p1: 1.01,
-      text: '第六天警报彻底解除，建议跌破清仓线 $0.03$ 来到 $0.02$，执行仓位干净归零，走完一圈完整的滞回轨迹——六天六次建议，最终只出手四次。'
+      p0: 0.700, p1: 1.010,
+      text: '第 $5$ 日危机实质性缓和，原始建议回落至 $0.06$，相对当前持仓 $0.28$ 的累计回撤达到 $0.22 \\ge 0.20$，从而正式触发回落减仓阶梯，将仓位降至 $0.06$；第 $6$ 日建议进一步降至 $0.02 \\le \\theta_{\\text{exit}} = 0.03$，触发清仓归零以释放保证金。由此可见，完整的滞回环把连续 $6$ 日的 $6$ 次原始建议精准过滤为 $4$ 次有效执行，同时兼顾了防抖与风险兜底。'
     }
   ];
 
   var BARS_PER_DAY = 4;
   var DAY_BEATS = [
     { start: 0.150, end: 0.280 }, // D1: (0.10, 0.00) 休眠锁零
-    { start: 0.280, end: 0.420 }, // D2: (0.22, 0.22) 严进开仓
-    { start: 0.420, end: 0.550 }, // D3: (0.28, 0.28) 快加增援
+    { start: 0.280, end: 0.420 }, // D2: (0.22, 0.22) 触发开仓
+    { start: 0.420, end: 0.550 }, // D3: (0.28, 0.28) 快速加仓
     { start: 0.550, end: 0.700 }, // D4: (0.20, 0.28) 死区锁仓
-    { start: 0.700, end: 0.850 }, // D5: (0.06, 0.06) 慢减触发
-    { start: 0.850, end: 1.000 }  // D6: (0.02, 0.00) 净退清仓
+    { start: 0.700, end: 0.850 }, // D5: (0.06, 0.06) 回落减仓
+    { start: 0.850, end: 1.000 }  // D6: (0.02, 0.00) 彻底清仓
   ];
 
   // Exact §3.4 6-day trajectory & 510880 daily targets
@@ -103,7 +91,7 @@
     },
     {
       day: 'D2', raw: 0.22, exec: 0.22, locked: false, execCum: 1,
-      tag: '严进开仓', cond: '$0.22 \\ge 0.15$', color: C.goldBright,
+      tag: '触发开仓', cond: '$0.22 \\ge 0.15$', color: C.goldBright,
       start: 3.136, end: 3.054, vol: 0.0115, seed: 3602, rv: 0.026,
       dotOffX: -12, dotOffY: -10, dotAlign: 'right',
       path: [[0.10, 0.00], [0.15, 0.00], [0.15, 0.15], [0.22, 0.22]],
@@ -111,7 +99,7 @@
     },
     {
       day: 'D3', raw: 0.28, exec: 0.28, locked: false, execCum: 2,
-      tag: '快加增援', cond: '$+0.06 \\ge 0.03$', color: C.crimsonBright,
+      tag: '快速加仓', cond: '$+0.06 \\ge 0.03$', color: C.crimsonBright,
       start: 3.054, end: 2.968, vol: 0.0145, seed: 3603, rv: 0.036,
       dotOffX: 11, dotOffY: -4, dotAlign: 'left',
       path: [[0.22, 0.22], [0.28, 0.28]],
@@ -127,7 +115,7 @@
     },
     {
       day: 'D5', raw: 0.06, exec: 0.06, locked: false, execCum: 3,
-      tag: '慢减触发', cond: '$-0.22 \\ge 0.20$', color: C.skyBright,
+      tag: '回落减仓', cond: '$-0.22 \\ge 0.20$', color: C.skyBright,
       start: 2.998, end: 3.092, vol: 0.0110, seed: 3605, rv: 0.019,
       dotOffX: 12, dotOffY: 0, dotAlign: 'left',
       path: [[0.20, 0.28], [0.06, 0.28], [0.06, 0.06]],
@@ -135,9 +123,9 @@
     },
     {
       day: 'D6', raw: 0.02, exec: 0.00, locked: false, execCum: 4,
-      tag: '净退清仓', cond: '$0.02 \\le 0.03$', color: C.emeraldBright,
+      tag: '彻底清仓', cond: '$0.02 \\le 0.03$', color: C.emeraldBright,
       start: 3.092, end: 3.144, vol: 0.0072, seed: 3606, rv: 0.012,
-      dotOffX: 0, dotOffY: -14, dotAlign: 'center',
+      dotOffX: 16, dotOffY: -14, dotAlign: 'left',
       path: [[0.06, 0.06], [0.03, 0.06], [0.03, 0.00], [0.02, 0.00]],
       jumpPt: [0.03, 0.00], jumpFrac: 0.65
     }
@@ -517,7 +505,7 @@
         if (b2 > 0.65) {
           ctx.save();
           ctx.globalAlpha = seg(b2, 0.65, 1.0);
-          root.drawMath(ctx, '严进开仓', lpX(0.15) + 8, lpY(0.075), {
+          root.drawMath(ctx, '触发开仓', lpX(0.15) + 8, lpY(0.075), {
             size: 10.8, color: C.goldBright, align: 'left', baseline: 'middle'
           });
           ctx.restore();
@@ -528,7 +516,7 @@
         if (b3 > 0.65) {
           ctx.save();
           ctx.globalAlpha = seg(b3, 0.65, 1.0);
-          root.drawMath(ctx, '快加增援', lpX(0.235) + 12, lpY(0.185), {
+          root.drawMath(ctx, '快速加仓', lpX(0.235) + 12, lpY(0.185), {
             size: 10.8, color: C.crimsonBright, align: 'left'
           });
           root.drawMath(ctx, '$\\delta_{\\text{inc}} = 0.03$', lpX(0.235) + 12, lpY(0.185) + 16, {
@@ -567,7 +555,7 @@
           ctx.lineTo(lpX(0.28), brY + 6);
           ctx.stroke();
 
-          root.drawMath(ctx, '死区锁仓 · 宽 $\\delta_{\\text{dec}} = 0.20$', lpX(0.18), brY - 12, {
+          root.drawMath(ctx, '死区锁仓 · $\\delta_{\\text{dec}} = 0.20$', lpX(0.18), brY - 12, {
             size: 11, color: C.warnBright, align: 'center'
           });
           ctx.restore();
@@ -578,7 +566,7 @@
         if (b5 > 0.65) {
           ctx.save();
           ctx.globalAlpha = seg(b5, 0.65, 1.0);
-          root.drawMath(ctx, '慢减触发', lpX(0.06) + 8, lpY(0.175), {
+          root.drawMath(ctx, '回落减仓', lpX(0.06) + 8, lpY(0.175), {
             size: 10.6, color: C.skyBright, align: 'left', baseline: 'middle'
           });
           ctx.restore();
@@ -600,7 +588,7 @@
           if (b6 > 0.72) {
             ctx.save();
             ctx.globalAlpha = seg(b6, 0.72, 1.0);
-            root.drawMath(ctx, '净退清仓', lpX(0.03) + 6, lpY(0.095), {
+            root.drawMath(ctx, '彻底清仓', lpX(0.03) + 6, lpY(0.095), {
               size: 10, color: C.emeraldBright, align: 'left'
             });
             ctx.restore();

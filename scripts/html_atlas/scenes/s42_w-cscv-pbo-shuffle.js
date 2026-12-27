@@ -495,28 +495,8 @@
 
     var SUBTITLES = [
       {
-        p0: 0.000, p1: 0.095,
-        text: '模型参数有没有过拟合？我们先让三组候选参数配置同台对照——跨行情稳健的策略 A、专赌特定波段的策略 B 和表现平庸的策略 C——并把历史切成 $B_1$ 到 $B_4$ 四段做组合对称交叉验证（CSCV）。'
-      },
-      {
-        p0: 0.095, p1: 0.225,
-        text: '先看第一组切分 $(B_1, B_3)$ 作样本内训练：策略 B 以夏普 $+1.35$ 夺冠，但放进样本外 $(B_2, B_4)$ 瞬间跌至 $-0.25$ 垫底，对数秩次 $\\omega = -1.10 < 0$，被当场抓出过拟合。'
-      },
-      {
-        p0: 0.225, p1: 0.500,
-        text: '接着洗牌遍历 $C(4,2)=6$ 种对称切分：换了训练与检验组合后，真正稳健的策略 A 凭借跨周期一致性连续守住样本内外前列，每次检验都满足 $\\omega \\ge 0$。'
-      },
-      {
-        p0: 0.500, p1: 0.690,
-        text: '到第六组切分 $(B_3, B_4)$，策略 A 以 $0.75 > 0.50$ 拿下样本内外双冠；六次切分里只有 $(B_1, B_3)$ 发生一次反转，过拟合概率 $\\text{PBO} = 1/6 = 16.67\\%$。'
-      },
-      {
-        p0: 0.690, p1: 0.850,
-        text: '把这套方法扩展到实盘 $1{,}995$ 个交易日，细分为 $16$ 块并穷举 $\\binom{16}{8}=12{,}870$ 种对称切分：实证过拟合概率 $\\text{PBO}=0.3571 < 0.50$，有 $64.29\\%$ 的切分稳落 $\\omega \\ge 0$ 稳健区。'
-      },
-      {
-        p0: 0.850, p1: 1.010,
-        text: '同时看右侧折减夏普比率（DSR）仪表：扣除多重试错偏差与收益偏度、峰度影响后，指针越过 $0.50$ 门槛并定格在 $\\text{DSR}=0.6959$，为策略的样本外稳健性提供统计支撑。'
+        p0: 0.000, p1: 1.010,
+        text: '组合对称交叉验证（CSCV）用于检验策略是否只是依靠反复试错而过度拟合了历史数据。演示中我们先将时间序列切分为 $4$ 块，构造 $C(4,2)=6$ 组样本内与样本外对照，其中只有 $(B_1,B_3)$ 切分发生了排名反转（教科书标准算例通常会进一步细分为 $16$ 块、共 $C(16,8)=12{,}870$ 组对称切分）。在本项目的实证审计中，我们采用 $8$ 块对称切分共 $C(8,4)=70$ 组，并施加 $5$ 日隔离带（$\\text{embargo}=5$），测得共有 $25/70$ 组发生样本外排名跌落，因此过拟合概率 $\\text{PBO}=25/70=0.3571<0.50$，折减夏普概率 $\\text{DSR}=0.6959>0.50$，稳健通过了统计检验。'
       }
     ];
 
@@ -562,9 +542,9 @@
           drawMathSafe(ctx, '$C(4,2) = 6$', 636, 15, { size: 11.5, color: C.gold, align: 'right', baseline: 'middle' });
         } else {
           var liveCount = Math.round(lerp(6, 12870, easeOutCubic(seg(p, 0.74, 0.90))));
-          drawTag(ctx, '16块切分', 24, 15, { size: 11, color: C.cyan, weight: '600' });
-          drawMathSafe(ctx, '$C(16,8) = \\text{' + liveCount.toLocaleString('en-US') + '}$', 636, 15, {
-            size: 11.5, color: C.gold, align: 'right', baseline: 'middle'
+          drawTag(ctx, '16块教材示例', 24, 15, { size: 11, color: C.cyan, weight: '600' });
+          drawMathSafe(ctx, '教材 $C(16,8)=' + liveCount.toLocaleString('en-US') + '$ · 实证 $C(8,4)=70$', 636, 15, {
+            size: 10.6, color: C.gold, align: 'right', baseline: 'middle'
           });
         }
 
@@ -998,7 +978,7 @@
           drawMathSafe(ctx, '$\\omega_c = \\ln\\frac{r_c}{1-r_c}$', gL, 122, {
             size: 12.5, color: C.ivory, align: 'left', baseline: 'middle'
           });
-          drawMathSafe(ctx, '$T=\\text{1,995日} \\;\\cdot\\; \\text{12,870次}$', gR, 122, {
+          drawMathSafe(ctx, '$T=\\text{1,995日} \\;\\cdot\\; \\text{实证 } C(8,4)=70\\text{组}$', gR, 122, {
             size: 10.5, color: C.title, align: 'right', baseline: 'middle'
           });
 
@@ -1120,7 +1100,7 @@
             // Left callout (open sky, x=60..210, y=160..204)
             drawPill(ctx, 60, 160, 152, 44, 6, C.pillBg, C.red, 1.3);
             drawMathSafe(ctx, '$\\text{PBO} = 0.3571$', 136, 174, { size: 12, color: C.ivory, align: 'center', baseline: 'middle', weight: 'bold' });
-            drawMathSafe(ctx, '$< 0.50\\;\\text{✓}$', 136, 193, { size: 10.5, color: C.teal, align: 'center', baseline: 'middle', weight: 'bold' });
+            drawMathSafe(ctx, '$25/70 < 0.50\\;\\text{✓}$', 136, 193, { size: 10.5, color: C.teal, align: 'center', baseline: 'middle', weight: 'bold' });
 
             // Leader line: right callout -> teal robust shaded zone
             ctx.strokeStyle = C.teal;

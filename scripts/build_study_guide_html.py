@@ -2,14 +2,15 @@
 """
 Build the 100% Pure-Animation Offline Portable Single-File HTML Study Guide:
   docs/study_guide.md
-  + scripts/html_atlas/{real_data_bundle.json, prepare_katex_offline.py, widgets_*.js}
+  + scripts/html_atlas/{real_data_bundle.json, prepare_katex_offline.py, math_canvas.js, pres_mode_config.js, scenes/*.js}
   -> docs/study_guide.html
 
 Features:
-- ZERO static <img> tags (pure HiDPI Canvas animations for all 46 scenes)
+- Dual-Mode: 8-Minute Presentation Mode (<= 25 curated scenes, compact zero-scroll HUD) + Full 62-Scene Learning Mode
+- ZERO static <img> tags & ZERO legacy dead widget bundles (pure HiDPI Scene Studio Canvas animations)
+- Lazy Canvas Mounting (window.ensureSceneMounted + IntersectionObserver + content-visibility: auto)
 - ZERO external URLs (100% pre-rendered KaTeX + Base64 .woff2 fonts)
-- Floating 12-Constraint Progressive Unlock HUD (#constraint-hud)
-- 46-Scene Documentary Scrubber + Cinema Autoplay + IntersectionObserver auto-play
+- Floating Objective Evolution (O1-O7) + 12-Constraint Progressive Unlock HUD (#constraint-hud)
 """
 
 from __future__ import annotations
@@ -31,6 +32,8 @@ ATLAS_DIR = ROOT / "scripts" / "html_atlas"
 BUNDLE_PATH = ATLAS_DIR / "real_data_bundle.json"
 KATEX_JS_PATH = ATLAS_DIR / "katex_cache" / "katex.min.js"
 MATH_CANVAS_PATH = ATLAS_DIR / "math_canvas.js"
+PRES_MODE_CONFIG_PATH = ATLAS_DIR / "pres_mode_config.js"
+AUDIO_MANIFEST_PATH = DOCS_DIR / "audio" / "manifest.json"
 SCENES_DIR = ATLAS_DIR / "scenes"
 
 if str(ROOT / "scripts") not in sys.path:
@@ -40,16 +43,6 @@ from html_atlas.prepare_katex_offline import (
     build_inlined_katex_css,
     prerender_formulas,
 )
-
-WIDGET_FILES = [
-    ATLAS_DIR / "widgets_ch0_ch1.js",
-    ATLAS_DIR / "widgets_ch2_vol.js",
-    ATLAS_DIR / "widgets_ch2_fhs.js",
-    ATLAS_DIR / "widgets_ch3_ch5.js",
-    ATLAS_DIR / "widgets_extra_ch0_ch2.js",
-    ATLAS_DIR / "widgets_extra_ch2_ch5.js",
-    ATLAS_DIR / "widgets_extra_or_geo.js",
-]
 
 CONSTRAINTS_SPEC: list[tuple[str, str, str]] = [
     ("C1", "期货纯空头边界", r"-1 \le x_{\text{fut}} \le 0"),
@@ -73,12 +66,11 @@ OBJECTIVE_STAGES_SPEC: list[tuple[str, str, str, str]] = [
     ("O4", "名义完整目标", r"+\,\alpha c_t^\top(u_t^\pm + 0.80\,u_{t+1}^\pm) + \text{roll}", "+三重摩擦"),
     ("O5", "极小极大分布鲁棒", r"\min_x \sup_{Q \in \mathcal{B}_{\tilde{\rho}}(\hat{P})}[\text{CVaR}^Q] + \text{摩擦}", "+对抗分布球"),
     ("O6", "强对偶范数惩罚", r"+\,\rho(\|x_t\|_2 + 0.80\,\|x_{t+1}\|_2)", "+尖点锁零"),
-    ("O7", "上境图纯线性目标", r"\min\; c^\top y \;\;(\rho t_1 + 0.80\rho t_2)", "标准 SOCP"),
+    ("O7", "epigraph 纯线性目标", r"\min\; c^\top y \;\;(\rho t_1 + 0.80\rho t_2)", "标准 SOCP"),
 ]
 
 SCENE_TITLES: dict[str, str] = {
     "w-sec00-insurer-story-hook": "政策背景与机构长期锁仓：跨品种对冲的现实动因",
-    "w-sfisf-fvoci-lockin": "政策与会计锁仓：为何现货不能卖",
     "w-dilemma-seesaw": "一亿元的两难",
     "w-etf-treemap": "两只篮子的成分",
     "w-daily-1500-pipeline": "每日 15:00 全系统盘后决策流水线",
@@ -101,8 +93,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-rv5-close2close": "五日已实现波动率",
     "w-day100-105": "第 5 步才是纯未来",
     "w-median-jensen-clamp": "中位数与截断护栏",
-    "w-chronos-lora-concepts": "Chronos-2 与 LoRA 核心概念：分块、注意力、低秩分解与分位数",
-    "w-chronos-nn": "Chronos-2 LoRA 预测",
+    "w-chronos-nn": "Chronos-2 + LoRA 端到端时序神经网络全景",
     "w-engines-covariates": "三引擎与 11 协变量",
     "w-walkforward-timeline-oos": "9 折滚动微调与 538 日零泄漏样本外",
     "w-q9-vs-s300": "9 个分位点不够用",
@@ -124,7 +115,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-sec33-05b-two-period-dro": "推广到两期目标：四维斜边、三角拆耦与原点尖点保护",
     "w-sec33-06-kink-vs-parabola": "一维对比：平方惩罚必漂移，绝对值尖点锁零（次梯度）",
     "w-sec33-07-kkt-disk-gate": "二维零点门控：次微分圆盘与 KKT 条件",
-    "w-sec33-08-epigraph-cone": "上境图改写与三维二阶锥 Q³：从 LP 到 SOCP",
+    "w-sec33-08-epigraph-cone": "epigraph 改写与三维二阶锥 Q³：从 LP 到 SOCP",
     "w-sec33-09-socp-pipeline": "全流程：原始极小极大问题五步化为标准 SOCP",
     "w-master-socp-objective": "完整两期 DRO-CVaR 目标函数总装配",
     "w-socp-616-blueprint": "608×616 块稀疏 SOCP 矩阵与 Schur 补",
@@ -138,9 +129,11 @@ SCENE_TITLES: dict[str, str] = {
     "w-second-half-gating": "后半期逐次拦截解剖",
     "w-ablation-vss-regimes": "消融阶梯与四周期",
     "w-two-asset-synergy-ih-if": "双工具分工与 IH 胜过 IF 的实证",
+    "w-dro-efficient-frontier": "DRO 有效前沿与帕累托支配",
     "w-plateau-capacity": "参数高原与容量",
     "w-vrp-cost-stress": "VRP 溢价自适应替代与双倍成本压测",
     "w-sec54-five-stage-finale": "研究总结：五阶段框架与核心实证成绩单",
+    "w-pres-ch5-results-mosaic": "第五章实证全景四象限汇总",
 }
 
 
@@ -370,7 +363,7 @@ def restore_math_anims_and_hud(
 
         hud_items_html.append(
             f'<button type="button" class="hud-item locked" data-constraint="{cid}" '
-            f'data-target="c-{cid}">'
+            f'data-target="c-{cid}" title="{html.escape(label, quote=True)}">'
             f'<div class="hud-item-top">'
             f'<span class="hud-cid">{cid}</span>'
             f'<span class="hud-label">{html.escape(label)}</span>'
@@ -388,7 +381,7 @@ def restore_math_anims_and_hud(
 
         obj_hud_items_html.append(
             f'<button type="button" class="hud-item obj-item locked" data-obj="{oid}" '
-            f'data-target="o-{oid}">'
+            f'data-target="o-{oid}" title="{html.escape(label, quote=True)}">'
             f'<div class="hud-item-top">'
             f'<span class="hud-cid obj-cid">{oid}</span>'
             f'<span class="hud-label">{html.escape(label)}</span>'
@@ -416,8 +409,8 @@ __KATEX_INLINED_CSS__
       --bg-card: #161c28;
       --bg-elevated: #1b2333;
       --bg-sidebar: #111722;
-      --bg-topbar: rgba(15, 20, 30, 0.94);
-      --bg-hud: rgba(17, 23, 34, 0.90);
+      --bg-topbar: rgba(11, 15, 25, 0.95);
+      --bg-hud: rgba(11, 15, 25, 0.95);
       --text-main: #e2e8f0;
       --text-strong: #f8fafc;
       --text-muted: #94a3b8;
@@ -450,8 +443,8 @@ __KATEX_INLINED_CSS__
       --bg-card: #ffffff;
       --bg-elevated: #f1f5f9;
       --bg-sidebar: #f1f5f9;
-      --bg-topbar: rgba(248, 250, 252, 0.94);
-      --bg-hud: rgba(255, 255, 255, 0.94);
+      --bg-topbar: rgba(255, 255, 255, 0.96);
+      --bg-hud: rgba(255, 255, 255, 0.96);
       --text-main: #1e293b;
       --text-strong: #0f172a;
       --text-muted: #475569;
@@ -495,7 +488,6 @@ __KATEX_INLINED_CSS__
       right: 0;
       height: var(--topbar-h);
       background: var(--bg-topbar);
-      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -515,6 +507,42 @@ __KATEX_INLINED_CSS__
       z-index: 1060;
       transition: width 0.08s linear;
       pointer-events: none;
+    }
+
+    .pres-top-progress {
+      display: none;
+    }
+
+    .pres-top-seg {
+      flex: 1;
+      height: 5px;
+      padding: 0;
+      margin: 0;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      background: rgba(148, 163, 184, 0.28);
+      transition: height 0.14s ease, background 0.14s ease;
+      outline: none;
+    }
+
+    .pres-top-seg:hover {
+      height: 9px;
+      background: rgba(247, 183, 49, 0.72);
+    }
+
+    .pres-top-seg.is-done {
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent));
+    }
+
+    .pres-top-seg.is-active {
+      height: 7px;
+      background: linear-gradient(90deg, #f7b731, #fb923c);
+      box-shadow: 0 0 6px rgba(247, 183, 49, 0.55);
+    }
+
+    .pres-top-seg.is-active:hover {
+      height: 9px;
     }
 
     .topbar-left {
@@ -810,7 +838,55 @@ __KATEX_INLINED_CSS__
       min-height: 80px;
       scroll-margin-top: calc(var(--topbar-h) + 18px);
       border-radius: 14px;
+      contain: layout style paint;
+      content-visibility: auto;
+      contain-intrinsic-size: auto 520px;
       transition: box-shadow 0.25s ease;
+    }
+
+    .pres-only-card {
+      display: none;
+    }
+
+    .pres-only-ui {
+      display: none;
+    }
+
+    .mode-switcher {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .mode-tab {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      border-radius: 7px;
+      padding: 4px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.18s ease;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .mode-tab:hover:not(.is-active) {
+      color: var(--text-strong);
+    }
+
+    .mode-tab.is-active {
+      background: var(--accent);
+      color: #0b0f19;
+      font-weight: 700;
     }
 
     .anim-card.in-view {
@@ -847,19 +923,38 @@ __KATEX_INLINED_CSS__
       flex-shrink: 0;
     }
 
+    .cinema-scene-badge {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      font-size: 10.5px;
+      font-family: ui-monospace, Consolas, monospace;
+      color: #94a3b8;
+      background: rgba(6, 9, 16, 0.55);
+      padding: 2px 7px;
+      border-radius: 5px;
+      opacity: 0.36;
+      pointer-events: none;
+      z-index: 6;
+      line-height: 1.3;
+      user-select: none;
+    }
+
     .cinema-subtitle {
       position: relative;
-      padding: 10px 16px 14px;
+      padding: 12px 20px 14px;
       min-height: 44px;
+      max-height: none;
       border-top: 1px solid rgba(255, 255, 255, 0.06);
       background: rgba(11, 15, 25, 0.96);
       color: #f1f5f9;
-      font-size: 13px;
-      line-height: 1.48;
+      font-size: 15px;
+      line-height: 1.58;
       text-align: center;
       white-space: normal;
       overflow-wrap: anywhere;
-      pointer-events: none;
+      pointer-events: auto;
+      cursor: pointer;
     }
 
     body.light-theme .cinema-subtitle {
@@ -974,7 +1069,6 @@ __KATEX_INLINED_CSS__
 
     .hud-panel {
       background: var(--bg-hud);
-      backdrop-filter: blur(14px);
       border: 1px solid var(--border-strong);
       border-radius: 14px;
       box-shadow: var(--shadow-card);
@@ -1294,11 +1388,6 @@ __KATEX_INLINED_CSS__
     /* ===================================================================== */
     /* Stealth Bottom-Right Smooth Animation Navigator (#anim-nav-pill)      */
     /* ===================================================================== */
-    #btn-toggle-step.is-active {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
     #anim-nav-pill {
       position: fixed;
       right: 18px;
@@ -1308,8 +1397,7 @@ __KATEX_INLINED_CSS__
       align-items: center;
       gap: 2px;
       padding: 4px 6px;
-      background: rgba(11, 15, 25, 0.88);
-      backdrop-filter: blur(12px);
+      background: rgba(11, 15, 25, 0.95);
       border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 999px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
@@ -1478,6 +1566,393 @@ __KATEX_INLINED_CSS__
       box-shadow: 0 0 0 2px var(--portal-col, #f7b731), 0 0 18px var(--portal-col, #f7b731) !important;
       transition: box-shadow 0.25s ease;
     }
+
+    /* ===================================================================== */
+    /* Immersive 8-Min Presentation Mode (body.presentation-mode)            */
+    /* ===================================================================== */
+    body.presentation-mode {
+      overflow: hidden;
+      height: 100vh;
+      --topbar-h: 38px;
+      --toc-w: 0px;
+      --hud-w: 344px;
+    }
+
+    body.presentation-mode.sidebar-collapsed {
+      --toc-w: 0px;
+    }
+
+    body.presentation-mode .topbar {
+      padding: 0 14px;
+    }
+
+    body.presentation-mode #reading-progress {
+      display: none !important;
+    }
+
+    body.presentation-mode #pres-top-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 6px;
+      display: flex;
+      gap: 3px;
+      padding: 0 6px;
+      align-items: flex-end;
+      z-index: 1065;
+    }
+
+    body.presentation-mode .topbar-brand {
+      font-size: 13.5px;
+    }
+
+    body.presentation-mode .ui-btn {
+      padding: 3px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    body.presentation-mode .mode-switcher {
+      border-radius: 8px;
+      padding: 2px;
+    }
+
+    body.presentation-mode .mode-tab {
+      padding: 2px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    body.presentation-mode .pres-only-ui {
+      display: inline-flex;
+    }
+
+    #btn-pres-rehearse.is-active {
+      background: rgba(247, 183, 49, 0.18);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(247, 183, 49, 0.35), 0 0 12px rgba(247, 183, 49, 0.22);
+    }
+
+    body.presentation-mode #btn-toggle-sidebar,
+    body.presentation-mode #btn-toggle-hud-top {
+      display: none !important;
+    }
+
+    body.presentation-mode #toc-sidebar {
+      display: none !important;
+    }
+
+    body.presentation-mode .layout-shell {
+      grid-template-columns: 0px minmax(0, 1fr) 344px;
+      height: 100vh;
+      min-height: 0;
+      overflow: hidden;
+      transition: none;
+    }
+
+    body.presentation-mode .main-wrap {
+      grid-column: 2;
+      padding: 8px 14px 8px 16px;
+      height: calc(100vh - var(--topbar-h));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    body.presentation-mode #content {
+      position: relative;
+      width: 100%;
+      max-width: none;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0;
+      line-height: 0;
+      color: transparent;
+      overflow: hidden;
+    }
+
+    body.presentation-mode #content > :not(.anim-card) {
+      display: none !important;
+    }
+
+    body.presentation-mode .anim-card {
+      display: none !important;
+      content-visibility: visible;
+      margin: 0;
+      width: 100%;
+      max-width: 1180px;
+      flex: 0 0 auto;
+      font-size: 16px;
+      line-height: 1.82;
+      color: var(--text-main);
+    }
+
+    body.presentation-mode .anim-card.pres-active {
+      display: flex !important;
+      flex-direction: column;
+      height: calc(100vh - var(--topbar-h) - 16px);
+      opacity: 1;
+      transition: opacity 180ms ease;
+      will-change: opacity;
+    }
+
+    body.presentation-mode .anim-card.pres-active > div {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.presentation-mode .anim-card.pres-fading {
+      opacity: 0 !important;
+    }
+
+    body.presentation-mode .scene-frame {
+      height: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px;
+      box-sizing: border-box;
+    }
+
+    body.presentation-mode .cinema-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100% !important;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    body.presentation-mode .cinema-stage > :not(canvas):not(.cinema-ghost-btn):not(.cinema-scene-badge):not(.cinema-subtitle):not(.cinema-progress) {
+      display: none !important;
+    }
+
+    body.presentation-mode .cinema-subtitle {
+      display: block !important;
+      height: 114px;
+      min-height: 114px;
+      max-height: 114px;
+      box-sizing: border-box;
+      flex-shrink: 0;
+      overflow-y: auto;
+      padding: 12px 20px;
+      font-size: 15.5px;
+      line-height: 1.55;
+    }
+
+    body.presentation-mode .cinema-progress {
+      height: 34px;
+      min-height: 34px;
+      max-height: 34px;
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+
+    body.presentation-mode #anim-nav-pill {
+      right: 16px;
+      top: calc(var(--topbar-h) + 6px);
+      bottom: auto;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.presentation-mode #anim-nav-pill.menu-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    body.presentation-mode #anim-nav-pill.menu-open #anim-nav-menu {
+      top: calc(100% + 6px);
+      bottom: auto;
+      right: 0;
+    }
+
+    /* Ultra-Compact Zero-Scroll Right HUD (O1-O7 + C1-C12) in Presentation Mode */
+    body.presentation-mode #constraint-hud {
+      grid-column: 3;
+      position: sticky;
+      top: var(--topbar-h);
+      height: calc(100vh - var(--topbar-h));
+      padding: 6px 10px 6px 0;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      display: flex !important;
+      width: auto;
+      max-width: none;
+      right: auto;
+      bottom: auto;
+    }
+
+    body.presentation-mode #constraint-hud .hud-panel {
+      width: 100%;
+      max-height: 100%;
+      border-radius: 10px;
+    }
+
+    body.presentation-mode #constraint-hud .hud-scroll-body {
+      display: block !important;
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+
+    body.presentation-mode .hud-header {
+      padding: 3px 8px;
+      min-height: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    body.presentation-mode .hud-title {
+      font-size: 13px;
+    }
+
+    body.presentation-mode #btn-toggle-hud {
+      display: none;
+    }
+
+    body.presentation-mode .hud-section-bar {
+      padding: 2px 8px;
+      font-size: 11.5px;
+      line-height: 18px;
+    }
+
+    body.presentation-mode .hud-list {
+      display: flex !important;
+      padding: 4px 6px;
+      gap: 3px;
+    }
+
+    body.presentation-mode .hud-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      min-height: 31px;
+      max-height: 35px;
+      border-radius: 6px;
+      line-height: 1.15;
+      overflow: hidden;
+    }
+
+    body.presentation-mode .hud-item.locked {
+      display: flex;
+      opacity: 0.34;
+      filter: grayscale(1);
+      cursor: pointer;
+    }
+
+    body.presentation-mode .hud-item.locked:hover {
+      opacity: 0.75;
+    }
+
+    body.presentation-mode .hud-item-top {
+      margin-bottom: 0;
+      font-size: 12.5px;
+      flex-shrink: 0;
+    }
+
+    body.presentation-mode .hud-cid {
+      font-size: 12.5px;
+    }
+
+    body.presentation-mode .hud-label,
+    body.presentation-mode .hud-badge {
+      display: none;
+    }
+
+    body.presentation-mode .hud-math {
+      font-size: 13px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      line-height: 1.05;
+    }
+
+    body.presentation-mode .hud-math .katex {
+      font-size: 1.02em;
+      line-height: 1.02;
+    }
+
+    @media (min-width: 1024px) {
+      body.presentation-mode .layout-shell {
+        grid-template-columns: 0px minmax(0, 1fr) 344px !important;
+      }
+
+      body.presentation-mode #constraint-hud {
+        position: sticky !important;
+        top: var(--topbar-h) !important;
+        right: auto !important;
+        bottom: auto !important;
+        height: calc(100vh - var(--topbar-h)) !important;
+        width: auto !important;
+        max-width: none !important;
+        padding: 6px 10px 6px 0 !important;
+        display: flex !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+      }
+
+      body.presentation-mode #constraint-hud .hud-panel {
+        width: 100% !important;
+        max-height: 100% !important;
+        border-radius: 10px !important;
+      }
+
+      body.presentation-mode #constraint-hud .hud-header {
+        border-bottom: 1px solid var(--border) !important;
+        padding: 3px 8px !important;
+        cursor: default !important;
+      }
+
+      body.presentation-mode #constraint-hud .hud-scroll-body {
+        display: block !important;
+      }
+
+      body.presentation-mode #constraint-hud .hud-list {
+        display: flex !important;
+      }
+    }
+
+    @media (max-height: 820px) {
+      body.presentation-mode .hud-list {
+        padding: 3px 5px;
+        gap: 2px;
+      }
+
+      body.presentation-mode .hud-item {
+        padding: 2px 7px;
+        gap: 5px;
+        min-height: 26px;
+        max-height: 29px;
+      }
+
+      body.presentation-mode .hud-item-top,
+      body.presentation-mode .hud-cid {
+        font-size: 11.5px;
+      }
+
+      body.presentation-mode .hud-math {
+        font-size: 11.8px;
+      }
+
+      body.presentation-mode .hud-math .katex {
+        font-size: 0.94em;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1487,12 +1962,16 @@ __KATEX_INLINED_CSS__
       <div class="topbar-brand">Project V 技术讲义</div>
     </div>
     <div class="topbar-actions">
-      <button id="btn-toggle-step" class="ui-btn is-active" type="button" title="切换离散小 Slide 步进暂停 / 连续播放">步进幻灯</button>
-      <button id="btn-toggle-speed" class="ui-btn" type="button" title="切换全局动画播放倍速">播放速度 1×</button>
-      <button id="btn-toggle-hud-top" class="ui-btn hud-top-btn is-hidden" type="button" title="展开/收起目标演进与约束舱">模型舱 <span id="hud-top-obj-count">0/7</span> · <span id="hud-top-count">0/12</span></button>
+      <div class="mode-switcher" role="tablist" aria-label="视图模式切换">
+        <button id="btn-mode-learn" class="mode-tab is-active" type="button" role="tab" aria-selected="true">📖 学习模式</button>
+        <button id="btn-mode-pres" class="mode-tab" type="button" role="tab" aria-selected="false">🎬 汇报模式</button>
+      </div>
+      <button id="btn-pres-rehearse" class="ui-btn pres-only-ui" type="button" aria-pressed="false" title="自动播放配音并同步演练汇报（Esc 停止）">▶ 自动演练</button>
+      <button id="btn-toggle-hud-top" class="ui-btn hud-top-btn is-hidden" type="button" title="展开/收起目标函数与约束条件">目标函数与约束条件 <span id="hud-top-obj-count">0/7</span> · <span id="hud-top-count">0/12</span></button>
       <button id="btn-toggle-theme" class="ui-btn" type="button">☀️ 浅色讲义</button>
     </div>
     <div id="reading-progress"></div>
+    <div id="pres-top-progress" class="pres-top-progress" role="navigation" aria-label="汇报幕数进度条"></div>
   </header>
 
   <div class="layout-shell">
@@ -1506,28 +1985,29 @@ __KATEX_INLINED_CSS__
     <main class="main-wrap">
       <article id="content">
         __BODY_HTML__
+        <div class="anim-card pres-only-card" data-pres-only="1" id="scene-pres-ch5"><div id="w-pres-ch5-results-mosaic"></div></div>
       </article>
     </main>
 
-    <aside id="constraint-hud" aria-label="目标演进与运筹约束装配舱">
+    <aside id="constraint-hud" aria-label="目标函数与约束条件">
       <div class="hud-panel">
         <div class="hud-header" id="hud-header-bar">
-          <div class="hud-title">目标 <span id="hud-obj-head-count">0</span>/7 · 约束 <span id="hud-unlock-count">0</span>/12</div>
+          <div class="hud-title">目标函数 <span id="hud-obj-head-count">0</span>/7 · 约束条件 <span id="hud-unlock-count">0</span>/12</div>
           <button id="btn-toggle-hud" class="hud-toggle-btn" type="button">收起</button>
         </div>
         <div class="hud-scroll-body">
-          <section id="obj-hud-section" aria-label="目标函数演进">
+          <section id="obj-hud-section" aria-label="目标函数">
             <div class="hud-section-bar">
-              <span>目标演进</span>
+              <span>目标函数</span>
               <span><span id="hud-obj-count">0</span>/7</span>
             </div>
             <div class="hud-list" id="hud-obj-list">
               __OBJ_HUD_ITEMS_HTML__
             </div>
           </section>
-          <section id="cons-hud-section" aria-label="运筹约束清单">
+          <section id="cons-hud-section" aria-label="约束条件">
             <div class="hud-section-bar">
-              <span>约束装配</span>
+              <span>约束条件</span>
               <span><span id="hud-cons-sub-count">0</span>/12</span>
             </div>
             <div class="hud-list" id="hud-list">
@@ -1543,7 +2023,7 @@ __KATEX_INLINED_CSS__
   <div id="anim-nav-pill" role="toolbar" aria-label="动画平滑导航">
     <button id="anim-nav-prev" class="anim-nav-btn" type="button" title="上一动画 ([)">‹</button>
     <div class="anim-nav-wrap">
-      <button id="anim-nav-menu-btn" class="anim-nav-btn" type="button" title="选择动画平滑跳转">01 / 64 ▾</button>
+      <button id="anim-nav-menu-btn" class="anim-nav-btn" type="button" title="选择动画平滑跳转">01 / 62 ▾</button>
       <div id="anim-nav-menu" role="menu" aria-label="动画目录"></div>
     </div>
     <button id="anim-nav-next" class="anim-nav-btn" type="button" title="下一动画 (])">›</button>
@@ -1553,6 +2033,7 @@ __KATEX_INLINED_CSS__
   <script>
     window.ATLAS_DATA = __ATLAS_DATA_JSON__;
     window.ATLAS_SCENES = __SCENES_META_JSON__;
+    window.PRES_AUDIO_MANIFEST = __PRES_AUDIO_MANIFEST_JSON__;
 
     window.STORY_BUS = {
       _subs: {},
@@ -1579,7 +2060,7 @@ __KATEX_INLINED_CSS__
         }
       },
       scrollToScene: function (n) {
-        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 64;
+        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 62;
         var idx = Math.max(1, Math.min(totalScenes, Number(n) || 1));
         var pad = idx < 10 ? '0' + idx : String(idx);
         var target = document.getElementById('scene-' + pad) ||
@@ -1601,82 +2082,126 @@ __KATEX_INLINED_CSS__
     __MATH_CANVAS_JS__
   </script>
   <script>
-    __WIDGET_CH0_CH1__
-  </script>
-  <script>
-    __WIDGET_CH2_VOL__
-  </script>
-  <script>
-    __WIDGET_CH2_FHS__
-  </script>
-  <script>
-    __WIDGET_CH3_CH5__
-  </script>
-  <script>
-    __WIDGET_EXTRA_CH0_CH2__
-  </script>
-  <script>
-    __WIDGET_EXTRA_CH2_CH5__
-  </script>
-  <script>
-    __WIDGET_EXTRA_OR_GEO__
+    __PRES_MODE_CONFIG_JS__
   </script>
 __SCENE_STUDIO_SCRIPTS__
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       window.__STUDIO_OVERRIDES = Object.keys(window.SCENE_STUDIO || {});
-      // 1. Initialize all 7 Interactive Canvas Widget Bundles
-      var initFns = [
-        window.initWidgetsCh0Ch1,
-        window.initWidgetsCh2Vol,
-        window.initWidgetsCh2Fhs,
-        window.initWidgetsCh3Ch5,
-        window.initWidgetsExtraCh0Ch2,
-        window.initWidgetsExtraCh2Ch5,
-        window.initWidgetsExtraOrGeo
-      ];
-      initFns.forEach(function (fn) {
-        if (typeof fn === 'function') {
-          try { fn(window.ATLAS_DATA); } catch (err) { console.error(err); }
-        }
-      });
-      // 1b. Mount Scene Studio overrides cleanly
-      Object.keys(window.SCENE_STUDIO || {}).forEach(function (wid) {
-        var el = document.getElementById(wid);
-        if (el) {
-          el.innerHTML = '';
-          el.dataset.studioActive = '1';
-          try { window.SCENE_STUDIO[wid](el, window.ATLAS_DATA || {}); } catch (err) { console.error(err); }
-        }
-      });
 
-      // 2. IntersectionObserver Auto-Wake & Auto-Play for all 64 Scenes
-      // (Studio scenes with data-studio-active="1" manage play/pause via createStudioStage's own observer)
+      // 1. Lazy Canvas Mounting (window.ensureSceneMounted) + Presentation Viewport Fit
+      function getPresAvailHeight() {
+        var vh = window.innerHeight || 900;
+        return Math.max(260, Math.floor(vh - 38 - 16 - 20 - 2 - 114 - 34));
+      }
+      window.getPresAvailHeight = getPresAvailHeight;
+
+      window.ensureSceneMounted = function (wid) {
+        if (!wid) return null;
+        var el = document.getElementById(wid);
+        if (!el) return null;
+        var ctrl = (window.STUDIO_STAGES && window.STUDIO_STAGES[wid]) || el.__studioCtrl || null;
+        var justMounted = false;
+        if (el.dataset.studioActive !== '1' || !ctrl) {
+          var fn = window.SCENE_STUDIO && window.SCENE_STUDIO[wid];
+          if (typeof fn === 'function') {
+            el.innerHTML = '';
+            el.dataset.studioActive = '1';
+            try { fn(el, window.ATLAS_DATA || {}); } catch (err) { console.error(err); }
+          }
+          ctrl = (window.STUDIO_STAGES && window.STUDIO_STAGES[wid]) || el.__studioCtrl || null;
+          justMounted = true;
+        }
+        if (ctrl && document.body.classList.contains('presentation-mode')) {
+          if (justMounted || el.dataset.presApplied !== '1') {
+            if (typeof ctrl.applyModeConfig === 'function') ctrl.applyModeConfig(true);
+            if (typeof ctrl.resizeToFit === 'function') ctrl.resizeToFit(getPresAvailHeight());
+            el.dataset.presApplied = '1';
+          }
+        }
+        return ctrl;
+      };
+
+      // 2. Lazy IntersectionObserver Mounting + Scene Visibility Observer (Learning Mode)
       var animCards = Array.prototype.slice.call(document.querySelectorAll('.anim-card[data-scene]'));
+      var learningCards = Array.prototype.slice.call(document.querySelectorAll('.anim-card:not(.pres-only-card)'));
+      var isPresMode = false;
+      var presIdx = 0;
+
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      function getPresList() {
+        return Array.isArray(window.PRES_MODE_CONFIG) ? window.PRES_MODE_CONFIG : [];
+      }
+
+      window.__getStageBadgeText = function (id, beatIdx, totalBeats) {
+        var bIdx = Math.max(0, Number(beatIdx) || 0);
+        var bTot = Math.max(1, Number(totalBeats) || 1);
+        if (isPresMode) {
+          var pList = getPresList();
+          var pTot = pList.length || 1;
+          var foundIdx = presIdx;
+          if (id) {
+            for (var pi = 0; pi < pList.length; pi++) {
+              if (pList[pi] && pList[pi].id === id) {
+                foundIdx = pi;
+                break;
+              }
+            }
+          }
+          return '汇' + pad2(foundIdx + 1) + '/' + String(pTot) + ' · 第' + (bIdx + 1) + '/' + bTot + '动';
+        }
+        var sNum = 1;
+        var scenes = Array.isArray(window.ATLAS_SCENES) ? window.ATLAS_SCENES : [];
+        for (var si = 0; si < scenes.length; si++) {
+          if (scenes[si] && scenes[si].widgetId === id) {
+            sNum = Number(scenes[si].scene) || (si + 1);
+            break;
+          }
+        }
+        return '第' + pad2(sNum) + '幕 · 第' + (bIdx + 1) + '/' + bTot + '动';
+      };
+
+      // Mount scene 01 immediately on load so first frame is instant
+      if (learningCards.length > 0) {
+        var firstHost = learningCards[0].querySelector('div[id]');
+        if (firstHost && firstHost.id) {
+          window.ensureSceneMounted(firstHost.id);
+        }
+      }
+
       if ('IntersectionObserver' in window) {
+        var lazyMountObserver = new IntersectionObserver(function (entries) {
+          if (isPresMode) return;
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            var card = entry.target;
+            var host = card.querySelector('div[id]');
+            if (host && host.id) {
+              window.ensureSceneMounted(host.id);
+            }
+            lazyMountObserver.unobserve(card);
+          });
+        }, { rootMargin: '800px 0px' });
+        learningCards.forEach(function (card) { lazyMountObserver.observe(card); });
+
         var sceneObserver = new IntersectionObserver(function (entries) {
+          if (isPresMode) return;
           entries.forEach(function (entry) {
             var card = entry.target;
             var sNum = Number(card.getAttribute('data-scene')) || 1;
             card.classList.toggle('in-view', entry.isIntersecting);
             window.STORY_BUS.emit('scene_visible', { scene: sNum, visible: entry.isIntersecting });
-            if (card.dataset.studioActive === '1' || card.querySelector('[data-studio-active="1"]')) {
-              return;
-            }
-            var playBtn = card.querySelector('button[data-action="play"], .play-btn, .atlas-play-btn, .cinema-ghost-btn');
-            if (playBtn) {
-              var txt = (playBtn.textContent || '').trim();
-              var isPaused = txt.indexOf('播放') !== -1 || txt.indexOf('Play') !== -1 || txt.indexOf('▶') !== -1;
-              var isPlaying = txt.indexOf('暂停') !== -1 || txt.indexOf('Pause') !== -1 || txt.indexOf('⏸') !== -1;
-              if (entry.isIntersecting && isPaused) {
-                playBtn.click();
-              } else if (!entry.isIntersecting && isPlaying) {
-                playBtn.click();
-              }
-            }
           });
         }, { threshold: 0.55 });
         animCards.forEach(function (card) { sceneObserver.observe(card); });
+      } else {
+        learningCards.forEach(function (card) {
+          var host = card.querySelector('div[id]');
+          if (host && host.id) window.ensureSceneMounted(host.id);
+        });
       }
 
       // 3. Non-Overlapping Objective Evolution (0/7) + 12-Constraint Progressive Unlock HUD
@@ -1732,6 +2257,10 @@ __SCENE_STUDIO_SCRIPTS__
       }
 
       function syncHudVisibility() {
+        if (isPresMode) {
+          document.body.classList.remove('hud-empty');
+          return;
+        }
         var isNarrow = window.innerWidth < 1380;
         var hasUnlocked = (lastUnlockedCount > 0) || (lastUnlockedObjCount > 0);
         document.body.classList.toggle('hud-empty', !hasUnlocked);
@@ -1778,8 +2307,20 @@ __SCENE_STUDIO_SCRIPTS__
       hudItems.concat(objHudItems).forEach(function (item) {
         item.addEventListener('click', function (e) {
           var cid = item.getAttribute('data-constraint');
+          var oid = item.getAttribute('data-obj');
           if (cid && typeof window.__tryPortalLaunchCid === 'function' && window.__tryPortalLaunchCid(cid)) {
             e.stopPropagation();
+            return;
+          }
+          if (isPresMode) {
+            var pList = getPresList();
+            for (var pi = 0; pi < pList.length; pi++) {
+              var uArr = oid ? (pList[pi].unlockObj || []) : (pList[pi].unlockCons || []);
+              if (uArr.indexOf(oid || cid) !== -1) {
+                showPresScene(pi);
+                return;
+              }
+            }
             return;
           }
           var targetId = item.getAttribute('data-target');
@@ -1872,63 +2413,324 @@ __SCENE_STUDIO_SCRIPTS__
         }
       }
 
-      // 4. Playback Speed Toggle + Discrete Mini-Slide Step Toggle + Stealth Smooth Navigator
-      var speedBtn = document.getElementById('btn-toggle-speed');
-      var stepBtn = document.getElementById('btn-toggle-step');
-      var SPEED_MODES = [
-        { label: '1×', pace: 0.48 },
-        { label: '0.7×', pace: 0.336 },
-        { label: '1.5×', pace: 0.72 },
-        { label: '0.5×', pace: 0.24 }
-      ];
-      var speedIdx = 0;
-      window.CINEMA_PACE = SPEED_MODES[0].pace;
-
-      if (speedBtn) {
-        speedBtn.addEventListener('click', function () {
-          speedIdx = (speedIdx + 1) % SPEED_MODES.length;
-          var mode = SPEED_MODES[speedIdx];
-          window.CINEMA_PACE = mode.pace;
-          speedBtn.textContent = '播放速度 ' + mode.label;
-        });
-      }
-
+      // 4. Permanently lock 1× playback pace & discrete mini-slide step mode
+      window.CINEMA_PACE = 0.48;
       window.SLIDE_STEP_MODE = true;
-      function syncStepButton() {
-        if (!stepBtn) return;
-        var isStep = window.SLIDE_STEP_MODE !== false;
-        stepBtn.textContent = isStep ? '步进幻灯' : '连续播放';
-        stepBtn.classList.toggle('is-active', isStep);
-      }
-      if (stepBtn) {
-        stepBtn.addEventListener('click', function () {
-          window.SLIDE_STEP_MODE = !(window.SLIDE_STEP_MODE !== false);
-          syncStepButton();
-          if (!window.SLIDE_STEP_MODE) {
-            var curCard = getCardBySceneNum(findNearestSceneInViewport());
-            var ctrl = getCtrlForCard(curCard);
-            if (ctrl && ctrl.paused && ctrl.t < ctrl.duration - 0.02) {
-              ctrl.advanceBeat();
-            }
-          }
-        });
-      }
-      syncStepButton();
 
-      // 4b. Smooth Scroll Scene Navigator (#anim-nav-pill + .anim-next-btn + Clicker Keys)
+      // 4b. Smooth Scroll Scene Navigator + Dual-Mode Presentation Controller
       var navPill = document.getElementById('anim-nav-pill');
       var navPrevBtn = document.getElementById('anim-nav-prev');
       var navNextBtn = document.getElementById('anim-nav-next');
       var navMenuBtn = document.getElementById('anim-nav-menu-btn');
       var navMenu = document.getElementById('anim-nav-menu');
-      var totalNavScenes = animCards.length || (Array.isArray(window.ATLAS_SCENES) ? window.ATLAS_SCENES.length : 64);
+      var modeLearnBtn = document.getElementById('btn-mode-learn');
+      var modePresBtn = document.getElementById('btn-mode-pres');
+      var presRehearseBtn = document.getElementById('btn-pres-rehearse');
+      var objHudSectionEl = document.getElementById('obj-hud-section');
+      var consHudSectionEl = document.getElementById('cons-hud-section');
+      var totalNavScenes = animCards.length || (Array.isArray(window.ATLAS_SCENES) ? window.ATLAS_SCENES.length : 62);
       var currentNavScene = 1;
-      var navMenuBuilt = false;
+      var navMenuMode = '';
       var scrollStartTimer = 0;
       var sidebarSyncTimer = 0;
+      var presFadeTimer = 0;
 
-      function pad2(n) {
-        return n < 10 ? '0' + n : String(n);
+      // Auto-Rehearsal Audio + Beat Sync Controller
+      var rehearseActive = false;
+      var presAudio = document.createElement('audio');
+      presAudio.preload = 'auto';
+      var rehearseTimer = 0;
+      var rehearseSafetyTimer = 0;
+      var rehearseSpeechGuardTimer = 0;
+      var rehearseRunId = 0;
+      var rehearseBeatListener = null;
+
+      function clearRehearseTimers() {
+        if (rehearseTimer) {
+          window.clearTimeout(rehearseTimer);
+          rehearseTimer = 0;
+        }
+        if (rehearseSafetyTimer) {
+          window.clearTimeout(rehearseSafetyTimer);
+          rehearseSafetyTimer = 0;
+        }
+        if (rehearseSpeechGuardTimer) {
+          window.clearTimeout(rehearseSpeechGuardTimer);
+          rehearseSpeechGuardTimer = 0;
+        }
+      }
+
+      function syncRehearseBtn() {
+        if (!presRehearseBtn) return;
+        presRehearseBtn.classList.toggle('is-active', rehearseActive);
+        presRehearseBtn.setAttribute('aria-pressed', rehearseActive ? 'true' : 'false');
+        presRehearseBtn.textContent = rehearseActive ? '⏹ 停止演练' : '▶ 自动演练';
+      }
+
+      function getAudioManifestEntry(sceneId, beatIdx) {
+        var manifest = window.PRES_AUDIO_MANIFEST;
+        if (!manifest || !manifest.scenes || !sceneId) return null;
+        var list = manifest.scenes[sceneId];
+        if (!Array.isArray(list)) return null;
+        var entry = list[beatIdx];
+        return (entry && typeof entry === 'object') ? entry : null;
+      }
+
+      function cleanTextForSpeech(raw) {
+        return String(raw == null ? '' : raw)
+          .replace(/\\$+/g, '')
+          .replace(/\\\\text\\{([^}]*)\\}/g, '$1')
+          .replace(/\\\\mathrm\\{([^}]*)\\}/g, '$1')
+          .replace(/\\\\%/g, '%')
+          .replace(/\\\\[A-Za-z]+/g, ' ')
+          .replace(/[{}^_~`\\\\]/g, ' ')
+          .replace(/\\s+/g, ' ')
+          .trim();
+      }
+
+      function stopAudioAndSpeech() {
+        if (presAudio) {
+          presAudio.onended = null;
+          presAudio.onerror = null;
+          try { presAudio.pause(); } catch (e) {}
+          try { presAudio.currentTime = 0; } catch (e) {}
+        }
+        if (window.speechSynthesis && typeof window.speechSynthesis.cancel === 'function') {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      }
+
+      function stopRehearsal(pauseCurrentStage) {
+        rehearseRunId++;
+        rehearseActive = false;
+        rehearseBeatListener = null;
+        clearRehearseTimers();
+        stopAudioAndSpeech();
+        syncRehearseBtn();
+        if (pauseCurrentStage && isPresMode) {
+          var activeCard = getActivePresCard();
+          var activeCtrl = getCtrlForCard(activeCard);
+          if (activeCtrl && typeof activeCtrl.pauseStage === 'function') {
+            activeCtrl.pauseStage();
+          }
+        }
+      }
+
+      function playRehearseBeat(sceneIdx, beatIdx) {
+        if (!rehearseActive || !isPresMode) return;
+        var list = getPresList();
+        var item = list[sceneIdx];
+        if (!item || !item.id) {
+          stopRehearsal(false);
+          return;
+        }
+        var ctrl = window.ensureSceneMounted(item.id);
+        if (!ctrl) {
+          stopRehearsal(false);
+          return;
+        }
+
+        rehearseRunId++;
+        var myRunId = rehearseRunId;
+        clearRehearseTimers();
+        stopAudioAndSpeech();
+        rehearseBeatListener = null;
+
+        var totalBeats = (Array.isArray(ctrl.beats) && ctrl.beats.length) ? ctrl.beats.length : 1;
+        var bIdx = Math.max(0, Math.min(totalBeats - 1, Number(beatIdx) || 0));
+        var curBeatObj = (Array.isArray(ctrl.beats) && ctrl.beats[bIdx]) ? ctrl.beats[bIdx] : null;
+        var manifestEntry = getAudioManifestEntry(item.id, bIdx);
+        var audioSec = (manifestEntry && typeof manifestEntry.sec === 'number' && isFinite(manifestEntry.sec) && manifestEntry.sec > 0)
+          ? manifestEntry.sec
+          : ((curBeatObj && typeof curBeatObj.speakSec === 'number' && isFinite(curBeatObj.speakSec) && curBeatObj.speakSec > 0)
+            ? curBeatObj.speakSec
+            : 6.0);
+
+        var audioEnded = false;
+        var beatSettled = false;
+        var advanced = false;
+        var fallbackUsed = false;
+
+        function tryAdvance(force) {
+          if (advanced || !rehearseActive || !isPresMode || myRunId !== rehearseRunId) return;
+          if (!force && (!audioEnded || !beatSettled)) return;
+          advanced = true;
+          clearRehearseTimers();
+          rehearseBeatListener = null;
+
+          rehearseTimer = window.setTimeout(function () {
+            rehearseTimer = 0;
+            if (!rehearseActive || !isPresMode || myRunId !== rehearseRunId) return;
+            var latestList = getPresList();
+            var activeTotal = (ctrl && Array.isArray(ctrl.beats) && ctrl.beats.length) ? ctrl.beats.length : 1;
+            if (bIdx + 1 < activeTotal) {
+              playRehearseBeat(sceneIdx, bIdx + 1);
+            } else if (sceneIdx + 1 < latestList.length) {
+              showPresScene(sceneIdx + 1, { autoRehearse: true });
+            } else {
+              stopRehearsal(false);
+            }
+          }, 350);
+        }
+
+        function markAudioEnded() {
+          if (myRunId !== rehearseRunId || !rehearseActive) return;
+          if (rehearseSpeechGuardTimer) {
+            window.clearTimeout(rehearseSpeechGuardTimer);
+            rehearseSpeechGuardTimer = 0;
+          }
+          audioEnded = true;
+          tryAdvance(false);
+        }
+
+        function fallbackToSpeech() {
+          if (fallbackUsed || myRunId !== rehearseRunId || !rehearseActive) return;
+          fallbackUsed = true;
+          if (presAudio) {
+            presAudio.onended = null;
+            presAudio.onerror = null;
+            try { presAudio.pause(); } catch (e) {}
+          }
+          var rawText = curBeatObj && curBeatObj.text ? curBeatObj.text : '';
+          var spokenText = (manifestEntry && typeof manifestEntry.spokenText === 'string' && manifestEntry.spokenText.trim())
+            ? manifestEntry.spokenText.trim()
+            : cleanTextForSpeech(rawText);
+          if (!spokenText || !window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
+            markAudioEnded();
+            return;
+          }
+          try {
+            window.speechSynthesis.cancel();
+            var utt = new window.SpeechSynthesisUtterance(spokenText);
+            utt.lang = 'zh-CN';
+            utt.rate = 1.05;
+            var speechStarted = false;
+            utt.onstart = function () { speechStarted = true; };
+            utt.onend = markAudioEnded;
+            utt.onerror = markAudioEnded;
+            window.speechSynthesis.speak(utt);
+            rehearseSpeechGuardTimer = window.setTimeout(function () {
+              rehearseSpeechGuardTimer = 0;
+              if (myRunId !== rehearseRunId || !rehearseActive || audioEnded) return;
+              if (!speechStarted && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+                markAudioEnded();
+              }
+            }, 1500);
+          } catch (err) {
+            markAudioEnded();
+          }
+        }
+
+        rehearseBeatListener = function (st) {
+          if (myRunId !== rehearseRunId || !rehearseActive) return;
+          if (!st || st.id !== item.id) return;
+          if (st.paused && (st.waitingForClick || st.t >= st.duration - 0.02)) {
+            beatSettled = true;
+            tryAdvance(false);
+          }
+        };
+
+        var safetyMs = Math.max((audioSec + 3) * 1000, 8000);
+        rehearseSafetyTimer = window.setTimeout(function () {
+          rehearseSafetyTimer = 0;
+          if (myRunId !== rehearseRunId || !rehearseActive) return;
+          audioEnded = true;
+          beatSettled = true;
+          tryAdvance(true);
+        }, safetyMs);
+
+        if (typeof ctrl.goToBeat === 'function') {
+          ctrl.goToBeat(bIdx);
+        }
+
+        if (manifestEntry && typeof manifestEntry.file === 'string' && manifestEntry.file.trim()) {
+          var audioSrc = manifestEntry.file.trim();
+          var prevSrc = presAudio.getAttribute('src') || '';
+          presAudio.onended = markAudioEnded;
+          presAudio.onerror = fallbackToSpeech;
+          presAudio.setAttribute('src', audioSrc);
+          if (prevSrc !== audioSrc || presAudio.error || presAudio.readyState === 0) {
+            try { presAudio.load(); } catch (e) {}
+          } else {
+            try { presAudio.currentTime = 0; } catch (e) {}
+          }
+          try {
+            var playPromise = presAudio.play();
+            if (playPromise && typeof playPromise.then === 'function') {
+              playPromise.then(null, function () {
+                if (myRunId !== rehearseRunId || !rehearseActive) return;
+                fallbackToSpeech();
+              });
+            }
+          } catch (err) {
+            fallbackToSpeech();
+          }
+        } else {
+          presAudio.removeAttribute('src');
+          fallbackToSpeech();
+        }
+      }
+
+      function startRehearsal() {
+        if (!isPresMode) return;
+        var list = getPresList();
+        if (!list.length) return;
+        rehearseActive = true;
+        syncRehearseBtn();
+        var item = list[presIdx];
+        var ctrl = (item && item.id) ? window.ensureSceneMounted(item.id) : null;
+        var startBeat = (ctrl && typeof ctrl.beatIndex === 'number' && isFinite(ctrl.beatIndex)) ? ctrl.beatIndex : 0;
+        playRehearseBeat(presIdx, startBeat);
+      }
+
+      window.__onStudioBeatUpdate = function (st) {
+        if (typeof rehearseBeatListener === 'function') {
+          rehearseBeatListener(st);
+        }
+      };
+      window.__onManualPresInterrupt = function () {
+        if (rehearseActive) {
+          stopRehearsal(false);
+        }
+      };
+      window.__getRehearsalState = function () {
+        return {
+          active: rehearseActive,
+          src: presAudio ? (presAudio.getAttribute('src') || '') : ''
+        };
+      };
+
+      function syncModeTabs(presActive) {
+        if (modeLearnBtn) {
+          modeLearnBtn.classList.toggle('is-active', !presActive);
+          modeLearnBtn.setAttribute('aria-selected', presActive ? 'false' : 'true');
+        }
+        if (modePresBtn) {
+          modePresBtn.classList.toggle('is-active', !!presActive);
+          modePresBtn.setAttribute('aria-selected', presActive ? 'true' : 'false');
+        }
+      }
+      syncModeTabs(false);
+
+      function getCardByWidgetId(wid) {
+        if (!wid) return null;
+        var host = document.getElementById(wid);
+        return host && host.closest ? host.closest('.anim-card') : null;
+      }
+
+      function getActivePresCard() {
+        var list = getPresList();
+        var item = list[presIdx];
+        return item ? getCardByWidgetId(item.id) : document.querySelector('.anim-card.pres-active');
+      }
+
+      function getTitleForWidgetId(wid) {
+        var list = Array.isArray(window.ATLAS_SCENES) ? window.ATLAS_SCENES : [];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].widgetId === wid && list[i].title) return list[i].title;
+        }
+        if (wid === 'w-pres-ch5-results-mosaic') return '第五章实证全景四象限汇总';
+        return wid;
       }
 
       function getCardBySceneNum(num) {
@@ -1978,10 +2780,39 @@ __SCENE_STUDIO_SCRIPTS__
         return bestScene;
       }
 
-      function buildNavMenu() {
-        if (navMenuBuilt || !navMenu) return;
-        navMenuBuilt = true;
+      function buildNavMenu(mode) {
+        var targetMode = mode || (isPresMode ? 'pres' : 'all63');
+        if (!navMenu) return;
+        if (navMenuMode === targetMode && navMenu.children.length > 0) return;
+        navMenuMode = targetMode;
         navMenu.innerHTML = '';
+
+        if (targetMode === 'pres') {
+          var pList = getPresList();
+          for (var pi = 0; pi < pList.length; pi++) {
+            (function (idx, cfg) {
+              var item = document.createElement('button');
+              item.type = 'button';
+              item.className = 'anim-nav-item';
+              item.setAttribute('data-pres-idx', String(idx));
+              var numSpan = document.createElement('span');
+              numSpan.className = 'anim-nav-num';
+              numSpan.textContent = pad2(idx + 1);
+              var titleSpan = document.createElement('span');
+              titleSpan.textContent = getTitleForWidgetId(cfg.id);
+              item.appendChild(numSpan);
+              item.appendChild(titleSpan);
+              item.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (navPill) navPill.classList.remove('menu-open');
+                showPresScene(idx);
+              });
+              navMenu.appendChild(item);
+            })(pi, pList[pi]);
+          }
+          return;
+        }
+
         for (var i = 1; i <= totalNavScenes; i++) {
           (function (sNum) {
             var meta = getSceneMetaByNum(sNum);
@@ -1999,7 +2830,11 @@ __SCENE_STUDIO_SCRIPTS__
             item.addEventListener('click', function (e) {
               e.stopPropagation();
               if (navPill) navPill.classList.remove('menu-open');
-              smoothScrollToScene(sNum);
+              if (isPresMode) {
+                exitPresMode(sNum);
+              } else {
+                smoothScrollToScene(sNum);
+              }
             });
             navMenu.appendChild(item);
           })(i);
@@ -2007,11 +2842,25 @@ __SCENE_STUDIO_SCRIPTS__
       }
 
       function syncNavPill(sceneNum) {
+        if (isPresMode) {
+          var pList = getPresList();
+          var pTotal = pList.length || 1;
+          if (navMenuBtn) {
+            navMenuBtn.textContent = pad2(presIdx + 1) + ' / ' + pad2(pTotal) + ' ▾';
+          }
+          if (navMenu && navMenuMode === 'pres') {
+            var pItems = navMenu.querySelectorAll('.anim-nav-item');
+            for (var pi = 0; pi < pItems.length; pi++) {
+              pItems[pi].classList.toggle('active', Number(pItems[pi].getAttribute('data-pres-idx')) === presIdx);
+            }
+          }
+          return;
+        }
         currentNavScene = Math.max(1, Math.min(totalNavScenes, Number(sceneNum) || 1));
         if (navMenuBtn) {
           navMenuBtn.textContent = pad2(currentNavScene) + ' / ' + pad2(totalNavScenes) + ' ▾';
         }
-        if (navMenu) {
+        if (navMenu && navMenuMode === 'all63') {
           var items = navMenu.querySelectorAll('.anim-nav-item');
           for (var i = 0; i < items.length; i++) {
             var isCur = Number(items[i].getAttribute('data-scene-num')) === currentNavScene;
@@ -2020,16 +2869,309 @@ __SCENE_STUDIO_SCRIPTS__
         }
       }
 
-      function smoothScrollToScene(sceneNum) {
+      function updatePresHUD(idx) {
+        var list = getPresList();
+        var prevObj = {};
+        var curObj = {};
+        var prevCons = {};
+        var curCons = {};
+        for (var i = 0; i <= idx && i < list.length; i++) {
+          var cfg = list[i] || {};
+          var uObj = Array.isArray(cfg.unlockObj) ? cfg.unlockObj : [];
+          var uCons = Array.isArray(cfg.unlockCons) ? cfg.unlockCons : [];
+          for (var oi = 0; oi < uObj.length; oi++) {
+            if (i < idx) prevObj[uObj[oi]] = true;
+            else curObj[uObj[oi]] = true;
+          }
+          for (var ci = 0; ci < uCons.length; ci++) {
+            if (i < idx) prevCons[uCons[ci]] = true;
+            else curCons[uCons[ci]] = true;
+          }
+        }
+
+        var unlockedObjCount = 0;
+        var unlockedConsCount = 0;
+
+        objHudItems.forEach(function (item) {
+          var oid = item.getAttribute('data-obj');
+          item.classList.remove('locked', 'active', 'unlocked');
+          if (curObj[oid]) {
+            item.classList.add('active');
+            unlockedObjCount++;
+            triggerJumpPulse(item, 'hud-jump-pulse', 700);
+          } else if (prevObj[oid]) {
+            item.classList.add('unlocked');
+            unlockedObjCount++;
+          } else {
+            item.classList.add('locked');
+          }
+        });
+
+        hudItems.forEach(function (item) {
+          var cid = item.getAttribute('data-constraint');
+          item.classList.remove('locked', 'active', 'unlocked');
+          if (curCons[cid]) {
+            item.classList.add('active');
+            unlockedConsCount++;
+            triggerJumpPulse(item, 'hud-jump-pulse', 700);
+          } else if (prevCons[cid]) {
+            item.classList.add('unlocked');
+            unlockedConsCount++;
+          } else {
+            item.classList.add('locked');
+          }
+        });
+
+        lastUnlockedObjCount = unlockedObjCount;
+        lastUnlockedCount = unlockedConsCount;
+        if (objHudSectionEl) objHudSectionEl.classList.toggle('has-unlocked', unlockedObjCount > 0);
+        if (consHudSectionEl) consHudSectionEl.classList.toggle('has-unlocked', unlockedConsCount > 0);
+        if (hudObjCountEl) hudObjCountEl.textContent = String(unlockedObjCount);
+        if (hudObjHeadCountEl) hudObjHeadCountEl.textContent = String(unlockedObjCount);
+        if (hudTopObjCount) hudTopObjCount.textContent = unlockedObjCount + '/7';
+        if (hudCountEl) hudCountEl.textContent = String(unlockedConsCount);
+        if (hudConsSubCount) hudConsSubCount.textContent = String(unlockedConsCount);
+        if (hudTopCount) hudTopCount.textContent = unlockedConsCount + '/12';
+      }
+
+      var presTopProgressEl = document.getElementById('pres-top-progress');
+
+      function buildPresTopProgress() {
+        if (!presTopProgressEl) return;
+        var list = getPresList();
+        if (presTopProgressEl.children.length === list.length && list.length > 0) return;
+        presTopProgressEl.innerHTML = '';
+        for (var i = 0; i < list.length; i++) {
+          (function (segIdx, cfg) {
+            var seg = document.createElement('button');
+            seg.type = 'button';
+            seg.className = 'pres-top-seg';
+            seg.setAttribute('data-pres-idx', String(segIdx));
+            var sceneTitle = cfg && cfg.id ? getTitleForWidgetId(cfg.id) : ('幕 ' + (segIdx + 1));
+            var label = '汇' + pad2(segIdx + 1) + ': ' + sceneTitle;
+            seg.title = label;
+            seg.setAttribute('aria-label', label);
+            seg.addEventListener('click', function (e) {
+              e.stopPropagation();
+              if (navPill) navPill.classList.remove('menu-open');
+              if (rehearseActive) stopRehearsal(false);
+              showPresScene(segIdx);
+            });
+            presTopProgressEl.appendChild(seg);
+          })(i, list[i]);
+        }
+      }
+
+      function syncPresTopProgress(activeIdx) {
+        if (!presTopProgressEl) return;
+        buildPresTopProgress();
+        var segs = presTopProgressEl.children;
+        for (var i = 0; i < segs.length; i++) {
+          segs[i].classList.toggle('is-done', i < activeIdx);
+          segs[i].classList.toggle('is-active', i === activeIdx);
+          segs[i].setAttribute('aria-current', i === activeIdx ? 'step' : 'false');
+        }
+      }
+
+      function showPresScene(idx, opts) {
+        var list = getPresList();
+        if (!list.length) return;
+        var clamped = Math.max(0, Math.min(list.length - 1, Number(idx) || 0));
+        var item = list[clamped];
+        if (!item || !item.id) return;
+
+        var isAutoRehearse = Boolean(opts && opts.autoRehearse);
+        if (!isAutoRehearse && rehearseActive) {
+          stopRehearsal(false);
+        }
+
+        if (presFadeTimer) {
+          window.clearTimeout(presFadeTimer);
+          presFadeTimer = 0;
+        }
+
+        var oldCard = document.querySelector('.anim-card.pres-active');
+        var oldCtrl = getCtrlForCard(oldCard);
+        if (oldCtrl && typeof oldCtrl.pauseStage === 'function') {
+          oldCtrl.pauseStage();
+        }
+
+        var prevIdx = presIdx;
+        var targetCard = getCardByWidgetId(item.id);
+        presIdx = clamped;
+        updatePresHUD(clamped);
+        syncNavPill(clamped + 1);
+        syncPresTopProgress(clamped);
+        if (progressBar) {
+          progressBar.style.width = (((clamped + 1) / list.length) * 100).toFixed(2) + '%';
+        }
+        window.STORY_BUS.emit('pres_scene', { idx: clamped, total: list.length, id: item.id });
+
+        function activateTarget(withFadeIn) {
+          var allCards = document.querySelectorAll('.anim-card');
+          for (var i = 0; i < allCards.length; i++) {
+            allCards[i].classList.remove('pres-active', 'pres-fading');
+          }
+          if (!targetCard) return;
+          if (withFadeIn) {
+            targetCard.classList.add('pres-active', 'pres-fading');
+            void targetCard.offsetWidth;
+            window.requestAnimationFrame(function () {
+              targetCard.classList.remove('pres-fading');
+            });
+          } else {
+            targetCard.classList.add('pres-active');
+          }
+          var ctrl = window.ensureSceneMounted(item.id);
+          var hostEl = document.getElementById(item.id);
+          if (ctrl) {
+            if (typeof ctrl.applyModeConfig === 'function') ctrl.applyModeConfig(true);
+            if (typeof ctrl.resizeToFit === 'function') ctrl.resizeToFit(getPresAvailHeight());
+            if (hostEl) hostEl.dataset.presApplied = '1';
+            var targetBeatIdx = (opts && opts.startLastBeat && Array.isArray(ctrl.beats) && ctrl.beats.length > 0)
+              ? (ctrl.beats.length - 1)
+              : 0;
+            if (isAutoRehearse) {
+              if (rehearseActive) {
+                playRehearseBeat(clamped, targetBeatIdx);
+              } else if (typeof ctrl.preparePausedAtStart === 'function') {
+                ctrl.preparePausedAtStart(targetBeatIdx);
+              }
+            } else if (clamped === 0 && opts && opts.pauseOnEnter) {
+              if (typeof ctrl.preparePausedAtStart === 'function') {
+                ctrl.preparePausedAtStart(0);
+              }
+            } else if (opts && opts.startLastBeat && Array.isArray(ctrl.beats) && ctrl.beats.length > 0 && typeof ctrl.goToBeat === 'function') {
+              ctrl.goToBeat(ctrl.beats.length - 1);
+            } else if (typeof ctrl.startFirstBeat === 'function') {
+              ctrl.startFirstBeat();
+            }
+            if (typeof ctrl.updateSceneBadge === 'function') ctrl.updateSceneBadge();
+          }
+        }
+
+        var isAdjacent = Boolean(oldCard && Math.abs(clamped - prevIdx) === 1);
+        var boundaryItem = clamped > prevIdx ? item : list[prevIdx];
+        var useHardCut = Boolean(opts && opts.immediate) || (isAdjacent && boundaryItem && boundaryItem.transitionIn === 'cut');
+        if (oldCard && oldCard !== targetCard && !useHardCut) {
+          oldCard.classList.add('pres-fading');
+          presFadeTimer = window.setTimeout(function () {
+            presFadeTimer = 0;
+            activateTarget(true);
+          }, 180);
+        } else {
+          activateTarget(false);
+        }
+      }
+
+      function enterPresMode(startIdx) {
+        var list = getPresList();
+        if (!list.length) return;
+        stopRehearsal(false);
+        if (scrollStartTimer) {
+          window.clearTimeout(scrollStartTimer);
+          scrollStartTimer = 0;
+        }
+        Object.keys(window.STUDIO_STAGES || {}).forEach(function (wid) {
+          var st = window.STUDIO_STAGES[wid];
+          if (st && typeof st.pauseStage === 'function') st.pauseStage();
+        });
+        isPresMode = true;
+        document.body.classList.add('presentation-mode');
+        syncModeTabs(true);
+        buildPresTopProgress();
+        if (navPill) navPill.classList.remove('menu-open');
+        var initIdx = (typeof startIdx === 'number' && isFinite(startIdx)) ? startIdx : 0;
+        showPresScene(initIdx, { immediate: true, pauseOnEnter: initIdx === 0 });
+      }
+
+      function exitPresMode(targetSceneNum) {
+        stopRehearsal(false);
+        if (presFadeTimer) {
+          window.clearTimeout(presFadeTimer);
+          presFadeTimer = 0;
+        }
+        var allCards = document.querySelectorAll('.anim-card');
+        for (var i = 0; i < allCards.length; i++) {
+          allCards[i].classList.remove('pres-active', 'pres-fading');
+        }
+        isPresMode = false;
+        document.body.classList.remove('presentation-mode');
+        syncModeTabs(false);
+        if (navPill) navPill.classList.remove('menu-open');
+
+        Object.keys(window.STUDIO_STAGES || {}).forEach(function (wid) {
+          var st = window.STUDIO_STAGES[wid];
+          if (!st) return;
+          if (typeof st.pauseStage === 'function') st.pauseStage();
+          if (typeof st.applyModeConfig === 'function') st.applyModeConfig(false);
+          if (typeof st.resizeToFit === 'function') st.resizeToFit(null);
+          if (typeof st.updateSceneBadge === 'function') st.updateSceneBadge();
+          var host = document.getElementById(wid);
+          if (host) delete host.dataset.presApplied;
+        });
+
+        navMenuMode = '';
+        updateScrollUI();
+        if (typeof targetSceneNum === 'number' && isFinite(targetSceneNum) && targetSceneNum >= 1) {
+          smoothScrollToScene(targetSceneNum);
+        }
+      }
+
+      window.enterPresMode = enterPresMode;
+      window.exitPresMode = exitPresMode;
+      window.showPresScene = showPresScene;
+      window.getPresModeState = function () {
+        return {
+          isPresMode: isPresMode,
+          presIdx: presIdx,
+          total: getPresList().length
+        };
+      };
+
+      if (modeLearnBtn) {
+        modeLearnBtn.addEventListener('click', function () {
+          if (isPresMode) {
+            exitPresMode();
+          }
+        });
+      }
+
+      if (modePresBtn) {
+        modePresBtn.addEventListener('click', function () {
+          if (!isPresMode) {
+            enterPresMode(0);
+          }
+        });
+      }
+
+      if (presRehearseBtn) {
+        presRehearseBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (!isPresMode) return;
+          if (rehearseActive) {
+            stopRehearsal(true);
+          } else {
+            startRehearsal();
+          }
+        });
+      }
+
+      function smoothScrollToScene(sceneNum, opts) {
         var targetNum = Math.max(1, Math.min(totalNavScenes, Number(sceneNum) || 1));
         var oldCard = getCardBySceneNum(currentNavScene);
         var oldCtrl = getCtrlForCard(oldCard);
-        if (oldCtrl && oldCtrl !== getCtrlForCard(getCardBySceneNum(targetNum)) && typeof oldCtrl.pauseStage === 'function') {
+        var targetCard = getCardBySceneNum(targetNum);
+        if (oldCtrl && oldCtrl !== getCtrlForCard(targetCard) && typeof oldCtrl.pauseStage === 'function') {
           oldCtrl.pauseStage();
         }
-        var targetCard = getCardBySceneNum(targetNum);
         syncNavPill(targetNum);
         if (!targetCard) return;
+
+        var targetHost = targetCard.querySelector('div[id]');
+        if (targetHost && targetHost.id) {
+          window.ensureSceneMounted(targetHost.id);
+        }
 
         if (typeof targetCard.scrollIntoView === 'function') {
           targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2045,9 +3187,18 @@ __SCENE_STUDIO_SCRIPTS__
         }
         scrollStartTimer = window.setTimeout(function () {
           scrollStartTimer = 0;
+          if (isPresMode) return;
+          if (targetHost && targetHost.id) {
+            window.ensureSceneMounted(targetHost.id);
+          }
           var ctrl = getCtrlForCard(targetCard);
-          if (ctrl && typeof ctrl.startFirstBeat === 'function') {
-            ctrl.startFirstBeat();
+          if (ctrl) {
+            if (opts && opts.startLastBeat && Array.isArray(ctrl.beats) && ctrl.beats.length > 0 && typeof ctrl.goToBeat === 'function') {
+              ctrl.goToBeat(ctrl.beats.length - 1);
+            } else if (typeof ctrl.startFirstBeat === 'function') {
+              ctrl.startFirstBeat();
+            }
+            if (typeof ctrl.updateSceneBadge === 'function') ctrl.updateSceneBadge();
           }
         }, 420);
 
@@ -2057,7 +3208,7 @@ __SCENE_STUDIO_SCRIPTS__
         }
         sidebarSyncTimer = window.setTimeout(function () {
           sidebarSyncTimer = 0;
-          if (typeof updateScrollUI === 'function') {
+          if (!isPresMode && typeof updateScrollUI === 'function') {
             updateScrollUI();
           }
         }, 450);
@@ -2065,9 +3216,16 @@ __SCENE_STUDIO_SCRIPTS__
 
       window.smoothScrollToScene = smoothScrollToScene;
 
-      // Auto smooth-scroll to next animation when user clicks past the final mini-slide
+      // Auto advance / step back between scenes in both Presentation Mode & Learning Mode
       window.STORY_BUS.on('slide_scene_done', function (info) {
         if (!info || !info.id) return;
+        if (isPresMode) {
+          var pList = getPresList();
+          if (presIdx < pList.length - 1) {
+            showPresScene(presIdx + 1);
+          }
+          return;
+        }
         var host = document.getElementById(info.id);
         var card = host && host.closest ? host.closest('.anim-card[data-scene]') : null;
         var sNum = card ? (Number(card.getAttribute('data-scene')) || currentNavScene) : currentNavScene;
@@ -2076,9 +3234,29 @@ __SCENE_STUDIO_SCRIPTS__
         }
       });
 
+      window.STORY_BUS.on('slide_scene_prev', function (info) {
+        if (!info || !info.id) return;
+        if (isPresMode) {
+          if (presIdx > 0) {
+            showPresScene(presIdx - 1, { startLastBeat: true });
+          }
+          return;
+        }
+        var host = document.getElementById(info.id);
+        var card = host && host.closest ? host.closest('.anim-card[data-scene]') : null;
+        var sNum = card ? (Number(card.getAttribute('data-scene')) || currentNavScene) : currentNavScene;
+        if (sNum > 1) {
+          smoothScrollToScene(sNum - 1, { startLastBeat: true });
+        }
+      });
+
       if (navPrevBtn) {
         navPrevBtn.addEventListener('click', function (e) {
           e.stopPropagation();
+          if (isPresMode) {
+            if (presIdx > 0) showPresScene(presIdx - 1);
+            return;
+          }
           var base = findNearestSceneInViewport();
           if (base > 1) smoothScrollToScene(base - 1);
         });
@@ -2086,6 +3264,11 @@ __SCENE_STUDIO_SCRIPTS__
       if (navNextBtn) {
         navNextBtn.addEventListener('click', function (e) {
           e.stopPropagation();
+          if (isPresMode) {
+            var pList = getPresList();
+            if (presIdx < pList.length - 1) showPresScene(presIdx + 1);
+            return;
+          }
           var base = findNearestSceneInViewport();
           if (base < totalNavScenes) smoothScrollToScene(base + 1);
         });
@@ -2093,10 +3276,10 @@ __SCENE_STUDIO_SCRIPTS__
       if (navMenuBtn) {
         navMenuBtn.addEventListener('click', function (e) {
           e.stopPropagation();
-          buildNavMenu();
+          buildNavMenu(isPresMode ? 'pres' : 'all63');
           if (navPill) {
             navPill.classList.toggle('menu-open');
-            syncNavPill(findNearestSceneInViewport());
+            syncNavPill(isPresMode ? (presIdx + 1) : findNearestSceneInViewport());
           }
         });
       }
@@ -2109,7 +3292,7 @@ __SCENE_STUDIO_SCRIPTS__
         }
       });
 
-      // Clicker & keyboard shortcuts: slide-by-slide + smooth animation jump
+      // Clicker & keyboard shortcuts: slide-by-slide + scene jump in both modes
       document.addEventListener('keydown', function (e) {
         var tgt = e.target;
         if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.tagName === 'SELECT' || tgt.isContentEditable)) {
@@ -2117,8 +3300,52 @@ __SCENE_STUDIO_SCRIPTS__
         }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
 
+        if (isPresMode) {
+          if (e.key === 'Escape') {
+            if (rehearseActive) {
+              e.preventDefault();
+              stopRehearsal(true);
+            }
+            return;
+          }
+          var pList = getPresList();
+          var pItem = pList[presIdx];
+          var pCtrl = pItem ? window.ensureSceneMounted(pItem.id) : null;
+
+          if (e.key === ']' || (e.shiftKey && e.key === 'ArrowRight')) {
+            e.preventDefault();
+            if (rehearseActive) stopRehearsal(false);
+            if (presIdx < pList.length - 1) showPresScene(presIdx + 1);
+          } else if (e.key === '[' || (e.shiftKey && e.key === 'ArrowLeft')) {
+            e.preventDefault();
+            if (rehearseActive) stopRehearsal(false);
+            if (presIdx > 0) showPresScene(presIdx - 1);
+          } else if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'PageDown') {
+            e.preventDefault();
+            if (rehearseActive) stopRehearsal(false);
+            if (pCtrl && typeof pCtrl.advanceBeat === 'function') {
+              pCtrl.advanceBeat();
+            } else if (presIdx < pList.length - 1) {
+              showPresScene(presIdx + 1);
+            }
+          } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+            e.preventDefault();
+            if (rehearseActive) stopRehearsal(false);
+            if (pCtrl && typeof pCtrl.prevBeat === 'function') {
+              pCtrl.prevBeat();
+            } else if (presIdx > 0) {
+              showPresScene(presIdx - 1, { startLastBeat: true });
+            }
+          }
+          return;
+        }
+
         var curScene = findNearestSceneInViewport();
         var curCard = getCardBySceneNum(curScene);
+        var curHost = curCard ? curCard.querySelector('div[id]') : null;
+        if (curHost && curHost.id) {
+          window.ensureSceneMounted(curHost.id);
+        }
         var ctrl = getCtrlForCard(curCard);
 
         if (e.key === ']' || (e.shiftKey && e.key === 'ArrowRight')) {
@@ -2137,12 +3364,9 @@ __SCENE_STUDIO_SCRIPTS__
         } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
           e.preventDefault();
           if (ctrl && typeof ctrl.prevBeat === 'function') {
-            var res = ctrl.prevBeat();
-            if (res === 'scene_start' && curScene > 1) {
-              smoothScrollToScene(curScene - 1);
-            }
+            ctrl.prevBeat();
           } else if (curScene > 1) {
-            smoothScrollToScene(curScene - 1);
+            smoothScrollToScene(curScene - 1, { startLastBeat: true });
           }
         }
       });
@@ -2182,6 +3406,7 @@ __SCENE_STUDIO_SCRIPTS__
       var lastActiveTocId = '';
 
       function updateScrollUI() {
+        if (isPresMode) return;
         var docEl = document.documentElement;
         var scrollTop = window.scrollY || docEl.scrollTop || 0;
         var maxScroll = Math.max(1, docEl.scrollHeight - window.innerHeight);
@@ -2435,8 +3660,26 @@ __SCENE_STUDIO_SCRIPTS__
         };
       })();
 
-      window.addEventListener('scroll', updateScrollUI, { passive: true });
-      window.addEventListener('resize', syncHudVisibility);
+      var scrollRaf = 0;
+      window.addEventListener('scroll', function () {
+        if (!scrollRaf) {
+          scrollRaf = window.requestAnimationFrame(function () {
+            scrollRaf = 0;
+            updateScrollUI();
+          });
+        }
+      }, { passive: true });
+      window.addEventListener('resize', function () {
+        if (isPresMode) {
+          var pCard = getActivePresCard();
+          var pCtrl = getCtrlForCard(pCard);
+          if (pCtrl && typeof pCtrl.resizeToFit === 'function') {
+            pCtrl.resizeToFit(getPresAvailHeight());
+          }
+          return;
+        }
+        syncHudVisibility();
+      });
       updateScrollUI();
     });
   </script>
@@ -2462,6 +3705,14 @@ def main() -> None:
     scenes_meta_json = safe_inline_script(
         json.dumps(scenes_meta, ensure_ascii=False, separators=(",", ":"))
     )
+    audio_manifest_obj = (
+        json.loads(AUDIO_MANIFEST_PATH.read_text(encoding="utf-8"))
+        if AUDIO_MANIFEST_PATH.exists()
+        else {}
+    )
+    audio_manifest_json = safe_inline_script(
+        json.dumps(audio_manifest_obj, ensure_ascii=False, separators=(",", ":"))
+    )
 
     katex_js = safe_inline_script(
         KATEX_JS_PATH.read_text(encoding="utf-8") if KATEX_JS_PATH.exists() else ""
@@ -2469,10 +3720,9 @@ def main() -> None:
     math_canvas_js = safe_inline_script(
         MATH_CANVAS_PATH.read_text(encoding="utf-8") if MATH_CANVAS_PATH.exists() else ""
     )
-    widget_sources = [
-        safe_inline_script(p.read_text(encoding="utf-8"))
-        for p in WIDGET_FILES
-    ]
+    pres_mode_config_js = safe_inline_script(
+        PRES_MODE_CONFIG_PATH.read_text(encoding="utf-8") if PRES_MODE_CONFIG_PATH.exists() else ""
+    )
     scene_studio_blocks = [
         f"  <script>\n    {safe_inline_script(p.read_text(encoding='utf-8'))}\n  </script>"
         for p in (sorted(SCENES_DIR.glob("*.js")) if SCENES_DIR.exists() else [])
@@ -2488,15 +3738,10 @@ def main() -> None:
         .replace("__OBJ_HUD_ITEMS_HTML__", obj_hud_items_html)
         .replace("__ATLAS_DATA_JSON__", bundle_json)
         .replace("__SCENES_META_JSON__", scenes_meta_json)
+        .replace("__PRES_AUDIO_MANIFEST_JSON__", audio_manifest_json)
         .replace("__KATEX_JS__", katex_js)
         .replace("__MATH_CANVAS_JS__", math_canvas_js)
-        .replace("__WIDGET_CH0_CH1__", widget_sources[0])
-        .replace("__WIDGET_CH2_VOL__", widget_sources[1])
-        .replace("__WIDGET_CH2_FHS__", widget_sources[2])
-        .replace("__WIDGET_CH3_CH5__", widget_sources[3])
-        .replace("__WIDGET_EXTRA_CH0_CH2__", widget_sources[4])
-        .replace("__WIDGET_EXTRA_CH2_CH5__", widget_sources[5])
-        .replace("__WIDGET_EXTRA_OR_GEO__", widget_sources[6])
+        .replace("__PRES_MODE_CONFIG_JS__", pres_mode_config_js)
         .replace("__SCENE_STUDIO_SCRIPTS__", scene_studio_scripts)
     )
 

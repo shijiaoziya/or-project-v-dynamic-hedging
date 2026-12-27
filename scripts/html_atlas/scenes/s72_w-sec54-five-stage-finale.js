@@ -40,31 +40,11 @@
     muted: '#64748b'
   };
 
-  // 6 fluent on-stage presenter subtitles covering [0.00, 1.01) seamlessly
+  // Concise single-cue academic finale covering [0.000, 1.010)
   var SUBTITLES = [
     {
-      p0: 0.00, p1: 0.18,
-      text: '最后用五阶段全景框架做个总结：从红利现货锁仓、期权定价与展期摩擦出发，把跨合约展期收益率误差压到 $10^{-12}$ 以下。'
-    },
-    {
-      p0: 0.18, p1: 0.36,
-      text: '第二、三阶段串联起 Chronos-2 LoRA 预测、300 情景生成，以及 616 变量 608 约束的两期 DRO-CVaR 与施密特滞回带。'
-    },
-    {
-      p0: 0.36, p1: 0.52,
-      text: '第四、五阶段经过 1 亿元零泄漏逐日盯市（资金守恒误差小于 $10^{-10}$）与 8.2 年全周期、538 日严格样本外检验，整条因果链路首尾贯通。'
-    },
-    {
-      p0: 0.52, p1: 0.68,
-      text: '看最终成绩单：期末净值 1.94 亿跑赢基准 1.56 亿（$+24.4\\%$），年化 $+8.73\\%$，最大回撤较裸现货的 $-23.63\\%$ 压低至 $-20.31\\%$。'
-    },
-    {
-      p0: 0.68, p1: 0.84,
-      text: '全样本夏普 0.614、严格样本外升至 0.887；PBO 0.3571、DSR 0.6959、ADV 峰值 2.86% 且全周期零违约。'
-    },
-    {
-      p0: 0.84, p1: 1.01,
-      text: '从现实约束出发、用数学建模破局、最后拿八年实盘检验——Project V 五阶段研究汇报完毕，谢谢各位老师同学！'
+      p0: 0.000, p1: 1.010,
+      text: '这套五阶段端到端研究架构有机串联了锁仓摩擦定价、多协变量预测与情景生成、两期分布鲁棒 SOCP 与滞回门控、$1$ 亿元零泄漏逐日盯市以及全周期实证检验。最终回测结果显示，对冲组合的期末净值达到 $1.94$ 亿元（显著领先基准的 $1.56$ 亿元），年化收益率为 $+8.73\\%$，最大回撤收窄至 $-20.31\\%$，全周期夏普比率提升至 $0.614$，严格样本外更是达到 $0.887$；同时策略顺利通过了 $\\text{PBO}=0.3571$ 与 $\\text{DSR}=0.6959$ 的统计检验，且全程保持零违约。'
     }
   ];
 
@@ -75,6 +55,7 @@
       color: C.cyan, bright: C.cyanBright,
       tOn: 0.025,
       label: '① 锁仓与定价摩擦',
+      shortLabel: '① 锁仓定价',
       sub: '510880 + IH + BS',
       metric: '误差 $< 10^{-12}$'
     },
@@ -83,6 +64,7 @@
       color: C.violet, bright: C.violetBright,
       tOn: 0.115,
       label: '② 预测与情景生成',
+      shortLabel: '② 预测情景',
       sub: 'Chronos-2 LoRA',
       metric: 'Paired FHS ($S=300$)'
     },
@@ -91,6 +73,7 @@
       color: C.gold, bright: C.goldBright,
       tOn: 0.205,
       label: '③ DRO-CVaR + 滞回',
+      shortLabel: '③ DRO 滞回',
       sub: '两期 SOCP + 施密特带',
       metric: '规模 $616 \\times 608$'
     },
@@ -99,6 +82,7 @@
       color: C.emerald, bright: C.emeraldBright,
       tOn: 0.295,
       label: '④ 1 亿逐日盯市',
+      shortLabel: '④ 1 亿盯市',
       sub: '日终零泄漏核算',
       metric: '守恒 $< 10^{-10}$'
     },
@@ -107,6 +91,7 @@
       color: C.amber, bright: C.amberBright,
       tOn: 0.385,
       label: '⑤ 全周期与样本外',
+      shortLabel: '⑤ OOS 验真',
       sub: '8.2 年 + 538 日 OOS',
       metric: 'CSCV-PBO + DSR'
     }
@@ -256,19 +241,20 @@
     ctx.closePath();
     ctx.stroke();
 
+    var kS = r / 48;
     for (var k = 0; k < 5; k++) {
-      drawGlowNode(ctx, pts[k].x, pts[k].y, 5.2, pts[k].col, pts[k].br, 1.0, 1.0);
+      drawGlowNode(ctx, pts[k].x, pts[k].y, Math.max(2.6, 5.2 * kS), pts[k].col, pts[k].br, 1.0, 1.0);
     }
 
     // Center crisp golden "V" emblem
     ctx.strokeStyle = C.goldBright;
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = Math.max(1.6, 2.6 * kS);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx - 11, cy - 10);
-    ctx.lineTo(cx, cy + 12);
-    ctx.lineTo(cx + 11, cy - 10);
+    ctx.moveTo(cx - 11 * kS, cy - 10 * kS);
+    ctx.lineTo(cx, cy + 12 * kS);
+    ctx.lineTo(cx + 11 * kS, cy - 10 * kS);
     ctx.stroke();
 
     ctx.restore();
@@ -320,14 +306,13 @@
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
         // =====================================================================
-        // PERSISTENT 5-STAGE SPINE (Act 1 main y = 200 -> Act 2 mini header y = 44)
-        // Retires cleanly before Act 3 crest takes over (p = 0.818..0.840)
+        // PERSISTENT 5-STAGE SPINE (Act 1 main y = 202 -> Act 2/3 header y = 34)
+        // Stays lit and visible through p = 1.00 so settled finale matches subtitle 100%
         // =====================================================================
         var toHeaderU = easeInOutCubic(seg(p, 0.495, 0.540));
-        var spineOut = 1 - easeInOutCubic(seg(p, 0.818, 0.840));
-        var spineA = easeOutCubic(seg(p, 0.00, 0.035)) * spineOut;
-        var spineY = lerp(202, 44, toHeaderU);
-        var nodeR = lerp(14.5, 5.5, toHeaderU);
+        var spineA = easeOutCubic(seg(p, 0.00, 0.035));
+        var spineY = lerp(202, 34, toHeaderU);
+        var nodeR = lerp(14.5, 6.0, toHeaderU);
 
         if (spineA > 0.01) {
           ctx.save();
@@ -340,7 +325,7 @@
 
           // Dim unlit backbone rail
           ctx.strokeStyle = 'rgba(100,116,139,0.28)';
-          ctx.lineWidth = lerp(2.0, 1.1, toHeaderU);
+          ctx.lineWidth = lerp(2.0, 1.2, toHeaderU);
           ctx.beginPath();
           ctx.moveTo(xStart, spineY);
           ctx.lineTo(xEnd, spineY);
@@ -355,7 +340,7 @@
             railGrad.addColorStop(0.75, C.emerald);
             railGrad.addColorStop(1.00, C.amber);
             ctx.strokeStyle = railGrad;
-            ctx.lineWidth = lerp(2.8, 1.4, toHeaderU);
+            ctx.lineWidth = lerp(2.8, 1.6, toHeaderU);
             ctx.beginPath();
             ctx.moveTo(xStart, spineY);
             ctx.lineTo(beamX, spineY);
@@ -368,11 +353,20 @@
             }
           }
 
-          // Five stage nodes along the spine
+          // Five stage nodes along the spine + compact header stage captions in Act 2/3
+          var hdrLblA = easeOutCubic(seg(p, 0.520, 0.560));
           for (var i = 0; i < STAGES.length; i++) {
             var stg = STAGES[i];
             var lit = easeOutCubic(seg(p, stg.tOn, stg.tOn + 0.045));
             drawGlowNode(ctx, stg.x, spineY, nodeR, stg.color, stg.bright, lit, 1.0);
+            if (hdrLblA > 0.01) {
+              ctx.save();
+              ctx.globalAlpha = spineA * hdrLblA;
+              root.drawMath(ctx, stg.shortLabel, stg.x, spineY + 21, {
+                size: 10.0, color: stg.bright, align: 'center', baseline: 'middle'
+              });
+              ctx.restore();
+            }
           }
 
           ctx.restore();
@@ -476,29 +470,29 @@
         }
 
         // =====================================================================
-        // ACT 2 (p = 0.52..0.84, 7.0 s): 全片最终实证成绩单收束
-        // Pure typographic scorecard — ZERO PPT boxes, clean hairlines + comparative bars
+        // ACT 2 & 3 PERSISTENT KPI SCORECARD (p = 0.52..1.00)
+        // Stays 100% visible through p = 1.00 so settled frame matches subtitle
         // =====================================================================
-        var act2A = easeOutCubic(seg(p, 0.522, 0.555)) * (1 - easeInOutCubic(seg(p, 0.818, 0.840)));
-        if (act2A > 0.01 && p >= 0.520 && p < 0.842) {
+        var act2A = easeOutCubic(seg(p, 0.522, 0.555));
+        if (act2A > 0.01 && p >= 0.520) {
           ctx.save();
           ctx.globalAlpha = act2A;
 
-          // --- Top Row (y = 88..204): Final Wealth Comparison (Left) + CAGR & MaxDD (Right) ---
+          // --- Top Row (y = 84..186): Final Wealth Comparison (Left) + CAGR & MaxDD (Right) ---
           var topRowA = easeOutCubic(seg(p, 0.526, 0.562));
           if (topRowA > 0.01) {
             ctx.save();
             ctx.globalAlpha = act2A * topRowA;
 
             // Left: 1.94 亿 vs 1.56 亿 (+24.4%) with clean comparative bars
-            root.drawMath(ctx, '1 亿元初始资金 · 8.2 年期末净值', 66, 92, {
-              size: 11.5, color: C.muted, align: 'left', baseline: 'middle'
+            root.drawMath(ctx, '1 亿元初始资金 · 8.2 年期末净值', 66, 86, {
+              size: 11.2, color: C.muted, align: 'left', baseline: 'middle'
             });
-            root.drawMath(ctx, '$1.94$ 亿', 66, 126, {
-              size: 24.0, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold'
+            root.drawMath(ctx, '$1.94$ 亿', 66, 118, {
+              size: 23.0, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold'
             });
-            root.drawMath(ctx, 'vs 基准 $1.56$ 亿（$+24.4\\%$）', 166, 128, {
-              size: 12.5, color: C.emeraldBright, align: 'left', baseline: 'middle'
+            root.drawMath(ctx, 'vs 基准 $1.56$ 亿（$+24.4\\%$）', 164, 120, {
+              size: 12.2, color: C.emeraldBright, align: 'left', baseline: 'middle'
             });
 
             // Clean comparative horizontal bars (Project V 1.94 vs Spot 1.56)
@@ -509,19 +503,19 @@
             var wBase = barMaxW * (1.56 / 1.94) * barGrow;
 
             // Project V gold gradient bar
-            var gBar = ctx.createLinearGradient(barX, 158, barX + barMaxW, 158);
+            var gBar = ctx.createLinearGradient(barX, 150, barX + barMaxW, 150);
             gBar.addColorStop(0, C.gold);
             gBar.addColorStop(1, C.goldBright);
             ctx.fillStyle = gBar;
-            ctx.fillRect(barX, 154, wHero, 8);
-            root.drawMath(ctx, 'Project V', barX + barMaxW + 8, 158, {
+            ctx.fillRect(barX, 146, wHero, 8);
+            root.drawMath(ctx, 'Project V', barX + barMaxW + 8, 150, {
               size: 10.5, color: C.goldBright, align: 'left', baseline: 'middle'
             });
 
             // Unhedged baseline slate bar
             ctx.fillStyle = 'rgba(148,163,184,0.48)';
-            ctx.fillRect(barX, 174, wBase, 7);
-            root.drawMath(ctx, '未对冲现货', barX + barMaxW + 8, 178, {
+            ctx.fillRect(barX, 166, wBase, 7);
+            root.drawMath(ctx, '未对冲现货', barX + barMaxW + 8, 170, {
               size: 10.5, color: C.muted, align: 'left', baseline: 'middle'
             });
 
@@ -530,65 +524,65 @@
             ctx.strokeStyle = 'rgba(148,163,184,0.20)';
             ctx.lineWidth = 1.0;
             ctx.beginPath();
-            ctx.moveTo(444, 86);
-            ctx.lineTo(444, 192);
+            ctx.moveTo(444, 80);
+            ctx.lineTo(444, 182);
             ctx.stroke();
 
-            root.drawMath(ctx, '复合年化收益 CAGR', 474, 92, {
-              size: 11.5, color: C.muted, align: 'left', baseline: 'middle'
+            root.drawMath(ctx, '复合年化收益 CAGR', 474, 86, {
+              size: 11.2, color: C.muted, align: 'left', baseline: 'middle'
             });
-            root.drawMath(ctx, '$+8.73\\%$', 474, 122, {
-              size: 20.0, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold'
+            root.drawMath(ctx, '$+8.73\\%$', 474, 114, {
+              size: 19.5, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold'
             });
-            root.drawMath(ctx, 'vs 基准 $+5.74\\%$', 574, 124, {
-              size: 12.0, color: C.slateBright, align: 'left', baseline: 'middle'
+            root.drawMath(ctx, 'vs 基准 $+5.74\\%$', 572, 116, {
+              size: 11.8, color: C.slateBright, align: 'left', baseline: 'middle'
             });
 
-            root.drawMath(ctx, '全周期最大回撤 MaxDD', 474, 156, {
-              size: 11.5, color: C.muted, align: 'left', baseline: 'middle'
+            root.drawMath(ctx, '全周期最大回撤 MaxDD', 474, 146, {
+              size: 11.2, color: C.muted, align: 'left', baseline: 'middle'
             });
-            root.drawMath(ctx, '$-20.31\\%$', 474, 184, {
-              size: 19.5, color: C.emeraldBright, align: 'left', baseline: 'middle', weight: 'bold'
+            root.drawMath(ctx, '$-20.31\\%$', 474, 174, {
+              size: 19.0, color: C.emeraldBright, align: 'left', baseline: 'middle', weight: 'bold'
             });
-            root.drawMath(ctx, 'vs 基准 $-23.63\\%$', 586, 186, {
-              size: 12.0, color: C.slateBright, align: 'left', baseline: 'middle'
+            root.drawMath(ctx, 'vs 基准 $-23.63\\%$', 584, 176, {
+              size: 11.8, color: C.slateBright, align: 'left', baseline: 'middle'
             });
 
             ctx.restore();
           }
 
-          // Subtle horizontal separator hairline at y = 220
+          // Subtle horizontal separator hairline at y = 198
           var divA = easeOutCubic(seg(p, 0.595, 0.625));
           if (divA > 0.01) {
             ctx.save();
             ctx.globalAlpha = act2A * divA * 0.35;
-            var hSep = ctx.createLinearGradient(56, 220, 724, 220);
+            var hSep = ctx.createLinearGradient(56, 198, 724, 198);
             hSep.addColorStop(0, 'rgba(148,163,184,0)');
             hSep.addColorStop(0.5, C.gold);
             hSep.addColorStop(1, 'rgba(148,163,184,0)');
             ctx.strokeStyle = hSep;
             ctx.lineWidth = 1.0;
             ctx.beginPath();
-            ctx.moveTo(56, 220);
-            ctx.lineTo(724, 220);
+            ctx.moveTo(56, 198);
+            ctx.lineTo(724, 198);
             ctx.stroke();
             ctx.restore();
           }
 
-          // --- Bottom Row (y = 248..330): Three Independent Audit Pillars ---
+          // --- Middle Row (y = 216..292): Three Independent Audit Pillars ---
           // Pillar 1 (x = 148): Sharpe 0.614 / Strict OOS 0.887
           var p1A = easeOutCubic(seg(p, 0.615, 0.655));
           if (p1A > 0.01) {
             ctx.save();
             ctx.globalAlpha = act2A * p1A;
-            root.drawMath(ctx, '风险调整收益', 148, 250, {
-              size: 11.5, color: C.muted, align: 'center', baseline: 'middle'
+            root.drawMath(ctx, '风险调整收益', 148, 222, {
+              size: 11.2, color: C.muted, align: 'center', baseline: 'middle'
             });
-            root.drawMath(ctx, '$\\text{SR} = 0.614$', 148, 282, {
-              size: 18.0, color: C.goldBright, align: 'center', baseline: 'middle', weight: 'bold'
+            root.drawMath(ctx, '$\\text{SR} = 0.614$', 148, 252, {
+              size: 17.5, color: C.goldBright, align: 'center', baseline: 'middle', weight: 'bold'
             });
-            root.drawMath(ctx, 'Strict OOS：$0.887$', 148, 314, {
-              size: 13.0, color: C.emeraldBright, align: 'center', baseline: 'middle'
+            root.drawMath(ctx, 'Strict OOS：$0.887$', 148, 282, {
+              size: 12.6, color: C.emeraldBright, align: 'center', baseline: 'middle'
             });
             ctx.restore();
           }
@@ -601,18 +595,18 @@
             ctx.strokeStyle = 'rgba(148,163,184,0.18)';
             ctx.lineWidth = 1.0;
             ctx.beginPath();
-            ctx.moveTo(272, 244);
-            ctx.lineTo(272, 326);
+            ctx.moveTo(272, 214);
+            ctx.lineTo(272, 294);
             ctx.stroke();
 
-            root.drawMath(ctx, '防过拟合双验真', 390, 250, {
-              size: 11.5, color: C.muted, align: 'center', baseline: 'middle'
+            root.drawMath(ctx, '防过拟合双验真', 390, 222, {
+              size: 11.2, color: C.muted, align: 'center', baseline: 'middle'
             });
-            root.drawMath(ctx, '$\\text{PBO} = 0.3571$', 390, 282, {
-              size: 17.5, color: C.cyanBright, align: 'center', baseline: 'middle', weight: 'bold'
+            root.drawMath(ctx, '$\\text{PBO} = 0.3571$', 390, 252, {
+              size: 17.0, color: C.cyanBright, align: 'center', baseline: 'middle', weight: 'bold'
             });
-            root.drawMath(ctx, '$\\text{DSR} = 0.6959$', 390, 314, {
-              size: 13.0, color: C.text, align: 'center', baseline: 'middle'
+            root.drawMath(ctx, '$\\text{DSR} = 0.6959$', 390, 282, {
+              size: 12.6, color: C.text, align: 'center', baseline: 'middle'
             });
             ctx.restore();
           }
@@ -625,28 +619,28 @@
             ctx.strokeStyle = 'rgba(148,163,184,0.18)';
             ctx.lineWidth = 1.0;
             ctx.beginPath();
-            ctx.moveTo(508, 244);
-            ctx.lineTo(508, 326);
+            ctx.moveTo(508, 214);
+            ctx.lineTo(508, 294);
             ctx.stroke();
 
-            root.drawMath(ctx, '实盘容量与数学铁律', 632, 250, {
-              size: 11.5, color: C.muted, align: 'center', baseline: 'middle'
+            root.drawMath(ctx, '实盘容量与数学铁律', 632, 222, {
+              size: 11.2, color: C.muted, align: 'center', baseline: 'middle'
             });
-            root.drawMath(ctx, '$\\text{ADV}\\ 2.86\\% < 10\\%$', 632, 282, {
-              size: 16.5, color: C.emeraldBright, align: 'center', baseline: 'middle', weight: 'bold'
+            root.drawMath(ctx, '$\\text{ADV}\\ 2.86\\% < 10\\%$', 632, 252, {
+              size: 16.0, color: C.emeraldBright, align: 'center', baseline: 'middle', weight: 'bold'
             });
-            root.drawMath(ctx, '$\\text{WS} \\le \\text{RP} \\le \\text{EEV}$ · $0$ 违约', 632, 314, {
-              size: 12.2, color: C.text, align: 'center', baseline: 'middle'
+            root.drawMath(ctx, '$\\text{WS} \\le \\text{RP} \\le \\text{EEV}$ · $0$ 违约', 632, 282, {
+              size: 12.0, color: C.text, align: 'center', baseline: 'middle'
             });
             ctx.restore();
           }
 
-          // Bottom closing summary line (y = 376)
-          var sumLineA = easeOutCubic(seg(p, 0.745, 0.785));
+          // Interim Act 2 summary line (y = 352) — yields cleanly to Act 3 closing banner at p = 0.835..0.855
+          var sumLineA = easeOutCubic(seg(p, 0.745, 0.785)) * (1 - easeInOutCubic(seg(p, 0.832, 0.854)));
           if (sumLineA > 0.01) {
             ctx.save();
             ctx.globalAlpha = act2A * sumLineA;
-            root.drawMath(ctx, '收益更厚 · 回撤更浅 · 样本外更强 · 全周期零违约', 390, 376, {
+            root.drawMath(ctx, '收益更厚 · 回撤更浅 · 样本外更强 · 全周期零违约', 390, 352, {
               size: 13.5, color: C.goldBright, align: 'center', baseline: 'middle'
             });
             ctx.restore();
@@ -656,63 +650,62 @@
         }
 
         // =====================================================================
-        // ACT 3 (p = 0.84..1.00, 3.5 s): 金色定格总结
+        // ACT 3 (p = 0.84..1.00, 3.5 s): 金色定格横幅（保留上方五阶段与核心 KPI）
         // =====================================================================
-        if (p >= 0.842) {
-          var finIn = easeOutCubic(seg(p, 0.844, 0.885));
+        if (p >= 0.840) {
+          var finIn = easeOutCubic(seg(p, 0.842, 0.885));
           var finSubIn = easeOutCubic(seg(p, 0.875, 0.915));
-          var finFootIn = easeOutCubic(seg(p, 0.905, 0.945));
 
-          // Golden 5-stage orbital crest centered at (390, 146)
-          drawFinaleCrest(ctx, 390, 146, 48, tSec, finIn);
-
-          // Subtle golden lock flash & vignette pulse (p = 0.858..0.925)
-          var fFlash = seg(p, 0.858, 0.925);
-          if (fFlash > 0.01 && fFlash < 0.99 && typeof root.drawImpactFlash === 'function') {
-            root.drawImpactFlash(ctx, 390, 146, 62, fFlash, { color: C.gold, sparks: 14 });
-          }
-          if (fFlash > 0.01 && fFlash < 0.99 && typeof root.drawVignettePulse === 'function') {
-            root.drawVignettePulse(ctx, WORLD_W, WORLD_H, Math.sin(fFlash * Math.PI) * 0.34, C.gold);
-          }
-
-          // Main Finale Heading — Project V · 五阶段研究汇报完毕
+          // Golden gradient hairline separating KPI pillars from closing banner (y = 318)
           if (finIn > 0.01) {
             ctx.save();
             ctx.globalAlpha = finIn;
-            root.drawMath(ctx, 'Project V · 五阶段研究汇报完毕', 390, 246, {
-              size: 21.0, color: C.goldBright, align: 'center', baseline: 'middle', weight: 'bold'
-            });
-            ctx.restore();
-          }
 
-          // Clean golden hairline rule
-          if (finSubIn > 0.01) {
-            ctx.save();
-            ctx.globalAlpha = finSubIn;
-            var lineW = 240 * finSubIn;
-            var lg = ctx.createLinearGradient(390 - lineW, 282, 390 + lineW, 282);
+            var lineW = 300 * finIn;
+            var lg = ctx.createLinearGradient(390 - lineW, 318, 390 + lineW, 318);
             lg.addColorStop(0, 'rgba(247,183,49,0)');
             lg.addColorStop(0.5, C.gold);
             lg.addColorStop(1, 'rgba(247,183,49,0)');
             ctx.strokeStyle = lg;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
-            ctx.moveTo(390 - lineW, 282);
-            ctx.lineTo(390 + lineW, 282);
+            ctx.moveTo(390 - lineW, 318);
+            ctx.lineTo(390 + lineW, 318);
             ctx.stroke();
 
-            root.drawMath(ctx, '锁仓定锚 · 智能预测 · 分布鲁棒 · 精确盯市 · 样本外验真', 390, 314, {
-              size: 13.0, color: C.ivory, align: 'center', baseline: 'middle'
+            // Subtle golden ambient bloom behind closing banner
+            var banGlow = ctx.createRadialGradient(390, 362, 12, 390, 362, 220);
+            banGlow.addColorStop(0, 'rgba(247,183,49,0.16)');
+            banGlow.addColorStop(0.6, 'rgba(247,183,49,0.04)');
+            banGlow.addColorStop(1, 'rgba(6,9,16,0)');
+            ctx.fillStyle = banGlow;
+            ctx.fillRect(150, 320, 480, 96);
+
+            // Compact golden 5-stage orbital crest flanking left of banner heading (zero overlap with tagline)
+            drawFinaleCrest(ctx, 184, 368, 18, tSec, finIn);
+
+            // Main Finale Heading — Project V · 五阶段研究汇报完毕
+            root.drawMath(ctx, 'Project V · 五阶段研究汇报完毕', 406, 352, {
+              size: 18.5, color: C.goldBright, align: 'center', baseline: 'middle', weight: 'bold'
             });
             ctx.restore();
           }
 
-          // Compact golden quantitative signature
-          if (finFootIn > 0.01) {
+          // Subtle golden lock flash & vignette pulse (p = 0.858..0.925)
+          var fFlash = seg(p, 0.858, 0.925);
+          if (fFlash > 0.01 && fFlash < 0.99 && typeof root.drawImpactFlash === 'function') {
+            root.drawImpactFlash(ctx, 184, 368, 32, fFlash, { color: C.gold, sparks: 10 });
+          }
+          if (fFlash > 0.01 && fFlash < 0.99 && typeof root.drawVignettePulse === 'function') {
+            root.drawVignettePulse(ctx, WORLD_W, WORLD_H, Math.sin(fFlash * Math.PI) * 0.28, C.gold);
+          }
+
+          // Five-stage closing synthesis tagline beneath heading
+          if (finSubIn > 0.01) {
             ctx.save();
-            ctx.globalAlpha = finFootIn;
-            root.drawMath(ctx, '$1.94$ 亿期末净值 · $\\text{SR}\\ 0.614$ / $\\text{OOS}\\ 0.887$ · $0$ 违约', 390, 354, {
-              size: 12.5, color: C.gold, align: 'center', baseline: 'middle'
+            ctx.globalAlpha = finSubIn;
+            root.drawMath(ctx, '锁仓定锚 · 智能预测 · 分布鲁棒 · 精确盯市 · 样本外验真', 406, 386, {
+              size: 12.2, color: C.ivory, align: 'center', baseline: 'middle'
             });
             ctx.restore();
           }

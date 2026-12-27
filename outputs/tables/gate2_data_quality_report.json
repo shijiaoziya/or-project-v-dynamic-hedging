@@ -1,0 +1,57 @@
+{
+  "ih_futures": {
+    "contracts_count": 140,
+    "contracts_rows": 11084,
+    "continuous_rows": 2660,
+    "start_date": "2015-04-16",
+    "end_date": "2026-03-26",
+    "roll_count": 131,
+    "max_abs_ret_1d": 0.11182772190642765,
+    "mean_term_carry": 0.0030272580724132396,
+    "mean_adv_20d": 32934.66769465784
+  },
+  "if_futures": {
+    "contracts_count": 200,
+    "contracts_rows": 15928,
+    "continuous_rows": 3453,
+    "start_date": "2012-01-04",
+    "end_date": "2026-03-26",
+    "roll_count": 171,
+    "max_abs_ret_1d": 0.1022694210066919,
+    "mean_term_carry": 0.0031784754372735174,
+    "mean_adv_20d": 211460.02045653522
+  },
+  "options_50etf": {
+    "total_rows": 306480,
+    "unique_dates": 2701,
+    "start_date": "2015-02-10",
+    "end_date": "2026-03-26",
+    "outlier_rows": 172,
+    "outlier_rate_pct": 0.05612111720177499,
+    "daily_iv_rows": 2701,
+    "daily_iv_nulls": 0
+  },
+  "atm_put_schedule": {
+    "total_rows": 2701,
+    "roll_count": 143,
+    "close_count": 2701,
+    "settle_count": 0,
+    "bs_fallback_count": 0,
+    "bs_fallback_rate_pct": 0.0,
+    "adjusted_contract_days": 230
+  },
+  "cross_validation": {
+    "validation_total_rows": 340172,
+    "validation_duplicate_rows": 98,
+    "validation_zero_or_neg_iv_rows": 23434,
+    "validation_missing_dates_count": 2,
+    "validation_missing_dates": [
+      "2025-09-19",
+      "2025-12-04"
+    ],
+    "overlap_matched_rows": 299731,
+    "close_price_max_abs_diff": 0.0,
+    "close_price_mean_abs_diff": 0.0,
+    "close_price_exact_match_rate_1e4": 1.0
+  }
+}

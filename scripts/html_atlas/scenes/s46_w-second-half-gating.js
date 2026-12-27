@@ -482,35 +482,21 @@
       var alphaPct = Number(m.alpha_vs_spot_pct) || 0;
 
       // Unified r notation across all 7 episodes (always 60d K-line correlation r)
-      // Presenter-style spoken narration explicitly disambiguating peak-day vs episode-peak/window-mean metrics (§5.3)
-      var corrBadgeExpr, subtitle, subtitleIntro = null;
-      var spotSigMax = Number(m.sig_hat_spot_max_pct) || 5.10;
-      var sig50Max = Number(m.sig_hat_50_max_pct) || 13.17;
-      var tailMeanAbs = Math.abs(Number(m.tail_z50_mean) || -0.995);
-      var gMaxEp = Number(m.g_net_max) || 0.0641;
-      var activeDaysEp = Number(m.active_days) || 3;
+      var corrBadgeExpr;
       if (code === 'GATE_2_CORR_NEG') {
         corrBadgeExpr = 'r=' + corrMin.toFixed(2);
-        subtitleIntro = '后半期对冲激活率从 $32.88\\%$ 降至 $7.19\\%$：上证 50 预测波动 $\\hat{\\sigma}_{50}$ 与尾部期望跌幅 $|\\mathbb{E}[z_{50}|\\text{tail}]|$ 乘出的梯度，须先破 $\\rho=0.05$ 闸，再破滞回入场门槛 $\\theta=0.15$。';
-        subtitle = '先看 2021 Q4 煤炭急跌：10 月底梯度一度冲至 $' + gMaxEp.toFixed(4) + '$ 并触发 $' + activeDaysEp + '$ 天对冲，11 月相关性转负至 $' + corrMin.toFixed(2) + '$ 后锁零段峰值仅 $' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$。';
       } else if (code === 'GATE_2_DRO_CORR') {
         corrBadgeExpr = 'r=+' + corrMean.toFixed(2);
-        subtitle = '再看 2022 年 4 月急跌：510880 现货波动率段峰虽冲到 $' + spotSigMax.toFixed(2) + '\\%$，但峰值日上证 50 波动率 $\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\%$ 且残差池相关塌至 $' + scCorr.toFixed(3) + '$，梯度 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，仍被 $\\rho$ 闸挡在零仓位。';
       } else if (code === 'GATE_3_HYSTERESIS') {
         corrBadgeExpr = 'r=+' + corrMean.toFixed(2);
-        subtitle = '来到 2022 年 10 月恐慌底：这次梯度峰值 $\\|g\\|=' + gFire.toFixed(4) + '>' + rho.toFixed(2) + '$ 击穿了第一道 $\\rho$ 闸，但原始目标空单仅 $|x_{\\text{raw}}|=' + absXRaw.toFixed(3) + '<' + thetaEnter.toFixed(2) + '$，被第二道滞回闸 $\\theta$ 精准拦住，成功躲过随后 $+9.2\\%$ 的急反抽。';
       } else if (code === 'GATE_1_2_DUAL_LOCK') {
         corrBadgeExpr = 'r=+' + corrMin.toFixed(2);
-        subtitle = '2024 年夏天的样本外慢阴跌里，峰值日 $\\hat{\\sigma}_{50}$ 只有 $' + sig50Val.toFixed(2) + '\\%$、$|\\mathbb{E}[z_{50}|\\text{尾}]|=' + eTailEff.toFixed(2) + '$，乘出的梯度面积 $\\|g\\|=' + gFire.toFixed(4) + '$ 还不到门槛一半，82 个交易日全程零误判休眠。';
       } else if (code === 'BREAKTHROUGH_ACTIVE') {
         corrBadgeExpr = 'r=+' + corrMax.toFixed(2);
-        subtitle = '直到 2024 年 924 脉冲急跌：峰值日 $\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\%$（全段峰值达 $' + sig50Max.toFixed(2) + '\\%$）叠加联动回归，令 $\\|g\\|=' + gFire.toFixed(4) + '$ 击穿 $\\rho$ 闸且 $|x_{\\text{raw}}|=' + absXRaw.toFixed(3) + '>0.15$ 冲破 $\\theta$ 闸，11 天对冲净赚 $+' + alphaPct.toFixed(2) + '\\%$ 超额！';
       } else if (code === 'GATE_2_STYLE_DIV') {
         corrBadgeExpr = 'r=+' + corrMin.toFixed(2);
-        subtitle = '到了 2025 年秋季风格分化：红利底仓回撤 $' + (m.mdd_510880_pct || -6.8).toFixed(1) + '\\%$，而上证 50 反而上涨 $+' + (m.ret_510050_pct || 7.1).toFixed(1) + '\\%$，两资产各走各路，梯度 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，模型果断按兵不动避免做空踏空。';
       } else {
         corrBadgeExpr = 'r=+' + corrMin.toFixed(2);
-        subtitle = '最后看 2026 年一季度红利慢牛：峰值日 $\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\%$、$|\\mathbb{E}[z_{50}|\\text{尾}]|=' + eTailEff.toFixed(2) + '$（窗口均值低至 $' + tailMeanAbs.toFixed(3) + '$），梯度面积 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，安稳锁零守住底仓复利。';
       }
 
       var candles = [];
@@ -551,8 +537,6 @@
         execFut: execFut,
         execPut: execPut,
         alphaPct: alphaPct,
-        subtitleIntro: subtitleIntro,
-        subtitle: subtitle,
         candles: candles,
         c50: Array.isArray(kw.c_50) ? kw.c_50 : [],
         dates: kwDates,
@@ -1676,24 +1660,26 @@
       }
     }
 
-    var epSubtitles = [];
-    for (var sbi = 0; sbi < nEps; sbi++) {
-      var pStart = EP_BOUNDS[sbi];
-      var pEnd = sbi === nEps - 1 ? 1.01 : EP_BOUNDS[sbi + 1];
-      if (profiles[sbi].subtitleIntro) {
-        var pMid = (pStart + pEnd) * 0.5;
-        epSubtitles.push({ p0: pStart, p1: pMid, text: profiles[sbi].subtitleIntro });
-        epSubtitles.push({ p0: pMid, p1: pEnd, text: profiles[sbi].subtitle });
-      } else {
-        epSubtitles.push({ p0: pStart, p1: pEnd, text: profiles[sbi].subtitle });
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.370,
+        text: '在后半期实盘运行中，开仓指令必须先后突破内层分布鲁棒门槛 $\\rho=0.05$ 与外层滞回入场门槛 $\\theta=0.15$ 这两道门控。具体来看，2021 年四季度风险拉力峰值 $g_{\\max}=0.0641$ 仅短暂激活了 $3$ 个交易日，随后在十一月跨资产相关性转负后回落至 $0.0437$ 并自动回归零仓；2022 年四月的波动受阻于内层 $\\rho$ 门槛，而十月的原始建议 $|x_{\\text{raw}}|=0.054$ 则被外层 $\\theta$ 门槛拦截，从而避免了频繁的假信号磨损。'
+      },
+      {
+        p0: 0.370, p1: 0.680,
+        text: '2024 年夏季样本外区间出现了持续阴跌，但是期间已实现波动率与单周尾部跌幅均处于较低水平，风险拉力峰值 $\\|g\\|=0.023$ 远低于内层门槛 $0.05$，因此模型连续 $82$ 个交易日保持零仓休眠，成功规避了期权时间损耗。直到 924 突发极端脉冲行情时，风险拉力骤升至 $\\|g\\|=0.1257$，且原始建议 $|x_{\\text{raw}}|=0.414$ 同步突破了双重门控，模型仅用 $11$ 个交易日的动态对冲就实现了 $+2.70\\%$ 的收益增厚。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '到了 2025 年秋季，市场再度出现风格分化，红利底仓回撤而上证 50 逆势上行；由于风险拉力峰值 $\\|g\\|=0.0315<0.05$，系统自动保持零仓，有效规避了逆向做空期货带来的双边基差损耗。2026 年一季度低波动慢牛期间，$\\|g\\|=0.0248$ 同样被内层 $\\rho$ 门槛挡住；正是依靠双重门控在后半期的精准静默，组合才完整守住了红利底仓 $+56.4\\%$ 的长期收益。'
       }
-    }
+    ];
 
     return root.createStudioStage(el, {
       title: '后半期逐次拦截解剖',
       height: WORLD_H,
       duration: 14.0,
-      subtitles: epSubtitles,
+      subtitles: SUBTITLES,
       buildControls: function (stage, st, renderNow) {
         ensureControlStyles();
         var bar = document.createElement('div');
@@ -1773,7 +1759,13 @@
         syncPills(activeEpIdx);
 
         if (st && typeof st.setSubtitle === 'function') {
-          var liveSub = (ep.subtitleIntro && localP < 0.50) ? ep.subtitleIntro : ep.subtitle;
+          var liveSub = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var siSub = 0; siSub < SUBTITLES.length; siSub++) {
+            if (p >= SUBTITLES[siSub].p0 && p < SUBTITLES[siSub].p1) {
+              liveSub = SUBTITLES[siSub].text;
+              break;
+            }
+          }
           st.setSubtitle(liveSub);
         }
 

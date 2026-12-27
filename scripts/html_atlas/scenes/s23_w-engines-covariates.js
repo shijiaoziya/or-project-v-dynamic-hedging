@@ -214,20 +214,8 @@
 
     var SUBTITLES = [
       {
-        p0: 0.000, p1: 0.280,
-        text: '为什么一定要引入外部市场信号？如果只看历史价格，无论是轻量预训练时序底座 $\\text{Chronos Bolt-Tiny}$（误差 $0.648$），还是历史样本平均基线 $\\text{SAA}$（$0.594$），在 $t_0$ 突袭后都会严重滞后，撕开大片红色误差带。'
-      },
-      {
-        p0: 0.280, p1: 0.480,
-        text: '转到同步行情面板：除了 $510880$ 本身的 K 线，我们引入隐含波动率（$\\text{IV}$）、期权偏度（$\\text{Skew}$，即虚值认沽相对认购的恐慌溢价）与期货贴水（$\\text{Basis}$）等 $11$ 维实时市场信号。'
-      },
-      {
-        p0: 0.480, p1: 0.680,
-        text: '时间游标往前推进到 $t_0$ 暴跌之前，期权和期货盘面就已经先一步异动——隐波抬头、偏度飙升、贴水走阔，瞬间触发 $11$ 路彩色信号粒子向右发射。'
-      },
-      {
-        p0: 0.680, p1: 1.010,
-        text: '这 $11$ 路前瞻信号注入 $\\text{Chronos-2 LoRA}$ 后，金色预测线在 $t_0$ 之前就提前 $\\Delta t$ 抬升；最终 $\\text{QLIKE}$ 波动率预测损失压到全场最低的 $0.591$（越低越准），稳压 $\\text{SAA}$ 与 $\\text{Bolt-Tiny}$。'
+        p0: 0.000, p1: 1.010,
+        text: '仅依赖历史价格序列的单变量模型 $\\text{Bolt-Tiny}$（全样本 $9$ 折滚动 $\\text{QLIKE}$ 误差为 $0.648$）和等权历史抽样 $\\text{SAA}$（误差为 $0.594$）无法感知期权市场的前置信号，因此在 $t_0$ 危机突发后反应明显滞后。相比之下，在注入隐含波动率 $\\text{IV}$、偏度 $\\text{Skew}$ 与期货基差等 $11$ 维外生协变量后，$\\text{Chronos-2 + LoRA}$ 能够提前 $\\Delta t$ 捕捉市场恐慌情绪的抬升，将全样本 $9$ 折滚动 $\\text{QLIKE}$ 误差降至三种引擎中最低的 $0.591$。'
       }
     ];
 
@@ -445,7 +433,7 @@
 
         // 2. Aligned IV Sub-Pane
         drawGrid(ctx, tvX, p2Y, tvW, p2H, 4, 2);
-        drawTag(ctx, 'IV 隐波', tvX - 10, p2Y + p2H * 0.5, { size: 10.5, color: C.put, align: 'right' });
+        drawTag(ctx, '隐含波动率', tvX - 10, p2Y + p2H * 0.5, { size: 10.5, color: C.put, align: 'right' });
         ctx.strokeStyle = C.put;
         ctx.lineWidth = 2.0;
         ctx.beginPath();

@@ -1,14 +1,14 @@
 /**
- * Scene 67 (#w-sec33-08-epigraph-cone): 上境图（Epigraph）改写与三维二阶锥 Q³：从 LP 到 SOCP
+ * Scene 67 (#w-sec33-08-epigraph-cone): epigraph 改写与三维二阶锥 Q³：从 LP 到 SOCP
  * Section 3.3.8 — 3-Act, 18.0s 3Blue1Brown Mathematical Cinema (Streamlined R23C)
  *
- * 本幕唯一使命：一步上境图改写把非线性根号 \rho\|x_t\|_2 变成纯线性目标 \rho t_1 加三维二阶锥约束 \mathcal{Q}^3，
+ * 本幕唯一使命：一步 epigraph 改写把非线性根号 \rho\|x_t\|_2 变成纯线性目标 \rho t_1 加三维二阶锥约束 \mathcal{Q}^3，
  * 平面墙与圆锥墙交出凸 SOCP，内点法毫秒级求得全局最优。
  *
  * Handoff In  (from s66): 3D GOLD cone at apex (390, 330), s = 300, phi = 20°, t = 0.50 ellipse glowing.
  * Handoff Out (to   s68): SOCP standard form rising smoothly from (390, 400) to (390, 150).
  *
- * Act 1 (p = 0.00..0.38, 6.8 s): 一步上境图改写 (\min \rho\sqrt{x_1^2+x_2^2} -> \min \rho t_1 s.t. \|x_t\|_2 \le t_1, t: 0.72 -> 0.50 一次压紧锁定)
+ * Act 1 (p = 0.00..0.38, 6.8 s): 一步 epigraph 改写 (\min \rho\sqrt{x_1^2+x_2^2} -> \min \rho t_1 s.t. \|x_t\|_2 \le t_1, t: 0.72 -> 0.50 一次压紧锁定)
  * Act 2 (p = 0.38..0.70, 5.8 s): 三维二阶锥 \mathcal{Q}^3 与双截面 (竖切 x_2 = 0 得 V 形尖点，横切 t = 0.50 得圆盘)
  * Act 3 (p = 0.70..1.00, 5.4 s): 平面墙 ∩ 圆锥墙 = 凸 SOCP + 内点法 25 步中心路径毫秒求解 -> 交棒 s68
  *
@@ -39,27 +39,11 @@
     muted: '#64748b'
   };
 
-  // 5 concise presenter-style subtitles (plain Chinese, no section numbers, seamless [0.00, 1.01))
+  // Consolidated single-slide formal subtitle
   var SUBTITLES = [
     {
-      p0: 0.00, p1: 0.20,
-      text: '根号 $\\rho\\|x_t\\|_2$ 是非线性的，只需一步上境图改写：加一个高度变量 $t_1$，目标立刻变成纯线性的 $\\rho t_1$。'
-    },
-    {
-      p0: 0.20, p1: 0.38,
-      text: '因为目标要把 $t_1$ 尽量压小，高度滑块一路往下，最终紧贴锥面锁定 $t_1^* = \\|x_t\\|_2 = 0.50$。'
-    },
-    {
-      p0: 0.38, p1: 0.56,
-      text: '不等式 $\\sqrt{x_1^2 + x_2^2} \\le t$ 围出三维实心圆锥，叫二阶锥 $\\mathcal{Q}^3$；竖切一刀就是熟悉的 V 形尖点。'
-    },
-    {
-      p0: 0.56, p1: 0.70,
-      text: '横切 $t = 0.50$ 得到一个圆盘，当前持仓 $x_t$ 恰好落在它的圆周上。'
-    },
-    {
-      p0: 0.70, p1: 1.01,
-      text: '线性平面约束与二阶锥约束交出凸可行域，这就是标准二阶锥规划（SOCP）；内点法沿中心路径毫秒级直达全局最优。'
+      p0: 0.000, p1: 1.010,
+      text: '欧氏范数项 $\\rho\\|x_t\\|_2=\\rho\\sqrt{x_1^2+x_2^2}$ 包含非线性开平方运算，无法直接输入线性求解器。为此，我们通过 epigraph 改写引入标量高度变量 $t_1$，将非线性目标替换为纯线性项 $\\rho t_1$，并同时附加三维二阶锥约束 $\\mathcal{Q}^3$（即 $t_1 \\ge \\|x_t\\|_2$）；在最小化驱动下，求解器会自动把高度压紧在锥面边界 $t_1^*=0.50$ 上。由此，所有线性平面约束与二阶锥约束相交构成了标准的凸二阶锥规划（SOCP），现代内点法在毫秒级时间内即可求得全局最优解。'
     }
   ];
 
@@ -499,7 +483,7 @@
         }
 
         // =====================================================================
-        // ACT 1 (p = 0.00..0.38, 6.8 s): 一步上境图（Epigraph）改写
+        // ACT 1 (p = 0.00..0.38, 6.8 s): 一步 epigraph 改写
         // One-line transform + single smooth press from t = 0.72 -> t* = 0.50 lock
         // =====================================================================
         var act1A = easeOutCubic(seg(p, 0.036, 0.072)) * (1 - easeInOutCubic(seg(p, 0.356, 0.376)));
@@ -522,7 +506,7 @@
           if (arrowIn > 0.01) {
             ctx.save();
             ctx.globalAlpha = act1A * arrowIn;
-            root.drawMath(ctx, '一步上境图（Epigraph）', 352, 24, {
+            root.drawMath(ctx, '一步 epigraph 改写', 352, 24, {
               size: 11, color: C.goldBright, align: 'center', baseline: 'middle'
             });
             drawArrow(ctx, 284, 48, 420, 48, C.goldBright, 1.8, 7.5);

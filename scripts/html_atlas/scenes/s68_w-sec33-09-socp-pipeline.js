@@ -6,9 +6,9 @@
  * Step Schedule (40.0 s):
  *   - Step 0 (0.000-0.140, 5.6 s): 承接 s67 (y=150) -> 完整原始极小极大问题 + 高亮障碍 ①②③（④ 虚影），账本 4 / 2
  *   - Step 1 (0.140-0.290, 6.0 s): 强对偶 + 两期保守上界 — 中景并存停留 3.0s（旧 sup_Q CVaR^Q <=> 新 CVaR^P_hat + rho(||x_t||_2 + 0.80||x_{t+1}||_2)）-> 划线爆裂替换，点亮 ④
- *   - Step 2 (0.290-0.440, 6.0 s): CVaR 线性化（RU 上境图）— 中景并存停留 2.9s（旧 CVaR <=> 新 eta + (1/15) sum z_s + 600 条不等式）-> 划线爆裂 + 瀑布落账（4->606 / 2->602）
+ *   - Step 2 (0.290-0.440, 6.0 s): CVaR 线性化（RU epigraph）— 中景并存停留 2.9s（旧 CVaR <=> 新 eta + (1/15) sum z_s + 600 条不等式）-> 划线爆裂 + 瀑布落账（4->606 / 2->602）
  *   - Step 3 (0.440-0.590, 6.0 s): L1 非负拆分 — 中景并存停留 2.9s（旧 |Delta x| <=> 新 u^+ + u^- + 等式）-> 划线爆裂替换（606->614 / 602->606）
- *   - Step 4 (0.590-0.770, 7.2 s): 上境图 -> 二阶锥（重点放慢！）— 中景并存停留 3.7s（旧 rho(||x_t||_2 + 0.80||x_{t+1}||_2) <=> 新 rho(t_1 + 0.80 t_2) + 两只 3D 金锥 Q^3）-> 划线爆裂替换（614->616 / 606->608）
+ *   - Step 4 (0.590-0.770, 7.2 s): epigraph -> 二阶锥（重点放慢！）— 中景并存停留 3.7s（旧 rho(||x_t||_2 + 0.80||x_{t+1}||_2) <=> 新 rho(t_1 + 0.80 t_2) + 两只 3D 金锥 Q^3）-> 划线爆裂替换（614->616 / 606->608）
  *   - Step 5 (0.770-1.000, 9.2 s): 0.77-0.90 四块已转化具体项与标准 SOCP 模板彩色连线一一对应；0.90-1.00 收拢为纯净标准 SOCP + 616/608 金色脉冲
  *
  * Registers: window.SCENE_STUDIO['w-sec33-09-socp-pipeline']
@@ -41,47 +41,27 @@
   var SANS = '"PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif';
   var NUM_FONT = 'KaTeX_Main, "Segoe UI", "Microsoft YaHei", sans-serif';
 
-  // 10 presenter-style subtitles aligned to coexistence holds & strike-burst beats [0.000, 1.010)
+  // 5 consolidated formal subtitles aligned to pipeline steps [0.000, 1.010)
   var SUBTITLES = [
     {
-      p0: 0.000, p1: 0.070,
-      text: '现在把整套推导串成五步流水线，先把完整的两期极小极大原始问题摆上台面。'
+      p0: 0.000, p1: 0.290,
+      text: '现在我们来回顾完整的数学转化链条。原始的两期分布鲁棒问题包含无穷维极值 $\\sup_Q$、需要排序的 CVaR 以及绝对值换手成本这三大障碍。第 1 步，我们借助强对偶定理与两期保守上界彻底消去 $\\sup_Q$，将其改写为名义 CVaR 加上分离范数项 $\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$；此时核心变量仍为 $4$ 个，而新出现的范数根号项则成为第四项障碍。'
     },
     {
-      p0: 0.070, p1: 0.140,
-      text: '数值求解器认不出里面的三样东西：无穷维的 $\\sup_Q$、需要排序的 CVaR，还有绝对值折角；至于第四个障碍，马上会在第一步之后现身。'
-    },
-    {
-      p0: 0.140, p1: 0.228,
-      text: '首先用强对偶消除无穷维博弈，把最坏分布下的 $\\sup_Q\\,\\text{CVaR}^Q$ 直接等价改写为名义 CVaR 加上两期范数惩罚 $\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$。'
-    },
-    {
-      p0: 0.228, p1: 0.290,
-      text: '送走 $\\sup_Q$ 后，变量数依然停在 $4$ 个，但新出现的平方根范数成了第四个待解障碍。'
-    },
-    {
-      p0: 0.290, p1: 0.376,
-      text: '第二步处理需要排序的 $\\text{CVaR}_{0.95}^{\\hat{P}}$：引入辅助变量，将它线性化为 $\\eta + \\frac{1}{15}\\sum z_s$ 以及 $600$ 条情景不等式。'
-    },
-    {
-      p0: 0.376, p1: 0.440,
-      text: '随着 $600$ 条不等式落进账本，总变量跃升至 $606$ 个，主约束来到 $602$ 条。'
+      p0: 0.290, p1: 0.440,
+      text: '第 2 步用来攻克需要对情景排序的尾部风险指标 $\\text{CVaR}_{0.95}^{\\hat{P}}$。我们采用 Rockafellar–Uryasev 的 epigraph 线性化方法，引入两期临界阈值变量 $\\eta$ 与 $600$ 个非负超额变量 $z_s$，将原本非光滑的排序平均等价改写为线性表达式 $\\eta + \\frac{1}{15}\\sum z_s$，并配套加入 $600$ 条线性情景不等式；至此，模型规模扩展至 $606$ 个变量与 $602$ 条主约束。'
     },
     {
       p0: 0.440, p1: 0.590,
-      text: '第三步把换手绝对值 $|\\Delta x|$ 拆成非负的买入量 $u^+$ 与卖出量 $u^-$，再配以等式约束，账本更新到 $614$ 个变量、$606$ 条约束。'
+      text: '第 3 步消除两期调仓摩擦中的绝对值折角 $|\\Delta x|$。具体来说，我们对期货与期权在两期内的仓位净变动实施非负拆分，分别引入非负买入量 $u^+ \\ge 0$ 与非负卖出量 $u^- \\ge 0$，同时增补 $4$ 条线性仓位递推等式 $x = x^{\\text{eff}} + u^+ - u^-$，以严格追踪持仓变化与换月重置；交易成本随之化为线性求和，模型规模更新至 $614$ 个变量与 $606$ 条主约束。'
     },
     {
-      p0: 0.590, p1: 0.700,
-      text: '第四步逐步拆解最后一个非线性障碍：范数根号项 $\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$ 经上境图改写，等价转化为纯线性项 $\\rho(t_1 + 0.80\\,t_2)$ 与两个三维二阶锥 $\\mathcal{Q}^3$。'
+      p0: 0.590, p1: 0.886,
+      text: '第 4 步处理最后残留的欧氏范数根号项 $\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$。我们分别为当期与次期仓位引入两个 epigraph 高度变量 $t_1,t_2$，将目标函数彻底化为纯线性项 $\\rho(t_1 + 0.80\\,t_2)$，并附加两个三维标准二阶锥约束 $\\mathcal{Q}^3$；至此，模型总规模定格在 $616$ 个变量与 $608$ 条主约束，四类转化项逐一归入标准凸锥结构。'
     },
     {
-      p0: 0.700, p1: 0.770,
-      text: '最后一个非线性障碍清除完毕，高度项并入目标函数，规模正式定格在 $616$ 个变量与 $608$ 条主约束。'
-    },
-    {
-      p0: 0.770, p1: 1.010,
-      text: '最后四块结构各自归位——线性目标、$4$ 条等式、$602$ 条不等式加上 $2$ 只二阶锥，拼成标准 SOCP，内点法几毫秒就能直达全局最优。'
+      p0: 0.886, p1: 1.010,
+      text: '第 5 步将全部转化成果汇总封装为标准二阶锥规划 $\\min_{y \\in \\mathbb{R}^{616}} c^\\top y$。此时目标函数已经是纯线性内积，约束体系则精确地由 $4$ 条线性仓位递推等式、$602$ 条线性情景与资金不等式以及 $2$ 个三维二阶锥 $\\mathcal{Q}^3$ 共同组成；由于该问题是高度稀疏的凸优化问题，现代内点法求解器在毫秒级时间内就能稳定求得全局最优解。'
     }
   ];
 
@@ -937,15 +917,15 @@
       color = C.goldBright;
       a = easeOutCubic(seg(p, 0.144, 0.160)) * (1 - easeInOutCubic(seg(p, 0.276, 0.286)));
     } else if (p >= 0.292 && p < 0.436) {
-      caption = '第 2 步 · CVaR 线性化（RU 上境图）';
+      caption = '第 2 步 · CVaR 线性化（RU epigraph）';
       color = C.slateBright;
       a = easeOutCubic(seg(p, 0.294, 0.310)) * (1 - easeInOutCubic(seg(p, 0.426, 0.436)));
-    } else if (p >= 0.442 && p < 0.586) {
+    } else if (p >= 0.442 && p < 0.592) {
       caption = '第 3 步 · $L_1$ 非负拆分';
       color = C.limeBright;
-      a = easeOutCubic(seg(p, 0.444, 0.460)) * (1 - easeInOutCubic(seg(p, 0.576, 0.586)));
+      a = easeOutCubic(seg(p, 0.444, 0.460)) * (1 - easeInOutCubic(seg(p, 0.586, 0.592)));
     } else if (p >= 0.592 && p < 0.766) {
-      caption = '第 4 步 · 上境图 $\\rightarrow$ 三维二阶锥 $\\mathcal{Q}^3$';
+      caption = '第 4 步 · epigraph $\\rightarrow$ 三维二阶锥 $\\mathcal{Q}^3$';
       color = C.goldBright;
       a = easeOutCubic(seg(p, 0.594, 0.610)) * (1 - easeInOutCubic(seg(p, 0.756, 0.766)));
     } else if (p >= 0.772 && p < 0.896) {
@@ -1404,7 +1384,7 @@
               size: 13.8,
               oldTag: '旧 ② · 需排序的尾部均值',
               oldExpr: '$\\text{CVaR}_{0.95}^{\\hat{P}}(L)$',
-              newTag: '新 · RU 上境图线性化',
+              newTag: '新 · RU epigraph 线性化',
               newExpr: '$\\eta + \\frac{1}{15}\\sum_{s=1}^{300} z_s$',
               newColor: C.slateBright,
               newFadeIn: easeOutCubic(seg(p, 0.302, 0.318)),
@@ -1416,9 +1396,9 @@
             });
           }
 
-          // Step 3 Coexistence (p = 0.446..0.582, dwell 0.455..0.526 = 2.84 s >= 2.4 s)
-          if (p >= 0.445 && p < 0.585) {
-            var env3 = easeOutCubic(seg(p, 0.446, 0.460)) * (1 - easeInOutCubic(seg(p, 0.568, 0.582)));
+          // Step 3 Coexistence (p = 0.446..0.556) + Full-Contrast Settled Equivalence (p = 0.548..0.594)
+          if (p >= 0.445 && p < 0.558) {
+            var env3 = easeOutCubic(seg(p, 0.446, 0.460)) * (1 - easeInOutCubic(seg(p, 0.544, 0.556)));
             drawCoexistenceStage(ctx, {
               envA: env3 * pipeA,
               mainY: 224,
@@ -1433,9 +1413,59 @@
               subExpr: '$x = x^{\\text{eff}} + u^+ - u^-,\\quad u^\\pm \\ge 0$（4 条线性等式）',
               subColor: C.limeBright,
               strikeT: seg(p, 0.526, 0.540),
-              burstT: seg(p, 0.540, 0.564),
-              slideT: seg(p, 0.542, 0.564)
+              burstT: seg(p, 0.540, 0.554),
+              slideT: seg(p, 0.542, 0.554)
             });
+          }
+          if (p >= 0.548 && p < 0.594) {
+            var set3A = easeOutCubic(seg(p, 0.548, 0.558)) * (1 - easeInOutCubic(seg(p, 0.588, 0.594))) * pipeA;
+            if (set3A > 0.01) {
+              var s3MainY = 224;
+              var s3EyeY = 194;
+              var s3SubY = 260;
+              var s3Sz = 14.2;
+              var s3Gap = 44;
+              var m3L = root.measureMath(ctx, '$|\\Delta x|$', { size: s3Sz });
+              var m3R = root.measureMath(ctx, '$u^+ + u^-$', { size: s3Sz });
+              var s3Tot = m3L.width + s3Gap + m3R.width;
+              var s3X0 = 390 - s3Tot * 0.5;
+              var s3LCx = s3X0 + m3L.width * 0.5;
+              var s3ArrCx = s3X0 + m3L.width + s3Gap * 0.5;
+              var s3RCx = s3X0 + m3L.width + s3Gap + m3R.width * 0.5;
+
+              drawSoftDarkHalo(ctx, 390, s3MainY + 12, Math.max(195, s3Tot * 0.65 + 40), 48, set3A);
+
+              ctx.save();
+              ctx.globalAlpha *= set3A * 0.30;
+              var s3Grad = ctx.createLinearGradient(160, s3EyeY - 12, 620, s3EyeY - 12);
+              s3Grad.addColorStop(0, 'rgba(148,163,184,0)');
+              s3Grad.addColorStop(0.5, rgbaHex(C.limeBright, 0.9));
+              s3Grad.addColorStop(1, 'rgba(148,163,184,0)');
+              ctx.strokeStyle = s3Grad;
+              ctx.lineWidth = 1.0;
+              ctx.beginPath();
+              ctx.moveTo(160, s3EyeY - 12);
+              ctx.lineTo(620, s3EyeY - 12);
+              ctx.stroke();
+              ctx.restore();
+
+              ctx.save();
+              ctx.globalAlpha *= set3A;
+              root.drawMath(ctx, '新 · 非负拆分', 390, s3EyeY, {
+                size: 11.2, color: C.limeBright, align: 'center', baseline: 'middle'
+              });
+              root.drawMath(ctx, '$|\\Delta x|$', s3LCx, s3MainY, {
+                size: s3Sz, color: C.crimsonBright, align: 'center', baseline: 'middle'
+              });
+              drawEquivArrow(ctx, s3ArrCx, s3MainY, 1.0, C.limeBright);
+              root.drawMath(ctx, '$u^+ + u^-$', s3RCx, s3MainY, {
+                size: s3Sz, color: C.limeBright, align: 'center', baseline: 'middle'
+              });
+              root.drawMath(ctx, '$x = x^{\\text{eff}} + u^+ - u^-,\\quad u^\\pm \\ge 0$（4 条线性等式）', 390, s3SubY, {
+                size: 12.0, color: C.limeBright, align: 'center', baseline: 'middle'
+              });
+              ctx.restore();
+            }
           }
 
           // Step 4 Coexistence (p = 0.596..0.760, EXTRA-SLOW dwell 0.606..0.700 = 3.76 s >= 3.2 s!)
@@ -1449,7 +1479,7 @@
               size: 13.8,
               oldTag: '旧 ④ · 非线性平方根',
               oldExpr: '$\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$',
-              newTag: '新 · 一步上境图（纯线性目标）',
+              newTag: '新 · 一步 epigraph（纯线性目标）',
               newExpr: '$\\rho(t_1 + 0.80\\,t_2)$',
               newColor: C.goldBright,
               newFadeIn: easeOutCubic(seg(p, 0.602, 0.618)),
@@ -1504,7 +1534,7 @@
               {
                 x: 662,
                 color: C.goldBright,
-                topTag: '上境图二阶锥',
+                topTag: 'epigraph 二阶锥',
                 topExpr: '$(x_t, t_1),\\,(x_{t+1}, t_2) \\in \\mathcal{Q}^3$',
                 botExpr: '$\\|A_i y + b_i\\|_2 \\le c_i^\\top y + d_i$',
                 botTag: '2 个三维二阶锥'

@@ -52,44 +52,9 @@
 
   var SUBTITLES = [
     {
-      p0: 0.00,
-      p1: 0.15,
-      text: '按列排开全部 $616$ 个连续变量：最左是 $12$ 个两期仓位与换手变量 $(x_t, x_{t+1}, u^\\pm)$，接着是 $4$ 个标量 $(\\eta_1, \\eta_{10}, t_1, t_2)$，右侧则是 $300$ 个 $z_1$ 与 $300$ 个 $z_{10}$ 辅助变量。'
-    },
-    {
-      p0: 0.15,
-      p1: 0.25,
-      text: '最上方先落入 $4$ 条仓位递推等式，把两期持仓和非负买卖拆分 $x_t = x_{t-1}^{\\text{eff}} + u_t^+ - u_t^-$ 与 $x_{t+1} = (1-r)\\odot x_t + u_{t+1}^+ - u_{t+1}^-$ 精确扣在一起。'
-    },
-    {
-      p0: 0.25,
-      p1: 0.34,
-      text: '紧接着是 $2$ 条 $30\\%$ 保证金线性不等式，锁住两期期货保证金与期权权利金之和 $0.12|x_k^{\\text{fut}}| + \\frac{P_t^{\\text{opt}}}{S_t} x_k^{\\text{put}} \\le 0.30$。'
-    },
-    {
-      p0: 0.34,
-      p1: 0.45,
-      text: '往下接入 $2$ 只三维二阶锥约束 $\\mathcal{Q}^3$，把欧氏范数惩罚写成 $(x_t, t_1) \\in \\mathcal{Q}^3$ 与 $(x_{t+1}, t_2) \\in \\mathcal{Q}^3$，把仓位列与标量 $t_1, t_2$ 绑定起来。'
-    },
-    {
-      p0: 0.45,
-      p1: 0.57,
-      text: '中段铺开 $300$ 条 $5$ 日 CVaR 约束，由左端收益块 $-\\Sigma_1$、阈值列 $-1$ 和清晰的单位对角阵 $-I_{300}$ 组成，专门刻画超额尾损 $z_1 \\in \\mathbb{R}_+^{300}$。'
-    },
-    {
-      p0: 0.57,
-      p1: 0.69,
-      text: '最下方则是 $300$ 条 $10$ 日 CVaR 约束，同时串联起两期收益块 $-\\Sigma_1, -\\Sigma_2$、阈值列 $-1$ 和右下对角阵 $-I_{300}$，整张 $608 \\times 616$ 约束矩阵就此装配完毕。'
-    },
-    {
-      p0: 0.69,
-      p1: 0.86,
-      text: '整张矩阵超过 $99.0\\%$ 都是零元素。求解器借助 Schur 补这一块消元技巧，把右侧 $600$ 个独立辅助变量顺着对角线消去，直接压缩成左上角 $16 \\times 16$ 的核心矩阵。'
-    },
-    {
-      p0: 0.86,
-      p1: 1.01,
-      text: '依靠这套稀疏内点法，单次求解不到 $5\\text{ ms}$ 就能拿到唯一全局最优解，随后提取第 $1$ 期原始权重 $x_t^* = x_t^{\\text{raw}}$ 送入外层非对称滞回带。'
+      p0: 0.000,
+      p1: 1.010,
+      text: '将两期仓位递推等式、资金保证金约束、两个三维二阶锥 $\\mathcal{Q}^{\\,3}$ 与 $300$ 条情景的两期 CVaR 约束统一装配后，我们就得到了一个 $608\\times 616$ 维的稀疏二阶锥规划问题（共 $616$ 个变量、$608$ 条主约束，其中零元素占比超过 $99.0\\%$）。求解时，内点法利用 Schur 补消去右侧两块对应 $600$ 个 CVaR 松弛变量的 $-I_{300}$ 对角块，只保留前 $12$ 个仓位与交易变量 $(x_t, x_{t+1}, u^\\pm)$ 加上 $4$ 个辅助变量 $(\\eta_1, \\eta_{10}, t_1, t_2)$ 共 $16$ 列核心，并将其压缩为围绕 $16$ 个核心主变量的极小稠密牛顿核，因此在毫秒级（约十余毫秒）内就能求出全局最优解 $x_t^{\\text{raw}}$。'
     }
   ];
 
@@ -526,7 +491,7 @@
           { blockIdx: 3, pStart: 0.34, pWindow: 0.044, direction: 'in',  cids: ['C11'],                   wx: c1X + c1W * 0.50, wy: rConeY + rConeH * 0.5, color: C.put },
           { blockIdx: 4, pStart: 0.45, pWindow: 0.046, direction: 'in',  cids: ['C5', 'C7'],              wx: c3X + c3W * 0.45, wy: rZ1Y + rZ1H * 0.48,    color: C.sparseBright },
           { blockIdx: 5, pStart: 0.57, pWindow: 0.046, direction: 'in',  cids: ['C6', 'C7'],              wx: c4X + c4W * 0.48, wy: rZ2Y + rZ2H * 0.50,    color: C.sparseBright },
-          { blockIdx: 6, pStart: 0.87, pWindow: 0.070, direction: 'out', cids: ['C12'],                   wx: vecBoxX + vecBoxW * 0.5, wy: vecBoxY + vecBoxH * 0.5, color: C.gold }
+          { blockIdx: 6, pStart: 0.87, pWindow: 0.070, direction: 'out', cids: ['C12'],                   wx: vecBoxX + vecBoxW + 6, wy: vecBoxY + vecBoxH + 68, color: C.gold }
         ];
 
         for (var pi = 0; pi < portalDefs.length; pi++) {
@@ -693,7 +658,7 @@
         var rowDefs = [
           { y: rEqY + rEqH * 0.5,     expr: '$4$ 递推',     col: C.fut,          a: lerp(0.34, 1.0, pBlk1) * (pBlk1 > 0.01 ? f1 : 1) },
           { y: rMargY + rMargH * 0.5, expr: '$2$ 保证金',   col: C.margin,       a: lerp(0.34, 1.0, pBlk2) * (pBlk2 > 0.01 ? f2 : 1) },
-          { y: rConeY + rConeH * 0.5, expr: '$2$ $\\mathcal{Q}^3$', col: C.put,   a: lerp(0.34, 1.0, pBlk3) * (pBlk3 > 0.01 ? f3 : 1) },
+          { y: rConeY + rConeH * 0.5, expr: '$2\\,\\mathcal{Q}^{\\,3}$', col: C.put,   a: lerp(0.34, 1.0, pBlk3) * (pBlk3 > 0.01 ? f3 : 1) },
           { y: rZ1Y + rZ1H * 0.5,     expr: '$300\\,z_1$',  col: C.sparseBright, a: lerp(0.30, 1.0, pBlk4) * (1 - z1RowLblHide) },
           { y: rZ2Y + rZ2H * 0.5,     expr: '$300\\,z_{10}$', col: C.sparseBright, a: lerp(0.30, 1.0, pBlk5) * (pBlk5 > 0.01 ? f5 : 1) }
         ];
@@ -866,7 +831,7 @@
 
           var coneLblA = easeOutCubic(seg(pBlk3, 0.35, 1.0)) * (1 - coreLblHide);
           if (coneLblA > 0.04) {
-            drawMathSafe(ctx, '$(x_k, t_k) \\in \\mathcal{Q}^3$', c3X + 10, coneMidY, {
+            drawMathSafe(ctx, '$(x_k, t_k) \\in \\mathcal{Q}^{\\,3}$', c3X + 10, coneMidY, {
               size: 10.2, color: C.put, weight: 'bold', align: 'left', baseline: 'middle',
               alpha: coneLblA
             });
@@ -1187,13 +1152,13 @@
 
           // Crisp 16x16 Dense Newton Core badge (centered cleanly inside the highlighted upper-left core)
           drawSoftHalo(ctx, c1X + coreW * 0.5, mY + coreH * 0.5, 86, 20, 0.90);
-          drawMathSafe(ctx, '$16 \\times 16$ 稠密牛顿核', c1X + coreW * 0.5, mY + coreH * 0.5, {
-            size: 12.2, color: C.goldLight, weight: 'bold', align: 'center', baseline: 'middle'
+          drawMathSafe(ctx, '$16$ 核心变量稠密核', c1X + coreW * 0.5, mY + coreH * 0.5, {
+            size: 12.0, color: C.goldLight, weight: 'bold', align: 'center', baseline: 'middle'
           });
 
           // Schur complement summary label cleanly tucked in the open upper-middle band (left of 99.0% at x=562)
           drawSoftHalo(ctx, 434, 156, 86, 16, 0.88);
-          drawMathSafe(ctx, 'Schur 补：$-I_{300} \\Rightarrow 16 \\times 16$', 434, 156, {
+          drawMathSafe(ctx, 'Schur 补：$-I_{300} \\Rightarrow 16$ 核心', 434, 156, {
             size: 10.6, color: C.sparseBright, weight: 'bold', align: 'center', baseline: 'middle'
           });
 
@@ -1285,10 +1250,10 @@
           if (pConverge > 0.01) {
             ctx.globalAlpha = pConverge;
             drawGlowDot(ctx, vecCx - 38, vecBoxY - 43, 2.4, C.gold, pConverge);
-            drawMathSafe(ctx, '$< 5\\text{ ms}$ 收敛 ✓', vecCx + 4, vecBoxY - 43, {
+            drawMathSafe(ctx, '毫秒级收敛 ✓', vecCx + 4, vecBoxY - 43, {
               size: 11, color: C.gold, weight: 'bold', align: 'center', baseline: 'middle'
             });
-            drawMathSafe(ctx, '$\\to C_{12}$ 滞回带', vecCx, vecBoxY + vecBoxH + 22, {
+            drawMathSafe(ctx, '$\\to C_{12}$ 滞回带', vecCx, vecBoxY + vecBoxH + 18, {
               size: 10.5, color: C.goldLight, weight: 'bold', align: 'center', baseline: 'middle'
             });
           }
@@ -1296,10 +1261,10 @@
           ctx.restore();
         }
 
-        // Outbound C12 meteor shooting cleanly out the right canvas edge toward sidebar C12
+        // Outbound C12 meteor shooting cleanly out the right canvas edge toward sidebar C12 (>= 20px below → C_12 滞回带)
         var outProg = seg(p, 0.87, 0.945);
         if (outProg > 0.01 && outProg < 0.99) {
-          drawPortalMeteorOut(ctx, vecBoxX + vecBoxW * 0.75, vecBoxY + vecBoxH * 0.5, BASE_W - 2, vecBoxY + vecBoxH * 0.5 - 8, outProg, C.gold);
+          drawPortalMeteorOut(ctx, vecBoxX + vecBoxW * 0.75, vecBoxY + vecBoxH + 46, BASE_W - 2, vecBoxY + vecBoxH + 44, outProg, C.gold);
         }
 
         // =====================================================================
@@ -1316,10 +1281,10 @@
         var botExpr = '$12 + 4 + 300 + 300 = 616\\;\\text{列变量}$';
         var botCol = C.title;
         if (p >= 0.86) {
-          botExpr = '$608 \\times 616$ 块稀疏 SOCP · 内点法 $< 5\\text{ ms}$ 求唯一全局最优解 $x_t^*$ ✓';
+          botExpr = '$608 \\times 616$ 块稀疏 SOCP · 内点法毫秒级求全局最优解 $x_t^*$ ✓';
           botCol = C.gold;
         } else if (p >= 0.755) {
-          botExpr = 'Schur 补消元：$-I_{300}$ 沿列压缩入 $16 \\times 16$ 稠密牛顿核（免求大矩阵逆）';
+          botExpr = 'Schur 补消元：消去 $-I_{300}$ 并压缩至围绕 $16$ 个核心主变量的极小稠密核';
           botCol = C.goldLight;
         } else if (p >= 0.69) {
           botExpr = '第 $s$ 行仅耦合前 $16$ 列与对角元 $z_{1,s}$ · 整张矩阵 $> 99.0\\%$ 为零';
@@ -1331,7 +1296,7 @@
           botExpr = '④ $300$ 条 5 日 CVaR：$-\\Sigma_{1,s} x_t - \\eta_1 - z_{1,s} \\le h_{1,s},\\; s = 1,\\dots,300$';
           botCol = C.sparseBright;
         } else if (p >= 0.34) {
-          botExpr = '③ $2$ 个三维二阶锥约束 $\\mathcal{Q}^3$：$\\|x_t\\|_2 \\le t_1,\\;\\; \\|x_{t+1}\\|_2 \\le t_2$';
+          botExpr = '③ $2$ 个三维二阶锥约束 $\\mathcal{Q}^{\\,3}$：$\\|x_t\\|_2 \\le t_1,\\;\\; \\|x_{t+1}\\|_2 \\le t_2$';
           botCol = C.put;
         } else if (p >= 0.25) {
           botExpr = '② $2$ 条保证金：$0.12|x_k^{\\text{fut}}| + \\frac{P_t^{\\text{opt}}}{S_t} x_k^{\\text{put}} \\le 0.30,\\; k \\in \\{t,t+1\\}$';

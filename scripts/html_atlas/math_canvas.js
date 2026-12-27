@@ -128,7 +128,9 @@
   // Tokenizer & Recursive AST Parser
   // ---------------------------------------------------------------------------
   var AST_CACHE = new Map();
-  var AST_CACHE_MAX = 600;
+  var AST_CACHE_MAX = 1500;
+  var MATH_AST_CACHE = new Map();
+  var MATH_AST_CACHE_MAX = 1500;
 
   function tokenizeMath(src) {
     var tokens = [];
@@ -190,11 +192,16 @@
   }
 
   function parseMathAST(src) {
+    var key = String(src == null ? '' : src);
+    var cachedAst = MATH_AST_CACHE.get(key);
+    if (cachedAst) return cachedAst;
+
     // Pre-pass: preserve exact spaces inside \text{...} and \mathrm{...}
     // by tokenizing with a small raw-brace-aware scanner.
     var tokens = [];
     var i = 0;
-    var n = src.length;
+    var n = key.length;
+    src = key;
     while (i < n) {
       var ch = src[i];
       if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') {
@@ -406,7 +413,13 @@
       return { type: 'seq', items: items };
     }
 
-    return parseSeq(false);
+    var ast = parseSeq(false);
+    if (MATH_AST_CACHE.size >= MATH_AST_CACHE_MAX) {
+      var firstAstKey = MATH_AST_CACHE.keys().next().value;
+      MATH_AST_CACHE.delete(firstAstKey);
+    }
+    MATH_AST_CACHE.set(key, ast);
+    return ast;
   }
 
   function parseMixedExpr(expr, mathModeOpt) {
@@ -564,8 +577,8 @@
       var kind = fontStyle === 'mathcal' ? 'caligraphic'
         : fontStyle === 'mathbb' ? 'ams'
         : 'math-italic';
-      // Slight right italic correction when followed by upright or another char
-      var pr = kind === 'math-italic' ? sz * 0.04 : 0;
+      // Slight right italic/calligraphic correction when followed by upright or superscript
+      var pr = kind === 'math-italic' ? sz * 0.04 : (kind === 'caligraphic' ? sz * 0.12 : 0);
       return makeTextBox(ctx, buildFont(kind, sz, weight), node.val, sz, 0, pr, kind === 'math-italic' ? 'italic' : null);
     }
 
@@ -868,10 +881,17 @@
     return { width: 0, ascent: 0, descent: 0, draw: function () {} };
   }
 
+  var LAYOUT_CACHE = new Map();
+  var LAYOUT_CACHE_MAX = 2500;
+
   function layoutExpression(ctx, expr, opts) {
     var o = opts || {};
     var sz = o.size || 15;
     var weight = o.weight || 'normal';
+    var cacheKey = sz + '|' + weight + '|' + (o.mathMode === true ? 1 : o.mathMode === false ? 0 : 'A') + '|' + String(expr == null ? '' : expr);
+    var cachedBox = LAYOUT_CACHE.get(cacheKey);
+    if (cachedBox) return cachedBox;
+
     var segments = parseMixedExpr(expr, o.mathMode);
     var boxes = [];
     for (var i = 0; i < segments.length; i++) {
@@ -882,7 +902,13 @@
         boxes.push(layoutMathNode(ctx, seg.ast, sz, weight, null, null, null));
       }
     }
-    return concatBoxes(boxes);
+    var box = concatBoxes(boxes);
+    if (LAYOUT_CACHE.size >= LAYOUT_CACHE_MAX) {
+      var firstLayoutKey = LAYOUT_CACHE.keys().next().value;
+      LAYOUT_CACHE.delete(firstLayoutKey);
+    }
+    LAYOUT_CACHE.set(cacheKey, box);
+    return box;
   }
 
   // ---------------------------------------------------------------------------
@@ -942,7 +968,7 @@
     SUB_STYLE_INJECTED = true;
     if (document.getElementById('math-canvas-cinema-style')) return;
     var css = [
-      '.cinema-subtitle{position:relative;width:100%;box-sizing:border-box;padding:10px 16px 14px;min-height:44px;text-align:center;font-size:13.5px;line-height:1.48;color:#e2e8f0;background:rgba(11,15,25,0.92);border-top:1px solid rgba(255,255,255,0.06);white-space:normal;overflow-wrap:anywhere;pointer-events:none;z-index:4;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;}',
+      '.cinema-subtitle{position:relative;width:100%;box-sizing:border-box;padding:12px 20px 14px;min-height:44px;text-align:center;font-size:15px;line-height:1.58;color:#e2e8f0;background:rgba(11,15,25,0.92);border-top:1px solid rgba(255,255,255,0.06);white-space:normal;overflow-wrap:anywhere;pointer-events:auto;z-index:4;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;}',
       '.cinema-subtitle .katex{font-size:1.02em;color:#f8fafc;}',
       '.cinema-subtitle code{background:rgba(148,163,184,0.16);color:#f8fafc;padding:1px 5px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.92em;}',
       '.cinema-progress{position:relative;display:flex;align-items:center;gap:4px;width:100%;box-sizing:border-box;padding:5px 12px 7px;background:rgba(11,15,25,0.95);border-top:1px solid rgba(255,255,255,0.04);cursor:pointer;z-index:6;user-select:none;touch-action:none;}',
@@ -952,8 +978,15 @@
       '.cinema-seg-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#3b82f6,#f7b731);pointer-events:none;}',
       '.cinema-seg.is-active .cinema-seg-fill{background:linear-gradient(90deg,#f7b731,#fb923c);}',
       '.cinema-seg-count{font-size:11px;line-height:1;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#cbd5e1;opacity:0.58;margin-left:6px;flex-shrink:0;pointer-events:none;user-select:none;}',
+      '.cinema-beat-btn{flex-shrink:0;height:20px;padding:0 7px;border-radius:5px;border:1px solid rgba(148,163,184,0.22);background:rgba(15,23,42,0.72);color:#cbd5e1;font-size:11px;line-height:18px;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;cursor:pointer;opacity:0.78;transition:opacity 0.16s ease,background 0.16s ease,border-color 0.16s ease,color 0.16s ease;user-select:none;white-space:nowrap;}',
+      '.cinema-beat-btn:hover{opacity:1;background:rgba(30,41,59,0.95);border-color:rgba(247,183,49,0.55);color:#f8fafc;}',
+      '.cinema-beat-prev{margin-right:4px;}',
+      '.cinema-beat-next{margin-left:4px;}',
+      'body.presentation-mode .cinema-beat-btn{opacity:0.25;}',
+      'body.presentation-mode .cinema-beat-btn:hover{opacity:1;}',
       '.cinema-ghost-btn{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:7px;border:none;background:rgba(15,23,42,0.55);color:#e2e8f0;font-size:13px;line-height:28px;text-align:center;padding:0;cursor:pointer;opacity:0.35;transition:opacity 0.2s ease,background 0.2s ease;z-index:5;user-select:none;}',
-      '.cinema-ghost-btn:hover{opacity:1;background:rgba(30,41,59,0.85);}'
+      '.cinema-ghost-btn:hover{opacity:1;background:rgba(30,41,59,0.85);}',
+      '.cinema-scene-badge,.cinema-progress .cinema-scene-badge{position:static;top:auto;left:auto;background:none;border-radius:0;font-size:10.5px;font-family:ui-monospace,Consolas,monospace;color:#94a3b8;opacity:0.72;padding:0 4px;white-space:nowrap;flex-shrink:0;pointer-events:none;line-height:1.3;user-select:none;}'
     ].join('\n');
     var st = document.createElement('style');
     st.id = 'math-canvas-cinema-style';
@@ -987,10 +1020,17 @@
     return parts.join('');
   }
 
+  var SUB_HTML_CACHE = new Map();
+  var SUB_HTML_CACHE_MAX = 500;
+
   function renderSubtitleHtml(textWithInlineLatex) {
     var str = String(textWithInlineLatex == null ? '' : textWithInlineLatex);
     if (!str) return '';
     var hasKatex = typeof root.katex !== 'undefined' && typeof root.katex.renderToString === 'function';
+    var cacheKey = (hasKatex ? 'K:' : 'P:') + str;
+    var cached = SUB_HTML_CACHE.get(cacheKey);
+    if (cached !== undefined) return cached;
+
     var re = /\$([^$]+)\$/g;
     var out = [];
     var last = 0;
@@ -1014,7 +1054,13 @@
     if (last < str.length) {
       out.push(formatPlainWithCode(str.slice(last)));
     }
-    return out.join('');
+    var html = out.join('');
+    if (SUB_HTML_CACHE.size >= SUB_HTML_CACHE_MAX) {
+      var firstSubKey = SUB_HTML_CACHE.keys().next().value;
+      SUB_HTML_CACHE.delete(firstSubKey);
+    }
+    SUB_HTML_CACHE.set(cacheKey, html);
+    return html;
   }
 
   function resolveStage(stageOrEl) {
@@ -1096,14 +1142,18 @@
       stage.appendChild(subEl);
     }
 
-    var beats = (state && Array.isArray(state.beats) && state.beats.length)
-      ? state.beats
-      : [
-          { idx: 0, p0: 0.00, p1: 0.25, t0: 0.00 * dur, t1: 0.25 * dur, text: '' },
-          { idx: 1, p0: 0.25, p1: 0.50, t0: 0.25 * dur, t1: 0.50 * dur, text: '' },
-          { idx: 2, p0: 0.50, p1: 0.75, t0: 0.50 * dur, t1: 0.75 * dur, text: '' },
-          { idx: 3, p0: 0.75, p1: 1.00, t0: 0.75 * dur, t1: 1.00 * dur, text: '' }
-        ];
+    var fallbackBeats = [
+      { idx: 0, p0: 0.00, p1: 0.25, t0: 0.00 * dur, t1: 0.25 * dur, text: '' },
+      { idx: 1, p0: 0.25, p1: 0.50, t0: 0.25 * dur, t1: 0.50 * dur, text: '' },
+      { idx: 2, p0: 0.50, p1: 0.75, t0: 0.50 * dur, t1: 0.75 * dur, text: '' },
+      { idx: 3, p0: 0.75, p1: 1.00, t0: 0.75 * dur, t1: 1.00 * dur, text: '' }
+    ];
+
+    function getActiveBeats() {
+      return (state && Array.isArray(state.beats) && state.beats.length)
+        ? state.beats
+        : fallbackBeats;
+    }
 
     var progEl = stage.querySelector('.cinema-progress');
     if (!progEl) {
@@ -1112,47 +1162,111 @@
       stage.appendChild(progEl);
     }
 
-    // Build discrete segmented capsule progress bar (.cinema-seg + .cinema-seg-count)
-    progEl.innerHTML = '';
-    var segEls = [];
-    var segFills = [];
-    for (var si = 0; si < beats.length; si++) {
-      var segEl = document.createElement('div');
-      segEl.className = 'cinema-seg';
-      segEl.setAttribute('data-beat-idx', String(si));
-      var segFill = document.createElement('div');
-      segFill.className = 'cinema-seg-fill';
-      segEl.appendChild(segFill);
-      progEl.appendChild(segEl);
-      segEls.push(segEl);
-      segFills.push(segFill);
-    }
+    var prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'cinema-beat-btn cinema-beat-prev';
+    prevBtn.setAttribute('aria-label', '上一动');
+    prevBtn.textContent = '‹ 上一动';
+
+    var nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'cinema-beat-btn cinema-beat-next';
+    nextBtn.setAttribute('aria-label', '下一动');
+    nextBtn.textContent = '下一动 ›';
+
     var countEl = document.createElement('span');
     countEl.className = 'cinema-seg-count';
-    countEl.textContent = '1/' + beats.length;
-    if (beats.length === 1) {
-      countEl.style.display = 'none';
+
+    function onBeatBtnPointerDown(e) {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
     }
-    progEl.appendChild(countEl);
+    function onPrevBeatClick(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      if (typeof root.__onManualPresInterrupt === 'function') {
+        try { root.__onManualPresInterrupt('prev'); } catch (err) {}
+      }
+      if (state && typeof state.prevBeat === 'function') {
+        state.prevBeat();
+      }
+    }
+    function onNextBeatClick(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      if (typeof root.__onManualPresInterrupt === 'function') {
+        try { root.__onManualPresInterrupt('next'); } catch (err) {}
+      }
+      if (state && typeof state.advanceBeat === 'function') {
+        state.advanceBeat();
+      }
+    }
+    prevBtn.addEventListener('pointerdown', onBeatBtnPointerDown);
+    prevBtn.addEventListener('click', onPrevBeatClick);
+    nextBtn.addEventListener('pointerdown', onBeatBtnPointerDown);
+    nextBtn.addEventListener('click', onNextBeatClick);
+
+    var badgeEl = (state && state._badgeEl) ? state._badgeEl : stage.querySelector('.cinema-scene-badge');
+
+    var segEls = [];
+    var segFills = [];
+    var lastKey = '';
+
+    // Build discrete segmented capsule progress bar (.cinema-scene-badge + .cinema-beat-prev + .cinema-seg + .cinema-seg-count + .cinema-beat-next)
+    function rebuildBeats(newBeats) {
+      if (Array.isArray(newBeats) && newBeats.length) {
+        if (!state) fallbackBeats = newBeats;
+      }
+      var list = (Array.isArray(newBeats) && newBeats.length) ? newBeats : getActiveBeats();
+      while (progEl.firstChild) {
+        progEl.removeChild(progEl.firstChild);
+      }
+      segEls = [];
+      segFills = [];
+      lastKey = '';
+
+      if (badgeEl) {
+        progEl.appendChild(badgeEl);
+      }
+      progEl.appendChild(prevBtn);
+      for (var si = 0; si < list.length; si++) {
+        var segEl = document.createElement('div');
+        segEl.className = 'cinema-seg';
+        segEl.setAttribute('data-beat-idx', String(si));
+        var segFill = document.createElement('div');
+        segFill.className = 'cinema-seg-fill';
+        segEl.appendChild(segFill);
+        progEl.appendChild(segEl);
+        segEls.push(segEl);
+        segFills.push(segFill);
+      }
+      countEl.textContent = '1/' + list.length;
+      countEl.style.display = list.length === 1 ? 'none' : '';
+      progEl.appendChild(countEl);
+      progEl.appendChild(nextBtn);
+    }
+
+    rebuildBeats(getActiveBeats());
 
     // Ensure DOM order inside .cinema-stage: <canvas> -> .cinema-subtitle -> .cinema-progress
     if (subEl.parentNode !== stage || subEl.nextSibling !== progEl) {
       stage.insertBefore(subEl, progEl);
     }
 
-    var lastKey = '';
-
     function syncProgress(tVal) {
+      var activeBeats = getActiveBeats();
+      if (activeBeats.length !== segEls.length) {
+        rebuildBeats(activeBeats);
+      }
       var t = typeof tVal === 'number' ? tVal : (state ? state.t || 0 : 0);
       var clampedT = Math.max(0, Math.min(dur, t));
       var curIdx = 0;
-      for (var i = 0; i < beats.length; i++) {
-        if (clampedT >= beats[i].t0 - 1e-4) curIdx = i;
+      for (var i = 0; i < activeBeats.length; i++) {
+        if (clampedT >= activeBeats[i].t0 - 1e-4) curIdx = i;
       }
-      var curBeat = beats[curIdx];
+      var curBeat = activeBeats[curIdx] || { t0: 0, t1: dur };
       var span = Math.max(1e-4, curBeat.t1 - curBeat.t0);
       var localPct = Math.max(0, Math.min(100, Math.round(((clampedT - curBeat.t0) / span) * 1000) / 10));
-      var key = curIdx + ':' + localPct;
+      var key = activeBeats.length + ':' + curIdx + ':' + localPct;
       if (key === lastKey) return;
       lastKey = key;
 
@@ -1167,14 +1281,26 @@
           segFills[j].style.width = '0%';
         }
       }
-      countEl.textContent = (curIdx + 1) + '/' + beats.length;
+      countEl.textContent = (curIdx + 1) + '/' + activeBeats.length;
     }
 
     function seekFromEvent(e) {
-      var rect = progEl.getBoundingClientRect();
-      if (!rect || rect.width <= 0) return;
+      var leftX = 0;
+      var spanW = 0;
+      if (segEls.length > 0 && typeof segEls[0].getBoundingClientRect === 'function') {
+        var rFirst = segEls[0].getBoundingClientRect();
+        var rLast = segEls[segEls.length - 1].getBoundingClientRect();
+        leftX = rFirst.left;
+        spanW = rLast.right - rFirst.left;
+      }
+      if (!spanW || spanW <= 0) {
+        var rect = progEl.getBoundingClientRect();
+        if (!rect || rect.width <= 0) return;
+        leftX = rect.left;
+        spanW = rect.width;
+      }
       var clientX = e.touches && e.touches.length ? e.touches[0].clientX : e.clientX;
-      var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      var ratio = Math.max(0, Math.min(1, (clientX - leftX) / spanW));
       if (state) {
         if (typeof state.seekFrac === 'function') {
           state.seekFrac(ratio);
@@ -1194,6 +1320,18 @@
     var didDrag = false;
     var activePointerId = null;
 
+    function isBeatBtnTarget(target) {
+      var node = target;
+      while (node && node !== progEl) {
+        if (node === prevBtn || node === nextBtn ||
+            (node.classList && (node.classList.contains('cinema-beat-prev') || node.classList.contains('cinema-beat-next')))) {
+          return true;
+        }
+        node = node.parentNode;
+      }
+      return false;
+    }
+
     function findSegIdx(target) {
       var node = target;
       while (node && node !== progEl) {
@@ -1208,6 +1346,13 @@
 
     function onPointerDown(e) {
       if (e.button !== undefined && e.button !== 0) return;
+      if (isBeatBtnTarget(e.target)) {
+        if (typeof e.stopPropagation === 'function') e.stopPropagation();
+        return;
+      }
+      if (typeof root.__onManualPresInterrupt === 'function') {
+        try { root.__onManualPresInterrupt('progress'); } catch (err) {}
+      }
       dragging = true;
       didDrag = false;
       downClientX = e.touches && e.touches.length ? e.touches[0].clientX : (e.clientX || 0);
@@ -1245,10 +1390,11 @@
         try { progEl.releasePointerCapture(activePointerId); } catch (err) {}
       }
       if (!didDrag && downSegIdx >= 0) {
+        var activeBeats = getActiveBeats();
         if (state && typeof state.goToBeat === 'function') {
           state.goToBeat(downSegIdx);
-        } else if (state && beats[downSegIdx]) {
-          state.t = beats[downSegIdx].t0;
+        } else if (state && activeBeats[downSegIdx]) {
+          state.t = activeBeats[downSegIdx].t0;
           syncProgress(state.t);
           if (typeof state.render === 'function') state.render();
         }
@@ -1266,6 +1412,8 @@
 
     var destroyed = false;
     var rafId = 0;
+    var drivenByStudioStage = Boolean(state && state.canvas);
+    if (state) syncProgress(state.t);
     function tick() {
       if (destroyed) return;
       if (stage.isConnected === false) {
@@ -1275,7 +1423,7 @@
       if (state) syncProgress(state.t);
       rafId = root.requestAnimationFrame(tick);
     }
-    if (typeof root.requestAnimationFrame === 'function') {
+    if (!drivenByStudioStage && typeof root.requestAnimationFrame === 'function') {
       rafId = root.requestAnimationFrame(tick);
     }
 
@@ -1284,6 +1432,10 @@
       if (rafId && typeof root.cancelAnimationFrame === 'function') {
         root.cancelAnimationFrame(rafId);
       }
+      prevBtn.removeEventListener('pointerdown', onBeatBtnPointerDown);
+      prevBtn.removeEventListener('click', onPrevBeatClick);
+      nextBtn.removeEventListener('pointerdown', onBeatBtnPointerDown);
+      nextBtn.removeEventListener('click', onNextBeatClick);
       progEl.removeEventListener('pointerdown', onPointerDown);
       progEl.removeEventListener('click', onProgClick);
       progEl.removeEventListener('pointermove', onPointerMove);
@@ -1300,6 +1452,7 @@
         return setCinemaSubtitle(subEl, txt);
       },
       setProgress: syncProgress,
+      rebuildBeats: rebuildBeats,
       update: function (txt) {
         if (txt !== undefined) setCinemaSubtitle(subEl, txt);
         if (state) syncProgress(state.t);
@@ -1308,8 +1461,17 @@
     };
   }
 
+  var LAYOUT_CACHE_CLEARED_FOR_FONTS = false;
+
   function waitForMathFonts(cb) {
     if (typeof cb !== 'function') return;
+    function onFontsReady() {
+      if (!LAYOUT_CACHE_CLEARED_FOR_FONTS) {
+        LAYOUT_CACHE_CLEARED_FOR_FONTS = true;
+        LAYOUT_CACHE.clear();
+      }
+      cb();
+    }
     if (typeof document !== 'undefined' && document.fonts) {
       var loads = [];
       if (typeof document.fonts.load === 'function') {
@@ -1327,13 +1489,9 @@
       }
       Promise.all(loads).then(function () {
         return document.fonts.ready;
-      }).then(function () {
-        cb();
-      }, function () {
-        cb();
-      });
+      }).then(onFontsReady, onFontsReady);
     } else {
-      setTimeout(cb, 50);
+      setTimeout(onFontsReady, 50);
     }
   }
 
@@ -1512,13 +1670,12 @@
     'w-median-jensen-clamp': { slides: 1, targetSec: 5.4 },
     'w-deep-itm-iv': { slides: 1, targetSec: 5.4 },
 
-    // Remaining 35 single-slide scenes (6.2..7.8s -> 242.9s)
-    'w-sfisf-fvoci-lockin': { slides: 1, targetSec: 6.6 },
+    // Remaining 34 single-slide scenes (6.2..7.8s)
     'w-dilemma-seesaw': { slides: 1, targetSec: 6.2 },
     'w-etf-treemap': { slides: 1, targetSec: 6.2 },
     'w-crash-rescue-waterfall': { slides: 1, targetSec: 6.8 },
     'w-engines-covariates': { slides: 1, targetSec: 6.8 },
-    'w-chronos-nn': { slides: 1, targetSec: 7.5 },
+    'w-chronos-nn': { slides: 1, targetSec: 12.0 },
     'w-walkforward-timeline-oos': { slides: 1, targetSec: 6.8 },
     'w-q9-vs-s300': { slides: 1, targetSec: 7.2 },
     'w-t5-norm-wash': { slides: 1, targetSec: 6.8 },
@@ -1549,25 +1706,43 @@
     'w-two-asset-synergy-ih-if': { slides: 1, targetSec: 7.2 },
     'w-sec54-five-stage-finale': { slides: 1, targetSec: 7.6 },
 
-    // 10 Multi-Act Centerpieces (code-verified settled act boundaries, 137.0s total)
+    // 9 Multi-Act Centerpieces (code-verified settled act boundaries)
     'w-sec00-insurer-story-hook': { slides: [0, 0.478, 0.74], targetSec: 15.0 },
     'w-daily-1500-pipeline': { slides: [0, 0.44], targetSec: 10.0 },
-    'w-chronos-lora-concepts': { slides: [0, 0.214, 0.474, 0.734], targetSec: 14.0 },
     'w-fhs-pipeline-6scen': { slides: [0, 0.245, 0.555, 0.80], targetSec: 14.0 },
     'w-sec33-03-ball-tail-20x': { slides: [0, 0.202, 0.71, 0.90], targetSec: 14.0 },
     'w-sec33-05-duality-collapse': { slides: [0, 0.18, 0.366, 0.644], targetSec: 13.0 },
     'w-sec33-05b-two-period-dro': { slides: [0, 0.364, 0.664], targetSec: 12.0 },
     'w-sec33-09-socp-pipeline': { slides: [0, 0.29, 0.44, 0.59, 0.886], targetSec: 18.0 },
     'w-kkt-hysteresis': { slides: [0, 0.15, 0.55, 0.70], targetSec: 13.0 },
-    'w-second-half-gating': { slides: [0, 0.37, 0.68], targetSec: 14.0 }
+    'w-second-half-gating': { slides: [0, 0.37, 0.68], targetSec: 14.0 },
+    'w-pres-ch5-results-mosaic': { slides: [0, 0.34, 0.68], targetSec: 21.0 }
   };
+
+  function estimateSpeakSec(text) {
+    var s = String(text == null ? '' : text);
+    if (!s.trim()) return 0;
+    var cleaned = s
+      .replace(/\$+/g, ' ')
+      .replace(/\\\\/g, ' ')
+      .replace(/\\[A-Za-z]+\s*\{/g, ' ')
+      .replace(/\\(?:left|right|quad|qquad|displaystyle|scriptstyle|textstyle|limits|big|Big|bigg|Bigg)\b/g, ' ')
+      .replace(/\\[,;:!|]/g, ' ')
+      .replace(/[{}^_~`\\]/g, ' ');
+    var cjkMatches = cleaned.match(/[\u4e00-\u9fff]/g);
+    var alnumMatches = cleaned.match(/[A-Za-z0-9]+/g);
+    var equiv = (cjkMatches ? cjkMatches.length * 1.0 : 0) + (alnumMatches ? alnumMatches.length * 1.3 : 0);
+    if (equiv <= 0) return 4.0;
+    return Math.max(4.0, Math.round((equiv / 5.6) * 10) / 10);
+  }
 
   function createStudioStage(el, opts) {
     if (!el || typeof document === 'undefined') return null;
     ensureCinemaSubStyles();
 
     var o = opts || {};
-    var heightPx = (typeof o.height === 'number' && o.height > 0) ? o.height : 400;
+    var baseHeightPx = (typeof o.height === 'number' && o.height > 0) ? o.height : 400;
+    var heightPx = baseHeightPx;
     var duration = (typeof o.duration === 'number' && o.duration > 0) ? o.duration : 10.0;
     var drawFn = typeof o.draw === 'function' ? o.draw : function () {};
 
@@ -1597,6 +1772,9 @@
     canvas.style.cursor = 'pointer';
     stage.appendChild(canvas);
 
+    var badgeEl = document.createElement('span');
+    badgeEl.className = 'cinema-scene-badge';
+
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'cinema-ghost-btn';
@@ -1610,16 +1788,16 @@
     var reduced = typeof root.matchMedia === 'function' &&
       root.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Always parse o.subtitles into subCues (sorted by p0)
-    var subCues = [];
+    // Always parse o.subtitles into learningSubCues (sorted by p0)
+    var learningSubCues = [];
     if (Array.isArray(o.subtitles) && o.subtitles.length) {
       for (var bi = 0; bi < o.subtitles.length; bi++) {
         var sb = o.subtitles[bi];
         if (!sb) continue;
         var bp0 = (typeof sb.p0 === 'number' && isFinite(sb.p0)) ? Math.max(0, Math.min(1, sb.p0)) : 0;
         var bp1 = (typeof sb.p1 === 'number' && isFinite(sb.p1)) ? Math.max(bp0, Math.min(1, sb.p1)) : 1;
-        subCues.push({
-          idx: subCues.length,
+        learningSubCues.push({
+          idx: learningSubCues.length,
           p0: bp0,
           p1: bp1,
           t0: bp0 * duration,
@@ -1627,34 +1805,33 @@
           text: sb.text == null ? '' : String(sb.text)
         });
       }
-      subCues.sort(function (a, b) { return a.p0 - b.p0; });
-      for (var bj = 0; bj < subCues.length; bj++) {
-        subCues[bj].idx = bj;
+      learningSubCues.sort(function (a, b) { return a.p0 - b.p0; });
+      for (var bj = 0; bj < learningSubCues.length; bj++) {
+        learningSubCues[bj].idx = bj;
       }
     }
 
-    function findActiveSubCue(pVal) {
-      if (!subCues.length) return null;
-      var active = subCues[0];
-      for (var ci = 0; ci < subCues.length; ci++) {
-        if (pVal >= subCues[ci].p0 - 1e-6) {
-          active = subCues[ci];
+    function findActiveSubCueFrom(cues, pVal) {
+      if (!cues || !cues.length) return null;
+      var active = cues[0];
+      for (var ci = 0; ci < cues.length; ci++) {
+        if (pVal >= cues[ci].p0 - 1e-6) {
+          active = cues[ci];
         }
       }
       return active;
     }
 
-    // Build discrete slide beats from SCENE_PACING_MAP (fallback to subCues, then 4 equal slides)
+    // Build discrete slide beats from SCENE_PACING_MAP (fallback to learningSubCues, then 4 equal slides)
     var pacingCfg = (el.id && SCENE_PACING_MAP[el.id]) ? SCENE_PACING_MAP[el.id] : null;
-    var targetSec = (pacingCfg && typeof pacingCfg.targetSec === 'number' && isFinite(pacingCfg.targetSec) && pacingCfg.targetSec > 0)
+    var baseTargetSec = (pacingCfg && typeof pacingCfg.targetSec === 'number' && isFinite(pacingCfg.targetSec) && pacingCfg.targetSec > 0)
       ? pacingCfg.targetSec
       : 7.0;
-    var paceMul = (duration / targetSec) / 0.48;
 
-    var beats = [];
+    var learningBeats = [];
     if (pacingCfg && pacingCfg.slides === 1) {
-      var firstCue = subCues.length ? subCues[0] : null;
-      beats.push({
+      var firstCue = learningSubCues.length ? learningSubCues[0] : null;
+      learningBeats.push({
         idx: 0,
         p0: 0,
         p1: 1,
@@ -1673,8 +1850,8 @@
       for (var sj = 0; sj < starts.length; sj++) {
         var sp0 = starts[sj];
         var sp1 = (sj + 1 < starts.length) ? Math.max(sp0, starts[sj + 1]) : 1.0;
-        var cueAtStart = findActiveSubCue(sp0);
-        beats.push({
+        var cueAtStart = findActiveSubCueFrom(learningSubCues, sp0);
+        learningBeats.push({
           idx: sj,
           p0: sp0,
           p1: sp1,
@@ -1683,10 +1860,10 @@
           text: cueAtStart ? cueAtStart.text : ''
         });
       }
-    } else if (subCues.length) {
-      for (var sk = 0; sk < subCues.length; sk++) {
-        var sc = subCues[sk];
-        beats.push({
+    } else if (learningSubCues.length) {
+      for (var sk = 0; sk < learningSubCues.length; sk++) {
+        var sc = learningSubCues[sk];
+        learningBeats.push({
           idx: sk,
           p0: sc.p0,
           p1: sc.p1,
@@ -1696,11 +1873,11 @@
         });
       }
     }
-    if (!beats.length) {
+    if (!learningBeats.length) {
       for (var dk = 0; dk < 4; dk++) {
         var dp0 = dk * 0.25;
         var dp1 = (dk + 1) * 0.25;
-        beats.push({
+        learningBeats.push({
           idx: dk,
           p0: dp0,
           p1: dp1,
@@ -1711,6 +1888,24 @@
       }
     }
 
+    function computeBeatsTiming(beatList) {
+      var totalSpeakSec = 0;
+      var count = Math.max(1, beatList.length);
+      for (var bk = 0; bk < beatList.length; bk++) {
+        var bt = beatList[bk];
+        if (!(bt && bt._hasAudioSec && typeof bt.speakSec === 'number' && isFinite(bt.speakSec) && bt.speakSec > 0)) {
+          var hasSubText = bt && typeof bt.text === 'string' && bt.text.trim().length > 0;
+          bt.speakSec = hasSubText ? estimateSpeakSec(bt.text) : (baseTargetSec / count);
+        }
+        totalSpeakSec += bt.speakSec;
+      }
+      var tSec = Math.round(totalSpeakSec * 10) / 10;
+      var pMul = (duration / Math.max(0.1, tSec)) / 0.48;
+      return { targetSec: tSec, paceMul: pMul };
+    }
+
+    var initTiming = computeBeatsTiming(learningBeats);
+
     var drawSetSub = false;
     var state = {
       id: el.id || '',
@@ -1720,19 +1915,27 @@
       hasPlayed: reduced,
       canvas: canvas,
       stage: stage,
+      _badgeEl: badgeEl,
       width: 720,
       height: heightPx,
       dpr: 1,
-      subCues: subCues,
-      beats: beats,
-      targetSec: targetSec,
-      paceMul: paceMul,
+      learningSubCues: learningSubCues,
+      learningBeats: learningBeats,
+      subCues: learningSubCues,
+      beats: learningBeats,
+      targetSec: initTiming.targetSec,
+      paceMul: initTiming.paceMul,
       beatIndex: 0,
       waitingForClick: false,
+      _awaitingStart: false,
+      _presModeActive: false,
       _beatStopT: null,
       _lastSubPauseT: 0,
       _ignoreSubPause: false,
       setSubtitle: function (txt) {
+        if (state._presModeActive && state.subCues && state.subCues.length > 0) {
+          return null;
+        }
         drawSetSub = true;
         return setCinemaSubtitle(stage, txt);
       },
@@ -1746,7 +1949,7 @@
     stage.__studioCtrl = state;
     el.__studioCtrl = state;
 
-    var ctx = canvas.getContext('2d');
+    var ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     var rafId = 0;
     var lastTs = 0;
     var ro = null;
@@ -1755,24 +1958,46 @@
 
     function beatStopTime(beat) {
       if (!beat) return duration;
-      if (beat.idx >= beats.length - 1 || beat.p1 >= 0.999) {
+      if (beat.p1 >= 0.995) {
         return duration;
       }
       var margin = Math.min(0.08, duration * 0.004);
       return Math.max(beat.t0 + 0.04, Math.min(duration, beat.t1 - margin));
     }
 
+    function finalBeatStopTime() {
+      var activeBeats = state.beats;
+      return (activeBeats && activeBeats.length)
+        ? beatStopTime(activeBeats[activeBeats.length - 1])
+        : duration;
+    }
+
     function syncBeatIndex() {
-      if (!beats.length) return;
+      var activeBeats = state.beats;
+      if (!activeBeats || !activeBeats.length) return;
       var cur = 0;
-      for (var i = 0; i < beats.length; i++) {
-        if (state.t >= beats[i].t0 - 1e-4) cur = i;
+      for (var i = 0; i < activeBeats.length; i++) {
+        if (state.t >= activeBeats[i].t0 - 1e-4) cur = i;
       }
       state.beatIndex = cur;
     }
 
+    function updateSceneBadge() {
+      if (!badgeEl) return;
+      var activeBeats = state.beats;
+      var totalBeats = (activeBeats && activeBeats.length) ? activeBeats.length : 1;
+      var bIdx = Math.max(0, Math.min(totalBeats - 1, state.beatIndex || 0));
+      if (typeof root.__getStageBadgeText === 'function') {
+        badgeEl.textContent = String(root.__getStageBadgeText(state.id, bIdx, totalBeats) || '');
+      } else {
+        badgeEl.textContent = '第' + (bIdx + 1) + '/' + totalBeats + '动';
+      }
+    }
+    state.updateSceneBadge = updateSceneBadge;
+
     function notifyBeatUpdate() {
       syncBeatIndex();
+      updateSceneBadge();
       if (typeof root.__onStudioBeatUpdate === 'function') {
         try { root.__onStudioBeatUpdate(state); } catch (err) {}
       }
@@ -1782,19 +2007,33 @@
       return root.SLIDE_STEP_MODE !== false;
     }
 
-    function setupHiDPI() {
-      var dpr = Math.min(root.devicePixelRatio || 1, 2.5);
+    var cachedW = 0;
+    var cachedH = 0;
+    var cachedDpr = 0;
+
+    function setupHiDPI(forceResize) {
+      if (!forceResize && cachedW > 0 && cachedH > 0 && cachedDpr > 0) {
+        return false;
+      }
+      var dpr = Math.min(root.devicePixelRatio || 1, 2.0);
       var w = Math.max(stage.clientWidth || el.clientWidth || 720, 300);
       var h = heightPx;
+      if (w === cachedW && h === cachedH && dpr === cachedDpr) {
+        return false;
+      }
+      cachedW = w;
+      cachedH = h;
+      cachedDpr = dpr;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       state.width = w;
       state.height = h;
       state.dpr = dpr;
+      return true;
     }
 
     function updateBtn() {
-      if (state.t >= duration) {
+      if (state.t >= finalBeatStopTime() - 0.02) {
         btn.textContent = '↻';
       } else if (state.paused) {
         btn.textContent = '▶';
@@ -1804,23 +2043,34 @@
     }
     state._updateBtn = updateBtn;
 
-    function renderNow() {
+    function renderNow(forceResize) {
       if (!ctx) return;
-      setupHiDPI();
+      setupHiDPI(forceResize === true);
       ctx.save();
       ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      if (ctx.setLineDash) ctx.setLineDash([]);
+      ctx.fillStyle = '#060910';
+      ctx.fillRect(0, 0, state.width, state.height);
       var p = Math.max(0, Math.min(1, state.t / duration));
       drawSetSub = false;
       drawFn(ctx, state.width, state.height, state.t, p, state);
       ctx.restore();
-      if (!drawSetSub && subCues.length > 0) {
-        var activeCue = findActiveSubCue(p);
+      if (!drawSetSub && state.subCues && state.subCues.length > 0) {
+        var activeCue = findActiveSubCueFrom(state.subCues, p);
         if (activeCue) {
           setCinemaSubtitle(stage, activeCue.text);
         }
       }
       if (subCtrl) subCtrl.setProgress(state.t);
       updateBtn();
+    }
+
+    function onResize() {
+      if (setupHiDPI(true)) {
+        renderNow(false);
+      }
     }
 
     state.render = renderNow;
@@ -1843,7 +2093,7 @@
       if (ro) { ro.disconnect(); ro = null; }
       if (io) { io.disconnect(); io = null; }
       if (subCtrl) { subCtrl.destroy(); }
-      root.removeEventListener('resize', renderNow);
+      root.removeEventListener('resize', onResize);
     }
 
     function tick(ts) {
@@ -1857,13 +2107,18 @@
       lastTs = ts;
 
       if (!state.paused) {
-        state.t += dt * (root.CINEMA_PACE || 0.48) * (state.paceMul || 1.0);
+        syncBeatIndex();
+        var activeBeats = state.beats;
+        var curBeat = activeBeats[state.beatIndex];
+        if (isStepMode() && activeBeats.length > 0 && state._beatStopT == null) {
+          state._beatStopT = beatStopTime(curBeat);
+        }
+        var slideDurT = curBeat ? Math.max(0.05, curBeat.t1 - curBeat.t0) : duration;
+        var slideSpeakSec = (curBeat && curBeat.speakSec > 0) ? curBeat.speakSec : state.targetSec;
+        var speedRatio = (root.CINEMA_PACE || 0.48) / 0.48;
+        state.t += dt * (slideDurT / slideSpeakSec) * speedRatio;
 
-        if (isStepMode() && beats.length > 0) {
-          if (state._beatStopT == null) {
-            syncBeatIndex();
-            state._beatStopT = beatStopTime(beats[state.beatIndex]);
-          }
+        if (isStepMode() && activeBeats.length > 0) {
           if (state.t >= state._beatStopT) {
             state.t = Math.min(duration, state._beatStopT);
             state.paused = true;
@@ -1892,6 +2147,16 @@
 
     function startLoop() {
       if (rafId || state.paused) return;
+      var stages = root.STUDIO_STAGES;
+      if (stages) {
+        var stageKeys = Object.keys(stages);
+        for (var i = 0; i < stageKeys.length; i++) {
+          var other = stages[stageKeys[i]];
+          if (other && other !== state && !other.paused && typeof other.pauseStage === 'function') {
+            other.pauseStage();
+          }
+        }
+      }
       lastTs = 0;
       rafId = root.requestAnimationFrame(tick);
     }
@@ -1908,6 +2173,7 @@
       var ratio = Math.max(0, Math.min(1, Number(f) || 0));
       state.t = ratio * duration;
       state.waitingForClick = false;
+      state._awaitingStart = false;
       state._beatStopT = null;
       state._lastSubPauseT = state.t;
       state._ignoreSubPause = true;
@@ -1916,13 +2182,35 @@
       notifyBeatUpdate();
     };
 
+    state.preparePausedAtStart = function (targetBeatIdx) {
+      cancelLoop();
+      var activeBeats = state.beats;
+      var hasBeats = Array.isArray(activeBeats) && activeBeats.length > 0;
+      var beatIdx = (typeof targetBeatIdx === 'number' && isFinite(targetBeatIdx))
+        ? Math.max(0, Math.min(hasBeats ? activeBeats.length - 1 : 0, Math.floor(targetBeatIdx)))
+        : 0;
+      state.beatIndex = beatIdx;
+      state.t = hasBeats ? activeBeats[beatIdx].t0 : 0;
+      state.paused = true;
+      state.hasPlayed = true;
+      state.waitingForClick = true;
+      state._awaitingStart = true;
+      state._beatStopT = null;
+      renderNow();
+      notifyBeatUpdate();
+      return 'paused';
+    };
+
     state.goToBeat = function (idx) {
       cancelLoop();
-      var clamped = Math.max(0, Math.min(beats.length - 1, Number(idx) || 0));
+      var activeBeats = state.beats;
+      if (!activeBeats || !activeBeats.length) return 'playing';
+      var clamped = Math.max(0, Math.min(activeBeats.length - 1, Number(idx) || 0));
       state.beatIndex = clamped;
-      state.t = beats[clamped].t0;
+      state.t = activeBeats[clamped].t0;
       state.waitingForClick = false;
-      state._beatStopT = isStepMode() ? beatStopTime(beats[clamped]) : null;
+      state._awaitingStart = false;
+      state._beatStopT = isStepMode() ? beatStopTime(activeBeats[clamped]) : null;
       state.paused = false;
       state.hasPlayed = true;
       renderNow();
@@ -1936,10 +2224,16 @@
     };
 
     state.advanceBeat = function () {
+      if (state._awaitingStart === true) {
+        state._awaitingStart = false;
+        return state.goToBeat(state.beatIndex);
+      }
+
       function emitDone() {
         cancelLoop();
         state.paused = true;
         state.waitingForClick = false;
+        state._awaitingStart = false;
         state._beatStopT = null;
         updateBtn();
         notifyBeatUpdate();
@@ -1950,8 +2244,10 @@
       }
 
       syncBeatIndex();
+      var activeBeats = state.beats;
+      var lastStopT = finalBeatStopTime();
       // Final mini-slide (whether animating or settled) -> jump straight to next animation
-      if (state.beatIndex >= beats.length - 1 || state.t >= duration - 0.02) {
+      if (!activeBeats || !activeBeats.length || state.beatIndex >= activeBeats.length - 1 || state.t >= lastStopT - 0.02) {
         return emitDone();
       }
 
@@ -1962,41 +2258,158 @@
 
     state.prevBeat = function () {
       cancelLoop();
+      state._awaitingStart = false;
       syncBeatIndex();
-      if (state.beatIndex <= 0 && state.t <= 0.15) {
-        return 'scene_start';
+      if (state.beatIndex > 0) {
+        return state.goToBeat(state.beatIndex - 1);
       }
-      var curBeat = beats[state.beatIndex];
-      var targetIdx = (state.t > curBeat.t0 + 0.40)
-        ? state.beatIndex
-        : Math.max(0, state.beatIndex - 1);
-      return state.goToBeat(targetIdx);
+      state.paused = true;
+      state.waitingForClick = false;
+      state._beatStopT = null;
+      updateBtn();
+      notifyBeatUpdate();
+      if (root.STORY_BUS && typeof root.STORY_BUS.emit === 'function') {
+        root.STORY_BUS.emit('slide_scene_prev', { id: el.id || '' });
+      }
+      return 'scene_start';
+    };
+
+    function findPresModeEntry(id) {
+      if (!id || !root.PRES_MODE_CONFIG) return null;
+      var cfg = root.PRES_MODE_CONFIG;
+      if (Array.isArray(cfg)) {
+        for (var i = 0; i < cfg.length; i++) {
+          if (cfg[i] && cfg[i].id === id) return cfg[i];
+        }
+        return null;
+      }
+      if (typeof cfg === 'object' && cfg[id]) {
+        return cfg[id];
+      }
+      return null;
+    }
+
+    state.applyModeConfig = function (isPres) {
+      cancelLoop();
+      if (isPres === true) {
+        var entry = findPresModeEntry(el.id);
+        if (entry && Array.isArray(entry.beats) && entry.beats.length) {
+          var audioList = (root.PRES_AUDIO_MANIFEST && root.PRES_AUDIO_MANIFEST.scenes && el.id)
+            ? root.PRES_AUDIO_MANIFEST.scenes[el.id]
+            : null;
+          var presBeats = [];
+          for (var pi = 0; pi < entry.beats.length; pi++) {
+            var pb = entry.beats[pi];
+            if (!pb) continue;
+            var bi = presBeats.length;
+            var pp0 = (typeof pb.p0 === 'number' && isFinite(pb.p0)) ? Math.max(0, Math.min(1, pb.p0)) : 0;
+            var pp1 = (typeof pb.p1 === 'number' && isFinite(pb.p1)) ? Math.max(pp0, Math.min(1, pb.p1)) : 1;
+            var pText = pb.text == null ? '' : String(pb.text);
+            var bt = {
+              idx: bi,
+              p0: pp0,
+              p1: pp1,
+              t0: pp0 * duration,
+              t1: pp1 * duration,
+              text: pText,
+              speakSec: pText.trim() ? estimateSpeakSec(pText) : (baseTargetSec / entry.beats.length)
+            };
+            if (Array.isArray(audioList) && audioList[bi] && typeof audioList[bi].sec === 'number' && isFinite(audioList[bi].sec) && audioList[bi].sec > 0) {
+              bt.speakSec = Math.max(3.0, audioList[bi].sec);
+              bt._hasAudioSec = true;
+            }
+            presBeats.push(bt);
+          }
+          if (presBeats.length) {
+            var presTiming = computeBeatsTiming(presBeats);
+            state._presModeActive = true;
+            state.beats = presBeats;
+            state.subCues = presBeats;
+            state.targetSec = presTiming.targetSec;
+            state.paceMul = presTiming.paceMul;
+            if (subCtrl && typeof subCtrl.rebuildBeats === 'function') {
+              subCtrl.rebuildBeats(state.beats);
+            }
+            state.t = 0;
+            state.beatIndex = 0;
+            state.paused = true;
+            state.waitingForClick = false;
+            state._awaitingStart = false;
+            state._beatStopT = null;
+            renderNow();
+            notifyBeatUpdate();
+            return true;
+          }
+        }
+        return false;
+      } else {
+        var learnTiming = computeBeatsTiming(state.learningBeats);
+        state._presModeActive = false;
+        state.beats = state.learningBeats;
+        state.subCues = state.learningSubCues;
+        state.targetSec = learnTiming.targetSec;
+        state.paceMul = learnTiming.paceMul;
+        if (subCtrl && typeof subCtrl.rebuildBeats === 'function') {
+          subCtrl.rebuildBeats(state.beats);
+        }
+        state.t = 0;
+        state.beatIndex = 0;
+        state.paused = true;
+        state.waitingForClick = false;
+        state._awaitingStart = false;
+        state._beatStopT = null;
+        renderNow();
+        notifyBeatUpdate();
+        return true;
+      }
+    };
+
+    state.resizeToFit = function (heightOverridePx) {
+      var nextH = (typeof heightOverridePx === 'number' && isFinite(heightOverridePx) && heightOverridePx > 0)
+        ? Math.round(heightOverridePx)
+        : baseHeightPx;
+      heightPx = nextH;
+      canvas.style.height = heightPx + 'px';
+      cachedW = 0;
+      cachedH = 0;
+      renderNow(true);
     };
 
     // Click anywhere on canvas or subtitle strip -> immediately jump to next mini-slide (PPT style)
     canvas.addEventListener('click', function (e) {
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      if (typeof root.__onManualPresInterrupt === 'function') {
+        try { root.__onManualPresInterrupt('canvas'); } catch (err) {}
+      }
       state.advanceBeat();
     });
     var subElClick = stage.querySelector('.cinema-subtitle');
     if (subElClick) {
       subElClick.style.cursor = 'pointer';
+      subElClick.style.pointerEvents = 'auto';
       subElClick.addEventListener('click', function (e) {
         if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+        if (typeof root.__onManualPresInterrupt === 'function') {
+          try { root.__onManualPresInterrupt('subtitle'); } catch (err) {}
+        }
         state.advanceBeat();
       });
     }
 
     btn.addEventListener('click', function (e) {
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-      if (state.t >= duration) {
+      if (typeof root.__onManualPresInterrupt === 'function') {
+        try { root.__onManualPresInterrupt('playbtn'); } catch (err) {}
+      }
+      if (state.t >= finalBeatStopTime() - 0.02) {
         state.startFirstBeat();
       } else {
         state.paused = !state.paused;
         state.waitingForClick = false;
+        state._awaitingStart = false;
         if (!state.paused) {
           syncBeatIndex();
-          state._beatStopT = isStepMode() ? beatStopTime(beats[state.beatIndex]) : null;
+          state._beatStopT = isStepMode() ? beatStopTime(state.beats[state.beatIndex]) : null;
         }
         updateBtn();
         notifyBeatUpdate();
@@ -2008,18 +2421,20 @@
 
     if (typeof root.ResizeObserver === 'function') {
       ro = new root.ResizeObserver(function () {
-        renderNow();
+        onResize();
       });
       ro.observe(stage);
     }
-    root.addEventListener('resize', renderNow);
+    root.addEventListener('resize', onResize);
 
     if (typeof root.IntersectionObserver === 'function') {
       io = new root.IntersectionObserver(function (entries) {
         for (var i = 0; i < entries.length; i++) {
           var entry = entries[i];
           if (entry.isIntersecting && entry.intersectionRatio >= 0.45) {
-            if (!state.hasPlayed) {
+            var inPresMode = state._presModeActive || state._awaitingStart ||
+              (typeof document !== 'undefined' && document.body && document.body.classList && document.body.classList.contains('presentation-mode'));
+            if (!state.hasPlayed && !inPresMode) {
               state.hasPlayed = true;
               if (!reduced) {
                 state.startFirstBeat();
@@ -2037,6 +2452,7 @@
     }
 
     renderNow();
+    updateSceneBadge();
     waitForMathFonts(renderNow);
     return state;
   }
@@ -2386,13 +2802,15 @@
 
   function applyImpactShake(ctx, impulse, timeSec, opts) {
     var imp = Math.max(0, Math.min(1, typeof impulse === 'number' && isFinite(impulse) ? impulse : 0));
+    var effImp = imp < 0.45 ? 0 : (imp - 0.45) / 0.55;
     var t = (typeof timeSec === 'number' && isFinite(timeSec)) ? timeSec : 0;
     var o = opts || {};
-    var maxAmp = (typeof o.maxAmp === 'number' && isFinite(o.maxAmp)) ? o.maxAmp : 4.5;
+    var baseAmp = (typeof o.maxAmp === 'number' && isFinite(o.maxAmp)) ? Math.min(o.maxAmp, 4.5) : 4.5;
+    var maxAmp = baseAmp * 0.40;
     var freq = (typeof o.freq === 'number' && isFinite(o.freq)) ? o.freq : 42;
 
-    var dx = imp * maxAmp * (0.70 * Math.sin(t * freq) + 0.30 * Math.cos(t * freq * 1.73 + 0.7));
-    var dy = imp * maxAmp * (0.65 * Math.cos(t * freq * 1.19 + 0.4) + 0.35 * Math.sin(t * freq * 2.11));
+    var dx = effImp * maxAmp * (0.70 * Math.sin(t * freq) + 0.30 * Math.cos(t * freq * 1.73 + 0.7));
+    var dy = effImp * maxAmp * (0.65 * Math.cos(t * freq * 1.19 + 0.4) + 0.35 * Math.sin(t * freq * 2.11));
 
     if (ctx) {
       ctx.save();
@@ -2492,6 +2910,7 @@
   // Export onto window (or global root)
   root.CINEMA_PACE = 0.48;
   root.SCENE_PACING_MAP = SCENE_PACING_MAP;
+  root.estimateSpeakSec = estimateSpeakSec;
   root.applyCamera = applyCamera;
   root.applyTrackCamera = applyTrackCamera;
   root.createCamera = createCamera;

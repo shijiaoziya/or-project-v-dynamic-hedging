@@ -16,7 +16,7 @@
  *   - Act 3 (0.72..1.00): Dual-Track Dock & Payoff — window.tweenTransform smoothly docks the full
  *                         dual-track overlay (TV K-line + red sawtooth vs smooth cyan rail, alpha>=0.85)
  *                         into the upper half while open-axis v2 vs v3 bars unfold below:
- *                         27.11× (年化摩擦 0.48%) vs 14.25× (年化摩擦 0.28%（省 42%）) + 换手 −47% ✓ flash.
+ *                         27.11× (年化摩擦 0.48%) vs 14.25× (年化摩擦 0.28%，降幅 42%) + 换手 −47% ✓ flash.
  *
  * Registers: window.SCENE_STUDIO['w-two-stage-receding-horizon']
  */
@@ -647,12 +647,7 @@
     var M = series.metrics;
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 0.170, text: '把时间拉长到 2020 年 2 月到 3 月的 $24$ 个真实交易日，先看单期短视模型：窄红窗 $[t, t+5]$ 只盯着眼前五天，一遇大阴线就恐慌猛加空仓。' },
-      { p0: 0.170, p1: 0.340, text: '第二天只要出现阳线反抽，它又立刻急砍仓位——追涨杀跌一路扯出剧烈震荡的红色锯齿，全年换手率被推高到 $27.11\\times$。' },
-      { p0: 0.340, p1: 0.530, text: '换成两期滚动规划后，视野拉宽到十天：当期蓝窗 $[t, t+5]$ 加上次期紫窗 $[t+5, t+10]$。紫色的次期影子规划 $x_{t+1}^*$ 提前算进后五天的风险和返程调仓成本，稳稳拉住当期仓位 $x_t^*$ 不追涨杀跌。' },
-      { p0: 0.530, p1: 0.720, text: '每天收盘只落地执行当期最优解 $x_t^*$，次期影子 $x_{t+1}^*$ 完成牵引任务后就消散不下单，明天窗口整体右移一天重新求解，轨迹立刻变成平滑的青色曲线。' },
-      { p0: 0.720, p1: 0.880, text: '实证结果非常直接：两期滚动把年换手率从 $27.11\\times$ 压降到 $14.25\\times$，降幅达到 $47\\%$；年化交易摩擦成本同步从 $0.48\\%$ 降到 $0.28\\%$，省下 $42\\%$。' },
-      { p0: 0.880, p1: 1.010, text: '到这里，两期规划的框架已经搭完整了。但这 $300$ 条历史情景只是有限样本，万一真实世界比这 $300$ 个样本更极端怎么办？这就是分布鲁棒优化要解决的问题。' }
+      { p0: 0.000, p1: 1.010, text: '以 $2020$ 年 $2$ 至 $3$ 月共 $23$ 个交易日的高波动窗口为例，如果只看未来 $5$ 日的单期规划，仓位很容易随着短期涨跌往复翻仓；而两期 $10$ 日滚动规划则会联立求解当期仓位 $x_t^*$ 与次期影子仓位 $x_{t+1}^*$，且每日仅执行 $x_t^*$，从而借助前瞻阻尼显著平滑调仓轨迹。在 $8.2$ 年全样本回测中，纯两期前瞻就能将年化换手率从 $27.11\\times$（年化摩擦成本 $0.48\\%$）降至 $18.10\\times$（$0.34\\%$），在叠加滞回执行层后更是进一步降至 $14.25\\times$（$0.28\\%$）。' }
     ];
 
     var state = root.createStudioStage(el, {
@@ -722,7 +717,7 @@
             };
 
         var fromBot = { x: 48, y: 212, w: fromTop.w, h: 180 };
-        var toBot = { x: 48, y: 104, w: toTop.w, h: 128 };
+        var toBot = { x: 48, y: 108, w: toTop.w, h: 126 };
         var botRect = (typeof root.tweenTransform === 'function')
           ? root.tweenTransform(ctx, dockP, fromBot, toBot)
           : {
@@ -995,7 +990,7 @@
           { norm: 0.5, label: '40%' },
           { norm: 1.0, label: '80%' }
         ]);
-        drawMathSafe(ctx, '|x_t|', botRect.x - 8, botRect.y - 10, {
+        drawMathSafe(ctx, '|x_t|', botRect.x - 8, botRect.y - 18, {
           size: 10.5,
           color: act === 1 ? C.coral : C.fut,
           align: 'right'
@@ -1457,7 +1452,7 @@
               mono: true,
               weight: '700'
             });
-            drawTag(ctx, '年化摩擦 ' + M.v3.cost.toFixed(2) + '%（省 ' + M.costSavePct + '%）', metaColX, bar2Cy, {
+            drawTag(ctx, '年化摩擦 ' + M.v3.cost.toFixed(2) + '%（降幅 ' + M.costSavePct + '%）', metaColX, bar2Cy, {
               size: 10.5,
               color: C.ivory,
               align: 'left',

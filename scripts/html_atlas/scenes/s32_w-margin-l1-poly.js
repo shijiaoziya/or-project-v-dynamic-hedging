@@ -17,7 +17,7 @@
  *   Steel lock-pin bolts destination x_t = -0.35. First builds wash-trade path (-0.20 -> -0.15 -> -0.35):
  *   u^+ = 0.05 right, u^- = 0.20 left, double-treaded [-0.20, -0.15] crimson hatched waste ribbons,
  *   pushing right fee piston to 0.25 (多交 2δ = 0.10 ✕). Then golden calipers pinch δ = 0.05 off BOTH
- *   u^+ and u^- simultaneously: steel pin -0.35 stays 100% motionless while fee piston drops 0.25 -> 0.15 (立省 2αcδ ✓).
+ *   u^+ and u^- simultaneously: steel pin -0.35 stays 100% motionless while fee piston drops 0.25 -> 0.15 (节省 2αcδ ✓).
  *
  * Act 3 (p = 0.64..1.00) — (u^+, u^-) Quadrant 45° Ramp & Descending Press-Beam Proving Proposition 2:
  *   window.tweenTransform docks 1D rail top-left (<= 28% width, alpha = 0.22). Main stage opens
@@ -321,14 +321,9 @@
     ctx.restore();
   }
 
-  // Declarative spoken subtitles aligned 1-to-1 with the 3-act choreography
+  // Consolidated single-slide formal subtitle
   var SUBTITLES = [
-    { p0: 0.000, p1: 0.140, text: '承接前文的昨日有效持仓 $-0.20$，若当日需增空至 $-0.35$，净变动为 $-0.15$。但换手成本中的绝对值 $|\\Delta x|$ 在零点不可微，线性规划无法直接处理。' },
-    { p0: 0.140, p1: 0.280, text: '解法很干脆：把双向调仓拆成两个非负单向变量——买入量 $u_t^+ \\ge 0$ 与卖出量 $u_t^- \\ge 0$，写成纯线性等式 $x_t = x_{t-1}^{\\text{eff}} + u_t^+ - u_t^-$，总换手就是 $u_t^+ + u_t^-$。' },
-    { p0: 0.280, p1: 0.420, text: '拆分后是否会出现同日双向买卖的对倒？从图中反例可以看到：先买入 $u_t^+=0.05$ 至 $-0.15$，再卖出 $u_t^-=0.20$ 至 $-0.35$，终点不变，总换手却升至 $0.25$，额外付出 $0.10$ 的无效往返成本。' },
-    { p0: 0.420, p1: 0.640, text: '目标函数里的换手惩罚写成 $\\alpha c (u_t^+ + u_t^-)$，其中 $\\alpha = 10$ 是换手成本惩罚权重，$c$ 是单边交易费率。只要把 $u_t^+$ 和 $u_t^-$ 同时减去多余的 $0.05$，终点 $-0.35$ 纹丝不动，目标成本却立刻省下 $2\\alpha c \\times 0.05$。' },
-    { p0: 0.640, p1: 0.860, text: '放到 $(u_t^+, u_t^-)$ 第一象限里更直观：所有能到达 $-0.35$ 的方案都落在 $45^\\circ$ 斜线 $u_t^+ - u_t^- = -0.15$ 上，而最小化成本 $\\min(u_t^+ + u_t^-)$ 相当于把金色等值线不断向左下方压低。' },
-    { p0: 0.860, p1: 1.010, text: '可行点最终精确收敛于纵轴 $(0, 0.15)$，严格满足互补条件 $u_t^+ \\cdot u_t^- = 0$。只要费率与惩罚权重为正，线性规划的最优解必然自动杜绝双向对倒。' }
+    { p0: 0.000, p1: 1.010, text: '优化模型需要计提与换手幅度 $|\\Delta x|=|x_t-x_{t-1}^{\\text{eff}}|$ 成正比的交易成本，但绝对值函数在原点存在尖角非线性，无法直接写入线性规划。以仓位从 $-0.20$ 调整至 $-0.35$ 为例，我们将净变动拆分为非负买入量 $u_t^+\\ge 0$ 与非负卖出量 $u_t^-\\ge 0$，并约束 $x_t=x_{t-1}^{\\text{eff}}+u_t^+-u_t^-$。在正向换手惩罚 $\\alpha c(u_t^++u_t^-)$（其中 $\\alpha>0$ 为交易摩擦惩罚权重，$c$ 为单边费率）的驱动下，最小化会自动把同时买卖的对倒解 $(0.05,0.20)$ 压缩到纵轴上的 $(0,0.15)$，从而确保 $u_t^+\\cdot u_t^-=0$。' }
   ];
 
   root.SCENE_STUDIO['w-margin-l1-poly'] = function (el) {
@@ -760,7 +755,7 @@
 
           // Steel lock-pin bolted at destination x_t = -0.35 (100% motionless!)
           drawSteelLockPin(ctx, xTgtPx, yAxis, ySellTrack - 18, 1.0);
-          drawTag(ctx, '终点锁死', xTgtPx, ySellTrack - 36, {
+          drawTag(ctx, '终点固定', xTgtPx, ySellTrack - 36, {
             size: 10, color: C.fut, align: 'center', halo: true
           });
           drawMathSafe(ctx, '$x_t$', xTgtPx, yAxis + 35, {
@@ -873,7 +868,7 @@
               size: 10.2, color: C.sell, align: 'left', halo: true
             });
           } else {
-            drawTag(ctx, '立省 2αcδ ✓', barX + barW + 8, yBaseTop - 16, {
+            drawTag(ctx, '节省 2αcδ ✓', barX + barW + 8, yBaseTop - 16, {
               size: 10.5, color: C.buy, align: 'left', halo: true
             });
             drawVectorArrow(ctx, barX + barW * 0.5, yOrigTop + 8, barX + barW * 0.5, yBaseTop - 6, C.buy, 2.0, 6);

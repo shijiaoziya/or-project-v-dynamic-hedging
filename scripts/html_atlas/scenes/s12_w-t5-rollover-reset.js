@@ -180,10 +180,7 @@
     ];
 
     var SUBTITLES = [
-      {
-        p0: 0.000, p1: 1.010,
-        text: '期权临近到期时，时间价值衰减速度 Theta 按 $1/\\sqrt{\\tau}$ 急剧加速，最后五天损耗极陡。为此我们在 $T\\text{-}5$ 设强制换月日集合 $\\mathcal{R}$：平掉旧约、换建次月新约，并显式扣除换仓成本 $c_t$。'
-      }
+      { p0: 0.000, p1: 1.010, text: '平值认沽期权的时间价值按剩余期限的平方根衰减，即 $P(\\tau)\\propto\\sqrt{\\tau}$，因此时间损耗速率 $\\text{Theta}$ 会按照 $1/\\sqrt{\\tau}$ 的规律在临近到期时急剧放大。为了规避末端时间损耗与交割风险，系统将到期前 $5$ 个交易日（$T\\text{-}5$）划入强制换月集合 $\\mathcal{R}$。具体来说，在正常交易日（$t\\notin\\mathcal{R}$），系统沿用上一期的有效持仓 $x^{\\text{eff}}=x_{t-1}$；而到了换月日（$t\\in\\mathcal{R}$），系统会将近月合约清零重置为 $x^{\\text{eff}}=0$，同时建仓次月平值新合约并计提相应的换月成本 $c_t$。' }
     ];
 
     var state = root.createStudioStage(el, {
@@ -607,7 +604,7 @@
 
           if (pGrow > 0.55) {
             ctx.globalAlpha = easeOutCubic(seg(p, 0.78, 0.88));
-            drawMathSafe(ctx, '\\text{新约建仓}\\,(K_{\\text{new}}=S_t)', rightX + panW, barTopY - 14, {
+            drawMathSafe(ctx, '\\text{新合约建仓}\\,(K_{\\text{new}}=S_t)', rightX + panW, barTopY - 14, {
               size: 11, color: C.spot, align: 'right', pill: true
             });
           }
