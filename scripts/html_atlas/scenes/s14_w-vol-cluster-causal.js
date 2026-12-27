@@ -572,19 +572,23 @@
           ctx.stroke();
           ctx.restore();
 
-          // Barrier header badge: crisp \mathcal{F}_t pill in clear top lane
+          // Barrier header badge: freshman-friendly \mathcal{F}_t · 今日截止(未来不可见) pill in clear top lane
           ctx.save();
           ctx.globalAlpha = pWall;
-          var badgeX = Math.min(wallX, rightX - 28);
-          roundRectPath(ctx, badgeX - 22, 6, 44, 22, 6);
+          var badgeW = 156;
+          var badgeX = Math.min(wallX, rightX - badgeW * 0.5 - 6);
+          roundRectPath(ctx, badgeX - badgeW * 0.5, 6, badgeW, 22, 6);
           ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
           ctx.fill();
           ctx.strokeStyle = C.fut;
           ctx.lineWidth = 1.2;
           ctx.stroke();
 
-          drawMathSafe(ctx, '\\mathcal{F}_t', badgeX, 17, {
-            size: 13, color: C.fut, align: 'center', baseline: 'middle'
+          drawMathSafe(ctx, '\\mathcal{F}_t', badgeX - badgeW * 0.5 + 10, 17, {
+            size: 12.5, color: C.fut, align: 'left', baseline: 'middle'
+          });
+          drawTag(ctx, '· 今日截止(未来不可见)', badgeX + 12, 17, {
+            size: 10.5, color: C.ivory, align: 'center', baseline: 'middle'
           });
           ctx.restore();
 

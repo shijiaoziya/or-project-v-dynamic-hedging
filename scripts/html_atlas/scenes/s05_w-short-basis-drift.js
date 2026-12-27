@@ -215,11 +215,16 @@
     drawTag(ctx, '保证金池', tx + tw * 0.5, ty - 26, { size: 11, color: C.fut });
     drawMathSafe(ctx, '8.3\\times', tx + tw * 0.5, ty - 11, { size: 11, color: C.spot });
 
-    // Current % readout inside or above liquid
+    // Current % readout: keep strictly clear above 追保红线 when >4%, or at tank floor when <=4%
     var pctText = Math.max(0, Math.round(levelRatio * 100)) + '\\%';
-    drawMathSafe(ctx, pctText, tx + tw * 0.5, Math.min(ty + th - 14, Math.max(ty + 14, curY + 14)), {
+    var pctY = levelRatio > 0.04
+      ? Math.min(yRedline - 14, Math.max(ty + 14, curY + 14))
+      : (ty + th - 14);
+    drawMathSafe(ctx, pctText, tx + tw * 0.5, pctY, {
       size: 12,
-      color: C.ivory
+      color: C.ivory,
+      align: 'center',
+      baseline: 'middle'
     });
 
     // Redline micro-tag cleanly below the 4% dashed line inside tank
@@ -456,26 +461,26 @@
         drawDrainPipe(ctx, pipeStartX, pipeStartY, pipeEndX, pipeEndY, pDrain, t);
 
         if (pDrain > 0.15) {
-          var drainExpr = '-10\\%\\text{ 抽干}';
-          var measuredW = 68;
+          var drainExpr = '\\text{空头亏 }-10\\%\\text{ 抽干}';
+          var measuredW = 92;
           if (typeof root.measureMath === 'function') {
-            var m = root.measureMath(ctx, drainExpr, { size: 10 });
+            var m = root.measureMath(ctx, drainExpr, { size: 9.5 });
             if (m && typeof m.width === 'number' && isFinite(m.width)) measuredW = m.width;
           } else {
             ctx.save();
-            ctx.font = '600 10px ' + SANS;
-            measuredW = Math.max(measuredW, ctx.measureText('-10% 抽干').width);
+            ctx.font = '600 9.5px ' + SANS;
+            measuredW = Math.max(measuredW, ctx.measureText('空头亏 -10% 抽干').width);
             ctx.restore();
           }
-          var pillW = Math.max(88, Math.ceil(measuredW) + 22);
+          var pillW = Math.max(106, Math.ceil(measuredW) + 18);
           var pillH = 20;
-          var pillX = curTankRect.x + curTankRect.w + 6;
+          var pillX = curTankRect.x + curTankRect.w + 4;
           var pillY = gutterY + 34; // y=303..323: clear below 0% tick (y=290) & 追保红线 (y=261), clear above -18% (y=368)
           ctx.save();
           ctx.globalAlpha *= clamp01((pDrain - 0.15) / 0.3);
           drawPill(ctx, pillX, pillY, pillW, pillH, 'rgba(11,15,25,0.92)', 'rgba(239,83,80,0.65)', 4);
           drawMathSafe(ctx, drainExpr, pillX + pillW * 0.5, pillY + pillH * 0.5, {
-            size: 10,
+            size: 9.5,
             color: C.up,
             align: 'center',
             baseline: 'middle'

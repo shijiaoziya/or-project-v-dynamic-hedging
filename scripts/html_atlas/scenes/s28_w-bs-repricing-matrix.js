@@ -368,10 +368,10 @@
               baseline: 'middle'
             });
 
-            // Live parameter highlights after fly-in landing
-            var sLand = easeOutCubic(seg(p, 0.46, 0.54));
-            var ivLand = easeOutCubic(seg(p, 0.52, 0.60));
-            var outLand = easeOutCubic(seg(p, 0.56, 0.66));
+            // Live parameter highlights after fly-in landing (alpha >= 0.95 by p = 0.53)
+            var sLand = easeOutCubic(seg(p, 0.40, 0.48));
+            var ivLand = easeOutCubic(seg(p, 0.44, 0.50));
+            var outLand = easeOutCubic(seg(p, 0.46, 0.53));
 
             if (sLand > 0.05) {
               c.save();
@@ -399,11 +399,11 @@
               c.restore();
             }
 
-            // Paired carry/spot & BS option output row
+            // Paired carry/spot & BS option output row + intuition cue
             if (outLand > 0.05) {
               c.save();
-              c.globalAlpha *= outLand;
-              var outY = cy + 128 * scaleF;
+              c.globalAlpha = Math.max(c.globalAlpha, 0.95) * outLand;
+              var outY = cy + 122 * scaleF;
               drawMathSafe(c, 'h_1 = e^{-0.2499}-1 = -22.11\\%', cx - 205 * scaleF, outY, {
                 size: Math.round(12.5 * scaleF),
                 color: C.down,
@@ -422,6 +422,13 @@
                 size: Math.round(13 * scaleF),
                 color: C.gold,
                 weight: 'bold',
+                align: 'center',
+                baseline: 'middle'
+              });
+              drawTag(c, 'S↓ + IV↑ ⇒ 认沽大涨 +19.59%', cx, cy + 154 * scaleF, {
+                size: Math.round(12.5 * scaleF),
+                color: C.gold,
+                weight: '700',
                 align: 'center',
                 baseline: 'middle'
               });
@@ -466,23 +473,28 @@
         }
 
         // Live color-coded fly-in tokens (S_{t+5} from 510050, sigma_IV from IV K-line)
-        var sFlyT = seg(p, 0.36, 0.49);
-        var ivFlyT = seg(p, 0.42, 0.55);
+        // Land cleanly at parameter callout slots below d_1, d_2 (zero collision with sigma*sqrt(tau))
+        var sFlyT = seg(p, 0.34, 0.45);
+        var ivFlyT = seg(p, 0.38, 0.49);
         var bsCenterX = bsHero.x + bsHero.w * 0.5;
         var bsCenterY = bsHero.y + bsHero.h * 0.44;
+        var sLandX = bsCenterX - 155;
+        var sLandY = bsCenterY + 52;
+        var ivLandX = bsCenterX + 155;
+        var ivLandY = bsCenterY + 52;
 
-        drawFlyToken(ctx, kDock.x + kDock.w * 0.52, kDock.y + kDock.h * 0.50, bsCenterX + 82, bsCenterY - 58, sFlyT, C.fut, 'S_{t+5}');
-        drawFlyToken(ctx, kDock.x + kDock.w * 0.52, kDock.y + kDock.h * 0.85, bsCenterX + 18, bsCenterY + 12, ivFlyT, C.put, '\\sigma_{\\text{IV}}');
+        drawFlyToken(ctx, kDock.x + kDock.w * 0.52, kDock.y + kDock.h * 0.50, sLandX, sLandY, sFlyT, C.fut, 'S_{t+5}');
+        drawFlyToken(ctx, kDock.x + kDock.w * 0.52, kDock.y + kDock.h * 0.85, ivLandX, ivLandY, ivFlyT, C.put, '\\sigma_{\\text{IV}}');
 
-        // Guarded ImpactFlash when S_{t+5} and sigma_IV snap into BS formula
+        // Guarded ImpactFlash when S_{t+5} and sigma_IV snap into their slots (clear of d_1, d_2)
         if (typeof root.drawImpactFlash === 'function') {
-          var sFlash = seg(p, 0.48, 0.56);
+          var sFlash = seg(p, 0.44, 0.52);
           if (sFlash > 0 && sFlash < 1) {
-            root.drawImpactFlash(ctx, bsCenterX + 82, bsCenterY - 58, 34, sFlash, { color: C.fut, sparks: 7 });
+            root.drawImpactFlash(ctx, sLandX, sLandY, 30, sFlash, { color: C.fut, sparks: 7 });
           }
-          var ivFlash = seg(p, 0.54, 0.62);
+          var ivFlash = seg(p, 0.48, 0.56);
           if (ivFlash > 0 && ivFlash < 1) {
-            root.drawImpactFlash(ctx, bsCenterX + 18, bsCenterY + 12, 34, ivFlash, { color: C.put, sparks: 7 });
+            root.drawImpactFlash(ctx, ivLandX, ivLandY, 30, ivFlash, { color: C.put, sparks: 7 });
           }
         }
 
@@ -492,7 +504,7 @@
         if (p >= 0.65) {
           var matInT = seg(p, 0.66, 0.78);
           var matSeed = { x: 780, y: 185, w: 96, h: 64 };
-          var matTarget = { x: 266, y: 58, w: 626, h: 326 };
+          var matTarget = { x: 266, y: 72, w: 626, h: 312 };
 
           var matRect = (typeof root.tweenTransform === 'function')
             ? root.tweenTransform(ctx, matInT, matSeed, matTarget)
@@ -512,11 +524,19 @@
           ctx.globalAlpha *= matAlpha;
 
           if (matW > 260) {
-            drawMathSafe(ctx, 'T_1', matX + matW * 0.25, matY - 34, { size: 12, color: C.fut, weight: 'bold', align: 'center', baseline: 'middle' });
-            drawMathSafe(ctx, 'T_2', matX + matW * 0.75, matY - 34, { size: 12, color: C.put, weight: 'bold', align: 'center', baseline: 'middle' });
+            drawMathSafe(ctx, 'T_1', matX + matW * 0.25, matY - 50, { size: 12, color: C.fut, weight: 'bold', align: 'center', baseline: 'middle' });
+            drawMathSafe(ctx, 'T_2', matX + matW * 0.75, matY - 50, { size: 12, color: C.put, weight: 'bold', align: 'center', baseline: 'middle' });
 
+            var zhCols = ['红利现货', '50期货', '认沽期权', '红利现货', '50期货', '认沽期权'];
             for (var ch = 0; ch < 6; ch++) {
-              drawMathSafe(ctx, colSyms[ch], matX + (ch + 0.5) * colW, matY - 14, {
+              drawTag(ctx, zhCols[ch], matX + (ch + 0.5) * colW, matY - 31, {
+                size: 10.5,
+                color: ch < 3 ? C.num : C.title,
+                weight: '600',
+                align: 'center',
+                baseline: 'middle'
+              });
+              drawMathSafe(ctx, colSyms[ch], matX + (ch + 0.5) * colW, matY - 12, {
                 size: 11.5,
                 color: ch < 3 ? C.fut : C.put,
                 weight: 'bold',

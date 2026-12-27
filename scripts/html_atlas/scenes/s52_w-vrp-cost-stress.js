@@ -456,8 +456,8 @@
         ctx.globalAlpha = leftAlpha;
 
         // Chamber 1 Micro-Header (always visible from t=0)
-        drawTag(ctx, 'VRP 替代', 18, 18, { size: 12, color: C.put, align: 'left', weight: '700' });
-        drawTag(ctx, '单期 CVaR 压测', 178, 18, { size: 10, color: C.amber, align: 'center', weight: '700' });
+        drawTag(ctx, 'VRP 溢价替代（期权变贵）', 18, 18, { size: 11, color: C.put, align: 'left', weight: '700' });
+        drawTag(ctx, '单期 CVaR 压测', 216, 18, { size: 9.5, color: C.amber, align: 'center', weight: '700' });
         dm(ctx, '$\\delta_{\\text{VRP}} = ' + (deltaVrp > 0.05 ? '+' : '') + deltaVrp.toFixed(1) + '\\%$', 354, 18, {
           size: 11, color: deltaVrp > 0.1 ? C.putBright : C.slate, align: 'right', baseline: 'middle', weight: 'bold'
         });
@@ -1127,8 +1127,8 @@
 
           // Headers above pipe
           drawTag(ctx, opts.name, px, 112, { size: 10.5, color: opts.titleCol, weight: '700' });
-          dm(ctx, '$' + opts.turnoverText + '$', px, 126, {
-            size: 10, color: C.slate, align: 'center', baseline: 'middle', weight: 'bold'
+          dm(ctx, '$\\text{年换手 }' + opts.turnoverText + '$', px, 126, {
+            size: 9.5, color: C.slate, align: 'center', baseline: 'middle', weight: 'bold'
           });
 
           // Pipe fluid interior
@@ -1317,6 +1317,9 @@
         drawTag(ctx, '高原区', 542, yPlatHi - 6, { size: 9, color: C.emerald, weight: '700' });
 
         // Full Y-Axis & Grid Ticks (always visible from t=0)
+        drawTag(ctx, 'SR', chX0 - 4, chTopY - 8, {
+          size: 10, color: C.slate, align: 'right', baseline: 'middle', weight: '700', mono: true
+        });
         ctx.save();
         ctx.strokeStyle = C.axis;
         ctx.lineWidth = 1.1;

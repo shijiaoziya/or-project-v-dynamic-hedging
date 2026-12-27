@@ -282,11 +282,17 @@
       };
     }
 
-    function syncControls(ru, fmt) {
+    function syncControls(ru, fmt, hideReadout) {
       if (sliderEl && userEta === null) {
         sliderEl.value = clamp(ru.eta, SLIDER_MIN, SLIDER_MAX).toFixed(1);
       }
       if (readoutEl) {
+        if (hideReadout) {
+          readoutEl.style.visibility = 'hidden';
+          readoutEl.textContent = '';
+          return;
+        }
+        readoutEl.style.visibility = 'visible';
         var isOpt = ru.eta >= var95 - 0.15 && ru.eta <= maxLoss + 0.15;
         var isVarLock = Math.abs(ru.eta - var95) <= 0.15;
         var slopeInt = Math.round(ru.slope);
@@ -294,7 +300,7 @@
         var f = fmt || fmtConsistent(ru);
         readoutEl.textContent =
           'η = ' + f.etaStr + '% · ' +
-          'k = ' + ru.k + ' · ' +
+          '超标 k = ' + ru.k + ' · ' +
           'F\' = ' + slopeStr + ' · ' +
           'F = ' + f.fStr + '%' +
           (isVarLock ? ' ★ VaR/CVaR' : '');
@@ -573,7 +579,7 @@
         sliderEl.style.cssText = 'flex:1;max-width:240px;accent-color:#f7b731;cursor:pointer;';
 
         readoutEl = document.createElement('span');
-        readoutEl.style.cssText = 'font-weight:700;min-width:290px;text-align:right;';
+        readoutEl.style.cssText = 'font-weight:700;min-width:316px;text-align:right;';
 
         bar.appendChild(lbl);
         bar.appendChild(sliderEl);
@@ -586,7 +592,7 @@
           renderNow();
         });
 
-        syncControls(evalRU(losses, 6.73, BETA));
+        syncControls(evalRU(losses, 6.73, BETA), null, true);
       },
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
@@ -603,7 +609,7 @@
         var eta = manual ? userEta : autoEtaAt(pMain, var95, maxLoss);
         var ru = evalRU(losses, eta, BETA);
         var fmt = fmtConsistent(ru);
-        syncControls(ru, fmt);
+        syncControls(ru, fmt, inAct0);
 
         if (inAct0) {
           if (st && typeof st.setSubtitle === 'function') {
@@ -971,7 +977,7 @@
           drawMathSafe(ctx, '$\\eta=' + fmt.etaStr + '\\%$', leftX + 10, etaLblY, {
             size: 10.5, color: bladeColor, align: 'left', baseline: 'middle', weight: 'bold'
           });
-          drawMathSafe(ctx, '$k=' + ru.k + '$', leftX + 82, etaLblY, {
+          drawMathSafe(ctx, '超标 $k=' + ru.k + '$', leftX + 78, etaLblY, {
             size: 10.5,
             color: isVarLock ? C.tealBright : (ru.k > tailCount ? C.redBright : C.goldLight),
             align: 'left',
@@ -983,7 +989,7 @@
           if (lowTagA > 0.05) {
             ctx.save();
             ctx.globalAlpha = cutA * lowTagA;
-            drawMathSafe(ctx, '$+\\Delta\\eta \\implies -' + ru.k + '\\Delta\\eta$', leftX + 122, etaLblY, {
+            drawMathSafe(ctx, '$+\\Delta\\eta \\implies -' + ru.k + '\\Delta\\eta$', leftX + 140, etaLblY, {
               size: 9.5, color: C.cyan, align: 'left', baseline: 'middle', weight: 'bold'
             });
             ctx.restore();
@@ -1440,11 +1446,11 @@
           }
         }
 
-        // Final formal LP equivalence callout right-aligned cleanly clear of the yellow convex curve
+        // Final formal LP equivalence callout right-aligned with generous 26px right margin
         if (lockBadgeA > 0.02) {
           ctx.save();
           ctx.globalAlpha = lockBadgeA;
-          var proofRightX = WORLD_W - 14; // 746 (14px safe right margin, left edge >= 548, >45px clear of yellow curve!)
+          var proofRightX = WORLD_W - 26; // 734 (26px generous right margin, left edge >= 558, >55px clear of yellow curve!)
           drawMathSafe(ctx, '$F\'(\\eta)=1-1=0,\\; \\eta \\in [9.0\\%,12.0\\%]$', proofRightX, 68, {
             size: 9.5, color: C.tealBright, align: 'right', baseline: 'middle', weight: 'bold'
           });

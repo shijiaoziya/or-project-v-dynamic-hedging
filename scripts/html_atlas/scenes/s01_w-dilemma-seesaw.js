@@ -334,7 +334,7 @@
           ctx.fillStyle = C.down;
           ctx.fillRect(61, 16, 5, 9);
           drawTag(ctx, '510880 裸持 K线', 71, 20, { size: 10.5, color: C.spot, align: 'left' });
-          drawTag(ctx, 'SR 0.412', 155, 20, { size: 10, color: C.title, align: 'left', mono: true });
+          drawTag(ctx, '夏普 0.412', 162, 20, { size: 10, color: C.title, align: 'left', mono: true });
           ctx.restore();
 
           ctx.save();
@@ -342,11 +342,11 @@
           ctx.strokeStyle = C.hedged;
           ctx.lineWidth = 2.0;
           ctx.beginPath();
-          ctx.moveTo(216, 20);
-          ctx.lineTo(230, 20);
+          ctx.moveTo(228, 20);
+          ctx.lineTo(242, 20);
           ctx.stroke();
-          drawTag(ctx, '动态对冲', 236, 20, { size: 10.5, color: C.hedged, align: 'left' });
-          drawTag(ctx, 'SR 0.614', 292, 20, { size: 10, color: C.fut, align: 'left', mono: true });
+          drawTag(ctx, '动态对冲', 248, 20, { size: 10.5, color: C.hedged, align: 'left' });
+          drawTag(ctx, '夏普 0.614', 298, 20, { size: 10, color: C.fut, align: 'left', mono: true });
           ctx.restore();
         } else {
           ctx.save();
@@ -358,16 +358,16 @@
           ctx.lineTo(68, 20);
           ctx.stroke();
           drawTag(ctx, '510880 裸持', 73, 20, { size: 10.5, color: C.spot, align: 'left' });
-          drawTag(ctx, 'SR 0.412', 140, 20, { size: 10, color: C.title, align: 'left', mono: true });
+          drawTag(ctx, '夏普 0.412', 142, 20, { size: 10, color: C.title, align: 'left', mono: true });
           ctx.restore();
 
           ctx.save();
           ctx.fillStyle = C.up;
-          ctx.fillRect(204, 14, 5, 11);
+          ctx.fillRect(210, 14, 5, 11);
           ctx.fillStyle = C.down;
-          ctx.fillRect(211, 16, 5, 9);
-          drawTag(ctx, '动态对冲 K线', 221, 20, { size: 10.5, color: C.hedged, align: 'left' });
-          drawTag(ctx, 'SR 0.614', 298, 20, { size: 10, color: C.fut, align: 'left', mono: true });
+          ctx.fillRect(217, 16, 5, 9);
+          drawTag(ctx, '动态对冲 K线', 227, 20, { size: 10.5, color: C.hedged, align: 'left' });
+          drawTag(ctx, '夏普 0.614', 300, 20, { size: 10, color: C.fut, align: 'left', mono: true });
           ctx.restore();
         }
 
@@ -730,10 +730,12 @@
         ctx.fillStyle = C.fut;
         ctx.fillRect(112, 275, 8, 8);
         drawMathSafe(ctx, 'x_{\\text{fut}}', 124, 279, { size: 10.5, color: C.fut, align: 'left' });
+        drawTag(ctx, '期货', 151, 279, { size: 10, color: C.fut, align: 'left' });
 
         ctx.fillStyle = C.put;
-        ctx.fillRect(158, 275, 8, 8);
-        drawMathSafe(ctx, 'x_{\\text{put}}', 170, 279, { size: 10.5, color: C.put, align: 'left' });
+        ctx.fillRect(184, 275, 8, 8);
+        drawMathSafe(ctx, 'x_{\\text{put}}', 196, 279, { size: 10.5, color: C.put, align: 'left' });
+        drawTag(ctx, '期权', 223, 279, { size: 10, color: C.put, align: 'left' });
         ctx.restore();
 
         var barProg = hedgeMaxIdx >= 0 ? (hedgeMaxIdx / Math.max(1, N - 1)) : 0;

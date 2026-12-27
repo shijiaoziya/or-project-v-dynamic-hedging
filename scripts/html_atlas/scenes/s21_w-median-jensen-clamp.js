@@ -712,11 +712,26 @@
           drawArrowHead(ctx, calX, yMedS, Math.PI * 0.5, 5, C.up);
 
           drawMathPill(ctx, '\\mathbb{E}[e^u]=11.56\\% > e^{\\mathbb{E}[u]}', calX - 16, yMeanS - 24, {
-            size: 11, color: C.up, align: 'center', pillStroke: 'rgba(239,83,80,0.45)', padX: 5, padY: 2
+            size: 11, color: C.up, align: 'center', pillStroke: 'rgba(239,83,80,0.45)', padX: 12, padY: 4
           });
+          ctx.save();
+          ctx.font = '600 10.5px ' + SANS;
+          ctx.fillStyle = C.up;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('凸曲线拉高均值', calX - 16, yMeanS - 44);
+          ctx.restore();
+
           drawMathPill(ctx, 'e^{q_{0.5}}=10.45\\%', xMedCurve + 10, yMedS + 16, {
-            size: 11, color: C.down, align: 'left', pillStroke: 'rgba(38,166,154,0.45)', padX: 5, padY: 2
+            size: 11, color: C.down, align: 'left', pillStroke: 'rgba(38,166,154,0.45)', padX: 9, padY: 3
           });
+          ctx.save();
+          ctx.font = '600 10px ' + SANS;
+          ctx.fillStyle = C.down;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('中位数不变', xMedCurve + 12, yMedS + 34);
+          ctx.restore();
         }
       }
 
@@ -817,8 +832,8 @@
       ctx.moveTo(xHi, baseY - pdfH - 18); ctx.lineTo(xHi, baseY + 4);
       ctx.stroke();
 
-      drawMathSafe(ctx, '\\mathcal{T}_{[0.5\\%,\\,25.0\\%]}', (xLo + xHi) * 0.5, 96, {
-        size: 12, color: C.ivory, align: 'center', mathMode: true
+      drawMathSafe(ctx, '\\text{安全截断 } \\mathcal{T}_{[0.5\\%,\\,25.0\\%]}', (xLo + xHi) * 0.5, 96, {
+        size: 12, color: C.ivory, align: 'center'
       });
       ctx.font = '600 10.5px ' + MONO;
       ctx.fillStyle = C.ivory;
@@ -958,8 +973,8 @@
           color: C.spot,
           align: 'center',
           pillStroke: 'rgba(247,183,49,0.55)',
-          padX: 7,
-          padY: 3
+          padX: 12,
+          padY: 4
         });
       }
 

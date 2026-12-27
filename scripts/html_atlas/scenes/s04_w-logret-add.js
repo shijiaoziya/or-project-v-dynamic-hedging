@@ -314,9 +314,15 @@
             var y1b = linY(c1.c);
             var col1 = c1.isUp ? C.up : C.down;
             drawCaliper(ctx, cx1 + lBodyW * 0.5 + 2, y1a, y1b, 'left', col1, 0.95, 3.5);
-            drawTag(ctx, b1Labels[k1], cx1, c1.isUp ? Math.min(y1a, y1b) - 11 : Math.max(y1a, y1b) + 12, {
+            var baseLblY = c1.isUp ? Math.min(y1a, y1b) - 11 : Math.max(y1a, y1b) + 12;
+            drawTag(ctx, b1Labels[k1], cx1, baseLblY, {
               size: 9.5, color: col1, align: 'center', mono: true
             });
+            if (k1 === 0 || k1 === 1) {
+              drawTag(ctx, k1 === 0 ? '(+20%)' : '(-20%)', cx1, k1 === 0 ? baseLblY - 10 : baseLblY + 10, {
+                size: 8.5, color: C.muted, align: 'center', mono: true
+              });
+            }
           }
 
           // Final close C_6 = 88.47 drift indicator
@@ -334,8 +340,11 @@
             size: 10, color: C.spot, align: 'right', mono: true
           });
 
-          // Micro-tag: 不等高
-          drawTag(ctx, '不等高', L.x + L.w - 8, L.y + 14, {
+          // Micro-tags: 每步等比例 ±20% (left) & 不等高 (right)
+          drawTag(ctx, '每步等比例 ±20%', L.x + 4, L.y - 2, {
+            size: 11, color: C.spot, align: 'left'
+          });
+          drawTag(ctx, '不等高', L.x + L.w - 8, L.y - 2, {
             size: 11.5, color: C.up, align: 'right'
           });
           ctx.restore();

@@ -360,9 +360,9 @@
     var fadeOut = 1 - seg(pAct0, 0.875, 1.0); // strict alpha = 0 at p >= 0.24
     if (fadeOut <= 0.001) return;
 
-    var pBars = easeOutCubic(seg(pAct0, 0.00, 0.30));
-    var pVar = easeOutCubic(seg(pAct0, 0.28, 0.58));
-    var pCvar = easeOutCubic(seg(pAct0, 0.54, 0.84));
+    var pBars = easeOutCubic(seg(pAct0, 0.00, 0.28));
+    var pVar = easeOutCubic(seg(pAct0, 0.26, 0.56));
+    var pCvar = easeOutCubic(seg(pAct0, 0.30, 0.56));
 
     if (st && typeof st.setSubtitle === 'function') {
       st.setSubtitle('先看懂两个尾部风险尺子：$\\text{VaR}_{95}$ 是第 95% 临界亏损线，$\\text{CVaR}_{95}$ 是最坏 5% 极端情景的平均亏损（严格 $\\ge \\text{VaR}_{95}$）。');
@@ -538,8 +538,8 @@
         // Main animation remapped cleanly to p = 0.24..1.00
         var pm = seg(p, 0.24, 1.00);
         var pBeat1 = easeOutCubic(seg(pm, 0.00, 0.14));
-        var pExpand = easeInOutCubic(seg(pm, 0.30, 0.48));
-        var pTailAnnot = easeOutCubic(seg(pm, 0.40, 0.54));
+        var pExpand = easeInOutCubic(seg(pm, 0.26, 0.39));
+        var pTailAnnot = easeOutCubic(seg(pm, 0.32, 0.40));
         var pBeat3 = easeInOutCubic(seg(pm, 0.64, 0.84));
         var pTVReveal = easeOutCubic(seg(pm, 0.68, 0.94));
 
@@ -557,7 +557,7 @@
         var pL = 52;
         var tvW = Math.min(274, Math.max(220, W * 0.36));
         var pR = lerp(24, tvW + 28, pBeat3);
-        var pT = 28;
+        var pT = 34;
         var pB = 46;
         var pw = Math.max(200, W - pL - pR);
         var ph = H - pT - pB;
@@ -602,6 +602,7 @@
           var lbl = lv === 0 ? '$0\\%$' : (lv < 0 ? ('$+' + (-lv) + '\\%$') : ('$-' + lv + '\\%$'));
           drawMathSafe(ctx, lbl, pL - 8, yy, { size: 10, color: C.muted, align: 'right', baseline: 'middle' });
         });
+        drawTag(ctx, '盈亏 (%)', pL, pT - 16, { size: 10, color: C.muted, align: 'left', baseline: 'middle' });
         ctx.restore();
 
         // Beat 1: 9 discrete quantile bars (q90..q10) derived from real deciles of losses
@@ -699,7 +700,7 @@
             var yCvar = mapLossY(info.cvar95);
 
             ctx.save();
-            ctx.globalAlpha = pTailAnnot * lerp(1, 0.86, pBeat3);
+            ctx.globalAlpha = pTailAnnot * lerp(1, 0.92, pBeat3);
 
             // Shaded worst 15 bars zone
             ctx.fillStyle = 'rgba(239, 83, 80, 0.10)';
@@ -730,15 +731,15 @@
             ctx.lineTo(pL + pw, yCvar);
             ctx.stroke();
 
-            // Opaque dark pill callouts anchored cleanly to the LEFT of vx
+            // Opaque #060910 pill callouts anchored cleanly to the LEFT of vx
             drawPillMath(ctx, '$15/300 = 5\\%$', vx - 10, pT + 18, {
-              size: 10, color: C.up, align: 'right', border: 'rgba(239, 83, 80, 0.45)'
+              size: 10.5, color: C.up, align: 'right', bg: '#060910', border: 'rgba(239, 83, 80, 0.55)'
             });
-            drawPillMath(ctx, '$\\text{VaR}_{95} = 17.30\\%$', vx - 10, yVar - 12, {
-              size: 10, color: C.cyan, align: 'right', border: 'rgba(56, 189, 248, 0.45)'
+            drawPillMath(ctx, '$\\text{VaR}_{95}\\text{ 亏损 }17.30\\%$', vx - 10, yVar - 12, {
+              size: 10.5, color: C.cyan, align: 'right', bg: '#060910', border: 'rgba(56, 189, 248, 0.55)'
             });
-            drawPillMath(ctx, '$\\text{CVaR}_{95} = 23.99\\%$', vx - 10, yCvar + 12, {
-              size: 10, color: C.gold, align: 'right', border: 'rgba(247, 183, 49, 0.45)'
+            drawPillMath(ctx, '$\\text{CVaR}_{95}\\text{ 平均亏损 }23.99\\%$', vx - 10, yCvar + 13, {
+              size: 10.5, color: C.gold, align: 'right', bg: '#060910', border: 'rgba(247, 183, 49, 0.55)'
             });
             ctx.restore();
           }

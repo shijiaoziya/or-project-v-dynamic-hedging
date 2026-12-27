@@ -280,8 +280,8 @@
         ctx.lineWidth = 1.8;
         roundRect(ctx, wtX, ky + 3, wtW, kh - 6, 5);
         ctx.stroke();
-        drawMathSafe(ctx, '\\text{窗口 }t', wtX + 2, ky - 11, {
-          size: 10.5, color: C.gold, align: 'left', weight: 'bold'
+        drawMathSafe(ctx, '\\text{窗口 }t', wtX - 4, ky - 11, {
+          size: 10.5, color: C.gold, align: 'right', weight: 'bold'
         });
 
         // Window t+1 bracket sliding from [14..18] -> [15..19] (cyan)
@@ -293,8 +293,8 @@
         roundRect(ctx, wt1X, ky + 9, wtW, kh - 12, 5);
         ctx.stroke();
         ctx.setLineDash([]);
-        drawMathSafe(ctx, '\\text{窗口 }t+1', wt1X + wtW + 2, ky - 11, {
-          size: 10.5, color: C.cyan, align: 'right', weight: 'bold'
+        drawMathSafe(ctx, '\\text{窗口 }t+1', wt1X + wtW + 4, ky - 11, {
+          size: 10.5, color: C.cyan, align: 'left', weight: 'bold'
         });
         // Motion arrow showing 1-bar slide while in motion
         if (pSlide > 0.05 && pSlide < 0.95) {
@@ -558,8 +558,8 @@
         if (pPurge > 0.35) {
           ctx.save();
           ctx.globalAlpha *= clamp01((pPurge - 0.35) / 0.45);
-          drawTag(ctx, 'Purge', splitX - 2.0 * bStep, pBot + 11, { size: 9.5, color: C.up, mono: true, weight: 'bold' });
-          drawTag(ctx, 'Embargo', splitX + 1.2 * bStep, pBot + 11, { size: 9.5, color: C.label, mono: true, weight: 'bold' });
+          drawTag(ctx, 'Purge 剔除重叠', splitX - 6, pBot + 11, { size: 9, color: C.up, align: 'right', weight: 'bold' });
+          drawTag(ctx, 'Embargo 隔离缓冲', splitX + 6, pBot + 11, { size: 9, color: C.label, align: 'left', weight: 'bold' });
           ctx.restore();
         } else {
           drawTag(ctx, '切分边界', splitX, pBot + 11, { size: 9.5, color: C.muted });

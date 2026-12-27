@@ -612,24 +612,29 @@
     ctx.fill();
     ctx.restore();
 
-    // Anchor #2: tiny "0.05" ALWAYS gently legible at the threshold tick so blind viewers know the gauge!
-    var lblX = gCx + (gR + 22) * Math.cos(threshAng);
-    var lblY = gCy + (gR + 18) * Math.sin(threshAng);
-    drawTag(ctx, '0.05', lblX, lblY, {
+    // Anchor #2: "门槛 0.05" cleanly clear right of green bypass & above gauge arc
+    drawTag(ctx, '门槛 0.05', tx1 - 6, 158, {
       size: 9.5,
       color: brokeThrough ? C.goldCore : C.slate,
-      mono: true,
+      align: 'left',
       weight: '700',
-      alpha: lerp(0.32, 1.0, act.center)
+      alpha: lerp(0.36, 1.0, act.center)
     });
 
-    // Anchor #3: crisp "||g||" always anchored under center pivot; appends live number ONLY when center active!
+    // Anchor #3: "风险拉力 ||g||" anchored under center pivot; appends live number ONLY when center active!
     if (act.center > 0.35) {
+      drawTag(ctx, '风险拉力', gCx, gCy + 23, {
+        size: 9.5,
+        color: brokeThrough ? C.goldCore : C.slate,
+        align: 'center',
+        weight: '700',
+        alpha: act.center * 0.92
+      });
       var dispG = brokeThrough ? curG : payload.gCalm;
       var gExpr = brokeThrough
         ? '$\\|g\\|=' + dispG.toFixed(4) + '$'
         : '$\\|g\\|=' + dispG.toFixed(3) + '$';
-      dm(ctx, gExpr, gCx, gCy + 28, {
+      dm(ctx, gExpr, gCx, gCy + 42, {
         size: 13.0,
         color: brokeThrough ? C.amber : C.emerald,
         weight: 'bold',
@@ -638,13 +643,20 @@
         alpha: act.center
       });
     } else {
-      dm(ctx, '$\\|g\\|$', gCx, gCy + 26, {
-        size: 11.0,
+      drawTag(ctx, '风险拉力', gCx, gCy + 22, {
+        size: 9.0,
+        color: C.slate,
+        align: 'center',
+        weight: '700',
+        alpha: 0.36
+      });
+      dm(ctx, '$\\|g\\|$', gCx, gCy + 37, {
+        size: 10.5,
         color: C.slate,
         weight: 'bold',
         align: 'center',
         baseline: 'middle',
-        alpha: 0.34
+        alpha: 0.36
       });
     }
   }
@@ -671,6 +683,11 @@
     ctx.moveTo(s1Pt.x, s1Pt.y);
     ctx.lineTo(522, 122);
     ctx.stroke();
+
+    // Station 1 functional micro-label (strictly below || icon y <= 48, clear above K-line)
+    drawTag(ctx, '① 收盘行情', 607, 64, {
+      size: 10.5, color: isCrisis ? C.gold : C.cyanSoft, align: 'center', weight: '700'
+    });
 
     // Tight 12-Bar Real 510880 TV K-Line (strictly below top-right || icon y <= 48!)
     var kx = 524, ky = 78, kw = 166, kh = 84;
@@ -798,6 +815,11 @@
     ctx.lineTo(516, 314);
     ctx.stroke();
 
+    // Station 2 functional micro-label
+    drawTag(ctx, '② AI预测', 606, 256, {
+      size: 10.5, color: isCrisis ? C.gold : C.cyanSoft, align: 'center', weight: '700'
+    });
+
     // (A) Pulsing Golden Neural Lattice (3 -> 4 -> 3)
     var layers = [
       [{ x: 520, y: 294 }, { x: 520, y: 314 }, { x: 520, y: 334 }],
@@ -895,6 +917,11 @@
     ctx.moveTo(s3Pt.x, s3Pt.y);
     ctx.lineTo(198, 314);
     ctx.stroke();
+
+    // Station 3 functional micro-label
+    drawTag(ctx, '③ 寻优下仓', 114, 258, {
+      size: 10.5, color: isCrisis ? C.put : C.emerald, align: 'center', weight: '700'
+    });
 
     // (A) Miniature 3D SOCP Ice-Cream Cone + Static-Friction Disc at (164, 310)
     var cx = 164, cy = 310, rx = 30, h = 58;
@@ -1021,6 +1048,11 @@
     ctx.moveTo(s4Pt.x, s4Pt.y);
     ctx.lineTo(176, 132);
     ctx.stroke();
+
+    // Station 4 functional micro-label (clear above outer NAV arc y = 78)
+    drawTag(ctx, '④ 盘后算账', 118, 62, {
+      size: 10.5, color: C.gold, align: 'center', weight: '700'
+    });
 
     var settleT = isCrisis ? easeOutCubic(seg(p, 0.83, 0.895)) : 0;
     var curEqYi = lerp(1.000, payload.endEqYi, settleT);

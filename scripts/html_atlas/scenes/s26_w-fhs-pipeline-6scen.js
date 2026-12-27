@@ -48,8 +48,8 @@
 
   var STATIONS = [
     { p0: 0.00, p1: 0.28, label: '① 500抽300' },
-    { p0: 0.28, p1: 0.56, label: '② 乘今日尺' },
-    { p0: 0.56, p1: 0.80, label: '③ 置换接第2期' },
+    { p0: 0.28, p1: 0.58, label: '② 乘今日尺' },
+    { p0: 0.58, p1: 0.80, label: '③ 置换接第2期' },
     { p0: 0.80, p1: 1.00, label: '④ 300条10日路径' }
   ];
   var RIBBON_X = [110, 290, 470, 650];
@@ -597,7 +597,7 @@
         if (st && typeof st.setSubtitle === 'function') {
           if (p < 0.28) {
             st.setSubtitle('① 有放回成对抽样：从 $500$ 日历史池抽 $300$ 组，#28 抽中后原件放回，可被再次抽中');
-          } else if (p < 0.56) {
+          } else if (p < 0.58) {
             st.setSubtitle('② 乘今日尺 $r = z\\cdot\\hat{\\sigma}_t$：#28 的 $' + zH.toFixed(2) + '\\sigma$ 不变，$1\\sigma$ 从 $' +
               sigExPct.toFixed(2) + '\\%$ 拉到 $' + calPct.toFixed(2) + '\\%$，跌幅变成 $' + rNow.toFixed(2) + '\\%$');
           } else if (p < 0.80) {
@@ -779,7 +779,7 @@
         // ======================================================================
         // STATION ②  multiply by today's ruler: r = z · σ̂_t
         // ======================================================================
-        var a2 = sstep(0.285, 0.31, p) * (1 - sstep(0.555, 0.585, p));
+        var a2 = sstep(0.285, 0.31, p) * (1 - sstep(0.57, 0.595, p));
         if (a2 > 0.01) {
           var imp = (p >= 0.49 && p < 0.515) ? (1 - (p - 0.49) / 0.025) : 0;
           var shake = (imp > 0 && global.applyImpactShake) ? global.applyImpactShake(ctx, imp * 0.8, t, { maxAmp: 4 }) : null;
@@ -863,10 +863,10 @@
             }
           }
 
-          // z badge: the COUNT of σ blocks never changes
+          // z badge: anchored strictly to 510880
           var zt = sstep(0.38, 0.395, p);
-          drawTag(ctx, 'z = ' + (zH < 0 ? '−' : '') + zAbs.toFixed(2) + 'σ', BAR_X + BAR_W * 0.5 + 14, BASE2 + zAbs * u * 0.5 - (frac * u < 14 ? 8 : 0), {
-            size: 14, mono: true, weight: '800', color: C.gold, alpha: zt, glow: 'rgba(247,183,49,0.6)'
+          drawTag(ctx, 'z₈₈₀ = ' + (zH < 0 ? '−' : '') + zAbs.toFixed(2) + 'σ', BAR_X + BAR_W * 0.5 + 12, BASE2 + zAbs * u * 0.5 - (frac * u < 14 ? 8 : 0), {
+            size: 13.5, mono: true, weight: '800', color: C.gold, alpha: zt, glow: 'rgba(247,183,49,0.6)'
           });
 
           // The ruler: caliper spanning exactly one σ block
@@ -921,6 +921,12 @@
             drawTag(ctx, s0.toFixed(3) + ' → ' + P5.toFixed(3), TWIN_X, BASE2 + twinPx + 32, {
               size: 10.5, mono: true, align: 'center', color: C.title, alpha: sstep(0.6, 1, tw)
             });
+            drawTag(ctx, 'z₅₀ = ' + (z50 < 0 ? '−' : '') + Math.abs(z50).toFixed(2) + 'σ', TWIN_X + TWIN_W * 0.5 + 10, BASE2 + twinPx * 0.5 - 8, {
+              size: 12, mono: true, weight: '700', align: 'left', color: C.sky, alpha: sstep(0.6, 1, tw)
+            });
+            drawTag(ctx, '× σ̂₅₀ ' + sig50Pct.toFixed(2) + '%', TWIN_X + TWIN_W * 0.5 + 10, BASE2 + twinPx * 0.5 + 10, {
+              size: 10.5, mono: true, weight: '600', align: 'left', color: C.title, alpha: sstep(0.6, 1, tw)
+            });
           }
 
           ctx.restore();
@@ -930,8 +936,8 @@
         // ======================================================================
         // STATION ③ / ④  shared 510050 price chart (④ = zoom-out of ③)
         // ======================================================================
-        var a3 = sstep(0.575, 0.60, p);
-        var hand = sstep(0.555, 0.60, p);
+        var a3 = sstep(0.585, 0.61, p);
+        var hand = sstep(0.57, 0.61, p);
 
         // current price range: ③ tight around #28's path, ④ wide enough for the fan
         var c1 = [];

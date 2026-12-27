@@ -865,9 +865,11 @@
 
         // =====================================================================
         // BRIDGE STRIP (y = 172..198): Active Day Action Pill (0-4 字)
+        // Left-margin Y-axis title ('滞回带' + '|x_t|') stays strictly left of x=54
+        // so it NEVER collides with D1's '休眠锁零' pill (x=78..134) in Frame 1!
         // =====================================================================
-        drawTag(ctx, '滞回带', botPane.x + 2, 188, { size: 11, color: C.slate, align: 'left', weight: '700' });
-        drawMathSafe(ctx, '$|x_t|$', botPane.x + 48, 188, { size: 11.5, color: C.fut, align: 'left', baseline: 'middle' });
+        drawTag(ctx, '滞回带', botPane.x - 6, 185, { size: 10.5, color: C.slate, align: 'right', weight: '700' });
+        drawMathSafe(ctx, '$|x_t|$', botPane.x - 6, 201, { size: 11, color: C.fut, align: 'right', baseline: 'middle' });
 
         // Action tag pill linked vertically between active K-line and caliper
         var pTagPop = easeOutCubic(seg(localP, 0.08, 0.32));

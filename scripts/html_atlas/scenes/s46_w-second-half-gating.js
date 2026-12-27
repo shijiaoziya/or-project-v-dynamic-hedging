@@ -977,10 +977,13 @@
     ctx.stroke();
     setDashSafe(ctx, []);
 
-    // Minimal numeric Y-axis ticks (0, 0.05, 0.14)
+    // Minimal numeric Y-axis ticks (0, 0.05, 0.14) + crisp Y-axis identity tag "‖g‖ 信号"
     drawTag(ctx, '0.14', G.x - 5, G.y + 3, { size: 8, mono: true, color: C.muted, align: 'right' });
     drawTag(ctx, '0.05', G.x - 5, yRho, { size: 8.2, mono: true, color: C.gateRho, align: 'right', weight: '700' });
     drawTag(ctx, '0', G.x - 5, G.y + G.h - 2, { size: 8, mono: true, color: C.muted, align: 'right' });
+    dm(ctx, '\\|g\\|\\;\\text{信号}', G.x + 5, G.y + 7, {
+      size: 8.8, color: C.slate, align: 'left', baseline: 'middle', weight: '600'
+    });
 
     // Daily bars light up sequentially under the scan cursor (#756)
     var gBarW = Math.max(2.0, Math.min(11, stepX * 0.68));
@@ -1158,12 +1161,18 @@
     ctx.shadowBlur = 0;
     ctx.restore();
 
-    // Minimal pure-math axis & hyperbola symbols
+    // Minimal pure-math axis & hyperbola symbols + freshman plain-Chinese axis names
     dm(ctx, '\\hat{\\sigma}_{50}', origX + maxW + 10, origY, {
       size: 9.2, color: C.slate, align: 'left', baseline: 'middle'
     });
-    dm(ctx, '|\\mathbb{E}[z_{50}|\\text{尾}]|', origX - 6, origY - maxH * 0.5, {
+    drawTag(ctx, '预测波动', origX + maxW, origY + 12, {
+      size: 8.5, color: C.slate, align: 'right', baseline: 'middle', weight: '600'
+    });
+    dm(ctx, '|\\mathbb{E}[z_{50}|\\text{尾}]|', origX - 6, origY - maxH * 0.5 - 6, {
       size: 8.6, color: C.slate, align: 'right', baseline: 'middle'
+    });
+    drawTag(ctx, '尾部跌幅', origX - 6, origY - maxH * 0.5 + 8, {
+      size: 8.5, color: C.slate, align: 'right', baseline: 'middle', weight: '600'
     });
     // Tiny crimson rho symbol anchoring the equal-area hyperbola
     var yHypEnd = origY - ((rho * 100) / SIG_MAX / E_MAX) * maxH;
@@ -1365,9 +1374,15 @@
       ctx.restore();
     }
 
-    // Draw the ONLY two saturated gate walls: rho=0.05 (crimson) & theta=0.15 (amber)
+    // Draw the ONLY two saturated gate walls: rho=0.05 (内层DRO) & theta=0.15 (外层滞回)
     drawGateWall(wall1X, C.gateRho, wall1Shattered, wall1ImpactT, 101 + ep.idx * 17, '\\rho=' + rho.toFixed(2));
     drawGateWall(wall2X, C.gateTheta, wall2Shattered, wall2ImpactT, 203 + ep.idx * 19, '\\theta=' + thetaEnter.toFixed(2));
+    drawTag(ctx, '内层DRO', wall1X, wallBot + 12, {
+      size: 8.8, color: wall1Shattered ? C.emeraldBright : C.gateRho, align: 'center', baseline: 'middle', weight: '600'
+    });
+    drawTag(ctx, '外层滞回', wall2X, wallBot + 12, {
+      size: 8.8, color: wall2Shattered ? C.emeraldBright : C.gateTheta, align: 'center', baseline: 'middle', weight: '600'
+    });
 
     // Neutral metallic launcher breech
     var recoil = localP >= launchStart && localP < launchStart + 0.08
@@ -1506,11 +1521,11 @@
         ctx.shadowBlur = 0;
         ctx.restore();
 
-        // Crisp +2.70% riding directly above the unified emerald wake
+        // Crisp "+2.70% 避险增厚" riding directly above the unified emerald wake
         if (bU > 0.10) {
           var wAlpha = easeOutCubic(seg(bU, 0.10, 0.45));
-          drawMathPill(ctx, '+' + ep.alphaPct.toFixed(2) + '\\%', 656, railY - 26, {
-            size: 11.2, color: C.emeraldBright, border: C.emerald, align: 'center', padX: 7, padY: 2.5, alpha: wAlpha
+          drawMathPill(ctx, '+' + ep.alphaPct.toFixed(2) + '\\%\\;\\text{避险增厚}', 702, railY - 28, {
+            size: 9.6, color: C.emeraldBright, border: C.emerald, align: 'right', padX: 6, padY: 2.5, alpha: wAlpha
           });
         }
       }

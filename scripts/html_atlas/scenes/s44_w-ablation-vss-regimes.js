@@ -427,31 +427,56 @@
       weight: '700'
     });
 
-    // Draw 4 regime columns sequentially — strictly ONE lit focal regime at any moment!
+    // Top summary bar: in Climax (p >= 0.73), show `VSS = +0.63%（年化随机价值）` cleanly beside `SR 0.614`
+    if (isClimax && pClimaxBadge > 0.02) {
+      var vssExpr = '\\text{VSS}=+0.63\\%\\text{（年化随机价值）}';
+      var vssSz = 11;
+      var vssM = (typeof root.measureMath === 'function')
+        ? root.measureMath(ctx, vssExpr, { size: vssSz, weight: 'bold' })
+        : { width: 196, height: 12 };
+      var vssX = 132;
+      var vssY = 14;
+      var vssW = vssM.width + 18;
+      var vssH = 24;
+      ctx.save();
+      ctx.globalAlpha *= pClimaxBadge;
+      drawPill(ctx, vssX, vssY, vssW, vssH, 'rgba(15,23,42,0.92)', 'rgba(247,183,49,0.75)', 5);
+      drawMathSafe(ctx, vssExpr, vssX + vssW * 0.5, vssY + vssH * 0.5, {
+        size: vssSz,
+        color: C.spot,
+        align: 'center',
+        baseline: 'middle',
+        weight: 'bold'
+      });
+      ctx.restore();
+    }
+
+    // Draw 4 regime columns sequentially — spotlight active regime while keeping context legible!
     for (var r = 0; r < REGIMES.length; r++) {
       var rg = REGIMES[r];
       var colCenter = rx0 + (r + 0.5) * gw;
       var isLit = (r === activeIdx);
       var isCovid = (r === 1);
 
-      // Regime bottom label (uniformly <= 0.14 when inactive, bright when lit)
+      // Regime bottom label: bright when lit, clearly legible in Frame 3 climax (0.74) and soft context during sweep (0.42)
+      var inactiveLblCol = isClimax ? 'rgba(226,232,240,0.74)' : 'rgba(148,163,184,0.42)';
       drawMathSafe(ctx, rg.yearMath, colCenter - 16, 396, {
         size: 11,
-        color: isLit ? (isCovid && isClimax ? C.spot : C.text) : 'rgba(148,163,184,0.14)',
+        color: isLit ? (isCovid && isClimax ? C.spot : C.text) : inactiveLblCol,
         align: 'center',
         baseline: 'middle',
         weight: 'bold'
       });
       drawTag(ctx, rg.tag, colCenter + 22, 396, {
         size: 11,
-        color: isLit ? (isCovid && isClimax ? C.spot : C.slate) : 'rgba(148,163,184,0.14)',
-        weight: isLit ? '700' : '500'
+        color: isLit ? (isCovid && isClimax ? C.spot : C.slate) : inactiveLblCol,
+        weight: isLit ? '700' : '600'
       });
 
       if (p < rg.a) continue;
 
-      var barW = 34;
-      var barGap = 12;
+      var barW = 30;
+      var barGap = 10;
       var sX = colCenter - barW - barGap * 0.5;
       var mX = colCenter + barGap * 0.5;
 
@@ -471,8 +496,8 @@
       }
 
       var pCol = easeOutCubic(seg(p, rg.a, rg.b));
-      // Uniform <= 0.15 dimming for ALL inactive regimes (including 2018 in F3!)
-      var colAlpha = isLit ? 1.0 : 0.12;
+      // Keep inactive regimes clearly legible in Frame 3 climax (0.48) while 2020 shines at 1.0!
+      var colAlpha = isLit ? 1.0 : (isClimax ? 0.48 : 0.28);
 
       ctx.save();
       ctx.globalAlpha *= pCol * colAlpha;
@@ -523,7 +548,7 @@
         ctx.stroke();
       }
 
-      // Upward physical compression arrow + crisp `回撤减半` tag in 2020 climax!
+      // Upward physical compression arrow + `-9.28%` & `回撤减半` cleanly OUTSIDE the dashed box to the right!
       if (isCovid && isClimax && pShrinkDd > 0.08) {
         var fullBotY = rZero + Math.abs(rg.sDd) * scaleR;
         var curBotY = rZero + mDdH;
@@ -547,8 +572,16 @@
 
           if (pClimaxBadge > 0.02) {
             ctx.globalAlpha *= pClimaxBadge;
-            drawTag(ctx, '回撤减半', arrowX + 8, (fullBotY + curBotY) * 0.5, {
-              size: 10.5,
+            // `-9.28%` aligned with the compressed bar tip, strictly clear right of dashed box (`x = arrowX + 7 = 358`)
+            drawMathSafe(ctx, '-9.28\\%', arrowX + 7, curBotY, {
+              size: 11,
+              color: C.down,
+              align: 'left',
+              baseline: 'middle',
+              weight: 'bold'
+            });
+            drawTag(ctx, '回撤减半', arrowX + 7, curBotY + 18, {
+              size: 10,
               color: C.spot,
               align: 'left',
               weight: '700'
@@ -575,7 +608,7 @@
       if (rg.sRet >= 0) {
         ctx.fillStyle = C.spot;
         ctx.fillRect(sX, rZero - Math.max(2, sRetH), barW, Math.max(2, sRetH));
-      } else if (isLit) {
+      } else if (isLit || isClimax) {
         ctx.fillStyle = 'rgba(247,183,49,0.85)';
         ctx.fillRect(sX + 4, rZero, barW - 8, sRetH);
       }
@@ -589,8 +622,8 @@
         ctx.fillStyle = C.model;
         ctx.fillRect(mX, rZero - mRetH, barW, mRetH);
         ctx.restore();
-      } else if (isLit) {
-        // 2018 negative return bar (drawn only when lit so inactive 2018 never double-stacks opacity!)
+      } else if (isLit || isClimax) {
+        // 2018 negative return bar
         ctx.fillStyle = C.model;
         ctx.fillRect(mX + 4, rZero, barW - 8, mRetH);
       }
@@ -601,38 +634,15 @@
         ctx.save();
         ctx.globalAlpha *= lockA;
 
-        if (isCovid && isClimax) {
-          // FINAL CLIMAX FRAME: ONE headline number (`VSS = +0.63%`) + halved DD readout (`-9.28%`)
-          if (pClimaxBadge > 0.02) {
-            ctx.save();
-            ctx.globalAlpha *= pClimaxBadge;
-            drawMathPill(ctx, '\\text{VSS}=+0.63\\%', colCenter, rZero - mRetH - 28, {
-              size: 13.5,
-              color: C.spot,
-              bg: C.pillBg,
-              border: 'rgba(247,183,49,0.85)',
-              padX: 10,
-              padY: 5
-            });
-            // Compact drawdown readout cleanly beside the compressed bar tip (ZERO redundant DD sprawl)
-            drawMathSafe(ctx, '-9.28\\%', mX + barW * 0.5, rZero + mDdH + 15, {
-              size: 11,
-              color: C.down,
-              align: 'center',
-              baseline: 'middle',
-              weight: 'bold'
-            });
-            ctx.restore();
-          }
-        } else if (rg.mRet >= 0) {
-          // Non-climax positive regime spotlight: ONE crisp return pill above model bar
+        if (rg.mRet >= 0) {
+          // ALWAYS keep the bar's own return (`+14.29%` on 2020!) cleanly above the white Model bar
           drawMathPill(ctx, '+' + rg.mRet.toFixed(2) + '\\%', mX + barW * 0.5, rZero - mRetH - 16, {
-            size: 11.5,
+            size: isCovid && isClimax ? 12.5 : 11.5,
             color: C.model,
             bg: C.pillBg,
-            border: 'rgba(248,250,252,0.40)',
-            padX: 6,
-            padY: 3
+            border: isCovid && isClimax ? 'rgba(247,183,49,0.85)' : 'rgba(248,250,252,0.40)',
+            padX: isCovid && isClimax ? 8 : 6,
+            padY: isCovid && isClimax ? 4 : 3
           });
         } else {
           // 2018 Bear Market spotlight: `-11.41%` cleanly BELOW the entire negative bar (ZERO collision)

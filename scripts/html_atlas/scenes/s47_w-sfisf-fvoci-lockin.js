@@ -291,7 +291,7 @@
     ctx.restore();
   }
 
-  function drawSteelClasp(ctx, vx, vy, vr, side, glideProg, clickFlash, labelText, accentColor) {
+  function drawSteelClasp(ctx, vx, vy, vr, side, glideProg, clickFlash, labelText, glossText, accentColor) {
     // Sleek steel C-clasp gliding in horizontally from outside and snapping onto vault rim
     // side = -1 (left, FVOCI) or +1 (right, SFISF)
     if (glideProg <= 0.001) return;
@@ -359,8 +359,8 @@
     // Crisp minimal label anchored strictly BELOW the vault rim & OUTWARD from clasp jaws:
     // - Zero rim/clasp overlap in Beat 1 (even mid-glide at p=0.18!)
     // - Zero overlap with outer shield arc or deep-routed margin tether in Beat 3!
-    var settledX = vx + side * (vr * 0.64);
-    var ly = vy + vr + 24;
+    var settledX = vx + side * (vr * 0.72);
+    var ly = vy + vr + 20;
     var lx;
     if (glideProg < 0.72) {
       // Strictly outward & well below the gliding clasp jaws
@@ -389,6 +389,16 @@
       baseline: 'middle',
       alpha: alpha
     });
+    if (glossText) {
+      drawTag(ctx, glossText, lx, ly + 13, {
+        size: 9.0,
+        color: C.slate,
+        weight: '600',
+        align: 'center',
+        baseline: 'middle',
+        alpha: alpha * 0.92
+      });
+    }
   }
 
   function drawGoldenVault(ctx, vx, vy, vr, p, impactRecoil, clasp1Prog, clasp2Prog) {
@@ -469,9 +479,9 @@
       baseline: 'middle'
     });
 
-    // Two sleek steel clasps (left: FVOCI, right: SFISF)
-    drawSteelClasp(ctx, x, y, vr, -1, clasp1Prog, impactRecoil, '$\\mathrm{FVOCI}$', C.ice);
-    drawSteelClasp(ctx, x, y, vr, +1, clasp2Prog, impactRecoil * 0.5, '$\\mathrm{SFISF}$', C.amber);
+    // Two sleek steel clasps (left: FVOCI 会计锁仓, right: SFISF 央行质押)
+    drawSteelClasp(ctx, x, y, vr, -1, clasp1Prog, impactRecoil, '$\\mathrm{FVOCI}$', '会计锁仓', C.ice);
+    drawSteelClasp(ctx, x, y, vr, +1, clasp2Prog, impactRecoil * 0.5, '$\\mathrm{SFISF}$', '央行质押', C.amber);
 
     ctx.restore();
   }
@@ -750,15 +760,15 @@
       ctx.fill();
       ctx.restore();
 
-      // Rebounding crimson "卖出" whisper near snapped upper blade (keeps total tags <= 6!)
-      if (st < 0.72) {
-        drawTag(ctx, '卖出', upX - 2, upY - 22, {
-          size: 10.5,
-          color: C.redBright,
-          weight: '700',
-          alpha: fade * (1 - seg(st, 0.52, 0.72))
-        });
-      }
+      // Crisp crimson "卖出" label staying fully legible beside the snapped red scissor blades
+      drawTag(ctx, '卖出', upX - 2, upY - 22, {
+        size: 11.5,
+        color: C.redBright,
+        weight: '700',
+        align: 'center',
+        baseline: 'middle',
+        alpha: fade
+      });
 
       // 8 metallic blade splinters + 16 glowing golden/orange sparks rebounding leftward
       for (var k = 0; k < 24; k++) {
@@ -882,8 +892,8 @@
     }
 
     // Single crisp shield label above upper shield shoulder (zero overlap with K-line or coins)
-    dm(ctx, '$\\mathrm{IH} + \\text{平值认沽}$', scx - 86, scy - 76, {
-      size: 11.5,
+    dm(ctx, '$\\mathrm{IH}\\text{期货} + \\text{平值认沽}$', scx - 86, scy - 76, {
+      size: 11,
       color: C.cyan,
       weight: 'bold',
       align: 'center',

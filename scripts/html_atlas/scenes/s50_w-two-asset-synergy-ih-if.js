@@ -417,8 +417,8 @@
     var massY = massY0 + spotDy;
     var massR = 38;
 
-    var ihX = 556, ihY0 = 126, ihY = ihY0 + ihDy;
-    var ifX = 556, ifY0 = 296, ifY = ifY0 + ifDy;
+    var ihX = 544, ihY0 = 126, ihY = ihY0 + ihDy;
+    var ifX = 544, ifY0 = 296, ifY = ifY0 + ifDy;
     var nodeR = 24;
 
     // Subtle vertical oscillation rails so tracking lock vs lag is visible even in still frames
@@ -562,6 +562,11 @@
     ctx.beginPath(); ctx.arc(ihX, ihY, nodeR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.restore();
     drawTag(ctx, 'IH', ihX, ihY, { size: 15, color: C.cyanBright, align: 'center', weight: '800', mono: true });
+    if (!isDocked) {
+      drawTag(ctx, 'IH(50期货)', ihX + nodeR + 12, ihY, {
+        size: 11.5, color: C.cyanBright, align: 'left', weight: '700'
+      });
+    }
 
     // IF Anchor Node (Orange — loose & lagging)
     ctx.save();
@@ -573,6 +578,14 @@
     ctx.beginPath(); ctx.arc(ifX, ifY, nodeR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.restore();
     drawTag(ctx, 'IF', ifX, ifY, { size: 15, color: C.orange, align: 'center', weight: '800', mono: true });
+    if (!isDocked) {
+      drawTag(ctx, 'IF(300期货)', ifX + nodeR + 16, ifY - 8, {
+        size: 11.5, color: C.orange, align: 'left', weight: '700'
+      });
+      drawTag(ctx, '跟踪误差 2×', ifX + nodeR + 16, ifY + 10, {
+        size: 10.5, color: C.red, align: 'left', weight: '700'
+      });
+    }
 
     if (!isDocked) {
       drawTag(ctx, 'IH 胜过 IF', 28, 26, { size: 13.5, color: C.gold, align: 'left', weight: '700' });
@@ -613,32 +626,19 @@
         cam.apply(ctx);
 
         // =====================================================================
-        // ACT 1 -> DOCKING TRANSITION (Physical 510880 -> IH / IF Springs)
+        // ACT 1 (p = 0.00..0.34): Full-Screen Physical Springs — clean fade to alpha=0 (ZERO ghosting in Act 2!)
         // =====================================================================
         var fullRect = { x: 0, y: 0, w: WORLD_W, h: WORLD_H };
-        // Quiet <=17%-width thumbnail strictly OUTSIDE Act 2 plot axes (axX2=568) & below || (y=10..38)
-        var dockRect = { x: 584, y: 52, w: 120, h: 72 };
+        var springAlpha = 1 - easeOutCubic(seg(p, 0.28, 0.34));
 
-        var pDock = seg(p, 0.29, 0.37);
-        var pWipe2 = seg(p, 0.65, 0.72);
-        var springAlpha = (1 - 0.86 * easeInOutCubic(pDock)) * (1 - easeOutCubic(pWipe2));
-
-        if (springAlpha > 0.01) {
-          var drawRect = typeof root.tweenTransform === 'function'
-            ? root.tweenTransform(ctx, pDock, fullRect, dockRect)
-            : {
-                x: lerp(fullRect.x, dockRect.x, easeInOutCubic(pDock)),
-                y: lerp(fullRect.y, dockRect.y, easeInOutCubic(pDock)),
-                w: lerp(fullRect.w, dockRect.w, easeInOutCubic(pDock)),
-                h: lerp(fullRect.h, dockRect.h, easeInOutCubic(pDock))
-              };
-          drawSpringArena(ctx, drawRect, p, springAlpha, pDock > 0.45);
+        if (springAlpha > 0.001) {
+          drawSpringArena(ctx, fullRect, p, springAlpha, false);
         }
 
         // =====================================================================
-        // ACT 2 (p = 0.33..0.71): FULL-SCREEN (|x_fut|, x_put) Phase Portrait
+        // ACT 2 (p = 0.34..0.71): FULL-SCREEN (|x_fut|, x_put) Phase Portrait
         // =====================================================================
-        var pAct2In  = easeOutCubic(seg(p, 0.33, 0.39));
+        var pAct2In  = easeOutCubic(seg(p, 0.34, 0.40));
         var pAct2Out = 1 - easeOutCubic(seg(p, 0.65, 0.71));
         var act2Alpha = pAct2In * pAct2Out;
 
@@ -646,22 +646,22 @@
           ctx.save();
           ctx.globalAlpha *= act2Alpha;
 
-          var axX = 94, axY = 56, axW = 474, axH = 316;
-          var axX2 = axX + axW; // 568 (16px clear left of docked springs at x=584!)
+          var axX = 96, axY = 56, axW = 540, axH = 316;
+          var axX2 = axX + axW; // 636 (cleanly centered full-screen stage, zero right-edge ghost!)
           var axY2 = axY + axH; // 372
 
           function mapX(xf) { return axX + (clamp(xf, 0, 0.80) / 0.80) * axW; }
           function mapY(xp) { return axY2 - (clamp(xp, 0, 0.65) / 0.65) * axH; }
 
           // Cluster sequential animation progress
-          var pDormant = easeOutCubic(seg(p, 0.34, 0.42));
+          var pDormant = easeOutCubic(seg(p, 0.35, 0.42));
           var pIhGlide = easeOutCubic(seg(p, 0.41, 0.49));
           var pJoint   = easeOutCubic(seg(p, 0.48, 0.61));
           var pPutOnly = easeOutCubic(seg(p, 0.52, 0.60));
 
-          // Active cluster spotlighting: only the currently forming cluster is at 100% label alpha!
-          var aDormLbl = pDormant * (1 - 0.62 * seg(p, 0.43, 0.50));
-          var aIhLbl   = seg(pIhGlide, 0.35, 0.90) * (1 - 0.62 * seg(p, 0.50, 0.54));
+          // Active cluster spotlighting while keeping 83.4% + 3.7% + 12.9% = 100% cleanly legible!
+          var aDormLbl = pDormant * (1 - 0.30 * seg(p, 0.43, 0.50));
+          var aIhLbl   = seg(pIhGlide, 0.35, 0.90) * (1 - 0.25 * seg(p, 0.50, 0.54));
           var aJntLbl  = seg(pJoint, 0.25, 0.78);
 
           drawTag(ctx, '双工具分工', 28, 26, { size: 13.5, color: C.cyan, align: 'left', weight: '700' });
@@ -827,7 +827,8 @@
             ctx.fill();
             ctx.stroke();
             ctx.restore();
-            drawTag(ctx, '仅IH', ihMeanX + 18, axY2 - 22, {
+            var ihSlicePct = Math.max(0, 100 - Number(D.dormantPct.toFixed(1)) - Number(D.jointPct.toFixed(1)));
+            drawTag(ctx, '仅IH ' + ihSlicePct.toFixed(1) + '%', ihMeanX + 16, axY2 - 22, {
               size: 12.5, color: C.cyanBright, align: 'left', weight: '800', alpha: aIhLbl
             });
           }
@@ -980,7 +981,7 @@
           // Bar 2 climbs toward 0.130 first, then CRACKS & SINKS down to 0.083!
           var pBar2Climb = easeOutCubic(seg(p, 0.80, 0.85));
           var pBar2Crack = easeInOutCubic(seg(p, 0.85, 0.92));
-          var pStamp = easeOutBack(seg(p, 0.88, 0.96));
+          var pStamp = easeOutBack(seg(p, 0.86, 0.92));
 
           // Gently dim Bar 1 once Bar 2's fracture climax hits, keeping IH+Put winner & cracked IH+IF sharp
           var dimBar1 = 1 - 0.35 * pBar2Crack;
@@ -1123,15 +1124,16 @@
             });
           }
 
-          // Final Climax Stamp "共线退化" above the fractured sinking 3rd bar!
+          // Final Climax Stamp "共线退化" + 1-line freshman gloss above the fractured sinking 3rd bar!
           if (pStamp > 0.05) {
-            var yStamp = mapSR(D.bars[2].sharpe) - 44;
+            var aStamp = clamp01(pStamp);
+            var yStamp = mapSR(D.bars[2].sharpe) - 62;
             ctx.save();
-            ctx.globalAlpha *= clamp01(pStamp);
+            ctx.globalAlpha *= aStamp;
             ctx.translate(colXs[2], yStamp);
-            var sc = lerp(1.35, 1.0, clamp01(pStamp));
+            var sc = lerp(1.30, 1.0, aStamp);
             ctx.scale(sc, sc);
-            roundRectPath(ctx, -40, -13, 80, 26, 5);
+            roundRectPath(ctx, -40, -12, 80, 24, 5);
             ctx.fillStyle = 'rgba(239,83,80,0.18)';
             ctx.fill();
             ctx.strokeStyle = C.red;
@@ -1140,7 +1142,10 @@
             ctx.restore();
 
             drawTag(ctx, '共线退化', colXs[2], yStamp, {
-              size: 12.5, color: C.red, align: 'center', weight: '800', alpha: clamp01(pStamp)
+              size: 12.5, color: C.red, align: 'center', weight: '800', alpha: aStamp
+            });
+            drawTag(ctx, '两期货高度相关 → 过拟合', colXs[2], yStamp + 22, {
+              size: 10.0, color: '#fca5a5', align: 'center', weight: '600', alpha: aStamp
             });
           }
 

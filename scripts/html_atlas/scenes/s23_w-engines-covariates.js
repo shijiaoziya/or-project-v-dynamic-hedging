@@ -393,7 +393,7 @@
         // Synchronized Vertical Time Cursor sweeping 510880, IV, Skew, Basis
         // -> firing 11 colored particles along tethers when anomalies hit
         // ===================================================================
-        var tvX = 1068, tvW = 286;
+        var tvX = 1072, tvW = 282;
         var p1Y = 56,  p1H = 98;    // 510880 TV K-lines
         var p2Y = 162, p2H = 58;    // IV sub-pane
         var p3Y = 228, p3H = 58;    // Skew sub-pane
@@ -427,9 +427,9 @@
         }
         drawTag(ctx, '510880', tvX - 10, p1Y + p1H * 0.5, { size: 11, color: C.spot, align: 'right', mono: true });
 
-        // 2. Aligned IV Sub-Pane (name ONLY)
+        // 2. Aligned IV Sub-Pane
         drawGrid(ctx, tvX, p2Y, tvW, p2H, 4, 2);
-        drawTag(ctx, 'IV', tvX - 10, p2Y + p2H * 0.5, { size: 11, color: C.put, align: 'right', mono: true });
+        drawTag(ctx, 'IV 隐波', tvX - 10, p2Y + p2H * 0.5, { size: 10.5, color: C.put, align: 'right' });
         ctx.strokeStyle = C.put;
         ctx.lineWidth = 2.0;
         ctx.beginPath();
@@ -440,9 +440,9 @@
         }
         ctx.stroke();
 
-        // 3. Aligned Skew Sub-Pane (name ONLY)
+        // 3. Aligned Skew Sub-Pane
         drawGrid(ctx, tvX, p3Y, tvW, p3H, 4, 2);
-        drawTag(ctx, 'Skew', tvX - 10, p3Y + p3H * 0.5, { size: 11, color: C.up, align: 'right', mono: true });
+        drawTag(ctx, 'Skew 偏度', tvX - 10, p3Y + p3H * 0.5, { size: 10.5, color: C.up, align: 'right' });
         var stepBar = (tvW - 12) / nC;
         for (var skI = 0; skI < nC; skI++) {
           var skH = ((skewSeries[skI] - 0.95) / 1.0) * (p3H - 14);
@@ -451,9 +451,9 @@
           ctx.fillRect(skX, p3Y + p3H - 6 - Math.max(2, skH), Math.max(2, stepBar * 0.65), Math.max(2, skH));
         }
 
-        // 4. Aligned Basis Sub-Pane (name ONLY)
+        // 4. Aligned Basis Sub-Pane
         drawGrid(ctx, tvX, p4Y, tvW, p4H, 4, 2);
-        drawTag(ctx, 'Basis', tvX - 10, p4Y + p4H * 0.5, { size: 11, color: C.fut, align: 'right', mono: true });
+        drawTag(ctx, 'Basis 基差', tvX - 10, p4Y + p4H * 0.5, { size: 10.5, color: C.fut, align: 'right' });
         for (var baI = 0; baI < nC; baI++) {
           var baH = (Math.abs(basisSeries[baI]) / 1.2) * (p4H - 18);
           var baX = tvX + 6 + baI * stepBar;

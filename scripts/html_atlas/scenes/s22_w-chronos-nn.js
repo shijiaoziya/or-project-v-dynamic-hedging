@@ -277,8 +277,8 @@
             highlightColor: 'rgba(247,183,49,0.12)'
           });
         }
-        drawTag(ctx, '510880', chartX + 4, kTopY + 8, { size: 9, color: C.title, mono: true });
-        drawTag(ctx, '252日', chartX + chartW - 4, kTopY + 8, { size: 9, color: C.gold, align: 'right' });
+        drawTag(ctx, '510880', chartX + 2, kTopY - 12, { size: 9.5, color: C.title, mono: true });
+        drawTag(ctx, '252日', chartX + chartW - 2, kTopY - 12, { size: 9.5, color: C.gold, align: 'right' });
 
         ctx.strokeStyle = 'rgba(148,163,184,0.24)';
         ctx.lineWidth = 1;
@@ -318,7 +318,7 @@
         dm(ctx, endRv.toFixed(2) + '\\%', chartX + chartW - 4, rvSubY + 8, { size: 9, color: C.gold, weight: 'bold', align: 'right', baseline: 'middle', mathMode: true });
 
         // 11 Covariate nodes
-        var covNames = ['IV 41%', '偏度', '期限', '情绪', '基差', '跨标的', '成交量', 'PCR', '利率', '动量', '日历'];
+        var covNames = ['IV 41%', '偏度', '期限', '情绪', '基差', '跨标的', '成交量', 'PCR 沽购比', '利率', '动量', '日历'];
         var covNodes = [];
         var covX = 286;
         for (var cv = 0; cv < 11; cv++) {
@@ -841,6 +841,9 @@
         ctx.moveTo(distL - 8, yLower); ctx.lineTo(distR, yLower);
         ctx.stroke();
         ctx.restore();
+
+        drawTag(ctx, '25%', distR, yUpper - 10, { size: 10, color: C.ivory, align: 'right', mono: true });
+        drawTag(ctx, '0.5%', distR, yLower + 12, { size: 10, color: C.ivory, align: 'right', mono: true });
 
         ctx.strokeStyle = 'rgba(148,163,184,0.35)';
         ctx.lineWidth = 1.2;

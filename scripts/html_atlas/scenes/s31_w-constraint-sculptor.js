@@ -261,10 +261,10 @@
         ctx.stroke();
         ctx.restore();
 
-        // C1 & C2 micro-tags (above top edge & left of left edge, clear of forbidden quadrants)
+        // C1 & C2 micro-tags (C1 shifted left over x=-0.85 so zero collision with (-0.50, 1))
         ctx.save();
         ctx.globalAlpha = p < 0.28 ? pCarve : (knifeProg > 0.4 ? 0.25 : 0.45);
-        drawMathSafe(ctx, '$C_1:\\,-1 \\le x_{\\text{fut}} \\le 0$', mapX(-0.50), mapY(1) - 24, {
+        drawMathSafe(ctx, '$C_1:\\,-1 \\le x_{\\text{fut}} \\le 0$', mapX(-0.85), mapY(1) - 26, {
           size: 10, color: C.fut, align: 'center'
         });
         drawMathSafe(ctx, '$C_2:\\,0 \\le x_{\\text{put}} \\le 1$', mapX(-1) - 10, mapY(0.50), {
@@ -430,20 +430,23 @@
           drawTag(ctx, '30% 红线', tankX + tankW * 0.5, y30 - 12, { size: 10, color: C.up, align: 'center' });
           drawTag(ctx, '3,000万', tankX + tankW * 0.5, tankY - 14, { size: 10.5, color: C.text, align: 'center' });
 
-          // Live fluid component labels
-          if (yBot - yFutTop > 18) {
-            drawTag(ctx, (futCost * 100).toFixed(0) + '%', tankX + tankW * 0.5, (yBot + yFutTop) * 0.5, {
+          // Live fluid component labels (exact integer sum so stacked bars always match total)
+          var futPctInt = Math.round(futCost * 100);
+          var putPctInt = Math.round(putCost * 100);
+          var totPctStr = (futPctInt + putPctInt).toFixed(1) + '%';
+
+          if (yBot - yFutTop > 15) {
+            drawTag(ctx, '期货 ' + futPctInt + '%', tankX + tankW * 0.5, (yBot + yFutTop) * 0.5, {
               size: 10, color: '#e0f2fe', align: 'center', mono: true
             });
           }
-          if (yFutTop - yTotTop > 18) {
-            drawTag(ctx, (putCost * 100).toFixed(0) + '%', tankX + tankW * 0.5, (yFutTop + yTotTop) * 0.5, {
+          if (yFutTop - yTotTop > 15) {
+            drawTag(ctx, '期权 ' + putPctInt + '%', tankX + tankW * 0.5, (yFutTop + yTotTop) * 0.5, {
               size: 10, color: '#f3e8ff', align: 'center', mono: true
             });
           }
 
           // Total percentage & P/S readout below tank
-          var totPctStr = (totCost * 100).toFixed(1) + '%';
           drawTag(ctx, totPctStr + (overBudget ? ' 超限!' : ''), tankX + tankW * 0.5, tankY + tankH + 16, {
             size: 11.5, color: overBudget ? C.up : C.spot, align: 'center', mono: true
           });

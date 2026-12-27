@@ -407,7 +407,7 @@
     }
     var span = Math.max(0.05, maxP - minP);
     minP -= span * 0.10;
-    maxP += span * 0.14;
+    maxP += span * 0.22;
 
     return {
       candles: candles,
@@ -855,6 +855,14 @@
                   align: 'center'
                 });
               }
+              if (b1EndX - b1StartX >= 50) {
+                drawTag(ctx, '当期落地', (b1StartX + b1EndX) * 0.5, topRect.y + 10, {
+                  size: 9.5,
+                  color: C.fut,
+                  align: 'center',
+                  weight: '700'
+                });
+              }
             }
 
             if (b2EndX > b1EndX + 8) {
@@ -883,6 +891,14 @@
                   size: 10,
                   color: C.putBright,
                   align: 'center'
+                });
+              }
+              if (b2EndX - b1EndX >= 64) {
+                drawTag(ctx, '预判·次日重算', (b1EndX + b2EndX) * 0.5, topRect.y + 10, {
+                  size: 9.2,
+                  color: C.putBright,
+                  align: 'center',
+                  weight: '700'
                 });
               }
             }
@@ -1080,10 +1096,19 @@
           var curPtX = idxToX(curIdx);
           var curPtY = posToY(xV2[curIdx]);
           if (curIdx >= 6) {
-            // Keep the textbook 02-28 crash peak subtly labeled once passed so the crash->rebound pair is unmistakable
-            drawTag(ctx, '跌→猛加', idxToX(5), Math.max(botRect.y + 12, posToY(xV2[5]) - 14), {
+            // Keep the textbook 02-28 crash peak subtly labeled once passed
+            drawTag(ctx, '跌→猛加', idxToX(5), Math.max(botRect.y + 12, posToY(xV2[5]) - 15), {
               size: 9.5,
               color: curIdx === 6 ? C.coral : 'rgba(251,113,133,0.72)',
+              weight: '700'
+            });
+          }
+          if (curIdx >= 7) {
+            // Always keep the 03-02 rebound trough tag visible cleanly below the trough (zero sawtooth collision!)
+            drawTag(ctx, '涨→猛砍', idxToX(6), Math.min(botRect.y + botRect.h - 11, posToY(xV2[6]) + 17), {
+              size: 9.5,
+              color: 'rgba(247,183,49,0.82)',
+              align: 'center',
               weight: '700'
             });
           }
@@ -1091,9 +1116,14 @@
             if (typeof root.drawImpactFlash === 'function' && fracDay < 0.72) {
               root.drawImpactFlash(ctx, curPtX, curPtY, 24, fracDay / 0.72, { color: C.coral, sparks: 6 });
             }
-            drawTag(ctx, '跌→猛加', clamp(curPtX, plotX + 34, plotX + plotW - 34), Math.max(botRect.y + 12, curPtY - 16), {
+            // If next bar rises even higher (e.g. 03-06 -> 03-09), lift & shift cleanly left-above so zero line/dot collision!
+            var nextRises = (curIdx < N_BARS - 1 && xV2[curIdx + 1] > xV2[curIdx] + 0.04);
+            var peakLblX = nextRises ? Math.max(plotX + 42, curPtX - 8) : clamp(curPtX, plotX + 34, plotX + plotW - 34);
+            var peakLblY = Math.max(botRect.y + 12, (nextRises ? Math.min(curPtY, v2HeadY) - 18 : curPtY - 18));
+            drawTag(ctx, '跌→猛加', peakLblX, peakLblY, {
               size: 10.5,
               color: C.coral,
+              align: nextRises ? 'right' : 'center',
               weight: '700'
             });
           } else if (curStepDelta <= -0.24 && rets[curIdx] > 0) {
@@ -1101,14 +1131,12 @@
               root.drawImpactFlash(ctx, curPtX, curPtY, 22, fracDay / 0.72, { color: C.spot, sparks: 5 });
             }
             var slashRight = curPtX + 24 < plotX + plotW - 44;
-            drawTag(ctx, '涨→急砍', slashRight ? curPtX + 20 : curPtX - 20, clamp(curPtY + 2, botRect.y + 16, botRect.y + botRect.h - 14), {
+            drawTag(ctx, '涨→猛砍', slashRight ? curPtX + 20 : curPtX - 20, clamp(curPtY + 2, botRect.y + 16, botRect.y + botRect.h - 14), {
               size: 10.5,
               color: C.spot,
               align: slashRight ? 'left' : 'right',
               weight: '700'
             });
-          } else if (curIdx >= 7) {
-            drawTag(ctx, '涨→急砍', idxToX(6) + 18, posToY(xV2[6]) + 2, { size: 9.5, color: 'rgba(247,183,49,0.72)', align: 'left', weight: '700' });
           }
 
           // Synchronized Red Mini Turnover Odometer on Right (x = 666)

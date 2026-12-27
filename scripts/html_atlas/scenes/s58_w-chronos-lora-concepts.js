@@ -1031,7 +1031,7 @@
         // ===================================================================
         // ACT 3 (p = 0.497..0.756): LoRA Low-Rank Decomposition W = W_0 + B*A
         // ===================================================================
-        var act3In = easeOutCubic(seg(p, 0.497, 0.524));
+        var act3In = easeOutCubic(seg(p, 0.497, 0.514));
         var act3Out = 1 - easeInOutCubic(seg(p, 0.734, 0.756));
         var act3A = act3In * act3Out;
 
@@ -1039,10 +1039,10 @@
           ctx.save();
           ctx.globalAlpha = act3A;
 
-          var pW0    = easeOutCubic(seg(p, 0.512, 0.562));
-          var pLoRA  = easeOutCubic(seg(p, 0.560, 0.625));
-          var pMerge = easeOutCubic(seg(p, 0.620, 0.680));
-          var pFoot3 = easeOutCubic(seg(p, 0.665, 0.705));
+          var pW0    = easeOutCubic(seg(p, 0.498, 0.518));
+          var pLoRA  = easeOutCubic(seg(p, 0.506, 0.532));
+          var pMerge = easeOutCubic(seg(p, 0.516, 0.544));
+          var pFoot3 = easeOutCubic(seg(p, 0.530, 0.555));
 
           // Top master equation
           drawMathBare(ctx, '$h = W_0 x + \\Delta W x = W_0 x + B(A x),\\quad r = 8 \\ll d$', 390, 32, {

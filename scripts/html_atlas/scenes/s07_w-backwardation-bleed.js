@@ -179,6 +179,9 @@
         var act1From = { x: 58, y: 34, w: 634, h: 332 };
         var act1To   = { x: 56, y: 24, w: 126, h: 72 };
         var fullA = 1 - easeInOutCubic(pDock);
+        // Fade out all Act 1 text/axis labels BEFORE docking starts (p = 0.44..0.50)
+        // so zero residual text collides with Pane 2 during the shrink transition.
+        var textA = 1 - easeOutCubic(seg(p, 0.44, 0.50));
 
         function drawAct1(c2d, rect) {
           var minP = 2.987;
@@ -188,24 +191,24 @@
             return rect.y + rect.h - ((val - minP) / (maxP - minP)) * rect.h;
           }
 
-          // Top header micro-tags (Act 1 only; no redundant docked title)
-          if (fullA > 0.15) {
+          // Top header micro-tags (Act 1 only; fade out before docking)
+          if (textA > 0.02) {
             drawTag(c2d, '510050', rect.x + 4, rect.y - 12, {
-              size: 11.5, color: C.spot, align: 'left', mono: true, alpha: fullA
+              size: 11.5, color: C.spot, align: 'left', mono: true, alpha: textA
             });
             drawTag(c2d, '现货 3.00', rect.x + 60, rect.y - 12, {
-              size: 11, color: C.title, align: 'left', alpha: fullA
+              size: 11, color: C.title, align: 'left', alpha: textA
             });
           }
 
-          // Y-axis ticks & horizontal grid (fade out cleanly as it docks)
-          if (fullA > 0.08) {
+          // Y-axis ticks & horizontal grid (fade out before docking)
+          if (textA > 0.02) {
             var yTicks1 = [2.988, 2.990, 2.995, 3.000, 3.005];
             for (var i = 0; i < yTicks1.length; i++) {
               var pv = yTicks1[i];
               var gy = y1(pv);
               c2d.save();
-              c2d.globalAlpha *= fullA;
+              c2d.globalAlpha *= textA;
               c2d.strokeStyle = Math.abs(pv - 3.00) < 1e-4 ? 'rgba(247,183,49,0.28)' : C.grid;
               c2d.lineWidth = Math.abs(pv - 3.00) < 1e-4 ? 1.2 : 1;
               c2d.beginPath();
@@ -219,7 +222,7 @@
                 color: Math.abs(pv - 3.00) < 1e-4 ? C.spot : C.muted,
                 align: 'right',
                 mono: true,
-                alpha: fullA
+                alpha: textA
               });
             }
           }
@@ -235,15 +238,15 @@
           c2d.stroke();
           c2d.restore();
 
-          if (fullA > 0.15) {
+          if (textA > 0.02) {
             drawMathSafe(c2d, 't=0', rect.x + 4, rect.y + rect.h + 14, {
-              size: 10.5, color: C.muted, align: 'left', alpha: fullA
+              size: 10.5, color: C.muted, align: 'left', alpha: textA
             });
             drawTag(c2d, '到期', rect.x + rect.w - 16, rect.y + rect.h + 14, {
-              size: 10.5, color: C.muted, align: 'right', alpha: fullA
+              size: 10.5, color: C.muted, align: 'right', alpha: textA
             });
             drawMathSafe(c2d, 'T', rect.x + rect.w - 2, rect.y + rect.h + 14, {
-              size: 10.5, color: C.ivory, align: 'right', alpha: fullA
+              size: 10.5, color: C.ivory, align: 'right', alpha: textA
             });
           }
 
@@ -275,8 +278,8 @@
           c2d.restore();
 
           // Theoretical F = S e^{r\tau} dashed curve + 3 downward pressure pointers (Act 1)
-          if (fullA > 0.12) {
-            var theoAlpha = lerp(0.45, 1.0, easeOutCubic(seg(p, 0.03, 0.20))) * fullA;
+          if (textA > 0.02) {
+            var theoAlpha = lerp(0.45, 1.0, easeOutCubic(seg(p, 0.03, 0.20))) * textA;
             c2d.save();
             c2d.globalAlpha *= theoAlpha;
             c2d.strokeStyle = 'rgba(226,232,240,0.55)';
@@ -316,7 +319,7 @@
 
             // Discount caliper at t=0 (3.000 vs 2.9895)
             c2d.save();
-            c2d.globalAlpha *= fullA;
+            c2d.globalAlpha *= textA;
             c2d.strokeStyle = C.down;
             c2d.lineWidth = 1.6;
             c2d.beginPath();
@@ -327,12 +330,12 @@
             c2d.stroke();
             c2d.restore();
 
-            drawBackdropPill(c2d, x1(0.025), y1(2.9948) - 9, 88, 18, 4, fullA);
+            drawBackdropPill(c2d, x1(0.025), y1(2.9948) - 9, 88, 18, 4, textA);
             drawTag(c2d, '贴水', x1(0.032), y1(2.9948), {
-              size: 11, color: C.down, align: 'left', alpha: fullA
+              size: 11, color: C.down, align: 'left', alpha: textA
             });
             drawMathSafe(c2d, '-0.35\\%', x1(0.072), y1(2.9948), {
-              size: 11, color: C.down, align: 'left', alpha: fullA
+              size: 11, color: C.down, align: 'left', alpha: textA
             });
           }
 
@@ -371,13 +374,13 @@
           c2d.arc(x1(0), y1(2.9895), lerp(2.8, 4.4, fullA), 0, Math.PI * 2);
           c2d.fill();
 
-          if (fullA > 0.12) {
-            drawBackdropPill(c2d, x1(0.02), y1(2.9895) + 6, 146, 19, 4, fullA);
+          if (textA > 0.02) {
+            drawBackdropPill(c2d, x1(0.02), y1(2.9895) + 6, 146, 19, 4, textA);
             drawTag(c2d, 'F0 = 2.9895', x1(0.028), y1(2.9895) + 15.5, {
-              size: 10.5, color: C.fut, align: 'left', mono: true, alpha: fullA
+              size: 10.5, color: C.fut, align: 'left', mono: true, alpha: textA
             });
             drawTag(c2d, '卖 2.9895', x1(0.152), y1(2.9895) + 15.5, {
-              size: 10, color: C.text, align: 'left', alpha: fullA
+              size: 10, color: C.text, align: 'left', alpha: textA
             });
           }
 
@@ -390,16 +393,16 @@
           }
 
           // Impact flash at expiry T (p = 0.44..0.52)
-          if (fullA > 0.25 && p >= 0.43 && p <= 0.54 && typeof root.drawImpactFlash === 'function') {
-            var impP = seg(p, 0.44, 0.53);
+          if (textA > 0.05 && p >= 0.43 && p <= 0.50 && typeof root.drawImpactFlash === 'function') {
+            var impP = seg(p, 0.44, 0.50);
             root.drawImpactFlash(c2d, x1(1), y1(3.000), 22, impP, {
               color: C.up, sparks: 6
             });
           }
 
           // Expiry forced buyback label lifted cleanly above right-hand K-lines
-          if (fullA > 0.12 && pConv > 0.85) {
-            var endA = seg(pConv, 0.85, 1.0) * fullA;
+          if (textA > 0.02 && pConv > 0.85) {
+            var endA = seg(pConv, 0.85, 1.0) * textA;
             var buyLabelY = y1(3.0056);
             c2d.save();
             c2d.globalAlpha *= endA * 0.7;
@@ -417,8 +420,8 @@
             });
           }
 
-          if (fullA > 0.12 && pConv > 0.35) {
-            var gapA = easeOutCubic(seg(pConv, 0.35, 0.72)) * fullA;
+          if (textA > 0.02 && pConv > 0.35) {
+            var gapA = easeOutCubic(seg(pConv, 0.35, 0.72)) * textA;
             var gapY = y1(2.9895);
             c2d.save();
             c2d.globalAlpha *= gapA * 0.65;

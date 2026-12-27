@@ -252,7 +252,8 @@
         drawTag(ctx, '权利金', pL + 36, topY - 12, { size: 11, color: C.title, align: 'left' });
 
         drawTag(ctx, '凸性', pL + 2, botY - 12, { size: 11, color: C.title, align: 'left' });
-        drawMathSafe(ctx, '\\Gamma(S)', pL + 28, botY - 12, { size: 12, color: C.text, align: 'left', weight: 'bold' });
+        drawMathSafe(ctx, '\\Gamma(S) = \\partial^2 P / \\partial S^2', pL + 28, botY - 12, { size: 11.5, color: C.text, align: 'left', weight: 'bold' });
+        drawTag(ctx, '（越跌加速越快）', pL + 136, botY - 12, { size: 10.5, color: C.spot, align: 'left', weight: '600' });
 
         // Top-right strike legend (compact, zero curve overlap)
         var legX = pL + pw - 4;
@@ -297,9 +298,9 @@
         // Non-overlapping callout labels with leader lines at S = 3.00
         // Placed in the curve-free upper-right open space (S >= 3.08, y <= 165)
         var callouts = [
-          { idx: 2, xBox: mapX(3.08), yBox: 112, label: '实值 0.3011' }, // K=3.30
-          { idx: 1, xBox: mapX(3.14), yBox: 138, label: '平值 0.0790' }, // K=3.00
-          { idx: 0, xBox: mapX(3.22), yBox: 162, label: '虚值 0.0050' }  // K=2.70
+          { idx: 2, xBox: mapX(3.08), yBox: 112, w: 118, label: '实值(K>S) 0.3011' }, // K=3.30
+          { idx: 1, xBox: mapX(3.12), yBox: 138, w: 148, label: '平值(K=S 凸性最大) 0.0790' }, // K=3.00
+          { idx: 0, xBox: mapX(3.22), yBox: 162, w: 118, label: '虚值(K<S) 0.0050' }  // K=2.70
         ];
 
         for (var ci = 0; ci < callouts.length; ci++) {
@@ -329,11 +330,11 @@
           ctx.fill();
 
           // Clean pill badge
-          var pillW = 78;
+          var pillW = co.w;
           var pillH = 18;
           drawPill(ctx, co.xBox, co.yBox - pillH * 0.5, pillW, pillH, C.panel, stC.isHero ? C.put : 'rgba(148,163,184,0.30)', 4);
           drawTag(ctx, co.label, co.xBox + pillW * 0.5, co.yBox + 0.5, {
-            size: 10.5,
+            size: 10,
             color: stC.isHero ? C.hedged : stC.color,
             mono: true,
             weight: stC.isHero ? 'bold' : '600'
@@ -357,9 +358,9 @@
           ctx.fillRect(barX - 3, topBot - barH, 6, barH);
           ctx.strokeRect(barX - 3, topBot - barH, 6, barH);
 
-          // Leader line into open corridor between ITM & ATM curves (S ~ 2.85, y ~ 158)
-          var rLabelX = spotX - 20;
-          var rLabelY = 158;
+          // Leader line into open corridor between ITM & ATM curves (S ~ 2.72..2.88, y ~ 132..164)
+          var rLabelX = mapX(2.88);
+          var rLabelY = 148;
           ctx.strokeStyle = 'rgba(247,183,49,0.70)';
           ctx.lineWidth = 1.1;
           ctx.beginPath();
@@ -367,11 +368,14 @@
           ctx.lineTo(rLabelX, rLabelY);
           ctx.stroke();
 
-          var rPillW = 114;
-          var rPillH = 20;
+          var rPillW = 116;
+          var rPillH = 30;
           drawPill(ctx, rLabelX - rPillW, rLabelY - rPillH * 0.5, rPillW, rPillH, C.panel, 'rgba(247,183,49,0.65)', 4);
-          drawMathSafe(ctx, '0.0790 / 3.00 = 2.63\\%', rLabelX - rPillW * 0.5, rLabelY + 0.5, {
-            size: 10.5, color: C.spot, align: 'center', weight: 'bold'
+          drawTag(ctx, '保费率', rLabelX - rPillW * 0.5, rLabelY - 7, {
+            size: 10, color: C.spot, align: 'center', weight: 'bold'
+          });
+          drawMathSafe(ctx, '0.0790 / 3.00 = 2.63\\%', rLabelX - rPillW * 0.5, rLabelY + 7, {
+            size: 10, color: C.spot, align: 'center', weight: 'bold'
           });
           ctx.restore();
         }
