@@ -128,6 +128,28 @@
     ctx.restore();
   }
 
+  function applyCamSafe(ctx, w, h, worldW, worldH, keyframes, p) {
+    if (typeof global.applyCamera === 'function') {
+      return global.applyCamera(ctx, w, h, worldW, worldH, keyframes, p);
+    }
+    var safeW = Math.max(1, w - 24);
+    var safeH = Math.max(1, h - 24);
+    var scale = Math.min(safeW / Math.max(1, worldW), safeH / Math.max(1, worldH));
+    return {
+      cx: worldW * 0.5,
+      cy: worldH * 0.5,
+      zoom: 1.0,
+      scale: scale,
+      apply: function (c) {
+        c.save();
+        c.translate(w * 0.5, h * 0.5);
+        c.scale(scale, scale);
+        c.translate(-worldW * 0.5, -worldH * 0.5);
+      },
+      reset: function (c) { c.restore(); }
+    };
+  }
+
   function setSubSafe(stage, text) {
     if (typeof global.setCinemaSubtitle === 'function') {
       global.setCinemaSubtitle(stage, text);
@@ -443,77 +465,63 @@
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        var padL = 44, padR = 32, padT = 26, padB = 40;
-        var plotW = w - padL - padR;
-        var plotH = h - padT - padB;
-
+        var worldW = 760, worldH = 390;
+        var p = clamp(t / dur, 0, 1);
         var isManual = manualYearIdx !== null;
         var yrFloat = isManual
           ? manualYearIdx
-          : lerp(idx2019, idx2025, seg(t, 2.1, 5.4, easeInOutCubic));
+          : lerp(idx2019, idx2025, seg(t, 1.5, 4.4, easeInOutCubic));
         var idx0 = Math.floor(yrFloat);
         var idx1 = Math.min(idx0 + 1, years.length - 1);
         var frac = yrFloat - idx0;
         var curYrStr = years[Math.round(yrFloat)];
 
-        var morphToBars = isManual ? 0 : seg(t, 5.6, 7.0, easeInOutCubic);
-        var focusStage = isManual ? 0 : seg(t, 7.1, 8.2, easeOutCubic);
+        var dockProg = isManual ? 0 : seg(t, 4.6, 6.0, easeInOutCubic);
+        var barsAlpha = isManual ? 0 : seg(t, 5.2, 6.2, easeOutCubic);
+        var focusStage = isManual ? 0 : seg(t, 6.4, 7.6, easeOutCubic);
 
         if (!isManual && slider) slider.value = String(Math.round(yrFloat));
-        if (yrLabel) yrLabel.textContent = morphToBars > 0.5 ? '2026' : curYrStr;
+        if (yrLabel) yrLabel.textContent = p > 0.58 && !isManual ? '2026' : curYrStr;
 
         if (isManual) {
-          setSubSafe(stage, '已切换至 $' + years[manualYearIdx] + '$ 年 510880 上证红利 50 只成分股行业权重分布');
-        } else if (t < 2.1) {
+          setSubSafe(stage, '已切换至 $' + years[manualYearIdx] + '$ 年 510880 上证红利行业权重');
+        } else if (t < 1.8) {
           setSubSafe(stage, '$2019$ 年 510880 上证红利：银行金融（金）与机械建筑（紫）占主导');
-        } else if (t < 5.6) {
-          setSubSafe(stage, '$2019 \\to 2025$ 年成分新陈代谢：煤炭能源（青）与交运公用（蓝）扩张，建筑收缩');
-        } else if (t < 7.1) {
-          setSubSafe(stage, '为什么需要 510050 对冲？对比两只篮子行业结构：科技半导体 $0.00\\%$ vs $21.01\\%$');
+        } else if (t < 4.6) {
+          setSubSafe(stage, '$2019 \\to 2025$ 年新陈代谢：煤炭（青）与交运（蓝）扩张，建筑收缩');
+        } else if (t < 6.8) {
+          setSubSafe(stage, '树图左泊并对比 510050：红利科技 $0.00\\%$ vs 上证50 $21.01\\%$');
         } else {
-          setSubSafe(stage, '行业错位显著：传统红利合计 $87.86\\%$（510880）vs $41.14\\%$（510050），存在基差风险');
+          setSubSafe(stage, '传统红利合计 $87.86\\%$ vs $41.14\\%$：必须跨篮对冲');
         }
 
-        // Compact 6-sector legend at top-right (visible in both treemap and bar view)
-        var legX = w - padR;
-        ctx.save();
+        var camKfs = [{ p: 0.00, cx: 380, cy: 195, zoom: 1.00 }, { p: 1.00, cx: 380, cy: 195, zoom: 1.00 }];
+        var cam = applyCamSafe(ctx, w, h, worldW, worldH, camKfs, p);
+        cam.apply(ctx);
+
+        // Compact 6-sector legend always visible at top-right
+        var lx = 230;
         ctx.font = '500 10px ' + FONT_SANS;
         ctx.textAlign = 'left';
-        var legItems = SECTOR_PALETTE;
-        var totalLegW = 0;
-        for (var li = 0; li < legItems.length; li++) {
-          totalLegW += 12 + ctx.measureText(legItems[li].label).width + 10;
-        }
-        var lx = Math.max(padL + 190, legX - totalLegW + 10);
-        for (var lj = 0; lj < legItems.length; lj++) {
-          var itemL = legItems[lj];
+        for (var lj = 0; lj < SECTOR_PALETTE.length; lj++) {
+          var itemL = SECTOR_PALETTE[lj];
           ctx.fillStyle = itemL.color;
-          roundRect(ctx, lx, padT - 6, 8, 8, 2);
+          roundRect(ctx, lx, 22, 8, 8, 2);
           ctx.fill();
           ctx.fillStyle = C.text;
-          ctx.fillText(itemL.label, lx + 11, padT + 2);
-          lx += 12 + ctx.measureText(itemL.label).width + 10;
+          ctx.fillText(itemL.label, lx + 11, 30);
+          lx += 13 + ctx.measureText(itemL.label).width + 8;
         }
-        ctx.restore();
 
-        if (morphToBars < 0.99) {
-          var pIn = isManual ? 1 : seg(t, 0, 1.3, easeOutCubic);
-          ctx.save();
-          ctx.globalAlpha = 1 - morphToBars;
+        ctx.fillStyle = C.spot;
+        ctx.font = '600 12.5px ' + FONT_MONO;
+        ctx.textAlign = 'left';
+        ctx.fillText('510880 · ' + curYrStr, 24, 31);
 
-          var boxSize = lerp(60, plotW, pIn);
-          var boxH = lerp(60, plotH - 22, pIn);
-          var ox = padL + (plotW - boxSize) * 0.5;
-          var oy = padT + 16 + ((plotH - 22) - boxH) * 0.5;
-
-          var r0 = getYearRects(years[idx0], ox, oy, boxSize, boxH);
-          var r1 = getYearRects(years[idx1], ox, oy, boxSize, boxH);
-
-          ctx.fillStyle = C.spot;
-          ctx.font = '600 12.5px ' + FONT_MONO;
-          ctx.textAlign = 'left';
-          ctx.fillText('510880 上证红利 · ' + curYrStr, padL, padT + 3);
-
+        // Left/Center Treemap using tweenTransform shrink-and-dock
+        var drawTree = function (c, rect) {
+          var r0 = getYearRects(years[idx0], rect.x, rect.y, rect.w, rect.h);
+          var r1 = getYearRects(years[idx1], rect.x, rect.y, rect.w, rect.h);
           for (var i = 0; i < r1.list.length; i++) {
             var t1 = r1.list[i];
             var t0 = r0.map[t1.item.ticker];
@@ -523,101 +531,106 @@
             var rh = t0 ? lerp(t0.h, t1.h, frac) : t1.h * frac;
             if (rw < 2 || rh < 2) continue;
 
-            var pad = 1.4;
+            var pad = 1.2;
             var x = rx + pad, y = ry + pad, bw = Math.max(0, rw - pad * 2), bh = Math.max(0, rh - pad * 2);
             var secStyle = mapSectorStyle(t1.item.sector);
             var wNorm = clamp(t1.item.weight_pct / 5.5, 0.22, 0.90);
-            ctx.fillStyle = 'rgba(' + secStyle.rgb + ', ' + (0.18 + wNorm * 0.36).toFixed(2) + ')';
-            roundRect(ctx, x, y, bw, bh, 3);
-            ctx.fill();
+            c.fillStyle = 'rgba(' + secStyle.rgb + ', ' + (0.18 + wNorm * 0.36).toFixed(2) + ')';
+            roundRect(c, x, y, bw, bh, 3);
+            c.fill();
 
-            ctx.strokeStyle = (t1.isNew && frac > 0.25) ? '#ffffff' : 'rgba(' + secStyle.rgb + ', 0.55)';
-            ctx.lineWidth = (t1.isNew && frac > 0.25) ? 1.5 : 0.8;
-            ctx.stroke();
+            c.strokeStyle = (t1.isNew && frac > 0.25) ? '#ffffff' : 'rgba(' + secStyle.rgb + ', 0.55)';
+            c.lineWidth = (t1.isNew && frac > 0.25) ? 1.5 : 0.8;
+            c.stroke();
 
-            if (bw > 44 && bh > 24 && pIn > 0.72) {
-              ctx.fillStyle = C.text;
-              ctx.font = '500 10px ' + FONT_SANS;
-              ctx.textAlign = 'left';
-              ctx.fillText(t1.item.name.slice(0, 4), x + 4, y + 13);
-              if (bh > 32) {
-                ctx.fillStyle = secStyle.color;
-                ctx.font = '600 10px ' + FONT_MONO;
-                ctx.fillText(t1.item.weight_pct.toFixed(1) + '%', x + 4, y + 25);
+            if (bw > 34 && bh > 20) {
+              c.fillStyle = C.text;
+              c.font = '500 9.5px ' + FONT_SANS;
+              c.textAlign = 'left';
+              c.fillText(t1.item.name.slice(0, 4), x + 3, y + 12);
+              if (bh > 29) {
+                c.fillStyle = secStyle.color;
+                c.font = '600 9.5px ' + FONT_MONO;
+                c.fillText(t1.item.weight_pct.toFixed(1) + '%', x + 3, y + 23);
               }
             }
           }
-          ctx.restore();
+        };
+
+        var fromRect = { x: 24, y: 46, w: 712, h: 306 };
+        var toRect = { x: 24, y: 54, w: 320, h: 294 };
+        if (typeof global.tweenTransform === 'function') {
+          global.tweenTransform(ctx, dockProg, fromRect, toRect, drawTree);
+        } else {
+          var eDock = easeInOutCubic(dockProg);
+          drawTree(ctx, {
+            x: lerp(fromRect.x, toRect.x, eDock),
+            y: lerp(fromRect.y, toRect.y, eDock),
+            w: lerp(fromRect.w, toRect.w, eDock),
+            h: lerp(fromRect.h, toRect.h, eDock)
+          });
         }
 
-        if (morphToBars > 0.01) {
+        // Right Zone: 510880 vs 510050 Sector Bars (glide in after treemap docks left)
+        if (barsAlpha > 0.01) {
           ctx.save();
-          ctx.globalAlpha = morphToBars;
-
-          var labelW = 112;
-          var midX = padL + labelW + (plotW - labelW) * 0.50;
-          var barMax = (plotW - labelW) * 0.33;
-
-          ctx.fillStyle = C.text;
-          ctx.font = '600 12px ' + FONT_SANS;
-          ctx.textAlign = 'left';
-          ctx.fillText('为什么需要 510050 对冲？', padL, padT + 3);
+          ctx.globalAlpha = barsAlpha;
+          var rLeft = 368, rW = 368;
+          var labelW = 98;
+          var midX = rLeft + labelW + (rW - labelW) * 0.50;
+          var barMax = (rW - labelW) * 0.34;
 
           ctx.fillStyle = C.spot;
-          ctx.font = '600 11.5px ' + FONT_SANS;
+          ctx.font = '600 11px ' + FONT_SANS;
           ctx.textAlign = 'right';
-          ctx.fillText('510880 上证红利', midX - 16, padT + 22);
+          ctx.fillText('510880 红利', midX - 10, 48);
           ctx.fillStyle = C.ref50;
           ctx.textAlign = 'left';
-          ctx.fillText('510050 上证50', midX + 16, padT + 22);
+          ctx.fillText('510050 上证50', midX + 10, 48);
 
-          var rowH = (plotH - 58) / compRows.length;
-
+          var rowH = 46;
           for (var j = 0; j < compRows.length; j++) {
             var row = compRows[j];
-            var ry = padT + 34 + j * rowH;
+            var ry = 60 + j * rowH;
             var dim = focusStage > 0.1 && !row.hi && j > 2 ? lerp(1, 0.35, focusStage) : 1;
 
             ctx.save();
-            ctx.globalAlpha = morphToBars * dim;
-
+            ctx.globalAlpha = barsAlpha * dim;
             ctx.fillStyle = row.color;
-            roundRect(ctx, padL, ry + rowH * 0.5 - 4, 8, 8, 2);
+            roundRect(ctx, rLeft, ry + rowH * 0.5 - 4, 7, 7, 2);
             ctx.fill();
 
             ctx.fillStyle = row.hi ? '#ffffff' : C.text;
-            ctx.font = (row.hi ? '600 ' : '400 ') + '11.5px ' + FONT_SANS;
+            ctx.font = (row.hi ? '600 ' : '400 ') + '10.5px ' + FONT_SANS;
             ctx.textAlign = 'left';
-            ctx.fillText(row.name, padL + 13, ry + rowH * 0.55);
+            ctx.fillText(row.name.slice(0, 6), rLeft + 11, ry + rowH * 0.55);
 
-            var w880 = (row.s880 / 42) * barMax * morphToBars;
+            var w880 = (row.s880 / 42) * barMax;
             ctx.fillStyle = row.color;
-            roundRect(ctx, midX - 14 - w880, ry + 5, w880, rowH - 12, 3);
+            roundRect(ctx, midX - 10 - w880, ry + 7, w880, rowH - 16, 3);
             ctx.fill();
             ctx.fillStyle = row.color;
-            ctx.font = '600 10.5px ' + FONT_MONO;
+            ctx.font = '600 9.5px ' + FONT_MONO;
             ctx.textAlign = 'right';
-            ctx.fillText(row.s880.toFixed(2) + '%', midX - 20 - w880, ry + rowH * 0.55);
+            ctx.fillText(row.s880.toFixed(1) + '%', midX - 14 - w880, ry + rowH * 0.55);
 
-            var w050 = (row.s050 / 42) * barMax * morphToBars;
+            var w050 = (row.s050 / 42) * barMax;
             ctx.fillStyle = row.hi ? row.color : 'rgba(125, 211, 252, 0.72)';
-            roundRect(ctx, midX + 14, ry + 5, w050, rowH - 12, 3);
+            roundRect(ctx, midX + 10, ry + 7, w050, rowH - 16, 3);
             ctx.fill();
             ctx.fillStyle = row.hi ? row.color : C.ref50;
             ctx.textAlign = 'left';
-            ctx.fillText(row.s050.toFixed(2) + '%', midX + 20 + w050, ry + rowH * 0.55);
-
+            ctx.fillText(row.s050.toFixed(1) + '%', midX + 14 + w050, ry + rowH * 0.55);
             ctx.restore();
           }
 
-          if (focusStage > 0.05) {
-            ctx.globalAlpha = morphToBars * focusStage;
-            drawMathSafe(ctx, '\\text{传统红利合计：} 87.86\\%\\ (510880)\\ \\text{vs}\\ 41.14\\%\\ (510050)', w - padR, h - 42, {
-              size: 11.5, color: C.spot, align: 'right', mathMode: true
-            });
-          }
+          drawMathSafe(ctx, '\\text{传统红利 } 87.86\\%\\ \\text{vs}\\ 41.14\\%', rLeft + rW, 364, {
+            size: 11.5, color: C.spot, align: 'right', mathMode: true
+          });
           ctx.restore();
         }
+
+        cam.reset(ctx);
       }
     });
 
@@ -664,9 +677,24 @@
         else if (t < 5.5) setSubSafe(stage, '还原分红再投资后，全收益净值 $N_t$ 当日微涨 $+0.59\\%$，稳居价格净值上方');
         else setSubSafe(stage, '全收益净值最终高出价格净值 $+5.16\\%$ 除息缺口：回测必须使用全收益净值');
 
+        var worldW = 760, worldH = 380;
+        var p = clamp(t / dur, 0, 1);
         var padL = 52, padR = 36, padT = 30, padB = 34;
-        var plotW = w - padL - padR;
-        var plotH = h - padT - padB;
+        var plotW = worldW - padL - padR;
+        var plotH = worldH - padT - padB;
+
+        function xOf(i) { return padL + (i / (N - 1)) * plotW; }
+        function yOf(v) { return padT + (1 - (v - minV) / (maxV - minV)) * plotH; }
+        var exX = xOf(exIdx);
+
+        var camKfs = [
+          { p: 0.00, cx: 380, cy: 190, zoom: 1.00 },
+          { p: 0.22, cx: exX + 10, cy: yOf(0.968), zoom: 1.42 },
+          { p: 0.68, cx: exX + 20, cy: yOf(0.968), zoom: 1.42 },
+          { p: 0.86, cx: 380, cy: 190, zoom: 1.00 }
+        ];
+        var cam = applyCamSafe(ctx, w, h, worldW, worldH, camKfs, p);
+        cam.apply(ctx);
 
         var shakeX = 0, shakeY = 0;
         if (t >= 2.10 && t <= 2.22) {
@@ -677,48 +705,34 @@
         ctx.save();
         ctx.translate(shakeX, shakeY);
 
-        function xOf(i) { return padL + (i / (N - 1)) * plotW; }
-        function yOf(v) { return padT + (1 - (v - minV) / (maxV - minV)) * plotH; }
-
         ctx.strokeStyle = C.grid;
         ctx.lineWidth = 1;
         ctx.font = '10.5px ' + FONT_MONO;
         ctx.textAlign = 'right';
         for (var gv = 0.90; gv <= 1.005; gv += 0.02) {
           var gy = yOf(gv);
-          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(worldW - padR, gy); ctx.stroke();
           ctx.fillStyle = C.muted;
           ctx.fillText(gv.toFixed(2), padL - 8, gy + 3);
         }
 
-        // Legend
-        ctx.fillStyle = 'rgba(226,232,240,0.75)';
-        ctx.fillRect(padL, 12, 14, 2.5);
-        ctx.font = '600 11px ' + FONT_SANS;
-        ctx.textAlign = 'left';
-        ctx.fillText('价格净值（除息裸价）', padL + 20, 17);
-        ctx.fillStyle = C.spot;
-        ctx.fillRect(padL + 165, 12, 14, 2.5);
-        ctx.fillText('全收益净值（分红再投资）', padL + 185, 17);
-
         ctx.fillStyle = C.muted;
         ctx.font = '10px ' + FONT_MONO;
         ctx.textAlign = 'left';
-        ctx.fillText('2020-12-23 = 1.000', padL, h - 12);
+        ctx.fillText('2020-12-23 = 1.000', padL, worldH - 12);
 
-        var exX = xOf(exIdx);
         ctx.save();
         ctx.setLineDash([4, 4]);
         ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-        ctx.beginPath(); ctx.moveTo(exX, padT); ctx.lineTo(exX, h - padB); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(exX, padT); ctx.lineTo(exX, worldH - padB); ctx.stroke();
         ctx.restore();
         ctx.fillStyle = C.muted;
         ctx.font = '10.5px ' + FONT_MONO;
         ctx.textAlign = 'center';
-        ctx.fillText('2021-01-18 除息日', exX, h - 12);
+        ctx.fillText('2021-01-18 除息日', exX, worldH - 12);
 
-        var pUnitPre = seg(t, 0.2, 2.0, function (p) { return p; });
-        var pUnitPost = seg(t, 2.1, 3.3, function (p) { return p; });
+        var pUnitPre = seg(t, 0.2, 2.0, function (v) { return v; });
+        var pUnitPost = seg(t, 2.1, 3.3, function (v) { return v; });
         var unitMaxIdx = t < 2.0 ? Math.floor(pUnitPre * (exIdx - 1)) : Math.floor(lerp(exIdx - 1, N - 1, pUnitPost));
 
         if (unitMaxIdx >= 1) {
@@ -746,7 +760,7 @@
           ctx.restore();
         }
 
-        var pTr = seg(t, 3.5, 5.4, function (p) { return p; });
+        var pTr = seg(t, 3.5, 5.4, function (v) { return v; });
         var trMaxIdx = Math.floor(pTr * (N - 1));
         if (trMaxIdx >= 1) {
           ctx.strokeStyle = C.spot;
@@ -788,7 +802,7 @@
           ctx.fillStyle = C.spot;
           ctx.font = '700 12.5px ' + FONT_MONO;
           ctx.textAlign = 'right';
-          ctx.fillText('+5.16% 全收益领先', endX - 14, (yU + yT) * 0.5 + 4);
+          ctx.fillText('+5.16% 除息缺口', endX - 14, (yU + yT) * 0.5 + 4);
           ctx.restore();
 
           var coinP = seg(t, 5.6, 6.7, easeInOutCubic);
@@ -801,6 +815,20 @@
         }
 
         ctx.restore();
+        cam.reset(ctx);
+
+        // Screen-space Legend AFTER cam.reset(ctx) so it NEVER disappears
+        ctx.fillStyle = 'rgba(11, 15, 25, 0.72)';
+        roundRect(ctx, 14, 8, 198, 22, 4);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(226,232,240,0.80)';
+        ctx.fillRect(22, 18, 14, 2.5);
+        ctx.font = '600 11px ' + FONT_SANS;
+        ctx.textAlign = 'left';
+        ctx.fillText('价格净值', 40, 22);
+        ctx.fillStyle = C.spot;
+        ctx.fillRect(104, 18, 14, 2.5);
+        ctx.fillText('全收益净值', 122, 22);
       }
     });
   }
@@ -823,18 +851,27 @@
         else if (t < 4.8) setSubSafe(stage, '第②步对数累加 = 首尾相接：$+0.019803$ 与 $-0.020203$ 精确抵消为 $-0.000400$');
         else setSubSafe(stage, '第③步 5 日对数收益望远镜求和：中间项 $N_1, N_2, N_3, N_4$ 分子分母全部对消！');
 
-        var padL = 48, padR = 32, padT = 20;
-        var plotW = w - padL - padR;
+        var worldW = 760, worldH = 430;
+        var p = clamp(t / dur, 0, 1);
+        var camKfs = [
+          { p: 0.00, cx: 380, cy: 215, zoom: 1.00 },
+          { p: 1.00, cx: 380, cy: 215, zoom: 1.00 }
+        ];
+        var cam = applyCamSafe(ctx, w, h, worldW, worldH, camKfs, p);
+        cam.apply(ctx);
 
-        var barY = padT + 30, barH = 24;
-        var lineY = padT + 124;
-        var chainY = padT + 244;
+        var padL = 48, padR = 32, padT = 24;
+        var plotW = worldW - padL - padR;
+
+        var barY = padT + 34, barH = 24;
+        var lineY = padT + 134;
+        var chainY = padT + 272;
         var zeroX = padL + plotW * 0.36;
 
         ctx.fillStyle = C.muted;
         ctx.font = '11px ' + FONT_SANS;
         ctx.textAlign = 'left';
-        ctx.fillText('① 百分比复利陷阱（100 → 102 → 99.96 元）', padL, barY - 10);
+        ctx.fillText('① 复利陷阱 (100→102→99.96)', padL, barY - 10);
 
         var pBar1 = seg(t, 0.1, 1.0, easeOutCubic);
         var pBar2 = seg(t, 1.1, 2.0, easeOutCubic);
@@ -855,7 +892,7 @@
         ctx.fillText(curVal.toFixed(2) + ' 元', padL + Math.max(20, visW) + 10, barY + 17);
 
         if (pBar2 > 0.6) {
-          drawMathSafe(ctx, '+2.00\\% + (-2.00\\%) = 0.00\\% \\neq -0.04\\%', w - padR, barY + 17, {
+          drawMathSafe(ctx, '+2.00\\% + (-2.00\\%) = 0.00\\% \\neq -0.04\\%', worldW - padR, barY + 17, {
             size: 12, color: C.text, align: 'right', mathMode: true
           });
         }
@@ -863,11 +900,11 @@
         ctx.fillStyle = C.muted;
         ctx.font = '11px ' + FONT_SANS;
         ctx.textAlign = 'left';
-        ctx.fillText('② 对数数轴首尾相接', padL, lineY - 30);
+        ctx.fillText('② 对数数轴', padL, lineY - 30);
 
         ctx.strokeStyle = 'rgba(148,163,184,0.30)';
         ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(padL, lineY); ctx.lineTo(w - padR, lineY); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(padL, lineY); ctx.lineTo(worldW - padR, lineY); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(zeroX, lineY - 6); ctx.lineTo(zeroX, lineY + 6); ctx.stroke();
 
         var pVec = seg(t, 2.2, 4.5, easeOutCubic);
@@ -899,7 +936,7 @@
         ctx.fillStyle = C.muted;
         ctx.font = '11px ' + FONT_SANS;
         ctx.textAlign = 'left';
-        ctx.fillText('③ 五日对数收益望远镜求和', padL, chainY - 52);
+        ctx.fillText('③ 望远镜求和', padL, chainY - 52);
 
         ctx.strokeStyle = 'rgba(148,163,184,0.18)';
         ctx.beginPath(); ctx.moveTo(padL, chainY + 2); ctx.lineTo(padL + plotW * 0.92, chainY + 2); ctx.stroke();
@@ -929,7 +966,6 @@
             ctx.lineTo(curX + dx, rowY);
             ctx.stroke();
 
-            // Arrowhead at end of segment
             if (Math.abs(dx) > 8) {
               var dir = dx >= 0 ? 1 : -1;
               ctx.fillStyle = segColor;
@@ -941,7 +977,6 @@
               ctx.fill();
             }
 
-            // Telescoping connector to next segment
             if (k < count - 1) {
               var nextRowY = ((k + 1) % 2 === 0) ? (chainY - 8) : (chainY + 12);
               ctx.save();
@@ -982,7 +1017,7 @@
             ctx.closePath();
             ctx.fill();
 
-            drawMathSafe(ctx, '\\text{中间项 } N_1, N_2, N_3, N_4 \\text{ 分子分母全部对消！}', w - padR, chainY - 52, {
+            drawMathSafe(ctx, 'N_1, N_2, N_3, N_4\\ \\text{分子分母对消}', worldW - padR, chainY - 52, {
               size: 10.5, color: C.spot, align: 'right', mathMode: true
             });
             drawMathSafe(ctx, 'r_t^{(5)} = \\ln(N_t / N_{t-5}) = \\sum_{k=0}^{4} r_{t-k}', padL, chainY + 66, {
@@ -991,6 +1026,7 @@
             ctx.restore();
           }
         }
+        cam.reset(ctx);
       }
     });
   }
@@ -1019,9 +1055,11 @@
           setSubSafe(stage, '标的暴跌至 $2.60$ 元：切线斜率 $\\Delta_P$ 越变越陡（$\\Gamma_P > 0$），跌得越狠保护越强');
         }
 
+        var worldW = 760, worldH = 380;
+        var p = clamp(t / dur, 0, 1);
         var padL = 62, padR = 32, padT = 30, padB = 34;
-        var plotW = w - padL - padR;
-        var plotH = h - padT - padB;
+        var plotW = worldW - padL - padR;
+        var plotH = worldH - padT - padB;
 
         var sMin = 2.55, sMax = 3.45;
         var pnlMin = -0.36, pnlMax = 0.44;
@@ -1031,11 +1069,18 @@
         function xS(s) { return padL + ((s - sMin) / (sMax - sMin)) * plotW; }
         function yPnl(v) { return padT + (1 - (v - pnlMin) / (pnlMax - pnlMin)) * plotH; }
 
+        var camKfs = [
+          { p: 0.00, cx: 380, cy: 190, zoom: 1.00 },
+          { p: 1.00, cx: 380, cy: 190, zoom: 1.00 }
+        ];
+        var cam = applyCamSafe(ctx, w, h, worldW, worldH, camKfs, p);
+        cam.apply(ctx);
+
         ctx.strokeStyle = C.grid;
         ctx.lineWidth = 1;
         for (var pv = -0.30; pv <= 0.41; pv += 0.15) {
           var py = yPnl(pv);
-          ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(w - padR, py); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(worldW - padR, py); ctx.stroke();
           ctx.fillStyle = C.muted;
           ctx.font = '10.5px ' + FONT_MONO;
           ctx.textAlign = 'right';
@@ -1045,26 +1090,25 @@
         var y0 = yPnl(0);
         ctx.strokeStyle = 'rgba(255,255,255,0.28)';
         ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(w - padR, y0); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(padL, y0); ctx.lineTo(worldW - padR, y0); ctx.stroke();
 
         var xK = xS(K);
         ctx.save();
         ctx.setLineDash([4, 4]);
         ctx.strokeStyle = 'rgba(255,255,255,0.32)';
-        ctx.beginPath(); ctx.moveTo(xK, padT); ctx.lineTo(xK, h - padB); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(xK, padT); ctx.lineTo(xK, worldH - padB); ctx.stroke();
         ctx.restore();
 
         // Top-right clean legend (never collides with curves)
         ctx.fillStyle = C.fut;
-        ctx.fillRect(w - padR - 230, 12, 12, 2.5);
+        ctx.fillRect(worldW - padR - 170, 12, 12, 2.5);
         ctx.font = '600 11px ' + FONT_SANS;
         ctx.textAlign = 'left';
-        ctx.fillText('期货空头 (直线)', w - padR - 214, 17);
+        ctx.fillText('期货空头', worldW - padR - 154, 17);
         ctx.fillStyle = C.put;
-        ctx.fillRect(w - padR - 110, 12, 12, 2.5);
-        ctx.fillText('看跌期权 (弯线)', w - padR - 94, 17);
+        ctx.fillRect(worldW - padR - 86, 12, 12, 2.5);
+        ctx.fillText('看跌期权', worldW - padR - 70, 17);
 
-        // Y-axis title at top-left outside curve path (above +0.30 at x=2.75)
         ctx.fillStyle = C.muted;
         ctx.font = '10.5px ' + FONT_SANS;
         ctx.textAlign = 'left';
@@ -1073,11 +1117,11 @@
         // Bottom x-axis labels (clean inside padB)
         ctx.fillStyle = C.muted;
         ctx.textAlign = 'left';
-        ctx.fillText('← 暴跌 (2.55)', padL, h - 12);
+        ctx.fillText('← 暴跌 (2.55)', padL, worldH - 12);
         ctx.textAlign = 'center';
-        ctx.fillText('行权价 K = 3.00 元', xK, h - 12);
+        ctx.fillText('K = 3.00', xK, worldH - 12);
         ctx.textAlign = 'right';
-        ctx.fillText('大涨 (3.45) →', w - padR, h - 12);
+        ctx.fillText('大涨 (3.45) →', worldW - padR, worldH - 12);
 
         // Beat 1: Cyan straight futures line (clipped to plot area)
         var pFut = seg(t, 0.1, 1.4, easeOutCubic);
@@ -1112,7 +1156,7 @@
             ctx.fillStyle = C.put;
             ctx.font = '600 11px ' + FONT_SANS;
             ctx.textAlign = 'right';
-            ctx.fillText('最大亏损锁死 = 保费 -0.08 元', w - padR - 8, yPnl(-P0) + 18);
+            ctx.fillText('保费封顶 -0.08', worldW - padR - 8, yPnl(-P0) + 18);
           }
 
           ctx.save();
@@ -1161,17 +1205,17 @@
 
           if (pR > 0.6) {
             ctx.fillStyle = C.down;
-            ctx.font = '600 11px ' + FONT_SANS;
+            ctx.font = '600 11px ' + FONT_MONO;
             ctx.textAlign = 'right';
-            ctx.fillText('期货空头 -0.30 元 (无限失血)', xS(sR) - 10, yPnl(futPnlR) + 4);
+            ctx.fillText('期货 -0.30', xS(sR) - 10, yPnl(futPnlR) + 4);
             ctx.fillStyle = C.put;
-            ctx.fillText('看跌期权 -0.08 元 (封顶止损)', xS(sR) - 10, yPnl(putPnlR) - 8);
+            ctx.fillText('期权 -0.08', xS(sR) - 10, yPnl(putPnlR) - 8);
           }
         }
 
         // Beat 4: Probe sweeps LEFT to 2.60 -> Steepening tangent Δ_P + Γ_P > 0
         if (t >= 6.4) {
-          var pL = seg(t, 6.4, 8.2, easeInOutCubic);
+          var pL = seg(t, 6.4, 7.6, easeInOutCubic);
           var sL = lerp(3.00, 2.60, pL);
           var gL = bsPut(sL, K, r, vol, tau);
           var pnlL = gL.price - P0;
@@ -1190,11 +1234,12 @@
           drawMathSafe(ctx, '\\Delta_P = ' + gL.delta.toFixed(2), xS(sL) + 16, yPnl(pnlL) - 18, {
             size: 12.5, color: C.spot, align: 'left', mathMode: true
           });
-          // Place Γ_P > 0 in open upper-right quadrant (well clear of cyan line)
-          drawMathSafe(ctx, '\\Gamma_P > 0\\text{ 越跌保护越强}', xS(3.04), padT + 42, {
-            size: 12.5, color: C.put, align: 'left', mathMode: true
+          drawMathSafe(ctx, '\\Gamma_P > 0', xS(3.06), padT + 42, {
+            size: 13, color: C.put, align: 'left', mathMode: true
           });
         }
+
+        cam.reset(ctx);
       }
     });
   }
@@ -1231,13 +1276,22 @@
         else if (t < 7.5) setSubSafe(stage, '区间合拢于唯一解 $\\sigma_{\\text{IV}} = 20.00\\%$');
         else setSubSafe(stage, '切换至 $2024\\text{-}10\\text{-}11$ 真实市场恐慌报价：隐含波动率飙升至 $41.25\\%$');
 
+        var worldW = 760, worldH = 380;
+        var p = clamp(t / dur, 0, 1);
         var padL = 56, padR = 32, padT = 26, padB = 40;
-        var plotW = w - padL - padR;
-        var plotH = h - padT - padB;
+        var plotW = worldW - padL - padR;
+        var plotH = worldH - padT - padB;
         var tau = 30 / 252;
 
         function xVol(v) { return padL + ((v - 0.01) / 0.99) * plotW; }
-        function yP(p) { return padT + (1 - p / 0.42) * plotH; }
+        function yP(pv) { return padT + (1 - pv / 0.42) * plotH; }
+
+        var camKfs = [
+          { p: 0.00, cx: 380, cy: 190, zoom: 1.00 },
+          { p: 1.00, cx: 380, cy: 190, zoom: 1.00 }
+        ];
+        var cam = applyCamSafe(ctx, w, h, worldW, worldH, camKfs, p);
+        cam.apply(ctx);
 
         // Crisp axes + ticks
         ctx.strokeStyle = C.grid;
@@ -1245,26 +1299,27 @@
         ctx.font = '10.5px ' + FONT_MONO;
         for (var gp = 0.10; gp <= 0.401; gp += 0.10) {
           var gy = yP(gp);
-          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(w - padR, gy); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(worldW - padR, gy); ctx.stroke();
           ctx.fillStyle = C.muted;
           ctx.textAlign = 'right';
           ctx.fillText(gp.toFixed(2), padL - 8, gy + 3);
         }
         ctx.strokeStyle = 'rgba(255,255,255,0.22)';
         ctx.beginPath();
-        ctx.moveTo(padL, padT); ctx.lineTo(padL, h - padB); ctx.lineTo(w - padR, h - padB);
+        ctx.moveTo(padL, padT); ctx.lineTo(padL, worldH - padB); ctx.lineTo(worldW - padR, worldH - padB);
         ctx.stroke();
 
         ctx.textAlign = 'center';
         [0.01, 0.25, 0.50, 0.75, 1.00].forEach(function (vt) {
           ctx.fillStyle = C.muted;
-          ctx.fillText(Math.round(vt * 100) + '%', xVol(vt), h - 22);
+          ctx.fillText(Math.round(vt * 100) + '%', xVol(vt), worldH - 22);
         });
         ctx.fillStyle = C.muted;
         ctx.textAlign = 'left';
-        ctx.fillText('期权价格 P (元)', padL + 6, padT + 10);
-        ctx.textAlign = 'center';
-        ctx.fillText('波动率 σ', padL + plotW * 0.5, h - 6);
+        ctx.fillText('期权价格 P', padL + 6, padT + 10);
+        drawMathSafe(ctx, '\\text{波动率 } \\sigma', padL + plotW * 0.5, worldH - 6, {
+          size: 11, color: C.muted, align: 'center', mathMode: true
+        });
 
         var pCurve = seg(t, 0.1, 1.8, easeOutCubic);
         var maxIdx = Math.floor(pCurve * 80);
@@ -1273,12 +1328,12 @@
         ctx.beginPath();
         for (var i = 0; i <= maxIdx; i++) {
           var v = lerp(0.01, 1.00, i / 80);
-          var p = bsPut(3.0, 3.0, 0.02, v, tau).price;
-          if (i === 0) ctx.moveTo(xVol(v), yP(p)); else ctx.lineTo(xVol(v), yP(p));
+          var pv = bsPut(3.0, 3.0, 0.02, v, tau).price;
+          if (i === 0) ctx.moveTo(xVol(v), yP(pv)); else ctx.lineTo(xVol(v), yP(pv));
         }
         ctx.stroke();
 
-        var isPanic = t >= 7.5;
+        var isPanic = t >= 7.2;
         var targetP = isPanic ? bsPut(3.0, 3.0, 0.02, 0.4125, tau).price : 0.0790;
         var pLine = seg(t, 1.2, 2.0, easeOutCubic);
         if (pLine > 0.01) {
@@ -1287,19 +1342,19 @@
           ctx.strokeStyle = C.rule;
           ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.moveTo(w - padR, yP(targetP));
-          ctx.lineTo(lerp(w - padR, padL, pLine), yP(targetP));
+          ctx.moveTo(worldW - padR, yP(targetP));
+          ctx.lineTo(lerp(worldW - padR, padL, pLine), yP(targetP));
           ctx.stroke();
           ctx.restore();
 
           ctx.fillStyle = C.text;
-          ctx.font = '600 11px ' + FONT_SANS;
+          ctx.font = '600 11px ' + FONT_MONO;
           ctx.textAlign = 'left';
-          ctx.fillText('市场实际报价 = ' + targetP.toFixed(4), padL + 8, yP(targetP) - 8);
+          ctx.fillText('报价 ' + targetP.toFixed(4), padL + 8, yP(targetP) - 8);
         }
 
-        if (t >= 2.0 && t < 7.5) {
-          var stepIdx = Math.min(bisectionSteps.length - 1, Math.floor(seg(t, 2.0, 6.0, function (p) { return p; }) * bisectionSteps.length));
+        if (t >= 2.0 && t < 7.2) {
+          var stepIdx = Math.min(bisectionSteps.length - 1, Math.floor(seg(t, 2.0, 5.8, function (v2) { return v2; }) * bisectionSteps.length));
           var st = bisectionSteps[stepIdx];
           var xLo = xVol(st.lo), xHi = xVol(st.hi), xMid = xVol(st.mid);
           var pMid = bsPut(3.0, 3.0, 0.02, st.mid, tau).price;
@@ -1307,20 +1362,20 @@
           ctx.strokeStyle = 'rgba(255,255,255,0.55)';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.moveTo(xLo, padT + 10); ctx.lineTo(xLo, h - padB);
-          ctx.moveTo(xHi, padT + 10); ctx.lineTo(xHi, h - padB);
+          ctx.moveTo(xLo, padT + 10); ctx.lineTo(xLo, worldH - padB);
+          ctx.moveTo(xHi, padT + 10); ctx.lineTo(xHi, worldH - padB);
           ctx.stroke();
 
           ctx.fillStyle = C.spot;
           ctx.beginPath(); ctx.arc(xMid, yP(pMid), 5, 0, Math.PI * 2); ctx.fill();
 
           ctx.fillStyle = C.text;
-          ctx.font = '600 12px ' + FONT_MONO;
+          ctx.font = '600 11.5px ' + FONT_MONO;
           ctx.textAlign = 'left';
-          ctx.fillText('中点 ' + (st.mid * 100).toFixed(2) + '%', Math.min(xMid + 10, w - 130), yP(pMid) - 8);
+          ctx.fillText('中点 ' + (st.mid * 100).toFixed(2) + '%', Math.min(xMid + 10, worldW - 130), yP(pMid) - 8);
         }
 
-        if (t >= 6.0) {
+        if (t >= 5.8) {
           var x20 = xVol(0.20), y20 = yP(0.0790);
           ctx.fillStyle = C.spot;
           ctx.beginPath(); ctx.arc(x20, y20, 5.5, 0, Math.PI * 2); ctx.fill();
@@ -1329,16 +1384,17 @@
           });
         }
 
-        if (t >= 7.5) {
-          var pPanic = seg(t, 7.5, 8.6, easeOutCubic);
+        if (t >= 7.2) {
+          var pPanic = seg(t, 7.2, 8.2, easeOutCubic);
           var vCur = lerp(0.20, 0.4125, pPanic);
           var pCur = bsPut(3.0, 3.0, 0.02, vCur, tau).price;
           ctx.fillStyle = C.up;
           ctx.beginPath(); ctx.arc(xVol(vCur), yP(pCur), 6, 0, Math.PI * 2); ctx.fill();
-          drawMathSafe(ctx, '41.25\\%\\text{ · 市场在恐慌}', xVol(vCur) + 12, yP(pCur) + 18, {
+          drawMathSafe(ctx, '41.25\\%\\ \\text{恐慌}', xVol(vCur) + 12, yP(pCur) + 18, {
             size: 12.5, color: C.up, align: 'left', mathMode: true
           });
         }
+        cam.reset(ctx);
       }
     });
   }
@@ -1361,9 +1417,18 @@
         else if (t < 4.6) setSubSafe(stage, '$1.00$ 亿账户按 $30\\%$ 保证金上限：期货约 $3,000$ 万名义 $= 40$ 手（滑点 $3,450$ 元）；期权 $15\\%$ 名义 $= 500$ 张（$1,750$ 元）');
         else setSubSafe(stage, '大单扫穿盘口进入冲击区：$\\propto \\sqrt{Q/\\text{ADV}}$（订单翻倍冲击增 $1.41\\times$），严守 $10\\%$ 日均量红线');
 
+        var worldW = 760, worldH = 390;
+        var p = clamp(t / dur, 0, 1);
+        var camKfs = [
+          { p: 0.00, cx: 380, cy: 195, zoom: 1.00 },
+          { p: 1.00, cx: 380, cy: 195, zoom: 1.00 }
+        ];
+        var cam = applyCamSafe(ctx, w, h, worldW, worldH, camKfs, p);
+        cam.apply(ctx);
+
         var padL = 44, padR = 32, padT = 26, padB = 40;
-        var plotW = w - padL - padR;
-        var plotH = h - padT - padB;
+        var plotW = worldW - padL - padR;
+        var plotH = worldH - padT - padB;
         var leftW = plotW * 0.42;
         var rightX = padL + plotW * 0.52;
         var rightW = plotW * 0.48;
@@ -1375,9 +1440,9 @@
         ctx.fillStyle = C.down;
         ctx.font = '600 10.5px ' + FONT_SANS;
         ctx.textAlign = 'left';
-        ctx.fillText('卖盘 (Ask)', padL, midY - 78);
+        ctx.fillText('卖盘 Ask', padL, midY - 78);
         ctx.fillStyle = C.up;
-        ctx.fillText('买盘 (Bid)', padL, midY + 84);
+        ctx.fillText('买盘 Bid', padL, midY + 84);
 
         var eatenLevels = pSweep * 3.2;
         for (var lvl = 0; lvl < 5; lvl++) {
@@ -1406,36 +1471,43 @@
           ctx.fillText('半价差 0.00015', padL + 128, midY - 5);
         }
 
-        // Bottom-left 1亿建仓 budget box
+        // Compact bottom-left visual budget bars (MUTE EXAM WORD DIET)
         var pCost = seg(t, 2.2, 4.4, easeOutQuart);
         if (pCost > 0.01) {
-          var cy = padT + 196;
+          var cy = padT + 206;
           ctx.save();
           ctx.globalAlpha = clamp(pCost * 1.4, 0, 1);
-          ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
-          roundRect(ctx, padL, cy - 16, leftW + 10, 96, 6);
-          ctx.fill();
 
           ctx.fillStyle = C.text;
-          ctx.font = '700 11.5px ' + FONT_SANS;
+          ctx.font = '600 11px ' + FONT_SANS;
           ctx.textAlign = 'left';
-          ctx.fillText('1.00 亿账户建仓预算与滑点：', padL + 8, cy);
+          ctx.fillText('1亿建仓 · 30%保证金', padL, cy - 4);
 
-          ctx.fillStyle = C.muted;
-          ctx.font = '400 10.5px ' + FONT_SANS;
-          ctx.fillText('按 30% 保证金上限（约 3,000 万名义）：', padL + 8, cy + 18);
-
+          // Futures bar (3,450)
+          var barMaxW = leftW - 12;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+          roundRect(ctx, padL, cy + 8, barMaxW * pCost, 22, 4);
+          ctx.fill();
           ctx.fillStyle = C.fut;
-          ctx.font = '600 11px ' + FONT_MONO;
-          ctx.fillText('期货 40 手   单边滑点 ' + Math.round(3450 * pCost).toLocaleString() + ' 元', padL + 8, cy + 36);
+          roundRect(ctx, padL, cy + 8, barMaxW * 0.68 * pCost, 22, 4);
+          ctx.fill();
+          ctx.fillStyle = '#0b0f19';
+          ctx.font = '700 10.5px ' + FONT_MONO;
+          ctx.fillText('期货40手', padL + 6, cy + 23);
+          ctx.fillStyle = C.fut;
+          ctx.fillText(Math.round(3450 * pCost).toLocaleString() + '元', padL + barMaxW * 0.68 * pCost + 8, cy + 23);
 
-          ctx.fillStyle = C.muted;
-          ctx.font = '400 10.5px ' + FONT_SANS;
-          ctx.fillText('期权建仓 15% 名义：', padL + 8, cy + 54);
-
+          // Option bar (1,750)
+          ctx.fillStyle = 'rgba(192, 132, 252, 0.22)';
+          roundRect(ctx, padL, cy + 38, barMaxW * 0.58 * pCost, 22, 4);
+          ctx.fill();
           ctx.fillStyle = C.put;
-          ctx.font = '600 11px ' + FONT_MONO;
-          ctx.fillText('期权 500 张  单边滑点 ' + Math.round(1750 * pCost).toLocaleString() + ' 元', padL + 8, cy + 70);
+          roundRect(ctx, padL, cy + 38, barMaxW * 0.42 * pCost, 22, 4);
+          ctx.fill();
+          ctx.fillStyle = '#0b0f19';
+          ctx.fillText('期权500张', padL + 6, cy + 53);
+          ctx.fillStyle = C.put;
+          ctx.fillText(Math.round(1750 * pCost).toLocaleString() + '元', padL + barMaxW * 0.42 * pCost + 8, cy + 53);
           ctx.restore();
         }
 
@@ -1447,7 +1519,6 @@
         function xQ(q) { return rightX + (q / 0.20) * rightW; }
         function yImp(bp) { return chartBot - (bp / 20) * chartH; }
 
-        // Grid + numeric ticks
         ctx.strokeStyle = C.grid;
         ctx.lineWidth = 1;
         ctx.font = '10px ' + FONT_MONO;
@@ -1476,13 +1547,12 @@
         ctx.fillStyle = C.muted;
         ctx.font = '10.5px ' + FONT_SANS;
         ctx.textAlign = 'left';
-        ctx.fillText('冲击成本 (bps)', rightX + 4, padT + 10);
-        drawMathSafe(ctx, '\\text{订单占日均量 } Q / \\text{ADV}', rightX + rightW, h - 8, {
+        ctx.fillText('冲击 (bps)', rightX + 4, padT + 10);
+        drawMathSafe(ctx, 'Q / \\text{ADV}', rightX + rightW, worldH - 8, {
           size: 10.5, color: C.muted, align: 'right', mathMode: true
         });
 
         if (pCurve > 0.01) {
-          // Linear reference dashed line
           ctx.save();
           ctx.setLineDash([4, 4]);
           ctx.strokeStyle = 'rgba(255,255,255,0.32)';
@@ -1492,7 +1562,6 @@
           ctx.stroke();
           ctx.restore();
 
-          // Concave sqrt(Q/ADV) curve
           ctx.strokeStyle = C.fut;
           ctx.lineWidth = 2.5;
           ctx.beginPath();
@@ -1505,7 +1574,6 @@
           }
           ctx.stroke();
 
-          // 10% ADV red line
           var wx = xQ(0.10);
           ctx.strokeStyle = C.up;
           ctx.lineWidth = 1.6;
@@ -1515,7 +1583,6 @@
           ctx.textAlign = 'center';
           ctx.fillText('10% ADV 红线', wx, chartTop - 6);
 
-          // Animated bridge arrow from orderbook depth sweep into the sqrt curve
           var qDot = 0.16 * pCurve;
           var bpDot = 44 * Math.sqrt(qDot);
           var dotX = xQ(qDot), dotY = yImp(bpDot);
@@ -1542,9 +1609,10 @@
             ctx.fillStyle = 'rgba(255,255,255,0.55)';
             ctx.font = '10px ' + FONT_SANS;
             ctx.textAlign = 'left';
-            ctx.fillText('虚线：线性假设', rightX + 8, chartTop + 36);
+            ctx.fillText('线性假设', rightX + 8, chartTop + 36);
           }
         }
+        cam.reset(ctx);
       }
     });
   }

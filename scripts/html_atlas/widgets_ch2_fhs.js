@@ -2,17 +2,17 @@
  * Documentary Canvas Widgets for Chapter 2B (Paired FHS, Deep-ITM IV & Batch BS Repricing)
  * Exposes: window.initWidgetsCh2Fhs(data)
  *
- * Scenes:
- *  - Scene 26 (#w-fhs-pipeline-6scen) : 四站式连续情景生成流水线 (440px + σ̂ slider)
- *  - Scene 27 (#w-deep-itm-iv)        : 深度实值期权隐含波动率乘性比例外推 (390px)
- *  - Scene 28 (#w-bs-repricing-matrix): 情景转化为两期优化矩阵 (410px)
+ * Step 2 Pan-and-Zoom + Minimal Text Upgrade:
+ *  - Scene 26 (#w-fhs-pipeline-6scen) : 1900x440 4-Station Factory World + σ̂ slider
+ *  - Scene 27 (#w-deep-itm-iv)        : 760x390 Deep-ITM Put Smile Zoom World
+ *  - Scene 28 (#w-bs-repricing-matrix): 1200x410 Pricers -> 300x6 Matrix World
  */
 (function (global) {
   'use strict';
 
   var C = {
     bg: '#0b0f19',
-    panel: 'rgba(15,23,42,0.78)',
+    panel: 'rgba(15,23,42,0.82)',
     panelBorder: 'rgba(148,163,184,0.18)',
     gold: '#f7b731',
     up: '#ef5350',
@@ -30,7 +30,6 @@
   };
 
   var FONT_UI = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif';
-  var FONT_MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
 
   function ensureStoryBus() {
     if (!global.STORY_BUS || typeof global.STORY_BUS.on !== 'function') {
@@ -104,6 +103,52 @@
     ctx.textBaseline = opts.baseline || 'middle';
     ctx.fillText(String(expr).replace(/\$/g, ''), x, y);
     ctx.restore();
+  }
+
+  function getCam(ctx, w, h, worldW, worldH, keyframes, p) {
+    if (typeof global.applyCamera === 'function') {
+      return global.applyCamera(ctx, w, h, worldW, worldH, keyframes, p);
+    }
+    var safeW = Math.max(1, w - 24);
+    var safeH = Math.max(1, h - 24);
+    var scale = Math.min(safeW / worldW, safeH / worldH);
+    return {
+      apply: function (c) {
+        c.save();
+        c.translate(w * 0.5, h * 0.5);
+        c.scale(scale, scale);
+        c.translate(-worldW * 0.5, -worldH * 0.5);
+      },
+      reset: function (c) { c.restore(); }
+    };
+  }
+
+  function getTrackCam(ctx, w, h, worldW, worldH, keyframes, p) {
+    if (typeof global.applyTrackCamera === 'function') {
+      return global.applyTrackCamera(ctx, w, h, worldW, worldH, keyframes, p);
+    }
+    var scale = Math.max(1, h) / Math.max(1, worldH);
+    var cx = worldW * 0.5;
+    if (keyframes && keyframes.length) {
+      cx = keyframes[0].cx;
+      for (var i = 0; i < keyframes.length - 1; i++) {
+        if (p >= keyframes[i].p && p <= keyframes[i + 1].p) {
+          var u = (keyframes[i + 1].p > keyframes[i].p) ? (p - keyframes[i].p) / (keyframes[i + 1].p - keyframes[i].p) : 1;
+          cx = lerp(keyframes[i].cx, keyframes[i + 1].cx, easeInOutCubic(u));
+          break;
+        }
+      }
+      if (p >= keyframes[keyframes.length - 1].p) cx = keyframes[keyframes.length - 1].cx;
+    }
+    return {
+      apply: function (c) {
+        c.save();
+        c.translate(w * 0.5, h * 0.5);
+        c.scale(scale, scale);
+        c.translate(-cx, -worldH * 0.5);
+      },
+      reset: function (c) { c.restore(); }
+    };
   }
 
   function prefersReducedMotion() {
@@ -352,7 +397,7 @@
   ];
 
   // =========================================================================
-  // SCENE 26 (#w-fhs-pipeline-6scen): 四站式连续情景生成流水线 (440px + σ̂ slider)
+  // SCENE 26 (#w-fhs-pipeline-6scen): 1900x440 4-Station Factory World
   // =========================================================================
   function initFhsPipeline6Scen(data) {
     var root = document.getElementById('w-fhs-pipeline-6scen');
@@ -404,539 +449,395 @@
       [2.794, 2.090, 2.463]
     ];
 
-    ctrl.onDraw = function (ctx, w, h, t) {
-      var padL = 36, padR = 28, padT = 16, padB = 64;
-      var pw = w - padL - padR;
-      var ph = h - padT - padB;
+    var WORLD_W = 2200;
+    var WORLD_H = 440;
+    var CAM_KFS = [
+      { p: 0.00, cx: 385,  cy: 220, zoom: 1.00 },
+      { p: 0.26, cx: 385,  cy: 220, zoom: 1.00 },
+      { p: 0.32, cx: 920,  cy: 220, zoom: 1.00 },
+      { p: 0.52, cx: 920,  cy: 220, zoom: 1.00 },
+      { p: 0.55, cx: 1380, cy: 220, zoom: 1.00 },
+      { p: 0.72, cx: 1380, cy: 220, zoom: 1.00 },
+      { p: 0.78, cx: 1815, cy: 220, zoom: 1.00 },
+      { p: 1.00, cx: 1815, cy: 220, zoom: 1.00 }
+    ];
 
+    ctrl.onDraw = function (ctx, w, h, t) {
       var p = clamp(t / 10.0, 0, 1);
       var sig = sigmaPct / 100;
       var scaleRatio = sig / baseSigma;
 
-      var activeStation = p < 0.32 ? 1 : (p < 0.70 ? 2 : 4);
-
-      if (p < 0.32) {
-        ctrl.setSubtitle('① 历史成对抽样：从 $500$ 日池同日捆绑 $(510880 + 510050 + \\text{IV})$ 有放回抽取 $300$ 组真实片段');
-      } else if (p < 0.70) {
-        ctrl.setSubtitle('② 去量纲与 ③ 重标度：情景 #28 先 $\\div 2.09\\% = -2.39\\sigma$，再 $\\times\\hat{\\sigma}=' + sigmaPct.toFixed(2) + '\\%$ 拉伸');
+      if (p < 0.28) {
+        ctrl.setSubtitle('① 成对抽样：$500$ 日池同日捆绑 $(510880+510050+\\text{IV})$ 有放回抽 $300$ 组');
+      } else if (p < 0.54) {
+        ctrl.setSubtitle('② 去量纲：情景 #28 $\\div 2.09\\% = -2.39\\sigma$');
+      } else if (p < 0.75) {
+        ctrl.setSubtitle('③ 重标度：$-2.39\\sigma \\times \\hat{\\sigma} = ' + sigmaPct.toFixed(2) + '\\%$');
       } else {
-        ctrl.setSubtitle('④ 乱序拼 $10$ 日路径：第 $1$ 期至 Day-5 展期节点（剩余 $8\\to 3$ 天换月），经 $\\pi(s)$ 随机配对第 $2$ 期');
+        ctrl.setSubtitle('④ 拼路径：Day-5 展期换月 $\\to \\pi(s)$ 随机配对 $\\to S=300$ 条 $10$ 日路径');
       }
 
-      // -----------------------------------------------------------------------
-      // TOP PROGRESS RAIL (Always visible: ① → ② → ③ → ④)
-      // -----------------------------------------------------------------------
-      var railY = padT + 4;
-      var railH = 26;
-      var sigmaBoxW = 104;
-      var railTotalW = pw - sigmaBoxW - 10;
-      var stW = (railTotalW - 36) / 4;
-      var stations = [
-        { num: 1, label: '① 历史成对抽样' },
-        { num: 2, label: '② $\\div$旧尺去量纲' },
-        { num: 3, label: '③ $\\times$今日尺 $\\hat{\\sigma}$' },
-        { num: 4, label: '④ 乱序拼 10 日路径' }
-      ];
+      var cam = getTrackCam(ctx, w, h, WORLD_W, WORLD_H, CAM_KFS, p);
+      cam.apply(ctx);
 
-      for (var st = 0; st < 4; st++) {
-        var sx = padL + st * (stW + 12);
-        var isCurrent = (activeStation === 1 && st === 0) ||
-                        (activeStation === 2 && (st === 1 || st === 2)) ||
-                        (activeStation === 4 && st === 3);
-        var isDone = (activeStation === 2 && st === 0) ||
-                     (activeStation === 4 && st < 3);
+      var topY = 20;
+      var bodyY = 66;
+      var bodyH = 310;
 
-        roundRect(ctx, sx, railY, stW, railH, 6);
-        ctx.fillStyle = isCurrent
-          ? 'rgba(247,183,49,0.16)'
-          : (isDone ? 'rgba(38,166,154,0.12)' : 'rgba(148,163,184,0.06)');
-        ctx.strokeStyle = isCurrent
-          ? C.gold
-          : (isDone ? C.down : 'rgba(148,163,184,0.18)');
-        ctx.lineWidth = isCurrent ? 1.5 : 1;
+      // ---------------------------------------------------------------------
+      // STATION ① (x: 30..700) — 6 K-line cards + 同日捆绑 + 500->300
+      // ---------------------------------------------------------------------
+      roundRect(ctx, 30, topY, 670, bodyH + 46, 12);
+      ctx.fillStyle = 'rgba(148,163,184,0.04)';
+      ctx.strokeStyle = p < 0.28 ? C.gold : C.panelBorder;
+      ctx.lineWidth = p < 0.28 ? 2 : 1.2;
+      ctx.fill();
+      ctx.stroke();
+
+      dm(ctx, '① 成对抽样', 50, topY + 22, { size: 14, color: C.gold, weight: 'bold', align: 'left' });
+      dm(ctx, '🔗 同日捆绑', 365, topY + 22, { size: 12.5, color: C.fut, weight: 'bold', align: 'center' });
+      dm(ctx, '500 \\to 300\\text{组}', 682, topY + 22, { size: 12.5, color: C.gold, weight: 'bold', align: 'right', mathMode: true });
+
+      var cardW = (636 - 40) / 6;
+      for (var sIdx = 0; sIdx < 6; sIdx++) {
+        var sc = scenarios[sIdx];
+        var isCrisis = sIdx === 5;
+        var cx = 47 + sIdx * (cardW + 8);
+        var cy = bodyY + 6;
+        var ch = bodyH - 18;
+
+        roundRect(ctx, cx, cy, cardW, ch, 7);
+        ctx.fillStyle = isCrisis ? 'rgba(38,166,154,0.12)' : 'rgba(15,23,42,0.72)';
+        ctx.strokeStyle = isCrisis ? C.gold : 'rgba(148,163,184,0.22)';
+        ctx.lineWidth = isCrisis ? 2 : 1;
         ctx.fill();
         ctx.stroke();
 
-        dm(ctx, stations[st].label, sx + stW / 2, railY + railH / 2, {
-          size: 10.5,
-          color: isCurrent ? C.gold : (isDone ? C.down : C.muted),
-          weight: isCurrent ? 'bold' : 'normal',
-          align: 'center'
+        dm(ctx, '\\#' + sc.idx_in_pool, cx + cardW / 2, cy + 16, {
+          size: 11, color: isCrisis ? C.gold : C.num, weight: 'bold', align: 'center', mathMode: true
+        });
+        dm(ctx, SHORT_LABELS[sIdx], cx + cardW / 2, cy + 35, {
+          size: 11.5, color: C.ivory, weight: 'bold', align: 'center'
         });
 
-        if (st < 3) {
-          drawArrow(ctx, sx + stW + 2, railY + railH / 2, sx + stW + 10, railY + railH / 2,
-            isDone || isCurrent ? C.gold : C.muted, 1.3);
+        var closes = sc.closes_spot || [3, 3, 3, 3, 3];
+        var opens = sc.opens_spot || closes;
+        var highs = sc.highs_spot || closes;
+        var lows = sc.lows_spot || closes;
+        var allV = highs.concat(lows);
+        var mn = Math.min.apply(null, allV);
+        var mx = Math.max.apply(null, allV);
+        var span = Math.max(mx - mn, 0.01);
+
+        for (var d = 0; d < 5; d++) {
+          var kx = cx + 14 + d * ((cardW - 28) / 4);
+          var yO = cy + 52 + (1 - clamp((opens[d] - mn) / span, 0, 1)) * 136;
+          var yC = cy + 52 + (1 - clamp((closes[d] - mn) / span, 0, 1)) * 136;
+          var yH = cy + 52 + (1 - clamp((highs[d] - mn) / span, 0, 1)) * 136;
+          var yL = cy + 52 + (1 - clamp((lows[d] - mn) / span, 0, 1)) * 136;
+          var isUp = closes[d] >= opens[d];
+          ctx.strokeStyle = isUp ? C.up : C.down;
+          ctx.fillStyle = isUp ? C.up : C.down;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(kx, yH); ctx.lineTo(kx, yL); ctx.stroke();
+          ctx.fillRect(kx - 3.5, Math.min(yO, yC), 7, Math.max(2.5, Math.abs(yC - yO)));
         }
+
+        dm(ctx, (sc.r5_spot >= 0 ? '+' : '') + (sc.r5_spot * 100).toFixed(2) + '\\%', cx + cardW / 2, cy + ch - 30, {
+          size: 11.5, color: sc.r5_spot >= 0 ? C.up : C.down, weight: 'bold', align: 'center', mathMode: true
+        });
+        dm(ctx, '\\text{IV}:' + (sc.dlog_iv >= 0 ? '+' : '') + (sc.dlog_iv * 100).toFixed(1) + '\\%', cx + cardW / 2, cy + ch - 13, {
+          size: 10, color: C.put, align: 'center', mathMode: true
+        });
       }
 
-      // Live sigma_hat badge on top-right
-      roundRect(ctx, padL + railTotalW + 10, railY, sigmaBoxW, railH, 6);
-      ctx.fillStyle = 'rgba(247,183,49,0.14)';
+      // Connector ① -> ②
+      drawArrow(ctx, 704, 210, 742, 210, C.gold, 2.5);
+
+      // ---------------------------------------------------------------------
+      // STATION ② (x: 746..1110) — ÷ 旧尺去量纲
+      // ---------------------------------------------------------------------
+      roundRect(ctx, 746, topY, 364, bodyH + 46, 12);
+      ctx.fillStyle = 'rgba(148,163,184,0.04)';
+      ctx.strokeStyle = (p >= 0.28 && p < 0.54) ? C.fut : C.panelBorder;
+      ctx.lineWidth = (p >= 0.28 && p < 0.54) ? 2 : 1.2;
+      ctx.fill();
+      ctx.stroke();
+
+      dm(ctx, '② ÷旧尺去量纲', 764, topY + 22, { size: 14, color: C.fut, weight: 'bold', align: 'left' });
+      dm(ctx, '\\sigma_{t-5}=2.09\\%', 1092, topY + 22, { size: 12, color: C.title, align: 'right', mathMode: true });
+
+      // #28 Equation Box
+      roundRect(ctx, 764, bodyY + 6, 328, 82, 8);
+      ctx.fillStyle = C.panel;
+      ctx.strokeStyle = C.fut;
+      ctx.lineWidth = 1.5;
+      ctx.fill();
+      ctx.stroke();
+      dm(ctx, '\\#28:\\; -4.99\\% \\div 2.09\\% = -2.39\\sigma', 928, bodyY + 34, {
+        size: 14, color: C.gold, weight: 'bold', align: 'center', mathMode: true
+      });
+      dm(ctx, '标准化冲击\\;z', 928, bodyY + 64, { size: 12, color: C.fut, align: 'center', mathMode: true });
+
+      // 6 standardized z bars
+      var zMidY = bodyY + 206;
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(764, zMidY); ctx.lineTo(1092, zMidY); ctx.stroke();
+
+      for (var zk = 0; zk < 6; zk++) {
+        var scz = scenarios[zk];
+        var zbx = 794 + zk * 54;
+        var zPx = clamp((scz.z_spot / 2.6) * 82, -82, 82);
+        var isCz = zk === 5;
+        ctx.fillStyle = scz.z_spot >= 0 ? C.up : (isCz ? C.gold : C.down);
+        ctx.fillRect(zbx - 12, zMidY - Math.max(0, zPx), 24, Math.max(3, Math.abs(zPx)));
+        dm(ctx, (scz.z_spot >= 0 ? '+' : '') + scz.z_spot.toFixed(1) + '\\sigma', zbx, zPx >= 0 ? zMidY - zPx - 12 : zMidY - zPx + 12, {
+          size: 10, color: isCz ? C.gold : C.num, weight: 'bold', align: 'center', mathMode: true
+        });
+        dm(ctx, SHORT_LABELS[zk], zbx, bodyY + bodyH - 12, { size: 10.5, color: isCz ? C.gold : C.title, align: 'center' });
+      }
+
+      // Connector ② -> ③
+      drawArrow(ctx, 1114, 210, 1152, 210, C.gold, 2.5);
+
+      // ---------------------------------------------------------------------
+      // STATION ③ (x: 1156..1570) — × 今日尺 σ̂
+      // ---------------------------------------------------------------------
+      roundRect(ctx, 1156, topY, 414, bodyH + 46, 12);
+      ctx.fillStyle = 'rgba(247,183,49,0.05)';
+      ctx.strokeStyle = (p >= 0.54 && p < 0.75) ? C.gold : C.panelBorder;
+      ctx.lineWidth = (p >= 0.54 && p < 0.75) ? 2 : 1.2;
+      ctx.fill();
+      ctx.stroke();
+
+      dm(ctx, '③ ×今日尺', 1174, topY + 22, { size: 14, color: C.gold, weight: 'bold', align: 'left' });
+      dm(ctx, '\\hat{\\sigma} = ' + sigmaPct.toFixed(2) + '\\%', 1552, topY + 22, {
+        size: 13.5, color: C.gold, weight: 'bold', align: 'right', mathMode: true
+      });
+
+      // Live #28 output box
+      roundRect(ctx, 1174, bodyY + 6, 378, 82, 8);
+      ctx.fillStyle = C.panel;
       ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 1.6;
+      ctx.fill();
+      ctx.stroke();
+
+      var r880 = (-2.3911 * sig * 100).toFixed(2);
+      var r050 = (-2.7788 * sig * 100).toFixed(2);
+      var rIv  = (+1.4707 * sig * 100).toFixed(2);
+      dm(ctx, '\\#28:\\; -2.39\\sigma \\times ' + sigmaPct.toFixed(2) + '\\%', 1363, bodyY + 28, {
+        size: 13.5, color: C.gold, weight: 'bold', align: 'center', mathMode: true
+      });
+      dm(ctx, '510880: ' + r880 + '\\%', 1240, bodyY + 62, { size: 11.5, color: C.down, weight: 'bold', align: 'center', mathMode: true });
+      dm(ctx, '510050: ' + r050 + '\\%', 1372, bodyY + 62, { size: 11.5, color: C.fut, weight: 'bold', align: 'center', mathMode: true });
+      dm(ctx, '\\text{IV}: +' + rIv + '\\%', 1492, bodyY + 62, { size: 11.5, color: C.put, weight: 'bold', align: 'center', mathMode: true });
+
+      // 6 stretched return bars
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(1174, zMidY); ctx.lineTo(1552, zMidY); ctx.stroke();
+
+      for (var sk = 0; sk < 6; sk++) {
+        var scs = scenarios[sk];
+        var sbx = 1208 + sk * 61;
+        var retVal = scs.z_spot * sig;
+        var sPx = clamp((retVal / 0.30) * 82, -82, 82);
+        var isCs = sk === 5;
+        ctx.fillStyle = scs.z_spot >= 0 ? C.up : (isCs ? C.gold : C.down);
+        ctx.fillRect(sbx - 13, zMidY - Math.max(0, sPx), 26, Math.max(3, Math.abs(sPx)));
+        dm(ctx, (retVal >= 0 ? '+' : '') + (retVal * 100).toFixed(1) + '\\%', sbx, sPx >= 0 ? zMidY - sPx - 12 : zMidY - sPx + 12, {
+          size: 10.5, color: isCs ? C.gold : (scs.z_spot >= 0 ? C.up : C.down), weight: 'bold', align: 'center', mathMode: true
+        });
+        dm(ctx, SHORT_LABELS[sk], sbx, bodyY + bodyH - 12, { size: 10.5, color: isCs ? C.gold : C.title, align: 'center' });
+      }
+
+      // Connector ③ -> ④
+      drawArrow(ctx, 1574, 210, 1612, 210, C.gold, 2.5);
+
+      // ---------------------------------------------------------------------
+      // STATION ④ (x: 1616..2170) — 乱序拼 10 日路径
+      // ---------------------------------------------------------------------
+      roundRect(ctx, 1616, topY, 554, bodyH + 46, 12);
+      ctx.fillStyle = 'rgba(148,163,184,0.04)';
+      ctx.strokeStyle = p >= 0.75 ? C.put : C.panelBorder;
+      ctx.lineWidth = p >= 0.75 ? 2 : 1.2;
+      ctx.fill();
+      ctx.stroke();
+
+      dm(ctx, '④ 拼10日路径', 1636, topY + 22, { size: 14, color: C.put, weight: 'bold', align: 'left' });
+      dm(ctx, 'S = 300', 2150, topY + 22, { size: 13, color: C.gold, weight: 'bold', align: 'right', mathMode: true });
+
+      var xStart = 1672, xRoll = 1865, xPermR = 1925, xEnd = 2116;
+      var pTop = bodyY + 34, pH = bodyH - 58;
+      var sMin = 1.85, sMax = 3.65;
+      function yVal(v) { return pTop + pH - clamp((v - sMin) / (sMax - sMin), 0, 1) * pH; }
+      var yBase = yVal(2.794);
+
+      dm(ctx, '第1期 D_0\\to D_5', (xStart + xRoll) / 2, bodyY + 14, { size: 12, color: C.fut, weight: 'bold', align: 'center' });
+      dm(ctx, '第2期 D_5\\to D_{10}', (xPermR + xEnd) / 2, bodyY + 14, { size: 12, color: C.put, weight: 'bold', align: 'center' });
+
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xStart, yBase); ctx.lineTo(xEnd, yBase); ctx.stroke();
+
+      // Day-5 Roll Node
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = C.put;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(xRoll, pTop + 26); ctx.lineTo(xRoll, pTop + pH); ctx.stroke();
+      ctx.restore();
+
+      roundRect(ctx, xRoll - 82, pTop - 4, 164, 30, 6);
+      ctx.fillStyle = 'rgba(192,132,252,0.16)';
+      ctx.strokeStyle = C.put;
       ctx.lineWidth = 1.2;
       ctx.fill();
       ctx.stroke();
-      dm(ctx, '\\hat{\\sigma} = ' + sigmaPct.toFixed(2) + '\\%', padL + railTotalW + 10 + sigmaBoxW / 2, railY + railH / 2, {
-        size: 11, color: C.gold, weight: 'bold', align: 'center', mathMode: true
-      });
+      dm(ctx, 'Day-5 展期 (8\\to 3天)', xRoll, pTop + 11, { size: 11, color: C.ivory, weight: 'bold', align: 'center' });
 
-      // -----------------------------------------------------------------------
-      // BEAT 1 (0..32%, visible at 18%): Station ① 6 real 5-day K-line cards
-      // -----------------------------------------------------------------------
-      var b1Alpha = segOut(p, 0.0, 0.04) * (1 - seg(p, 0.30, 0.33));
-      if (b1Alpha > 0.02) {
+      dm(ctx, '\\pi(s)', (xRoll + xPermR) / 2, pTop + pH - 26, { size: 12.5, color: C.gold, weight: 'bold', align: 'center', mathMode: true });
+      dm(ctx, '随机配对', (xRoll + xPermR) / 2, pTop + pH - 8, { size: 10, color: C.gold, align: 'center' });
+
+      var permMap = [3, 0, 4, 1, 5, 2];
+      for (var rp = 0; rp < 6; rp++) {
+        var pts = s50Paths[rp];
+        var v1 = 2.794 + (pts[1] - 2.794) * scaleRatio;
+        var p2Pts = s50Paths[permMap[rp]];
+        var v2 = v1 + (p2Pts[2] - p2Pts[1]) * scaleRatio;
+        var isCrisisP = rp === 5;
+        var colP = isCrisisP ? C.gold : (rp === 0 ? C.up : C.ref);
+
         ctx.save();
-        ctx.globalAlpha = b1Alpha;
+        ctx.strokeStyle = colP;
+        ctx.lineWidth = isCrisisP ? 2.8 : 1.7;
+        ctx.globalAlpha = isCrisisP ? 1.0 : 0.74;
 
-        // Clear bundle tag & pool counter
-        var tagY = railY + railH + 14;
-        roundRect(ctx, padL, tagY, 276, 22, 6);
-        ctx.fillStyle = 'rgba(56,189,248,0.12)';
-        ctx.strokeStyle = C.fut;
-        ctx.lineWidth = 1;
-        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(xStart, yBase);
+        ctx.lineTo(xRoll, yVal(v1));
         ctx.stroke();
-        dm(ctx, '同日捆绑 $(510880 + 510050 + \\text{IV})$', padL + 138, tagY + 11, {
-          size: 10.5, color: C.fut, weight: 'bold', align: 'center'
-        });
 
-        roundRect(ctx, w - padR - 230, tagY, 230, 22, 6);
-        ctx.fillStyle = 'rgba(247,183,49,0.12)';
-        ctx.strokeStyle = C.gold;
-        ctx.lineWidth = 1;
-        ctx.fill();
+        var yP2S = yVal(v1 + (permMap[rp] - 2.5) * 0.04);
+        ctx.beginPath();
+        ctx.setLineDash([3, 3]);
+        ctx.moveTo(xRoll, yVal(v1));
+        ctx.lineTo(xPermR, yP2S);
         ctx.stroke();
-        dm(ctx, '$500$ 日池 $\\to$ 有放回抽 $300$ 组', w - padR - 115, tagY + 11, {
-          size: 10.5, color: C.gold, weight: 'bold', align: 'center'
-        });
+        ctx.setLineDash([]);
 
-        var cardW = (pw - 50) / 6;
-        var cardY = tagY + 32;
-        var cardH = 196;
-        var cardReveal = segOut(p, 0.01, 0.14);
+        ctx.beginPath();
+        ctx.moveTo(xPermR, yP2S);
+        ctx.lineTo(xEnd, yVal(v2));
+        ctx.stroke();
 
-        for (var sIdx = 0; sIdx < 6; sIdx++) {
-          var sc = scenarios[sIdx];
-          var isCrisis = sIdx === 5;
-          var cx = padL + sIdx * (cardW + 10);
-
-          roundRect(ctx, cx, cardY, cardW, cardH, 8);
-          ctx.fillStyle = isCrisis ? 'rgba(38,166,154,0.10)' : 'rgba(148,163,184,0.06)';
-          ctx.strokeStyle = isCrisis ? C.gold : 'rgba(148,163,184,0.20)';
-          ctx.lineWidth = isCrisis ? 1.8 : 1;
-          ctx.fill();
-          ctx.stroke();
-
-          // #idx badge
-          var badgeW = 42;
-          roundRect(ctx, cx + (cardW - badgeW) / 2, cardY + 8, badgeW, 16, 4);
-          ctx.fillStyle = isCrisis ? 'rgba(247,183,49,0.22)' : 'rgba(148,163,184,0.14)';
-          ctx.fill();
-          dm(ctx, '\\#' + sc.idx_in_pool, cx + cardW / 2, cardY + 16, {
-            size: 10, color: isCrisis ? C.gold : C.num, weight: 'bold', align: 'center', mathMode: true
-          });
-
-          // Clean label
-          dm(ctx, SHORT_LABELS[sIdx], cx + cardW / 2, cardY + 34, {
-            size: 11, color: C.ivory, weight: 'bold', align: 'center'
-          });
-
-          // 5-day candlesticks
-          var closes = sc.closes_spot || [3, 3, 3, 3, 3];
-          var opens = sc.opens_spot || closes;
-          var highs = sc.highs_spot || closes;
-          var lows = sc.lows_spot || closes;
-          var allV = highs.concat(lows);
-          var mn = Math.min.apply(null, allV);
-          var mx = Math.max.apply(null, allV);
-          var span = Math.max(mx - mn, 0.01);
-
-          var nCandles = Math.max(1, Math.round(5 * cardReveal));
-          for (var d = 0; d < nCandles; d++) {
-            var kx = cx + 14 + d * ((cardW - 28) / 4);
-            var yO = cardY + 48 + (1 - clamp((opens[d] - mn) / span, 0, 1)) * 96;
-            var yC = cardY + 48 + (1 - clamp((closes[d] - mn) / span, 0, 1)) * 96;
-            var yH = cardY + 48 + (1 - clamp((highs[d] - mn) / span, 0, 1)) * 96;
-            var yL = cardY + 48 + (1 - clamp((lows[d] - mn) / span, 0, 1)) * 96;
-            var isUp = closes[d] >= opens[d];
-            ctx.strokeStyle = isUp ? C.up : C.down;
-            ctx.fillStyle = isUp ? C.up : C.down;
-            ctx.lineWidth = 1.4;
-            ctx.beginPath(); ctx.moveTo(kx, yH); ctx.lineTo(kx, yL); ctx.stroke();
-            ctx.fillRect(kx - 3.5, Math.min(yO, yC), 7, Math.max(2.5, Math.abs(yC - yO)));
-          }
-
-          var retStr = (sc.r5_spot >= 0 ? '+' : '') + (sc.r5_spot * 100).toFixed(2) + '\\%';
-          dm(ctx, retStr, cx + cardW / 2, cardY + cardH - 26, {
-            size: 11.5, color: sc.r5_spot >= 0 ? C.up : C.down, weight: 'bold', align: 'center', mathMode: true
-          });
-
-          var ivStr = '\\text{IV}: ' + (sc.dlog_iv >= 0 ? '+' : '') + (sc.dlog_iv * 100).toFixed(1) + '\\%';
-          dm(ctx, ivStr, cx + cardW / 2, cardY + cardH - 11, {
-            size: 9.5, color: C.put, align: 'center', mathMode: true
-          });
+        if (rp === 0 || rp === 4 || rp === 5) {
+          dm(ctx, v2.toFixed(2), xEnd + 6, yVal(v2), { size: 11.5, color: colP, weight: 'bold', align: 'left', mathMode: true });
         }
-
-        // Bottom 500-day pool filmstrip
-        var stripY = padT + ph - 26;
-        ctx.fillStyle = 'rgba(148,163,184,0.10)';
-        roundRect(ctx, padL, stripY, pw, 18, 4);
-        ctx.fill();
-        for (var e = 0; e < 64; e++) {
-          var ex = padL + (e / 63) * (pw - 8) + 4;
-          ctx.fillStyle = e === 4 ? C.gold : 'rgba(148,163,184,0.28)';
-          ctx.fillRect(ex, stripY + 3, 2, 12);
-        }
-        dm(ctx, '2022-09-14', padL, stripY + 28, { size: 10, color: C.title, align: 'left' });
-        dm(ctx, '2024-10-11 (500日历史池)', w - padR, stripY + 28, { size: 10, color: C.title, align: 'right' });
-
         ctx.restore();
       }
 
-      // -----------------------------------------------------------------------
-      // BEAT 2 (32..70%, visible at 55%): Station ② & ③ Live #28 Trace + 6 Bars
-      // -----------------------------------------------------------------------
-      var b2Alpha = seg(p, 0.30, 0.34) * (1 - seg(p, 0.68, 0.72));
-      if (b2Alpha > 0.02) {
-        ctx.save();
-        ctx.globalAlpha = b2Alpha;
+      ctx.fillStyle = C.ivory;
+      ctx.beginPath(); ctx.arc(xStart, yBase, 4, 0, Math.PI * 2); ctx.fill();
+      dm(ctx, '2.794', xStart - 6, yBase, { size: 11, color: C.ivory, weight: 'bold', align: 'right', mathMode: true });
 
-        var pDeDim = segOut(p, 0.32, 0.42);
-        var pStretch = segOut(p, 0.40, 0.52);
-
-        var traceY = railY + railH + 14;
-        var traceH = 104;
-        var boxW = (pw - 36) / 3;
-
-        // Box 1: Raw Scenario #28
-        roundRect(ctx, padL, traceY, boxW, traceH, 8);
-        ctx.fillStyle = C.panel;
-        ctx.strokeStyle = C.down;
-        ctx.lineWidth = 1.4;
-        ctx.fill();
-        ctx.stroke();
-        dm(ctx, '情景 \\#28 原始 5 日冲击', padL + boxW / 2, traceY + 18, { size: 11, color: C.ivory, weight: 'bold', align: 'center' });
-        dm(ctx, '510880: -4.99\\%', padL + boxW / 2, traceY + 46, { size: 13, color: C.down, weight: 'bold', align: 'center', mathMode: true });
-        dm(ctx, '事前旧尺\\;\\sigma_{t-5} = 2.09\\%', padL + boxW / 2, traceY + 74, { size: 11, color: C.title, align: 'center', mathMode: true });
-
-        drawArrow(ctx, padL + boxW + 3, traceY + traceH / 2, padL + boxW + 15, traceY + traceH / 2, C.gold, 1.8);
-
-        // Box 2: Station ② ÷ 旧尺 去量纲
-        var b2X = padL + boxW + 18;
-        roundRect(ctx, b2X, traceY, boxW, traceH, 8);
-        ctx.fillStyle = C.panel;
-        ctx.strokeStyle = C.fut;
-        ctx.lineWidth = 1.5;
-        ctx.fill();
-        ctx.stroke();
-        dm(ctx, '② $\\div$ 旧尺去量纲标准化', b2X + boxW / 2, traceY + 18, { size: 11, color: C.fut, weight: 'bold', align: 'center' });
-        dm(ctx, '-4.99\\% \\div 2.09\\% = -2.39\\sigma', b2X + boxW / 2, traceY + 50, { size: 12.5, color: C.gold, weight: 'bold', align: 'center', mathMode: true });
-        dm(ctx, '剥离波动率后的纯冲击', b2X + boxW / 2, traceY + 78, { size: 10, color: C.title, align: 'center' });
-
-        drawArrow(ctx, b2X + boxW + 3, traceY + traceH / 2, b2X + boxW + 15, traceY + traceH / 2, C.gold, 1.8);
-
-        // Box 3: Station ③ × 今日预测尺 σ̂
-        var b3X = b2X + boxW + 18;
-        roundRect(ctx, b3X, traceY, boxW, traceH, 8);
-        ctx.fillStyle = 'rgba(247,183,49,0.08)';
-        ctx.strokeStyle = C.gold;
-        ctx.lineWidth = 1.6;
-        ctx.fill();
-        ctx.stroke();
-        dm(ctx, '③ $\\times$ 今日尺 $\\hat{\\sigma} = ' + sigmaPct.toFixed(2) + '\\%$', b3X + boxW / 2, traceY + 18, { size: 11, color: C.gold, weight: 'bold', align: 'center' });
-
-        var r880 = (-2.3911 * sig * 100).toFixed(2);
-        var r050 = (-2.7788 * sig * 100).toFixed(2);
-        var rIv  = (+1.4707 * sig * 100).toFixed(2);
-        dm(ctx, '510880: ' + r880 + '\\%', b3X + boxW / 2, traceY + 42, { size: 11.5, color: C.down, weight: 'bold', align: 'center', mathMode: true });
-        dm(ctx, '510050: ' + r050 + '\\%', b3X + boxW / 2, traceY + 62, { size: 11.5, color: C.fut, weight: 'bold', align: 'center', mathMode: true });
-        dm(ctx, '\\text{IV}: +' + rIv + '\\%', b3X + boxW / 2, traceY + 82, { size: 11.5, color: C.put, weight: 'bold', align: 'center', mathMode: true });
-
-        // Bottom Panel: All 6 representative bars stretching proportionally
-        var barAreaY = traceY + traceH + 18;
-        var barAreaH = (padT + ph) - barAreaY - 8;
-        var midY = barAreaY + barAreaH * 0.50;
-
-        roundRect(ctx, padL, barAreaY, pw, barAreaH, 8);
-        ctx.fillStyle = 'rgba(148,163,184,0.04)';
-        ctx.strokeStyle = C.panelBorder;
-        ctx.lineWidth = 1;
-        ctx.fill();
-        ctx.stroke();
-
-        dm(ctx, '6 个代表情景等比例拉伸对比 ($z \\to z \\times \\hat{\\sigma}$)', padL + 12, barAreaY + 14, {
-          size: 10.5, color: C.title, align: 'left'
-        });
-
-        ctx.strokeStyle = 'rgba(148,163,184,0.22)';
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(padL + 14, midY); ctx.lineTo(w - padR - 14, midY); ctx.stroke();
-
-        var maxRet = 0.30;
-        var maxPx = barAreaH * 0.34;
-        var colSpan = (pw - 40) / 6;
-
-        for (var k = 0; k < 6; k++) {
-          var sck = scenarios[k];
-          var bx = padL + 20 + (k + 0.5) * colSpan;
-          var isC = k === 5;
-          // Before stretch: standardized z * 2.09% (or scaled visual unit); after stretch: z * sig
-          var effScale = lerp(0.025, sig, pStretch);
-          var retVal = sck.z_spot * effScale;
-          var barPx = clamp((retVal / maxRet) * maxPx, -maxPx, maxPx);
-
-          // Ghost unstretched bar (z * 0.025)
-          var ghostPx = clamp((sck.z_spot * 0.025 / maxRet) * maxPx, -maxPx, maxPx);
-          ctx.fillStyle = 'rgba(148,163,184,0.18)';
-          ctx.fillRect(bx - 14, midY - Math.max(0, ghostPx), 28, Math.max(2, Math.abs(ghostPx)));
-
-          // Stretched bar
-          ctx.fillStyle = sck.z_spot >= 0 ? C.up : (isC ? C.gold : C.down);
-          ctx.fillRect(bx - 14, midY - Math.max(0, barPx), 28, Math.max(3, Math.abs(barPx)));
-
-          var lblY = barPx >= 0 ? midY - barPx - 12 : midY - barPx + 12;
-          var dispStr = pStretch < 0.3
-            ? ((sck.z_spot >= 0 ? '+' : '') + sck.z_spot.toFixed(2) + '\\sigma')
-            : ((retVal >= 0 ? '+' : '') + (retVal * 100).toFixed(1) + '\\%');
-          dm(ctx, dispStr, bx, lblY, {
-            size: 10.5, color: isC ? C.gold : (sck.z_spot >= 0 ? C.up : C.down), weight: 'bold', align: 'center', mathMode: true
-          });
-
-          dm(ctx, '\\#' + sck.idx_in_pool + ' ' + SHORT_LABELS[k], bx, barAreaY + barAreaH - 12, {
-            size: 9.5, color: isC ? C.gold : C.title, weight: isC ? 'bold' : 'normal', align: 'center'
-          });
-        }
-
-        ctx.restore();
-      }
-
-      // -----------------------------------------------------------------------
-      // BEAT 3 (70..100%, visible at 90%): Station ④ Two-Period 10-Day Paths
-      // -----------------------------------------------------------------------
-      var b3Alpha = seg(p, 0.68, 0.72);
-      if (b3Alpha > 0.02) {
-        ctx.save();
-        ctx.globalAlpha = b3Alpha;
-
-        var pPath1 = segOut(p, 0.70, 0.79);
-        var pPerm  = segOut(p, 0.76, 0.84);
-        var pPath2 = segOut(p, 0.81, 0.90);
-
-        var fieldY = railY + railH + 28;
-        var fieldH = (padT + ph) - fieldY - 14;
-        var xStart = padL + 42;
-        var xRoll  = padL + pw * 0.46;
-        var xPermR = padL + pw * 0.56;
-        var xEnd   = w - padR - 42;
-
-        // Period headers
-        dm(ctx, '第 1 期 ($D_0 \\to D_5$)', (xStart + xRoll) / 2, fieldY - 12, {
-          size: 11.5, color: C.fut, weight: 'bold', align: 'center'
-        });
-        dm(ctx, '第 2 期 ($D_5 \\to D_{10}$)', (xPermR + xEnd) / 2, fieldY - 12, {
-          size: 11.5, color: C.put, weight: 'bold', align: 'center'
-        });
-
-        var sMin = 1.85, sMax = 3.65;
-        function yVal(v) {
-          return fieldY + fieldH - clamp((v - sMin) / (sMax - sMin), 0, 1) * fieldH;
-        }
-
-        // Baseline S0 = 2.794
-        var yBase = yVal(2.794);
-        ctx.strokeStyle = C.grid;
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(xStart, yBase); ctx.lineTo(xEnd, yBase); ctx.stroke();
-
-        // Day-5 Roll Node vertical line
-        ctx.save();
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = C.put;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(xRoll, fieldY + 18); ctx.lineTo(xRoll, fieldY + fieldH); ctx.stroke();
-        ctx.restore();
-
-        // Roll node badge
-        roundRect(ctx, xRoll - 92, fieldY + 2, 184, 34, 6);
-        ctx.fillStyle = 'rgba(192,132,252,0.14)';
-        ctx.strokeStyle = C.put;
-        ctx.lineWidth = 1.2;
-        ctx.fill();
-        ctx.stroke();
-        dm(ctx, 'Day-5 展期节点', xRoll, fieldY + 12, { size: 10.5, color: C.put, weight: 'bold', align: 'center' });
-        dm(ctx, '剩余 $8 \\to 3$ 天，触发 T-5 换月新约', xRoll, fieldY + 26, { size: 9.5, color: C.ivory, align: 'center' });
-
-        // Permutation label between xRoll and xPermR
-        if (pPerm > 0.05) {
-          dm(ctx, '\\pi(s)', (xRoll + xPermR) / 2, fieldY + fieldH - 38, {
-            size: 12, color: C.gold, weight: 'bold', align: 'center', mathMode: true
-          });
-          dm(ctx, '随机配对第 2 期', (xRoll + xPermR) / 2, fieldY + fieldH - 14, {
-            size: 9.5, color: C.gold, align: 'center'
-          });
-        }
-
-        // Draw 6 clean Period 1 -> Perm -> Period 2 paths
-        var permMap = [3, 0, 4, 1, 5, 2];
-        for (var rp = 0; rp < 6; rp++) {
-          var pts = s50Paths[rp];
-          var v1 = 2.794 + (pts[1] - 2.794) * scaleRatio;
-          var p2Pts = s50Paths[permMap[rp]];
-          var v2 = v1 + (p2Pts[2] - p2Pts[1]) * scaleRatio;
-          var isCrisisP = rp === 5;
-          var colP = isCrisisP ? C.gold : (rp === 0 ? C.up : C.ref);
-
-          ctx.save();
-          ctx.strokeStyle = colP;
-          ctx.lineWidth = isCrisisP ? 2.6 : 1.7;
-          ctx.globalAlpha = isCrisisP ? 1.0 : 0.72;
-
-          // Period 1 segment
-          ctx.beginPath();
-          ctx.moveTo(xStart, yBase);
-          ctx.lineTo(lerp(xStart, xRoll, pPath1), lerp(yBase, yVal(v1), pPath1));
-          ctx.stroke();
-
-          // Clean permutation connector (6 readable curves, NOT a dense mesh)
-          if (pPerm > 0.02) {
-            var yP1End = yVal(v1);
-            var yP2Start = yVal(v1 + (permMap[rp] - 2.5) * 0.04);
-            ctx.beginPath();
-            ctx.setLineDash([3, 3]);
-            ctx.moveTo(xRoll, yP1End);
-            ctx.lineTo(lerp(xRoll, xPermR, pPerm), lerp(yP1End, yP2Start, pPerm));
-            ctx.stroke();
-            ctx.setLineDash([]);
-          }
-
-          // Period 2 segment
-          if (pPath2 > 0.02) {
-            var yP2S = yVal(v1 + (permMap[rp] - 2.5) * 0.04);
-            ctx.beginPath();
-            ctx.moveTo(xPermR, yP2S);
-            ctx.lineTo(lerp(xPermR, xEnd, pPath2), lerp(yP2S, yVal(v2), pPath2));
-            ctx.stroke();
-
-            if (pPath2 > 0.8 && (rp === 0 || rp === 4 || rp === 5)) {
-              dm(ctx, v2.toFixed(2), xEnd + 6, yVal(v2), {
-                size: 10.5, color: colP, weight: 'bold', align: 'left', mathMode: true
-              });
-            }
-          }
-          ctx.restore();
-        }
-
-        // Start & End labels
-        ctx.fillStyle = C.ivory;
-        ctx.beginPath(); ctx.arc(xStart, yBase, 4, 0, Math.PI * 2); ctx.fill();
-        dm(ctx, '2.794', xStart - 6, yBase, { size: 10.5, color: C.ivory, weight: 'bold', align: 'right', mathMode: true });
-
-        dm(ctx, 'S = 300\\text{ 条 }10\\text{ 日路径}', w - padR, fieldY + fieldH - 6, {
-          size: 11, color: C.gold, weight: 'bold', align: 'right', mathMode: true
-        });
-
-        ctx.restore();
-      }
+      cam.reset(ctx);
     };
   }
 
   // =========================================================================
-  // SCENE 27 (#w-deep-itm-iv): 深度实值期权隐含波动率乘性比例外推 (390px)
+  // SCENE 27 (#w-deep-itm-iv): 760x390 Deep-ITM Put Smile Zoom World
   // =========================================================================
   function initDeepItmIv(data) {
     var root = document.getElementById('w-deep-itm-iv');
     if (!root) return;
     var ctrl = createCinemaStage(root, '深度实值期权隐含波动率乘性比例外推', 390, 7.8);
 
-    ctrl.onDraw = function (ctx, w, h, t) {
-      var padL = 56, padR = 36, padT = 46, padB = 56;
-      var pw = w - padL - padR;
-      var ph = h - padT - padB;
+    var WORLD_W = 760;
+    var WORLD_H = 390;
+    var CAM_KFS = [
+      { p: 0.00, cx: 380, cy: 195, zoom: 1.00 },
+      { p: 1.00, cx: 380, cy: 195, zoom: 1.00 }
+    ];
 
+    ctrl.onDraw = function (ctx, w, h, t) {
       var p = clamp(t / 7.8, 0, 1);
 
-      // Beats:
-      // Beat 1: 0..32% -> Calm smile (平值 75%, K=3.10 120%)
-      // Beat 2: 32..68% -> Crash: ATM 75%->88%, dashed red error collapses K=3.10 to 88%
-      // Beat 3: 68..100% -> Solid gold/purple correct path: × e^{Δln IV} = ×1.17 -> 141%
-      var pSmile   = segOut(p, 0.0, 0.16);
-      var pError   = seg(p, 0.32, 0.50);
-      var pCorrect = seg(p, 0.68, 0.86);
+      var pError   = seg(p, 0.32, 0.52);
+      var pCorrect = seg(p, 0.68, 0.88);
 
       if (p < 0.32) {
-        ctrl.setSubtitle('平静期看跌期权微笑：平值 $S=2.60$ 隐波 $75\\%$，深度实值 $K=3.10$ 隐波 $120\\%$');
+        ctrl.setSubtitle('平静期看跌微笑：平值 $S=2.60$ 隐波 $75\\%$，实值 $K=3.10$ 隐波 $120\\%$');
       } else if (p < 0.68) {
-        ctrl.setSubtitle('错误做法：暴跌时平值升至 $88\\%$，若直接覆盖 $K=3.10$，曲线塌陷到 $88\\%$（暴跌反而降波，出现套利漏洞！）');
+        ctrl.setSubtitle('错误做法：平值升至 $88\\%$ 时直接覆盖 $K=3.10$，曲线塌陷至 $88\\%$（套利漏洞！）');
       } else {
-        ctrl.setSubtitle('正确做法：整条曲线乘以 $e^{\\Delta\\ln\\text{IV}} = \\times 1.17$，$K=3.10$ 同步升至 $141\\%$，无套利！');
+        ctrl.setSubtitle('正确做法：整条微笑乘以 $e^{\\Delta\\ln\\text{IV}} = \\times 1.17$，$K=3.10$ 升至 $141\\%$');
       }
 
-      // Explicit top title inside canvas
-      dm(ctx, '看跌期权波动率微笑 (行权价 $K = 3.10 >$ 现价 $S = 2.60 \\to$ 深度实值)', w / 2, 18, {
-        size: 12, color: C.ivory, weight: 'bold', align: 'center'
+      var cam = getCam(ctx, w, h, WORLD_W, WORLD_H, CAM_KFS, p);
+      cam.apply(ctx);
+
+      var padL = 62, padR = 40, padT = 46, padB = 56;
+      var pw = WORLD_W - padL - padR;
+      var ph = WORLD_H - padT - padB;
+
+      dm(ctx, '看跌微笑 $K = 3.10 > S = 2.60$', WORLD_W / 2, 20, {
+        size: 13, color: C.ivory, weight: 'bold', align: 'center'
       });
 
       function xOf(k) { return padL + ((k - 2.40) / 0.90) * pw; }
       function yIv(iv) { return padT + ph - ((iv - 50) / 110) * ph; }
 
-      // Grid & axes
       ctx.strokeStyle = C.grid;
       ctx.lineWidth = 1;
       [60, 80, 100, 120, 140, 160].forEach(function (v) {
         var yy = yIv(v);
-        ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(w - padR, yy); ctx.stroke();
-        dm(ctx, v + '\\%', padL - 8, yy, { size: 10, color: C.muted, align: 'right', mathMode: true });
+        ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(WORLD_W - padR, yy); ctx.stroke();
+        dm(ctx, v + '\\%', padL - 8, yy, { size: 10.5, color: C.muted, align: 'right', mathMode: true });
       });
 
       var xAtm = xOf(2.60), xItm = xOf(3.10);
       ctx.beginPath(); ctx.moveTo(xAtm, padT); ctx.lineTo(xAtm, padT + ph); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(xItm, padT); ctx.lineTo(xItm, padT + ph); ctx.stroke();
 
-      dm(ctx, 'S = 2.60\\;(\\text{平值})', xAtm, padT + ph + 16, { size: 10.5, color: C.ivory, align: 'center', mathMode: true });
-      dm(ctx, 'K = 3.10\\;(\\text{深度实值})', xItm, padT + ph + 16, { size: 10.5, color: C.put, weight: 'bold', align: 'center', mathMode: true });
+      dm(ctx, 'S = 2.60\\;(\\text{平值})', xAtm, padT + ph + 18, { size: 11, color: C.ivory, align: 'center', mathMode: true });
+      dm(ctx, 'K = 3.10\\;(\\text{深实值})', xItm, padT + ph + 18, { size: 11, color: C.put, weight: 'bold', align: 'center', mathMode: true });
 
-      // Calm smile: 75% at K=2.60, 120% at K=3.10
       function calmSmile(k) {
         if (k >= 2.60) return 75 + 45 * Math.pow((k - 2.60) / 0.50, 1.25);
         return 75 + 14 * Math.pow((2.60 - k) / 0.20, 1.4);
       }
 
-      // Draw calm smile (fades to reference after Beat 1)
+      // Calm smile
       ctx.save();
       ctx.globalAlpha = lerp(1.0, 0.35, Math.max(pError, pCorrect));
       if (pError > 0.05 || pCorrect > 0.05) ctx.setLineDash([4, 4]);
       ctx.strokeStyle = C.ref;
       ctx.lineWidth = 2.2;
       ctx.beginPath();
-      var maxK = lerp(2.42, 3.25, Math.max(0.08, pSmile));
       for (var i = 0; i <= 60; i++) {
-        var kk = lerp(2.42, maxK, i / 60);
+        var kk = lerp(2.42, 3.25, i / 60);
         if (i === 0) ctx.moveTo(xOf(kk), yIv(calmSmile(kk)));
         else ctx.lineTo(xOf(kk), yIv(calmSmile(kk)));
       }
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Calm dots
-      if (pSmile > 0.6) {
-        ctx.fillStyle = C.ref;
-        ctx.beginPath(); ctx.arc(xAtm, yIv(75), 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(xItm, yIv(120), 4.5, 0, Math.PI * 2); ctx.fill();
-        if (pError < 0.2 && pCorrect < 0.2) {
-          dm(ctx, '平值\\;75\\%', xAtm, yIv(75) + 16, { size: 11.5, color: C.ref, weight: 'bold', align: 'center', mathMode: true });
-          dm(ctx, 'K=3.10:\\;120\\%', xItm, yIv(120) - 16, { size: 11.5, color: C.ref, weight: 'bold', align: 'center', mathMode: true });
-        }
+      ctx.fillStyle = C.ref;
+      ctx.beginPath(); ctx.arc(xAtm, yIv(75), 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(xItm, yIv(120), 4.5, 0, Math.PI * 2); ctx.fill();
+      if (pError < 0.2 && pCorrect < 0.2) {
+        dm(ctx, '75\\%', xAtm, yIv(75) + 16, { size: 11.5, color: C.ref, weight: 'bold', align: 'center', mathMode: true });
+        dm(ctx, '120\\%', xItm, yIv(120) - 16, { size: 11.5, color: C.ref, weight: 'bold', align: 'center', mathMode: true });
       }
       ctx.restore();
 
-      // Beat 2: Red dashed error path (ATM jumps 75% -> 88%, naive overwrite collapses K=3.10 to 88%)
+      // Red dashed error collapse
       if (pError > 0.02) {
-        var errAlpha = lerp(1.0, 0.28, pCorrect);
         ctx.save();
-        ctx.globalAlpha = errAlpha;
-
-        // Error curve from K=2.42 to 3.25: rises on left, then flattens/collapses to 88% for K >= 2.60
+        ctx.globalAlpha = lerp(1.0, 0.28, pCorrect);
         ctx.setLineDash([6, 4]);
         ctx.strokeStyle = C.errRed;
         ctx.lineWidth = 2.4;
@@ -954,32 +855,18 @@
 
         var yErrItm = lerp(yIv(120), yIv(88), pError);
         drawArrow(ctx, xItm, yIv(120) + 4, xItm, yErrItm - 4, C.errRed, 2.0);
-
         ctx.fillStyle = C.errRed;
         ctx.beginPath(); ctx.arc(xAtm, yIv(88), 4.5, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(xItm, yErrItm, 5, 0, Math.PI * 2); ctx.fill();
 
         if (pCorrect < 0.3) {
-          dm(ctx, '平值\\;75\\% \\to 88\\%\\;(\\Delta\\ln\\text{IV}=+0.16)', xAtm - 10, yIv(88) - 18, {
-            size: 11, color: C.ivory, weight: 'bold', align: 'center', mathMode: true
-          });
-          dm(ctx, '覆盖为\\;88\\%', xItm, yErrItm + 16, {
-            size: 11, color: C.errRed, weight: 'bold', align: 'center', mathMode: true
-          });
-          roundRect(ctx, xItm - 92, yErrItm + 28, 184, 24, 5);
-          ctx.fillStyle = 'rgba(244,63,94,0.16)';
-          ctx.strokeStyle = C.errRed;
-          ctx.lineWidth = 1.2;
-          ctx.fill();
-          ctx.stroke();
-          dm(ctx, '❌ 暴跌反而降波？套利漏洞！', xItm, yErrItm + 40, {
-            size: 10.5, color: C.errRed, weight: 'bold', align: 'center'
-          });
+          dm(ctx, '88\\%', xAtm - 12, yIv(88) - 16, { size: 11.5, color: C.ivory, weight: 'bold', align: 'center', mathMode: true });
+          dm(ctx, '❌ 88\\% 降波套利', xItm, yErrItm + 20, { size: 11.5, color: C.errRed, weight: 'bold', align: 'center' });
         }
         ctx.restore();
       }
 
-      // Beat 3: Solid gold/purple correct multiplicative extrapolation (×1.17 -> 88% & 141%)
+      // Gold multiplicative lift
       if (pCorrect > 0.02) {
         ctx.save();
         ctx.globalAlpha = pCorrect;
@@ -1005,244 +892,171 @@
         ctx.beginPath(); ctx.arc(xAtm, yGoldAtm, 5, 0, Math.PI * 2); ctx.fill();
         ctx.beginPath(); ctx.arc(xItm, yGoldItm, 5.5, 0, Math.PI * 2); ctx.fill();
 
-        dm(ctx, '平值\\;88\\%', xAtm, yGoldAtm - 16, { size: 11.5, color: C.ivory, weight: 'bold', align: 'center', mathMode: true });
-        dm(ctx, '120\\% \\times 1.17 = 141\\%', xItm - 12, yGoldItm - 16, { size: 11.5, color: C.gold, weight: 'bold', align: 'center', mathMode: true });
-
-        roundRect(ctx, padL + 8, padT + 6, 260, 26, 6);
-        ctx.fillStyle = 'rgba(247,183,49,0.14)';
-        ctx.strokeStyle = C.gold;
-        ctx.lineWidth = 1.2;
-        ctx.fill();
-        ctx.stroke();
-        dm(ctx, '✅ 乘性外推 $\\times e^{\\Delta\\ln\\text{IV}} = \\times 1.17$ (无套利)', padL + 138, padT + 19, {
-          size: 11, color: C.gold, weight: 'bold', align: 'center'
-        });
+        dm(ctx, '88\\%', xAtm, yGoldAtm - 16, { size: 11.5, color: C.ivory, weight: 'bold', align: 'center', mathMode: true });
+        dm(ctx, '✅ \\times 1.17 = 141\\%', xItm - 14, yGoldItm - 18, { size: 12, color: C.gold, weight: 'bold', align: 'center', mathMode: true });
         ctx.restore();
       }
+
+      cam.reset(ctx);
     };
   }
 
   // =========================================================================
-  // SCENE 28 (#w-bs-repricing-matrix): 情景转化为两期优化矩阵 (410px)
+  // SCENE 28 (#w-bs-repricing-matrix): 1200x410 Pricers -> 300x6 Matrix World
   // =========================================================================
   function initBsRepricingMatrix(data) {
     var root = document.getElementById('w-bs-repricing-matrix');
     if (!root) return;
     var ctrl = createCinemaStage(root, '情景转化为两期优化矩阵', 410, 8.4);
 
-    // Scenario #28 exact 6-column values:
-    // Period 1: h1 = -24.99%, Σ1,期 = -29.04%, Σ1,权 = +18.40%
-    // Period 2: h2 = +15.71%, Σ2,期 = +14.20%, Σ2,权 = -8.65%
     var row28Vals = [-24.99, -29.04, 18.40, 15.71, 14.20, -8.65];
 
+    var WORLD_W = 1500;
+    var WORLD_H = 410;
+    var CAM_KFS = [
+      { p: 0.00, cx: 385,  cy: 205, zoom: 1.00 },
+      { p: 0.30, cx: 385,  cy: 205, zoom: 1.00 },
+      { p: 0.40, cx: 820,  cy: 205, zoom: 1.00 },
+      { p: 0.65, cx: 820,  cy: 205, zoom: 1.00 },
+      { p: 0.75, cx: 1115, cy: 205, zoom: 1.00 },
+      { p: 1.00, cx: 1115, cy: 205, zoom: 1.00 }
+    ];
+
     ctrl.onDraw = function (ctx, w, h, t) {
-      var padL = 36, padR = 28, padT = 18, padB = 54;
-      var pw = w - padL - padR;
-      var ph = h - padT - padB;
+      var p = clamp(t / 8.4, 0, 1);
 
-      // Beats:
-      // Beat 1: 0..35% (0..2.94s, 18% = 1.51s) -> Trace Scenario #28 through 2 calculators
-      // Beat 2: 35..70% (2.94..5.88s, 55% = 4.62s) -> Slide into Row #28 of 300×6 table with plain headers
-      // Beat 3: 70..100% (5.88..8.40s, 90% = 7.56s) -> Populate all 300 rows & frame Period 1 + Period 2
-      if (t < 2.94) {
-        ctrl.setSubtitle('情景 #28 进入两个定价器：现货直接损益 $h_1=-24.99\\%$，期货 $-29.04\\%$、BS 看跌期权赔付 $+18.40\\%$');
-      } else if (t < 5.88) {
-        ctrl.setSubtitle('计算结果填入 $300 \\times 6$ 优化矩阵第 #28 行（注：$\\Sigma$ 表示单位合约盈亏表，非协方差矩阵）');
+      if (p < 0.35) {
+        ctrl.setSubtitle('情景 #28 经现货损益 ($h_1=-24.99\\%$) 与期货/BS重定价 ($\\Sigma_{1,\\text{期}}=-29.04\\%$, $\\Sigma_{1,\\text{权}}=+18.40\\%$)');
+      } else if (p < 0.70) {
+        ctrl.setSubtitle('填入 $300 \\times 6$ 矩阵第 #28 行（$\\Sigma = $ 单位合约盈亏表）');
       } else {
-        ctrl.setSubtitle('全部 $300$ 行填满，框出第 $1$ 期与第 $2$ 期完整输入矩阵 $300 \\times 6\\;(h, \\Sigma)$，送入凸优化求解器');
+        ctrl.setSubtitle('$300 \\times 6\\;(h, \\Sigma)$ 两期矩阵填满，送入凸优化求解器');
       }
 
-      // -----------------------------------------------------------------------
-      // BEAT 1 (0..2.94s, visible at 18%): Scenario #28 -> Two Calculators
-      // -----------------------------------------------------------------------
-      var b1Alpha = segOut(t, 0.0, 0.35) * (1 - seg(t, 2.75, 3.15));
-      if (b1Alpha > 0.02) {
-        ctx.save();
-        ctx.globalAlpha = b1Alpha;
+      var cam = getTrackCam(ctx, w, h, WORLD_W, WORLD_H, CAM_KFS, p);
+      cam.apply(ctx);
 
-        var pCalc = segOut(t, 0.3, 1.4);
-        var boxY = padT + 42;
-        var boxH = ph - 76;
-        var leftW = pw * 0.28;
-        var midW  = pw * 0.34;
-        var rightW = pw * 0.26;
+      // ---------------------------------------------------------------------
+      // LEFT ZONE (x: 30..260): Scenario #28 Input
+      // ---------------------------------------------------------------------
+      roundRect(ctx, 30, 96, 230, 210, 10);
+      ctx.fillStyle = C.panel;
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 1.6;
+      ctx.fill();
+      ctx.stroke();
 
-        // Left: Scenario #28 Input
-        roundRect(ctx, padL, boxY + 24, leftW, boxH - 48, 8);
-        ctx.fillStyle = C.panel;
-        ctx.strokeStyle = C.gold;
-        ctx.lineWidth = 1.5;
-        ctx.fill();
-        ctx.stroke();
+      dm(ctx, '情景 \\#28', 145, 126, { size: 14, color: C.gold, weight: 'bold', align: 'center' });
+      dm(ctx, '510880: -24.99\\%', 145, 174, { size: 13.5, color: C.down, weight: 'bold', align: 'center', mathMode: true });
+      dm(ctx, '510050: -29.04\\%', 145, 214, { size: 13.5, color: C.fut, weight: 'bold', align: 'center', mathMode: true });
+      dm(ctx, '\\text{IV}: +15.37\\%', 145, 254, { size: 13.5, color: C.put, weight: 'bold', align: 'center', mathMode: true });
 
-        dm(ctx, '情景 \\#28 市场冲击', padL + leftW / 2, boxY + 48, { size: 12, color: C.gold, weight: 'bold', align: 'center' });
-        dm(ctx, '510880: -24.99\\%', padL + leftW / 2, boxY + 92, { size: 12.5, color: C.down, weight: 'bold', align: 'center', mathMode: true });
-        dm(ctx, '510050: -29.04\\%', padL + leftW / 2, boxY + 124, { size: 12.5, color: C.fut, weight: 'bold', align: 'center', mathMode: true });
-        dm(ctx, '\\text{IV}: +15.37\\%', padL + leftW / 2, boxY + 156, { size: 12.5, color: C.put, weight: 'bold', align: 'center', mathMode: true });
+      // ---------------------------------------------------------------------
+      // CENTER ZONE (x: 310..620): Two Pricers
+      // ---------------------------------------------------------------------
+      drawArrow(ctx, 264, 165, 306, 130, C.down, 2.2);
+      drawArrow(ctx, 264, 235, 306, 265, C.put, 2.2);
 
-        // Middle: Two Calculators
-        var midX = padL + leftW + pw * 0.06;
-        var c1H = (boxH - 18) * 0.44;
-        var c2H = (boxH - 18) * 0.56;
+      // Pricer 1: Spot
+      roundRect(ctx, 310, 68, 310, 114, 10);
+      ctx.fillStyle = 'rgba(38,166,154,0.10)';
+      ctx.strokeStyle = C.down;
+      ctx.lineWidth = 1.5;
+      ctx.fill();
+      ctx.stroke();
+      dm(ctx, '现货直接损益', 465, 96, { size: 13.5, color: C.down, weight: 'bold', align: 'center' });
+      dm(ctx, 'h_1 = -24.99\\%', 465, 140, { size: 15.5, color: C.ivory, weight: 'bold', align: 'center', mathMode: true });
 
-        drawArrow(ctx, padL + leftW + 4, boxY + c1H * 0.65, midX - 4, boxY + c1H * 0.5, C.down, 1.8);
-        drawArrow(ctx, padL + leftW + 4, boxY + boxH * 0.68, midX - 4, boxY + c1H + 18 + c2H * 0.5, C.put, 1.8);
+      // Pricer 2: Futures / BS
+      roundRect(ctx, 310, 206, 310, 136, 10);
+      ctx.fillStyle = 'rgba(192,132,252,0.10)';
+      ctx.strokeStyle = C.put;
+      ctx.lineWidth = 1.5;
+      ctx.fill();
+      ctx.stroke();
+      dm(ctx, '期货 / BS 重定价', 465, 232, { size: 13.5, color: C.put, weight: 'bold', align: 'center' });
+      dm(ctx, '\\Sigma_{1,\\text{期}} = -29.04\\%', 465, 272, { size: 14.5, color: C.fut, weight: 'bold', align: 'center', mathMode: true });
+      dm(ctx, '\\Sigma_{1,\\text{权}} = +18.40\\%', 465, 308, { size: 14.5, color: C.up, weight: 'bold', align: 'center', mathMode: true });
 
-        // Calculator 1: Spot direct PnL
-        roundRect(ctx, midX, boxY, midW, c1H, 8);
-        ctx.fillStyle = 'rgba(38,166,154,0.10)';
-        ctx.strokeStyle = C.down;
-        ctx.lineWidth = 1.4;
-        ctx.fill();
-        ctx.stroke();
-        dm(ctx, '计算器 A：现货直接损益', midX + midW / 2, boxY + 24, { size: 11.5, color: C.down, weight: 'bold', align: 'center' });
-        dm(ctx, '\\text{直接读取 } 510880 \\text{ 跌幅}', midX + midW / 2, boxY + 56, { size: 10.5, color: C.title, align: 'center' });
+      // Arrows into Matrix Row #28
+      drawArrow(ctx, 624, 160, 728, 174, C.gold, 2.4);
+      drawArrow(ctx, 624, 260, 728, 186, C.gold, 2.4);
 
-        // Calculator 2: Futures / BS Option Repricing
-        var c2Y = boxY + c1H + 18;
-        roundRect(ctx, midX, c2Y, midW, c2H, 8);
-        ctx.fillStyle = 'rgba(192,132,252,0.10)';
-        ctx.strokeStyle = C.put;
-        ctx.lineWidth = 1.4;
-        ctx.fill();
-        ctx.stroke();
-        dm(ctx, '计算器 B：期货 / BS 期权重定价', midX + midW / 2, c2Y + 24, { size: 11.5, color: C.put, weight: 'bold', align: 'center' });
-        dm(ctx, '期货：按 510050 持有成本定损益', midX + midW / 2, c2Y + 58, { size: 10.5, color: C.fut, align: 'center' });
-        dm(ctx, '期权：输入 $(S, \\sigma+\\Delta\\text{IV})$ BS 重定价', midX + midW / 2, c2Y + 86, { size: 10.5, color: C.put, align: 'center' });
+      // ---------------------------------------------------------------------
+      // RIGHT ZONE (x: 740..1460): 300 x 6 Matrix
+      // ---------------------------------------------------------------------
+      var matX = 750, matW = 710, matY = 86, matH = 264;
+      var nRows = 12, colW = matW / 6, rowH = matH / nRows;
 
-        // Right: Output values
-        var outX = midX + midW + pw * 0.06;
-        if (pCalc > 0.05) {
-          drawArrow(ctx, midX + midW + 4, boxY + c1H * 0.5, outX - 4, boxY + c1H * 0.5, C.down, 1.8);
-          drawArrow(ctx, midX + midW + 4, c2Y + c2H * 0.5, outX - 4, c2Y + c2H * 0.5, C.put, 1.8);
+      dm(ctx, '第1期', matX + matW * 0.25, 24, { size: 13, color: C.fut, weight: 'bold', align: 'center' });
+      dm(ctx, '第2期', matX + matW * 0.75, 24, { size: 13, color: C.put, weight: 'bold', align: 'center' });
 
-          roundRect(ctx, outX, boxY, rightW, c1H, 8);
-          ctx.fillStyle = C.panel;
-          ctx.strokeStyle = C.down;
-          ctx.lineWidth = 1.4;
-          ctx.fill();
-          ctx.stroke();
-          dm(ctx, 'h_1 = -24.99\\%', outX + rightW / 2, boxY + c1H / 2, { size: 13, color: C.down, weight: 'bold', align: 'center', mathMode: true });
-
-          roundRect(ctx, outX, c2Y, rightW, c2H, 8);
-          ctx.fillStyle = C.panel;
-          ctx.strokeStyle = C.put;
-          ctx.lineWidth = 1.4;
-          ctx.fill();
-          ctx.stroke();
-          dm(ctx, '\\Sigma_{1,\\text{期}} = -29.04\\%', outX + rightW / 2, c2Y + c2H * 0.34, { size: 12.5, color: C.fut, weight: 'bold', align: 'center', mathMode: true });
-          dm(ctx, '\\Sigma_{1,\\text{权}} = +18.40\\%', outX + rightW / 2, c2Y + c2H * 0.68, { size: 12.5, color: C.up, weight: 'bold', align: 'center', mathMode: true });
-        }
-
-        dm(ctx, '第 2 期同理计算 $(h_2, \\Sigma_{2,\\text{期}}, \\Sigma_{2,\\text{权}})$', w / 2, padT + ph - 6, {
-          size: 11, color: C.title, align: 'center'
-        });
-
-        ctx.restore();
+      var zhHeaders = ['现货', '期货', '期权', '2期现货', '2期期货', '2期期权'];
+      var symHeaders = ['h_1', '\\Sigma_{1,\\text{期}}', '\\Sigma_{1,\\text{权}}', 'h_2', '\\Sigma_{2,\\text{期}}', '\\Sigma_{2,\\text{权}}'];
+      for (var cn = 0; cn < 6; cn++) {
+        var hx = matX + (cn + 0.5) * colW;
+        dm(ctx, zhHeaders[cn], hx, 48, { size: 11, color: C.ivory, weight: 'bold', align: 'center' });
+        dm(ctx, symHeaders[cn], hx, 68, { size: 12, color: cn < 3 ? C.fut : C.put, weight: 'bold', align: 'center', mathMode: true });
       }
 
-      // -----------------------------------------------------------------------
-      // BEAT 2 & 3 (2.94..8.40s, visible at 55% & 90%): 300 × 6 Optimization Table
-      // -----------------------------------------------------------------------
-      var b23Alpha = seg(t, 2.85, 3.30);
-      if (b23Alpha > 0.02) {
-        ctx.save();
-        ctx.globalAlpha = b23Alpha;
+      var sampleRow = 3;
+      var pAllRows = segOut(p, 0.58, 0.85);
+      var visCount = pAllRows > 0.02 ? Math.ceil(nRows * pAllRows) : 0;
 
-        var pAllRows = segOut(t, 5.88, 7.35);
-        var pFrame   = segOut(t, 7.0, 8.1);
+      for (var r = 0; r < nRows; r++) {
+        var isSample = r === sampleRow;
+        if (!isSample && r >= visCount) continue;
 
-        var matX = padL + 54;
-        var matW = pw - 64;
-        var matY = padT + 72;
-        var matH = ph - 102;
-        var nRows = 12;
-        var colW = matW / 6;
-        var rowH = matH / nRows;
-
-        // Period 1 & Period 2 brackets (always clear, emphasized in Beat 3)
-        var p1Col = pFrame > 0.2 ? C.fut : C.title;
-        var p2Col = pFrame > 0.2 ? C.put : C.title;
-        dm(ctx, '第 1 期 (D0→D5)', matX + matW * 0.25, padT + 14, { size: 11.5, color: p1Col, weight: 'bold', align: 'center' });
-        dm(ctx, '第 2 期 (D5→D10)', matX + matW * 0.75, padT + 14, { size: 11.5, color: p2Col, weight: 'bold', align: 'center' });
-
-        // Plain-Chinese + Symbol Column Headers (2 clean lines)
-        var zhHeaders = ['现货损益', '期货每份损益', '期权每份损益', '第2期现货', '第2期期货', '第2期期权'];
-        var symHeaders = ['h_1', '\\Sigma_{1,\\text{期}}', '\\Sigma_{1,\\text{权}}', 'h_2', '\\Sigma_{2,\\text{期}}', '\\Sigma_{2,\\text{权}}'];
-        for (var cn = 0; cn < 6; cn++) {
-          var hx = matX + (cn + 0.5) * colW;
-          dm(ctx, zhHeaders[cn], hx, padT + 36, { size: 10, color: C.ivory, weight: 'bold', align: 'center' });
-          dm(ctx, symHeaders[cn], hx, padT + 54, { size: 11, color: cn < 3 ? C.fut : C.put, weight: 'bold', align: 'center', mathMode: true });
+        var ry = matY + r * rowH;
+        if (isSample) {
+          dm(ctx, '\\#28', matX - 8, ry + rowH / 2, { size: 11, color: C.gold, weight: 'bold', align: 'right', mathMode: true });
+        } else if (r === 0) {
+          dm(ctx, '\\#1', matX - 8, ry + rowH / 2, { size: 10, color: C.muted, align: 'right', mathMode: true });
+        } else if (r === nRows - 1) {
+          dm(ctx, '\\#300', matX - 8, ry + rowH / 2, { size: 10, color: C.muted, align: 'right', mathMode: true });
         }
 
-        // Row #28 index (always visible in Beat 2 & 3)
-        var sampleRow = 3;
-        var visCount = pAllRows > 0.02 ? Math.ceil(nRows * pAllRows) : 0;
+        for (var c = 0; c < 6; c++) {
+          var val = isSample ? row28Vals[c] : Math.sin((r + 1) * 3.7 + c * 1.9) * 14.0;
+          var intensity = clamp(Math.abs(val) / 28.0, 0.14, 0.72);
+          ctx.fillStyle = val >= 0
+            ? 'rgba(239,83,80,' + intensity.toFixed(2) + ')'
+            : 'rgba(38,166,154,' + intensity.toFixed(2) + ')';
+          ctx.fillRect(matX + c * colW + 1.5, ry + 1.5, colW - 3, rowH - 3);
 
-        for (var r = 0; r < nRows; r++) {
-          var isSample = r === sampleRow;
-          if (!isSample && r >= visCount) continue;
-
-          var ry = matY + r * rowH;
           if (isSample) {
-            dm(ctx, '情景 \\#28', matX - 8, ry + rowH / 2, { size: 10, color: C.gold, weight: 'bold', align: 'right' });
-          } else if (r === 0) {
-            dm(ctx, '\\#1', matX - 8, ry + rowH / 2, { size: 9.5, color: C.muted, align: 'right', mathMode: true });
-          } else if (r === nRows - 1) {
-            dm(ctx, '\\#300', matX - 8, ry + rowH / 2, { size: 9.5, color: C.muted, align: 'right', mathMode: true });
-          }
-
-          for (var c = 0; c < 6; c++) {
-            var val = isSample
-              ? row28Vals[c]
-              : Math.sin((r + 1) * 3.7 + c * 1.9) * 14.0;
-            var intensity = clamp(Math.abs(val) / 28.0, 0.14, 0.72);
-            ctx.fillStyle = val >= 0
-              ? 'rgba(239,83,80,' + intensity.toFixed(2) + ')'
-              : 'rgba(38,166,154,' + intensity.toFixed(2) + ')';
-            ctx.fillRect(matX + c * colW + 1.5, ry + 1.5, colW - 3, rowH - 3);
-
-            if (isSample) {
-              ctx.strokeStyle = C.gold;
-              ctx.lineWidth = 1.2;
-              ctx.strokeRect(matX + c * colW + 1.5, ry + 1.5, colW - 3, rowH - 3);
-              var txt = (val >= 0 ? '+' : '') + val.toFixed(2) + '\\%';
-              dm(ctx, txt, matX + (c + 0.5) * colW, ry + rowH / 2, {
-                size: 10, color: C.ivory, weight: 'bold', align: 'center', mathMode: true
-              });
-            }
+            ctx.strokeStyle = C.gold;
+            ctx.lineWidth = 1.4;
+            ctx.strokeRect(matX + c * colW + 1.5, ry + 1.5, colW - 3, rowH - 3);
+            var txt = (val >= 0 ? '+' : '') + val.toFixed(2) + '\\%';
+            dm(ctx, txt, matX + (c + 0.5) * colW, ry + rowH / 2, {
+              size: 10.5, color: C.ivory, weight: 'bold', align: 'center', mathMode: true
+            });
           }
         }
-
-        // Explicit legend note: Σ = 单位合约盈亏表 (not covariance!)
-        dm(ctx, '注：$\\Sigma =$ 单位合约盈亏表（非协方差矩阵）', matX, matY + matH + 16, {
-          size: 10.5, color: C.gold, weight: 'bold', align: 'left'
-        });
-
-        // Beat 3 gold outer frame & 300 × 6 (h, Σ) badge
-        if (pFrame > 0.05) {
-          ctx.save();
-          ctx.globalAlpha = pFrame;
-          ctx.strokeStyle = C.gold;
-          ctx.lineWidth = 2;
-          roundRect(ctx, matX - 3, matY - 3, matW + 6, matH + 6, 8);
-          ctx.stroke();
-
-          // Divider between Period 1 and Period 2
-          ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = C.ivory;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.moveTo(matX + matW / 2, matY - 6); ctx.lineTo(matX + matW / 2, matY + matH + 6); ctx.stroke();
-          ctx.setLineDash([]);
-
-          dm(ctx, '300 \\times 6\\;(h, \\Sigma) \\to \\text{凸优化求解器}', matX + matW, matY + matH + 16, {
-            size: 11.5, color: C.gold, weight: 'bold', align: 'right', mathMode: true
-          });
-          ctx.restore();
-        }
-
-        ctx.restore();
       }
+
+      // Outer gold frame + legend
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 2;
+      roundRect(ctx, matX - 3, matY - 3, matW + 6, matH + 6, 8);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = C.ivory;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(matX + matW / 2, matY - 6); ctx.lineTo(matX + matW / 2, matY + matH + 6); ctx.stroke();
+      ctx.restore();
+
+      dm(ctx, '\\Sigma = \\text{单位合约盈亏表}', matX, matY + matH + 22, {
+        size: 11.5, color: C.gold, weight: 'bold', align: 'left', mathMode: true
+      });
+      dm(ctx, '300 \\times 6\\;(h, \\Sigma) \\to \\text{凸优化}', matX + matW, matY + matH + 22, {
+        size: 12, color: C.gold, weight: 'bold', align: 'right', mathMode: true
+      });
+
+      cam.reset(ctx);
     };
   }
 

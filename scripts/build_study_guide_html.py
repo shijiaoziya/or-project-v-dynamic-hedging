@@ -6,10 +6,10 @@ Build the 100% Pure-Animation Offline Portable Single-File HTML Study Guide:
   -> docs/study_guide.html
 
 Features:
-- ZERO static <img> tags (pure HiDPI Canvas animations for all 45 scenes)
+- ZERO static <img> tags (pure HiDPI Canvas animations for all 46 scenes)
 - ZERO external URLs (100% pre-rendered KaTeX + Base64 .woff2 fonts)
 - Floating 12-Constraint Progressive Unlock HUD (#constraint-hud)
-- 45-Scene Documentary Scrubber + Cinema Autoplay + IntersectionObserver auto-play
+- 46-Scene Documentary Scrubber + Cinema Autoplay + IntersectionObserver auto-play
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ ATLAS_DIR = ROOT / "scripts" / "html_atlas"
 BUNDLE_PATH = ATLAS_DIR / "real_data_bundle.json"
 KATEX_JS_PATH = ATLAS_DIR / "katex_cache" / "katex.min.js"
 MATH_CANVAS_PATH = ATLAS_DIR / "math_canvas.js"
+SCENES_DIR = ATLAS_DIR / "scenes"
 
 if str(ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT / "scripts"))
@@ -66,8 +67,10 @@ CONSTRAINTS_SPEC: list[tuple[str, str, str]] = [
 ]
 
 SCENE_TITLES: dict[str, str] = {
+    "w-sfisf-fvoci-lockin": "政策与会计锁仓：为何现货不能卖",
     "w-dilemma-seesaw": "一亿元的两难",
     "w-etf-treemap": "两只篮子的成分",
+    "w-daily-1500-pipeline": "每日 15:00 全系统闭环流水线",
     "w-exdiv-tr": "除息日的假暴跌",
     "w-logret-add": "对数收益可相加",
     "w-short-basis-drift": "做空与基差漂移",
@@ -89,6 +92,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-median-jensen-clamp": "中位数与截断护栏",
     "w-chronos-nn": "Chronos-2 LoRA 预测",
     "w-engines-covariates": "三引擎与 11 协变量",
+    "w-walkforward-timeline-oos": "9 折滚动微调与 538 日零泄漏样本外",
     "w-q9-vs-s300": "9 个分位点不够用",
     "w-t5-norm-wash": "事前标尺防洗白",
     "w-fhs-pipeline-6scen": "六情景生成管线",
@@ -99,7 +103,9 @@ SCENE_TITLES: dict[str, str] = {
     "w-constraint-sculptor": "庖丁解牛可行域",
     "w-margin-l1-poly": "换手不对倒",
     "w-t6-roll-coupling": "T-6 短视的双倍费",
+    "w-two-stage-receding-horizon": "两期滚动规划：当期执行与次期影子",
     "w-wasserstein-socp": "搬土距离与蛋筒",
+    "w-master-socp-objective": "完整两期 DRO-CVaR 目标函数总装配",
     "w-socp-616-blueprint": "616 变量蓝图",
     "w-kkt-hysteresis": "静摩擦与滞回带",
     "w-vss-umbrella": "带伞决策的价值",
@@ -109,8 +115,12 @@ SCENE_TITLES: dict[str, str] = {
     "w-qlike-cliff": "QLIKE 不对称悬崖",
     "w-cscv-pbo-shuffle": "过拟合概率检验",
     "w-backtest-replay": "八年全周期回放",
+    "w-second-half-gating": "后半期逐次拦截解剖",
     "w-ablation-vss-regimes": "消融阶梯与四周期",
+    "w-two-asset-synergy-ih-if": "双工具分工与 IH 胜过 IF 的实证",
+    "w-four-gen-and-falsified": "四代凸优化演进与两条证伪路线",
     "w-plateau-capacity": "参数高原与容量",
+    "w-vrp-cost-stress": "VRP 溢价自适应替代与双倍成本压测",
 }
 
 
@@ -216,7 +226,7 @@ def enhance_html_and_build_toc(
     - Assign deterministic IDs to h1/h2/h3/h4 and extract TOC items (h2/h3)
     - Wrap <table> in <div class="table-wrap">
     - Ensure 0 <img> tags remain
-    - Assign scene metadata (chapter 0..5, scene 1..45)
+    - Assign scene metadata (chapter 0..5, scene 1..46)
     """
     soup = BeautifulSoup(raw_html, "html.parser")
 
@@ -1118,7 +1128,7 @@ __KATEX_INLINED_CSS__
         }
       },
       scrollToScene: function (n) {
-        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 45;
+        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 54;
         var idx = Math.max(1, Math.min(totalScenes, Number(n) || 1));
         var pad = idx < 10 ? '0' + idx : String(idx);
         var target = document.getElementById('scene-' + pad) ||
@@ -1160,8 +1170,10 @@ __KATEX_INLINED_CSS__
   <script>
     __WIDGET_EXTRA_OR_GEO__
   </script>
+__SCENE_STUDIO_SCRIPTS__
   <script>
     document.addEventListener('DOMContentLoaded', function () {
+      window.__STUDIO_OVERRIDES = Object.keys(window.SCENE_STUDIO || {});
       // 1. Initialize all 7 Interactive Canvas Widget Bundles
       var initFns = [
         window.initWidgetsCh0Ch1,
@@ -1177,8 +1189,17 @@ __KATEX_INLINED_CSS__
           try { fn(window.ATLAS_DATA); } catch (err) { console.error(err); }
         }
       });
+      // 1b. Mount Scene Studio overrides cleanly
+      Object.keys(window.SCENE_STUDIO || {}).forEach(function (wid) {
+        var el = document.getElementById(wid);
+        if (el) {
+          el.innerHTML = '';
+          el.dataset.studioActive = '1';
+          try { window.SCENE_STUDIO[wid](el, window.ATLAS_DATA || {}); } catch (err) { console.error(err); }
+        }
+      });
 
-      // 2. IntersectionObserver Auto-Wake & Auto-Play for all 45 Scenes
+      // 2. IntersectionObserver Auto-Wake & Auto-Play for all 46 Scenes
       var animCards = Array.prototype.slice.call(document.querySelectorAll('.anim-card[data-scene]'));
       if ('IntersectionObserver' in window) {
         var sceneObserver = new IntersectionObserver(function (entries) {
@@ -1395,6 +1416,11 @@ def main() -> None:
         safe_inline_script(p.read_text(encoding="utf-8"))
         for p in WIDGET_FILES
     ]
+    scene_studio_blocks = [
+        f"  <script>\n    {safe_inline_script(p.read_text(encoding='utf-8'))}\n  </script>"
+        for p in (sorted(SCENES_DIR.glob("*.js")) if SCENES_DIR.exists() else [])
+    ]
+    scene_studio_scripts = "\n".join(scene_studio_blocks)
 
     final_html = (
         HTML_TEMPLATE
@@ -1413,6 +1439,7 @@ def main() -> None:
         .replace("__WIDGET_EXTRA_CH0_CH2__", widget_sources[4])
         .replace("__WIDGET_EXTRA_CH2_CH5__", widget_sources[5])
         .replace("__WIDGET_EXTRA_OR_GEO__", widget_sources[6])
+        .replace("__SCENE_STUDIO_SCRIPTS__", scene_studio_scripts)
     )
 
     OUT_PATH.write_text(final_html, encoding="utf-8")

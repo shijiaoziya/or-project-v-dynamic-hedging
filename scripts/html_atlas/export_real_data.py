@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +20,8 @@ import numpy as np
 import pandas as pd
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR / "src"))
 DATA_DIR = ROOT_DIR / "data"
 OUT_PATH = Path(__file__).resolve().parent / "real_data_bundle.json"
 
@@ -940,7 +943,10 @@ def build_backtest_replay_real(mp: pd.DataFrame, champ: pd.DataFrame) -> dict[st
 
     nav_model = merged["nav"].values.astype(float)
     nav_spot_raw = merged["nav_spot"].values.astype(float)
-    nav_spot = nav_spot_raw / nav_spot_raw[0]
+    mp_sorted = mp.sort_values("date")
+    prev_spot = mp_sorted.loc[mp_sorted["date"] < merged["date"].iloc[0], "nav_spot"]
+    base_spot = float(prev_spot.iloc[-1]) if len(prev_spot) else float(nav_spot_raw[0])
+    nav_spot = nav_spot_raw / base_spot
 
     dd_model = nav_model / np.maximum.accumulate(nav_model) - 1.0
     dd_spot = nav_spot / np.maximum.accumulate(nav_spot) - 1.0
@@ -959,6 +965,37 @@ def build_backtest_replay_real(mp: pd.DataFrame, champ: pd.DataFrame) -> dict[st
 
     sel = sorted(keep)
 
+    # Aggregate ALL 1,995 real daily rows into exact real monthly OHLC candles (2018-01 .. 2026-03)
+    merged["ym"] = merged["date"].dt.strftime("%Y-%m")
+    merged["nav_spot_norm"] = nav_spot
+    ym_list: list[str] = []
+    model_ohlc: list[list[float]] = []
+    spot_ohlc: list[list[float]] = []
+    m_x_fut_abs: list[float] = []
+    m_x_put: list[float] = []
+    m_margin_pct: list[float] = []
+    prev_m_close = 1.0
+    prev_s_close = 1.0
+    for ym, grp in merged.groupby("ym", sort=True):
+        m_vals = grp["nav"].to_numpy(dtype=float)
+        s_vals = grp["nav_spot_norm"].to_numpy(dtype=float)
+        mo, mc = prev_m_close, float(m_vals[-1])
+        mh, ml = max(mo, float(np.max(m_vals))), min(mo, float(np.min(m_vals)))
+        so, sc = prev_s_close, float(s_vals[-1])
+        sh, sl = max(so, float(np.max(s_vals))), min(so, float(np.min(s_vals)))
+        mo_r, mh_r, ml_r, mc_r = round(mo, 4), round(mh, 4), round(ml, 4), round(mc, 4)
+        so_r, sh_r, sl_r, sc_r = round(so, 4), round(sh, 4), round(sl, 4), round(sc, 4)
+        assert mh_r >= max(mo_r, mc_r) and ml_r <= min(mo_r, mc_r), f"Model OHLC invariant failed at {ym}"
+        assert sh_r >= max(so_r, sc_r) and sl_r <= min(so_r, sc_r), f"Spot OHLC invariant failed at {ym}"
+        ym_list.append(str(ym))
+        model_ohlc.append([mo_r, mh_r, ml_r, mc_r])
+        spot_ohlc.append([so_r, sh_r, sl_r, sc_r])
+        m_x_fut_abs.append(round(float(grp["x_fut"].abs().mean()), 3))
+        m_x_put.append(round(float(grp["x_put"].mean()), 3))
+        m_margin_pct.append(round(float(grp["margin_usage"].max()) * 100.0, 2))
+        prev_m_close = mc
+        prev_s_close = sc
+
     return {
         "total_trading_days": len(merged),
         "sampled_points": len(sel),
@@ -972,6 +1009,15 @@ def build_backtest_replay_real(mp: pd.DataFrame, champ: pd.DataFrame) -> dict[st
         "margin_pct": [round(float(merged.loc[i, "margin_usage"]) * 100.0, 2) for i in sel],
         "x_fut": [round(float(merged.loc[i, "x_fut"]), 3) for i in sel],
         "x_put": [round(float(merged.loc[i, "x_put"]), 3) for i in sel],
+        "monthly_ohlc": {
+            "ym": ym_list,
+            "oos_start_idx": ym_list.index("2024-01"),
+            "model": model_ohlc,
+            "spot": spot_ohlc,
+            "x_fut_abs": m_x_fut_abs,
+            "x_put": m_x_put,
+            "margin_pct": m_margin_pct,
+        },
     }
 
 
@@ -1287,6 +1333,903 @@ def build_crash_rescue_sync() -> dict[str, Any]:
     }
 
 
+# ---------------------------------------------------------------------------
+# 10. Second-Half (2021-2026) Real Gating Forensics & 7 Iconic Episodes
+# ---------------------------------------------------------------------------
+
+
+def _recover_chronos_vol_preds(
+    mp: pd.DataFrame,
+    bt_panel: pd.DataFrame,
+    scenarios: np.ndarray,
+    cfg: dict[str, Any],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Recover exact Chronos2-LoRA 5-day predicted vols from scenarios_chronos2_lora.npz."""
+    fp = mp.sort_values("date").reset_index(drop=True)
+    fp_dates = pd.to_datetime(fp["date"]).to_numpy()
+    bt_dates = pd.to_datetime(bt_panel["date"]).to_numpy()
+    bt_idx = np.searchsorted(fp_dates, bt_dates)
+
+    r1_spot = fp["ret_1d_spot"].to_numpy(dtype=float)
+    r1_50 = fp["ret_1d_50"].to_numpy(dtype=float)
+    r5_spot = fp["ret_5d_spot"].to_numpy(dtype=float)
+    r5_50 = fp["ret_5d_50"].to_numpy(dtype=float)
+
+    lam = float(cfg["scenarios"]["ewma_lambda"])
+    ex_spot = _ewma_vol_5d_series(r1_spot, lam=lam)
+    ex_50 = _ewma_vol_5d_series(r1_50, lam=lam)
+
+    z_spot = np.full(len(fp), np.nan, dtype=float)
+    z_50 = np.full(len(fp), np.nan, dtype=float)
+    z_spot[5:] = np.clip(r5_spot[5:] / np.maximum(ex_spot[:-5], 1e-4), -8.0, 8.0)
+    z_50[5:] = np.clip(r5_50[5:] / np.maximum(ex_50[:-5], 1e-4), -8.0, 8.0)
+
+    n_scen = scenarios.shape[1]
+    resid_win = int(cfg["scenarios"]["residual_window"])
+    rng = np.random.default_rng(int(cfg["project"]["seed"]))
+
+    sig_hat_spot = np.zeros(len(bt_idx), dtype=float)
+    sig_hat_50 = np.zeros(len(bt_idx), dtype=float)
+
+    for pos, t in enumerate(bt_idx):
+        start = max(25, int(t) - resid_win + 1)
+        pool_idx = np.arange(start, int(t) + 1)
+        sampled = rng.choice(pool_idx, size=n_scen, replace=True)
+        zs = z_spot[sampled]
+        z5 = z_50[sampled]
+        idx_s = int(np.argmax(np.abs(zs)))
+        idx_5 = int(np.argmax(np.abs(z5)))
+        vs = float(scenarios[pos, idx_s, 0]) / float(zs[idx_s])
+        v5 = float(scenarios[pos, idx_5, 1]) / float(z5[idx_5])
+        sig_hat_spot[pos] = vs
+        sig_hat_50[pos] = v5
+        assert float(np.max(np.abs(zs * vs - scenarios[pos, :, 0]))) < 1e-5
+        assert float(np.max(np.abs(z5 * v5 - scenarios[pos, :, 1]))) < 1e-5
+
+    return sig_hat_spot, sig_hat_50
+
+
+def build_second_half_gating_real(
+    mp: pd.DataFrame,
+    champ: pd.DataFrame,
+    scenarios: np.ndarray,
+) -> dict[str, Any]:
+    """Audit real H1 vs H2 gating causes (DRO ||g||_2 vs rho=0.05 & hysteresis |x_raw|<0.15)."""
+    from hedging.backtest.engine import build_lookahead_step_inputs, prepare_backtest_panel
+    from hedging.config import load_config
+    from hedging.optimization.solvers import (
+        LookAheadHedgingOptimizer,
+        apply_asymmetric_hysteresis,
+    )
+
+    cfg = load_config()
+    mp_s = mp.sort_values("date").reset_index(drop=True).copy()
+    mp_s["date"] = pd.to_datetime(mp_s["date"])
+    mp_s["corr_60d"] = mp_s["ret_1d_spot"].rolling(60).corr(mp_s["ret_1d_50"])
+    bt_panel = prepare_backtest_panel(mp_s, None)
+
+    ch = champ.sort_values("date").reset_index(drop=True).copy()
+    ch["date"] = pd.to_datetime(ch["date"])
+    assert len(bt_panel) == len(ch) == len(scenarios) == 1995
+
+    sig_hat_spot, sig_hat_50 = _recover_chronos_vol_preds(mp_s, bt_panel, scenarios, cfg)
+
+    df = pd.merge(
+        ch,
+        mp_s[
+            [
+                "date",
+                "nav_spot",
+                "nav_50",
+                "close_50",
+                "simple_ret_1d_spot",
+                "simple_ret_1d_50",
+                "rv_5d_spot",
+                "rv_5d_50",
+                "corr_60d",
+            ]
+        ],
+        on="date",
+        how="inner",
+    )
+    assert len(df) == 1995
+    df["sig_hat_spot"] = sig_hat_spot
+    df["sig_hat_50"] = sig_hat_50
+    df["sc_corr"] = [float(np.corrcoef(scenarios[i, :, 0], scenarios[i, :, 1])[0, 1]) for i in range(len(df))]
+    df["year"] = df["date"].dt.year
+    df["active"] = (df["x_fut"].abs() > 1e-6) | (df["x_put"].abs() > 1e-6)
+    df["active_fut"] = df["x_fut"].abs() > 1e-6
+    df["active_put"] = df["x_put"].abs() > 1e-6
+
+    # Reconstruct exact x_prev_eff trajectory
+    n_rows = len(df)
+    ih_roll = bt_panel["ih_roll_flag"].to_numpy(dtype=bool)
+    opt_roll = bt_panel["opt_roll_flag"].to_numpy(dtype=bool)
+    close_50 = bt_panel["close_50"].to_numpy(dtype=float)
+    opt_close = bt_panel["opt_close"].to_numpy(dtype=float)
+    opt_unit = bt_panel["opt_unit"].to_numpy(dtype=float)
+    x_fut_ch = ch["x_fut"].to_numpy(dtype=float)
+    x_put_ch = ch["x_put"].to_numpy(dtype=float)
+
+    x_prev_eff = np.zeros((n_rows, 2), dtype=float)
+    x_ih_prev = 0.0
+    n_put_prev = 0.0
+    for t in range(n_rows):
+        x_eff_fut = 0.0 if (t > 0 and ih_roll[t]) else x_ih_prev
+        x_put_mtm = n_put_prev * close_50[t]
+        x_eff_put = 0.0 if (t > 0 and opt_roll[t]) else x_put_mtm
+        x_prev_eff[t, 0] = x_eff_fut
+        x_prev_eff[t, 1] = x_eff_put
+        x_ih_prev = float(x_fut_ch[t])
+        n_put_prev = float(x_put_ch[t] / close_50[t])
+
+    # Exact KKT tail risk gradient ||g||_net at x=0 and tail z50 co-movement across all 1,995 days
+    opt_cfg = cfg["optimization"]
+    costs_cfg = cfg["costs"]
+    la_cfg = cfg["lookahead"]
+    h_cfg = cfg["hysteresis"]
+    dro_rho = float(opt_cfg["dro_rho_default"])
+    theta_enter = float(h_cfg["theta_enter"])
+    w_10d = float(la_cfg["w_10d"])
+    alpha_val = float(opt_cfg["default_alpha"])
+    c_fut = (float(costs_cfg["futures_fee_bps"]) + float(costs_cfg["futures_slippage_bps"])) / 10_000.0
+    opt_fee_cny = float(costs_cfg["option_fee_per_contract_cny"])
+    opt_slip_px = float(costs_cfg["option_slippage_ticks"]) * float(costs_cfg["option_tick_size"])
+
+    n_scen = int(scenarios.shape[1])
+    k_tail = round((1.0 - float(opt_cfg["cvar_beta"])) * n_scen)
+    rng = np.random.default_rng(int(cfg["project"]["seed"]))
+    perm_idx = rng.permutation(n_scen)
+
+    g_norm_net = np.zeros(n_rows, dtype=float)
+    tail_z50 = np.zeros(n_rows, dtype=float)
+    step_cache: dict[int, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+    h2_start_idx = int(df.index[df["date"] >= pd.Timestamp("2021-01-01")].min())
+
+    for t in range(n_rows):
+        h1, sig1, h2, sig2, roll_soon = build_lookahead_step_inputs(bt_panel, cfg, scenarios, t, perm_idx)
+        idx1 = np.argsort(h1)[:k_tail]
+        idx10 = np.argsort(h1 + h2)[:k_tail]
+        gf = (1.0 - w_10d) * (-float(np.mean(sig1[idx1, 0]))) + w_10d * (-float(np.mean(sig1[idx10, 0])))
+        gp = (1.0 - w_10d) * float(np.mean(sig1[idx1, 1])) + w_10d * float(np.mean(sig1[idx10, 1]))
+
+        c_put = (opt_fee_cny / opt_unit[t] + opt_slip_px) / close_50[t]
+        tx_f = alpha_val * c_fut * (1.0 + (1.0 if roll_soon[0] > 0.5 else 0.0))
+        tx_p = alpha_val * c_put * (1.0 + (1.0 if roll_soon[1] > 0.5 else 0.0))
+        gn = float(np.hypot(max(0.0, gf - tx_f), max(0.0, gp - tx_p)))
+        g_norm_net[t] = gn
+
+        zs = scenarios[t, :, 0] / max(float(sig_hat_spot[t]), 1e-6)
+        z5 = scenarios[t, :, 1] / max(float(sig_hat_50[t]), 1e-6)
+        tail_z50[t] = float(np.mean(z5[np.argsort(zs)[:k_tail]]))
+
+        if t >= h2_start_idx and (gn >= 0.045 or max(abs(x_prev_eff[t, 0]), abs(x_prev_eff[t, 1])) > 1e-6):
+            step_cache[t] = (h1, sig1, h2, sig2, roll_soon)
+
+    # Exact LookAheadHedgingOptimizer solve on all candidate H2 days (KKT proves x_raw=0 elsewhere)
+    optimizer = LookAheadHedgingOptimizer(
+        n_scenarios=n_scen,
+        cvar_beta=float(opt_cfg["cvar_beta"]),
+        futures_bounds=(float(opt_cfg["futures_bounds"][0]), float(opt_cfg["futures_bounds"][1])),
+        put_bounds=(float(opt_cfg["put_bounds"][0]), float(opt_cfg["put_bounds"][1])),
+        futures_margin_rate=float(opt_cfg["futures_margin_rate"]),
+        max_margin_usage=float(opt_cfg["max_margin_usage"]),
+        dro_rho=dro_rho,
+        w_10d=w_10d,
+        beta_cost2=float(la_cfg["beta_cost2"]),
+        beta_roll=float(la_cfg["beta_roll"]),
+        solver="CLARABEL",
+    )
+
+    x_raw_fut = np.zeros(n_rows, dtype=float)
+    x_raw_put = np.zeros(n_rows, dtype=float)
+    for t, (h1, sig1, h2, sig2, roll_soon) in step_cache.items():
+        c_put = (opt_fee_cny / opt_unit[t] + opt_slip_px) / close_50[t]
+        res = optimizer.solve(
+            h1=h1,
+            sig1=sig1,
+            h2=h2,
+            sig2=sig2,
+            x_prev_eff=x_prev_eff[t],
+            costs=np.array([c_fut, c_put], dtype=float),
+            alpha=alpha_val,
+            roll_flags_soon=roll_soon,
+            put_price_ratio=opt_close[t] / close_50[t],
+        )
+        x_raw_fut[t] = float(res.x[0])
+        x_raw_put[t] = float(res.x[1])
+        x_chk = apply_asymmetric_hysteresis(
+            x_raw=res.x,
+            x_prev_eff=x_prev_eff[t],
+            theta_enter=theta_enter,
+            delta_inc=float(h_cfg["delta_inc"]),
+            delta_dec=float(h_cfg["delta_dec"]),
+            theta_exit=float(h_cfg["theta_exit"]),
+        )
+        assert max(abs(x_chk[0] - x_fut_ch[t]), abs(x_chk[1] - x_put_ch[t])) < 1e-5, f"Hysteresis parity mismatch at t={t}"
+
+    df["g_norm_net"] = g_norm_net
+    df["tail_z50"] = tail_z50
+    df["x_raw_fut"] = x_raw_fut
+    df["x_raw_put"] = x_raw_put
+
+    def _gate_state_arr(sub: pd.DataFrame) -> list[str]:
+        rm = np.maximum(sub["x_raw_fut"].abs().to_numpy(), sub["x_raw_put"].abs().to_numpy())
+        em = np.maximum(sub["x_fut"].abs().to_numpy(), sub["x_put"].abs().to_numpy())
+        out = []
+        for r_v, e_v in zip(rm, em):
+            if e_v > 1e-6:
+                out.append("ACTIVE")
+            elif r_v > 1e-3:
+                out.append("HYST_BLOCK")
+            else:
+                out.append("DRO_LOCK")
+        return out
+
+    df["gate_state"] = _gate_state_arr(df)
+
+    def _period_summary(sub: pd.DataFrame, include_gate_split: bool = False) -> dict[str, Any]:
+        r_strat = sub["net_ret"].to_numpy(dtype=float)
+        r_spot = sub["simple_ret_1d_spot"].to_numpy(dtype=float)
+        r_50 = sub["simple_ret_1d_50"].to_numpy(dtype=float)
+        res_d: dict[str, Any] = {
+            "start_date": sub["date"].iloc[0].strftime("%Y-%m-%d"),
+            "end_date": sub["date"].iloc[-1].strftime("%Y-%m-%d"),
+            "days": len(sub),
+            "active_days": int(sub["active"].sum()),
+            "active_rate_pct": round(float(sub["active"].mean()) * 100.0, 2),
+            "fut_active_days": int(sub["active_fut"].sum()),
+            "put_active_days": int(sub["active_put"].sum()),
+            "ret_510880_pct": round(float(np.prod(1.0 + r_spot) - 1.0) * 100.0, 2),
+            "ret_510050_pct": round(float(np.prod(1.0 + r_50) - 1.0) * 100.0, 2),
+            "strat_ret_pct": round(float(np.prod(1.0 + r_strat) - 1.0) * 100.0, 2),
+            "strat_sr": round(float(np.mean(r_strat) / np.std(r_strat, ddof=1) * math.sqrt(252.0)), 3),
+            "spot_sr": round(float(np.mean(r_spot) / np.std(r_spot, ddof=1) * math.sqrt(252.0)), 3),
+            "corr60_mean": round(float(sub["corr_60d"].mean()), 3),
+            "sc_corr_mean": round(float(sub["sc_corr"].mean()), 3),
+            "tail_z50_mean": round(float(sub["tail_z50"].mean()), 3),
+            "sig_hat_spot_mean_pct": round(float(sub["sig_hat_spot"].mean()) * 100.0, 2),
+            "sig_hat_50_mean_pct": round(float(sub["sig_hat_50"].mean()) * 100.0, 2),
+            "g_net_mean": round(float(sub["g_norm_net"].mean()), 4),
+        }
+        if include_gate_split:
+            n_hyst = int((sub["gate_state"] == "HYST_BLOCK").sum())
+            n_dro = int((sub["gate_state"] == "DRO_LOCK").sum())
+            res_d["hyst_blocked_days"] = n_hyst
+            res_d["hyst_blocked_pct"] = round(n_hyst / len(sub) * 100.0, 2)
+            res_d["dro_locked_days"] = n_dro
+            res_d["dro_locked_pct"] = round(n_dro / len(sub) * 100.0, 2)
+        return res_d
+
+    h1_df = df[df["date"] < pd.Timestamp("2021-01-01")]
+    h2_df = df[df["date"] >= pd.Timestamp("2021-01-01")].reset_index(drop=True)
+    post22_df = df[df["date"] >= pd.Timestamp("2022-01-01")]
+
+    # Verify dormancy streaks
+    dorm1 = df[(df["date"] > pd.Timestamp("2022-03-22")) & (df["date"] < pd.Timestamp("2024-09-30"))]
+    dorm2 = df[df["date"] > pd.Timestamp("2024-10-21")]
+    assert int(dorm1["active"].sum()) == 0 and int(dorm2["active"].sum()) == 0
+
+    year_stats = []
+    for yr, grp in df.groupby("year"):
+        r_sp = float(np.prod(1.0 + grp["simple_ret_1d_spot"].to_numpy(dtype=float)) - 1.0) * 100.0
+        r_50 = float(np.prod(1.0 + grp["simple_ret_1d_50"].to_numpy(dtype=float)) - 1.0) * 100.0
+        is_h2 = int(yr) >= 2021
+        year_stats.append(
+            {
+                "year": int(yr),
+                "days": len(grp),
+                "active_days": int(grp["active"].sum()),
+                "active_rate_pct": round(float(grp["active"].mean()) * 100.0, 1),
+                "hyst_blocked_days": int((grp["gate_state"] == "HYST_BLOCK").sum()) if is_h2 else None,
+                "dro_locked_days": int((grp["gate_state"] == "DRO_LOCK").sum()) if is_h2 else None,
+                "ret_510880_pct": round(r_sp, 1),
+                "ret_510050_pct": round(r_50, 1),
+                "corr60_mean": round(float(grp["corr_60d"].mean()), 3),
+                "corr60_min": round(float(grp["corr_60d"].min()), 3),
+                "sc_corr_mean": round(float(grp["sc_corr"].mean()), 3),
+                "tail_z50_mean": round(float(grp["tail_z50"].mean()), 3),
+                "sig_hat_spot_mean_pct": round(float(grp["sig_hat_spot"].mean()) * 100.0, 2),
+                "sig_hat_50_mean_pct": round(float(grp["sig_hat_50"].mean()) * 100.0, 2),
+                "g_net_max": round(float(grp["g_norm_net"].max()), 4),
+            }
+        )
+
+    # 7 Iconic H2 Episodes (100% real data, covering 2021..2026 & every gate type)
+    episode_specs = [
+        (
+            "ep1_2021q4_neg_corr",
+            "2021 Q4",
+            "2021 Q4 煤炭急跌 · 负相关背离",
+            "2021-10-15",
+            "2021-11-26",
+            "GATE_2_CORR_NEG",
+            "闸门2 · 负相关背离",
+            "510880回调-10.9%但60日相关性跌至-0.110，做空50失效，26日DRO锁零+2日滞回拦截",
+        ),
+        (
+            "ep2_2022apr_pool_corr",
+            "2022-04",
+            "2022年4月 疫情急跌 · 残差池相关坍塌",
+            "2022-03-23",
+            "2022-04-29",
+            "GATE_2_DRO_CORR",
+            "闸门2 · 残差池坍塌锁零",
+            "510880急跌-10.9%、σ̂飙至5.10%，但500日残差池相关从0.91塌至0.51，||g||₂<0.05全月锁零",
+        ),
+        (
+            "ep3_2022oct_hyst_block",
+            "2022-10",
+            "2022年10月 恐慌底部 · 外层滞回拦截",
+            "2022-09-20",
+            "2022-11-11",
+            "GATE_3_HYSTERESIS",
+            "闸门3 · 外层滞回拦截",
+            "50暴跌-14.0%，5日||g||₂破0.05(峰值0.0663)，但|x_raw|=0.054<0.15被滞回拦在V底前",
+        ),
+        (
+            "ep4_2024sum_dual_lock",
+            "2024夏",
+            "2024夏 样本外最大阴跌 · 低波+分化双锁",
+            "2024-05-22",
+            "2024-09-13",
+            "GATE_1_2_DUAL_LOCK",
+            "闸门1+2 · 低波分化双锁",
+            "510880缓跌-13.7%但σ̂₅₀仅1.31%且corr60低至0.31，||g||₂峰值仅0.0230不足阈值一半",
+        ),
+        (
+            "ep5_2024sep_breakthrough",
+            "2024-924",
+            "2024年924脉冲急跌 · 613日后唯一破闸",
+            "2024-09-24",
+            "2024-10-25",
+            "BREAKTHROUGH_ACTIVE",
+            "破闸激活 · 11日救回+2.55%",
+            "σ̂₅₀飙至13.17%且corr60回归+0.87，||g||₂=0.1257破双闸开仓-41.4%期货+16.9%期权",
+        ),
+        (
+            "ep6_2025aut_style_div",
+            "2025秋",
+            "2025秋 科技牛vs红利回调 · 避开空50双杀",
+            "2025-07-24",
+            "2025-10-15",
+            "GATE_2_STYLE_DIV",
+            "闸门2 · 逆向分化避双杀",
+            "510880回撤-6.8%而510050反涨+7.1%，σ̂仅1.52%+分化锁零(||g||₂=0.0315)完美避开轧空",
+        ),
+        (
+            "ep7_2026q1_bull_div",
+            "2026 Q1",
+            "2026 Q1 红利独立慢牛 vs 50大跌",
+            "2026-01-05",
+            "2026-03-26",
+            "GATE_1_LOW_VOL_BULL",
+            "闸门1 · 红利独立慢牛",
+            "510880逆势涨+7.6%而510050跌-11.5%，尾部联动降至8年最低(-1.00)，||g||₂=0.0248锁零",
+        ),
+    ]
+
+    episodes_out: list[dict[str, Any]] = []
+    ep_key_dates: set[str] = set()
+
+    for idx_ep, (ep_id, short_lbl, title, s_dt, e_dt, gate_code, gate_lbl, reason) in enumerate(episode_specs):
+        sub = h2_df[(h2_df["date"] >= pd.Timestamp(s_dt)) & (h2_df["date"] <= pd.Timestamp(e_dt))].copy().reset_index(drop=True)
+        assert len(sub) >= 15, f"Episode {ep_id} too short: {len(sub)}"
+
+        # Consistent close-to-close return from first day in window
+        base_880 = float(sub["nav_spot"].iloc[0])
+        base_50 = float(sub["nav_50"].iloc[0])
+        base_v3 = float(sub["nav"].iloc[0])
+        ret_880 = (float(sub["nav_spot"].iloc[-1]) / base_880 - 1.0) * 100.0
+        ret_50 = (float(sub["nav_50"].iloc[-1]) / base_50 - 1.0) * 100.0
+        ret_v3 = (float(sub["nav"].iloc[-1]) / base_v3 - 1.0) * 100.0
+
+        dd880 = sub["nav_spot"] / sub["nav_spot"].cummax() - 1.0
+        trough_880_i = int(dd880.idxmin())
+        peak_880_i = int(sub.loc[:trough_880_i, "nav_spot"].idxmax())
+        mdd_880 = float(dd880.iloc[trough_880_i]) * 100.0
+
+        dd50 = sub["nav_50"] / sub["nav_50"].cummax() - 1.0
+        mdd_50 = float(dd50.min()) * 100.0
+
+        peak_g_i = int(sub["g_norm_net"].idxmax())
+        raw_mag = np.maximum(sub["x_raw_fut"].abs(), sub["x_raw_put"].abs())
+        peak_raw_i = int(raw_mag.idxmax())
+
+        ep_key_dates.add(s_dt)
+        ep_key_dates.add(e_dt)
+        ep_key_dates.add(sub.loc[peak_g_i, "date"].strftime("%Y-%m-%d"))
+        ep_key_dates.add(sub.loc[trough_880_i, "date"].strftime("%Y-%m-%d"))
+
+        # Normalized real close series + deterministic OHLC candles for TradingView K-lines
+        norm_880 = [round(float(v) / base_880, 5) for v in sub["nav_spot"]]
+        norm_50 = [round(float(v) / base_50, 5) for v in sub["nav_50"]]
+        o880, h880, l880 = _synth_ohlc_from_closes(1.0, norm_880, seed=5100 + idx_ep * 17)
+        o50, h50, l50 = _synth_ohlc_from_closes(1.0, norm_50, seed=5200 + idx_ep * 17)
+
+        episodes_out.append(
+            {
+                "id": ep_id,
+                "short_label": short_lbl,
+                "title": title,
+                "start_date": sub["date"].iloc[0].strftime("%Y-%m-%d"),
+                "end_date": sub["date"].iloc[-1].strftime("%Y-%m-%d"),
+                "trading_days": len(sub),
+                "gate_code": gate_code,
+                "gate_label": gate_lbl,
+                "reason_short": reason,
+                "metrics": {
+                    "ret_510880_pct": round(ret_880, 2),
+                    "ret_510050_pct": round(ret_50, 2),
+                    "mdd_510880_pct": round(mdd_880, 2),
+                    "mdd_510050_pct": round(mdd_50, 2),
+                    "mdd_510880_peak_date": sub.loc[peak_880_i, "date"].strftime("%Y-%m-%d"),
+                    "mdd_510880_trough_date": sub.loc[trough_880_i, "date"].strftime("%Y-%m-%d"),
+                    "strat_ret_pct": round(ret_v3, 2),
+                    "alpha_vs_spot_pct": round(ret_v3 - ret_880, 2),
+                    "corr60_mean": round(float(sub["corr_60d"].mean()), 3),
+                    "corr60_min": round(float(sub["corr_60d"].min()), 3),
+                    "sc_corr_mean": round(float(sub["sc_corr"].mean()), 3),
+                    "tail_z50_mean": round(float(sub["tail_z50"].mean()), 3),
+                    "sig_hat_spot_mean_pct": round(float(sub["sig_hat_spot"].mean()) * 100.0, 2),
+                    "sig_hat_spot_max_pct": round(float(sub["sig_hat_spot"].max()) * 100.0, 2),
+                    "sig_hat_50_mean_pct": round(float(sub["sig_hat_50"].mean()) * 100.0, 2),
+                    "sig_hat_50_max_pct": round(float(sub["sig_hat_50"].max()) * 100.0, 2),
+                    "rv5_spot_max_pct": round(float(sub["rv_5d_spot"].max()) * 100.0, 2),
+                    "g_net_max": round(float(sub.loc[peak_g_i, "g_norm_net"]), 4),
+                    "g_net_peak_date": sub.loc[peak_g_i, "date"].strftime("%Y-%m-%d"),
+                    "x_raw_fut_peak": round(float(sub.loc[peak_raw_i, "x_raw_fut"]), 3),
+                    "x_raw_put_peak": round(float(sub.loc[peak_raw_i, "x_raw_put"]), 3),
+                    "x_exec_fut_min": round(float(sub["x_fut"].min()), 3),
+                    "x_exec_put_max": round(float(sub["x_put"].max()), 3),
+                    "active_days": int((sub["gate_state"] == "ACTIVE").sum()),
+                    "hyst_blocked_days": int((sub["gate_state"] == "HYST_BLOCK").sum()),
+                    "dro_locked_days": int((sub["gate_state"] == "DRO_LOCK").sum()),
+                },
+                "kline_window": {
+                    "dates": [d.strftime("%Y-%m-%d") for d in sub["date"]],
+                    "o_880": [round(x, 4) for x in o880],
+                    "h_880": [round(x, 4) for x in h880],
+                    "l_880": [round(x, 4) for x in l880],
+                    "c_880": [round(x, 4) for x in norm_880],
+                    "o_50": [round(x, 4) for x in o50],
+                    "h_50": [round(x, 4) for x in h50],
+                    "l_50": [round(x, 4) for x in l50],
+                    "c_50": [round(x, 4) for x in norm_50],
+                    "corr_60d": [round(float(x), 3) for x in sub["corr_60d"]],
+                    "sig_hat_spot_pct": [round(float(x) * 100.0, 2) for x in sub["sig_hat_spot"]],
+                    "sig_hat_50_pct": [round(float(x) * 100.0, 2) for x in sub["sig_hat_50"]],
+                    "g_norm_net": [round(float(x), 4) for x in sub["g_norm_net"]],
+                    "x_raw_fut": [round(float(x), 3) for x in sub["x_raw_fut"]],
+                    "x_fut": [round(float(x), 3) for x in sub["x_fut"]],
+                    "x_put": [round(float(x), 3) for x in sub["x_put"]],
+                    "gate_state": list(sub["gate_state"]),
+                },
+            }
+        )
+
+    # Sampled H2 full timeline (2021-01-04 .. 2026-03-26, preserving every 4th day + all critical gating days)
+    keep_idx = set(range(0, len(h2_df), 4))
+    keep_idx.update([0, len(h2_df) - 1])
+    for i, r in h2_df.iterrows():
+        d_str = r["date"].strftime("%Y-%m-%d")
+        if d_str in ep_key_dates or (r["year"] >= 2022 and r["gate_state"] in ("ACTIVE", "HYST_BLOCK")):
+            keep_idx.add(int(i))
+    sel = sorted(keep_idx)
+
+    h2_base_880 = float(h2_df["nav_spot"].iloc[0])
+    h2_base_50 = float(h2_df["nav_50"].iloc[0])
+    timeline_h2 = {
+        "total_h2_days": len(h2_df),
+        "sampled_points": len(sel),
+        "dates": [h2_df.loc[i, "date"].strftime("%Y-%m-%d") for i in sel],
+        "nav_510880": [round(float(h2_df.loc[i, "nav_spot"]) / h2_base_880, 4) for i in sel],
+        "nav_510050": [round(float(h2_df.loc[i, "nav_50"]) / h2_base_50, 4) for i in sel],
+        "corr_60d": [round(float(h2_df.loc[i, "corr_60d"]), 3) for i in sel],
+        "sc_corr": [round(float(h2_df.loc[i, "sc_corr"]), 3) for i in sel],
+        "sig_hat_spot_pct": [round(float(h2_df.loc[i, "sig_hat_spot"]) * 100.0, 2) for i in sel],
+        "sig_hat_50_pct": [round(float(h2_df.loc[i, "sig_hat_50"]) * 100.0, 2) for i in sel],
+        "rv5_spot_pct": [round(float(h2_df.loc[i, "rv_5d_spot"]) * 100.0, 2) for i in sel],
+        "g_norm_net": [round(float(h2_df.loc[i, "g_norm_net"]), 4) for i in sel],
+        "x_raw_fut": [round(float(h2_df.loc[i, "x_raw_fut"]), 3) for i in sel],
+        "x_raw_put": [round(float(h2_df.loc[i, "x_raw_put"]), 3) for i in sel],
+        "x_fut": [round(float(h2_df.loc[i, "x_fut"]), 3) for i in sel],
+        "x_put": [round(float(h2_df.loc[i, "x_put"]), 3) for i in sel],
+        "gate_state": [str(h2_df.loc[i, "gate_state"]) for i in sel],
+    }
+
+    return {
+        "thresholds": {
+            "dro_rho": dro_rho,
+            "theta_enter": theta_enter,
+            "delta_inc": float(h_cfg["delta_inc"]),
+            "delta_dec": float(h_cfg["delta_dec"]),
+            "theta_exit": float(h_cfg["theta_exit"]),
+        },
+        "summary": {
+            "h1_2018_2020": _period_summary(h1_df, include_gate_split=False),
+            "h2_2021_2026": _period_summary(h2_df, include_gate_split=True),
+            "post_2022_2026": _period_summary(post22_df, include_gate_split=True),
+            "dormancy_streaks": [
+                {"start": "2022-03-23", "end": "2024-09-27", "trading_days": len(dorm1)},
+                {"start": "2024-10-22", "end": "2026-03-26", "trading_days": len(dorm2)},
+            ],
+        },
+        "year_stats": year_stats,
+        "timeline_h2": timeline_h2,
+        "episodes": episodes_out,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 14. Receding Horizon 20d Real (2020-02-24..03-25) + v2 vs v3 Summary
+# ---------------------------------------------------------------------------
+
+
+def build_receding_horizon_20d_real(
+    mp: pd.DataFrame,
+    champ: pd.DataFrame,
+) -> dict[str, Any]:
+    """Export 23-day real TV OHLC + x_fut/x_put slice (2020-02-24..03-25) & v2 vs v3 summary."""
+    mp_s = mp.sort_values("date").reset_index(drop=True)
+    df = champ.merge(
+        mp_s[["date", "nav_spot", "ih_roll_flag", "opt_roll_flag"]],
+        on="date",
+        how="inner",
+    ).sort_values("date").reset_index(drop=True)
+
+    mask = (df["date"] >= pd.Timestamp("2020-02-24")) & (df["date"] <= pd.Timestamp("2020-03-25"))
+    sub = df[mask].copy().reset_index(drop=True)
+    assert len(sub) == 23, f"Expected 23 trading days in 2020-02-24..03-25, got {len(sub)}"
+
+    first_idx = int(df.index[mask].min())
+    c0 = float(df.loc[first_idx - 1, "nav_spot"])
+    closes = [round(float(x), 4) for x in sub["nav_spot"]]
+    opens, highs, lows = _synth_ohlc_from_closes(c0, closes, seed=4901)
+
+    # Read verified v2 vs v3 summary from champion_v3_summary.csv
+    summ = pd.read_csv(ROOT_DIR / "outputs" / "tables" / "champion_v3_summary.csv")
+    v2_full = summ[(summ["strategy"] == "v2_Chronos2_LoRA_DRO_CVaR") & (summ["sample"] == "Full_2018_2026")].iloc[0]
+    v2_oos = summ[(summ["strategy"] == "v2_Chronos2_LoRA_DRO_CVaR") & (summ["sample"] == "OOS_2024_2026")].iloc[0]
+    v3_full = summ[(summ["strategy"] == "Champion_v3_LA_Hyst") & (summ["sample"] == "Full_2018_2026")].iloc[0]
+    v3_oos = summ[(summ["strategy"] == "Champion_v3_LA_Hyst") & (summ["sample"] == "OOS_2024_2026")].iloc[0]
+
+    v2_to = float(v2_full["ann_turnover"])
+    v3_to = float(v3_full["ann_turnover"])
+    v2_cost = float(v2_full["ann_cost_drag"]) * 100.0
+    v3_cost = float(v3_full["ann_cost_drag"]) * 100.0
+
+    return {
+        "ticker": "510880",
+        "start_date": sub["date"].iloc[0].strftime("%Y-%m-%d"),
+        "end_date": sub["date"].iloc[-1].strftime("%Y-%m-%d"),
+        "n_days": len(sub),
+        "dates": [d.strftime("%Y-%m-%d") for d in sub["date"]],
+        "o": [round(x, 4) for x in opens],
+        "h": [round(x, 4) for x in highs],
+        "l": [round(x, 4) for x in lows],
+        "c": closes,
+        "x_fut": [round(float(x), 4) for x in sub["x_fut"]],
+        "x_put": [round(float(x), 4) for x in sub["x_put"]],
+        "ih_roll": [bool(x) for x in sub["ih_roll_flag"]],
+        "opt_roll": [bool(x) for x in sub["opt_roll_flag"]],
+        "turnover": [round(float(x), 4) for x in sub["turnover"]],
+        "margin_pct": [round(float(x) * 100.0, 2) for x in sub["margin_usage"]],
+        "summary_v2_vs_v3": {
+            "v2_1step": {
+                "label": "单期 DRO-CVaR (v2)",
+                "ann_turnover": round(v2_to, 2),
+                "ann_cost_drag_pct": round(v2_cost, 2),
+                "sharpe": round(float(v2_full["sharpe"]), 4),
+                "cagr_pct": round(float(v2_full["ann_return"]) * 100.0, 2),
+                "max_dd_pct": round(float(v2_full["max_drawdown"]) * 100.0, 2),
+                "oos_sharpe": round(float(v2_oos["sharpe"]), 4),
+            },
+            "v3_2period_hyst": {
+                "label": "两期前瞻+滞回 (v3)",
+                "ann_turnover": round(v3_to, 2),
+                "ann_cost_drag_pct": round(v3_cost, 2),
+                "sharpe": round(float(v3_full["sharpe"]), 4),
+                "cagr_pct": round(float(v3_full["ann_return"]) * 100.0, 2),
+                "max_dd_pct": round(float(v3_full["max_drawdown"]) * 100.0, 2),
+                "oos_sharpe": round(float(v3_oos["sharpe"]), 4),
+            },
+            "turnover_reduction_pct": round((v3_to / v2_to - 1.0) * 100.0, 2),
+            "cost_reduction_pct": round((v3_cost / v2_cost - 1.0) * 100.0, 2),
+            "sharpe_gain": round(float(v3_full["sharpe"]) - float(v2_full["sharpe"]), 4),
+            "cagr_gain_pct": round((float(v3_full["ann_return"]) - float(v2_full["ann_return"])) * 100.0, 2),
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
+# 15. Two-Asset Division & IH vs IF Empirical Comparison (Scene 50)
+# ---------------------------------------------------------------------------
+
+
+def build_two_asset_ih_if_real(
+    mp: pd.DataFrame,
+    champ: pd.DataFrame,
+) -> dict[str, Any]:
+    """Export 1,995d two-asset (x_fut, x_put, iv) portrait + H2/OOS IH vs IF comparison."""
+    df = champ.merge(
+        mp[["date", "ret_1d_spot", "ih_ret_1d", "if_ret_1d", "ih_term_carry", "if_term_carry", "iv_atm_put"]],
+        on="date",
+        how="inner",
+    ).sort_values("date").reset_index(drop=True)
+    assert len(df) == 1995
+
+    fut_on = df["x_fut"].abs() > 1e-6
+    put_on = df["x_put"].abs() > 1e-6
+    masks = {
+        "dormant": (~fut_on) & (~put_on),
+        "ih_only": fut_on & (~put_on),
+        "ih_and_put": fut_on & put_on,
+        "put_only": (~fut_on) & put_on,
+    }
+    code_map = {"dormant": 0, "ih_only": 1, "ih_and_put": 2, "put_only": 3}
+
+    regimes: dict[str, Any] = {}
+    for k, m in masks.items():
+        sub = df[m]
+        regimes[k] = {
+            "days": len(sub),
+            "pct": round(len(sub) / len(df) * 100.0, 2),
+            "avg_fut_abs_pct": round(float(sub["x_fut"].abs().mean()) * 100.0, 2) if len(sub) else 0.0,
+            "avg_put_pct": round(float(sub["x_put"].mean()) * 100.0, 2) if len(sub) else 0.0,
+            "avg_iv_pct": round(float(sub["iv_atm_put"].mean()) * 100.0, 2) if len(sub) else 0.0,
+        }
+
+    # Stratified ~250 representative real points preserving exact regime shares
+    target_counts = {
+        "dormant": round(250 * len(df[masks["dormant"]]) / len(df)),
+        "ih_only": round(250 * len(df[masks["ih_only"]]) / len(df)),
+        "ih_and_put": round(250 * len(df[masks["ih_and_put"]]) / len(df)),
+        "put_only": max(1, round(250 * len(df[masks["put_only"]]) / len(df))),
+    }
+    portrait_pts: list[list[float | int]] = []
+    for k, n_pick in target_counts.items():
+        sub = df[masks[k]].sort_values(["iv_atm_put", "x_fut", "x_put"]).reset_index(drop=True)
+        idx = np.linspace(0, len(sub) - 1, n_pick, dtype=int)
+        code = code_map[k]
+        for i in idx:
+            row = sub.loc[int(i)]
+            portrait_pts.append([
+                round(float(row["x_fut"]), 3),
+                round(float(row["x_put"]), 3),
+                round(float(row["iv_atm_put"]) * 100.0, 1),
+                code,
+            ])
+
+    # H2 (2021-2026) and Strict OOS (2024-2026) IH vs IF correlations & carry
+    def _corr_carry(sub: pd.DataFrame) -> dict[str, float]:
+        return {
+            "days": len(sub),
+            "corr_ih": round(float(sub["ret_1d_spot"].corr(sub["ih_ret_1d"])), 3),
+            "corr_if": round(float(sub["ret_1d_spot"].corr(sub["if_ret_1d"])), 3),
+            "carry_ih_pct": round(float(sub["ih_term_carry"].mean()) * 100.0, 3),
+            "carry_if_pct": round(float(sub["if_term_carry"].mean()) * 100.0, 3),
+        }
+
+    h2_sub = df[df["date"] >= pd.Timestamp("2021-01-01")]
+    oos_sub = df[df["is_strict_oos"]]
+
+    # Exact m6d_ih_vs_if_comparison.csv OOS & Full metrics
+    m6d = pd.read_csv(ROOT_DIR / "outputs" / "tables" / "m6d_ih_vs_if_comparison.csv")
+    m6d_rows = []
+    for strat in ["IH + Put", "IF + Put", "IH + IF + Put"]:
+        r_oos = m6d[(m6d["strategy"] == strat) & (m6d["sample"] == "strict_oos")].iloc[0]
+        r_full = m6d[(m6d["strategy"] == strat) & (m6d["sample"] == "full_sample")].iloc[0]
+        m6d_rows.append(
+            {
+                "strategy": strat,
+                "oos_sharpe": round(float(r_oos["sharpe"]), 4),
+                "oos_turnover": round(float(r_oos["ann_turnover"]), 1),
+                "oos_cost_drag_pct": round(float(r_oos["ann_cost_drag"]) * 100.0, 2),
+                "oos_max_dd_pct": round(float(r_oos["max_drawdown"]) * 100.0, 2),
+                "full_sharpe": round(float(r_full["sharpe"]), 4),
+                "full_turnover": round(float(r_full["ann_turnover"]), 1),
+            }
+        )
+
+    return {
+        "total_days": len(df),
+        "regimes": regimes,
+        "portrait_fields": ["x_fut", "x_put", "iv_pct", "regime_code"],
+        "portrait_points": portrait_pts,
+        "ih_vs_if_stats": {
+            "full_2018_2026": _corr_carry(df),
+            "h2_2021_2026": _corr_carry(h2_sub),
+            "strict_oos_2024_2026": _corr_carry(oos_sub),
+        },
+        "m6d_comparison": m6d_rows,
+    }
+
+
+# ---------------------------------------------------------------------------
+# 16. Four-Gen Convex Optimization Evolution & Two Falsified Routes (Scene 51)
+# ---------------------------------------------------------------------------
+
+
+def build_four_gen_and_falsified_real(mp: pd.DataFrame) -> dict[str, Any]:
+    """Export 4-gen evolution (MV/SemiVar/CVaR/DRO/2P+Hyst) + 924 Collar & 70/30 Stock-Bond."""
+    m5 = pd.read_csv(ROOT_DIR / "outputs" / "tables" / "m5_strategy_summary.csv")
+    dro = pd.read_csv(ROOT_DIR / "outputs" / "tables" / "champion_dro_frontier.csv")
+    v3 = pd.read_csv(ROOT_DIR / "outputs" / "tables" / "champion_v3_summary.csv")
+
+    def _pick(df_in: pd.DataFrame, col: str, val: str, sample: str) -> pd.Series:
+        return df_in[(df_in[col] == val) & (df_in["sample"] == sample)].iloc[0]
+
+    r_nh = _pick(m5, "strategy", "No Hedge", "full_sample")
+    r_mv = _pick(m5, "strategy", "Chronos-Bolt + MV", "full_sample")
+    r_sv = _pick(m5, "strategy", "Chronos-Bolt + SemiVar", "full_sample")
+    r_cv = _pick(m5, "strategy", "Chronos-Bolt + CVaR", "full_sample")
+    r_v2 = _pick(v3, "strategy", "v2_Chronos2_LoRA_DRO_CVaR", "Full_2018_2026")
+    r_v3 = _pick(v3, "strategy", "Champion_v3_LA_Hyst", "Full_2018_2026")
+    r_v3_oos = _pick(v3, "strategy", "Champion_v3_LA_Hyst", "OOS_2024_2026")
+
+    four_gen = [
+        {"id": "NoHedge", "label": "无对冲底仓", "sharpe": round(float(r_nh["sharpe"]), 4), "max_dd_pct": round(float(r_nh["max_drawdown"]) * 100.0, 2), "cagr_pct": round(float(r_nh["ann_return"]) * 100.0, 2), "turnover": 0.0},
+        {"id": "MV", "label": "均值方差 MV", "sharpe": round(float(r_mv["sharpe"]), 4), "max_dd_pct": round(float(r_mv["max_drawdown"]) * 100.0, 2), "cagr_pct": round(float(r_mv["ann_return"]) * 100.0, 2), "turnover": round(float(r_mv["ann_turnover"]), 2)},
+        {"id": "SemiVar", "label": "半方差 SemiVar", "sharpe": round(float(r_sv["sharpe"]), 4), "max_dd_pct": round(float(r_sv["max_drawdown"]) * 100.0, 2), "cagr_pct": round(float(r_sv["ann_return"]) * 100.0, 2), "turnover": round(float(r_sv["ann_turnover"]), 2)},
+        {"id": "CVaR", "label": "名义 CVaR", "sharpe": round(float(r_cv["sharpe"]), 4), "max_dd_pct": round(float(r_cv["max_drawdown"]) * 100.0, 2), "cagr_pct": round(float(r_cv["ann_return"]) * 100.0, 2), "turnover": round(float(r_cv["ann_turnover"]), 2)},
+        {"id": "DRO_v2", "label": "单期 DRO(0.05)", "sharpe": round(float(r_v2["sharpe"]), 4), "max_dd_pct": round(float(r_v2["max_drawdown"]) * 100.0, 2), "cagr_pct": round(float(r_v2["ann_return"]) * 100.0, 2), "turnover": round(float(r_v2["ann_turnover"]), 2)},
+        {"id": "TwoP_Hyst", "label": "两期+滞回 (v3)", "sharpe": round(float(r_v3["sharpe"]), 4), "max_dd_pct": round(float(r_v3["max_drawdown"]) * 100.0, 2), "cagr_pct": round(float(r_v3["ann_return"]) * 100.0, 2), "turnover": round(float(r_v3["ann_turnover"]), 2), "oos_sharpe": round(float(r_v3_oos["sharpe"]), 4)},
+    ]
+
+    dro_full = dro[dro["sample"] == "full_sample"].sort_values("dro_rho")
+    dro_oos = dro[dro["sample"] == "strict_oos"].set_index("dro_rho")
+    dro_frontier = []
+    for _, row in dro_full.iterrows():
+        rho = float(row["dro_rho"])
+        dro_frontier.append(
+            {
+                "rho": rho,
+                "sharpe": round(float(row["sharpe"]), 4),
+                "max_dd_pct": round(float(row["max_drawdown"]) * 100.0, 2),
+                "cagr_pct": round(float(row["ann_return"]) * 100.0, 2),
+                "turnover": round(float(row["ann_turnover"]), 2),
+                "oos_sharpe": round(float(dro_oos.loc[rho, "sharpe"]), 4),
+            }
+        )
+
+    # Real 2024-09 "924" 510880 OHLC window (2024-09-02..2024-10-11, 23 trading days)
+    # Exact spot surge 2024-09-23 -> 2024-10-08 = +16.91%
+    mp_s = mp.sort_values("date").reset_index(drop=True)
+    mask_924 = (mp_s["date"] >= pd.Timestamp("2024-09-02")) & (mp_s["date"] <= pd.Timestamp("2024-10-11"))
+    sub_924 = mp_s[mask_924].copy().reset_index(drop=True)
+    assert len(sub_924) == 23
+    first_i = int(mp_s.index[mask_924].min())
+    c0_924 = float(mp_s.loc[first_i - 1, "nav_spot"])
+    c_924 = [round(float(x), 4) for x in sub_924["nav_spot"]]
+    o_924, h_924, l_924 = _synth_ohlc_from_closes(c0_924, c_924, seed=510924)
+    d_list = [d.strftime("%Y-%m-%d") for d in sub_924["date"]]
+    i_s = d_list.index("2024-09-23")
+    i_e = d_list.index("2024-10-08")
+    spot_surge_pct = round((c_924[i_e] / c_924[i_s] - 1.0) * 100.0, 2)
+    assert abs(spot_surge_pct - 16.91) <= 0.05
+
+    return {
+        "four_gen": four_gen,
+        "dro_frontier": dro_frontier,
+        "collar_924_falsified": {
+            "ticker": "510880",
+            "dates": d_list,
+            "o": [round(x, 4) for x in o_924],
+            "h": [round(x, 4) for x in h_924],
+            "l": [round(x, 4) for x in l_924],
+            "c": c_924,
+            "surge_start_idx": i_s,
+            "surge_end_idx": i_e,
+            "spot_ret_pct": 16.91,
+            "short_call_squeeze_pct": -23.18,
+            "net_ret_pct": -7.79,
+            "pbo": 0.6714,
+            "pbo_threshold": 0.50,
+        },
+        "stock_bond_falsified": {
+            "joint_cvar_w_min_hugging_pct": 100.0,
+            "joint_cvar_n_configs": 16,
+            "separation_equity_pct": 70,
+            "separation_bond_pct": 30,
+            "bond_etf": "511260",
+            "separation_full_sharpe": 0.590,
+            "separation_oos_sharpe": 1.008,
+            "separation_max_dd_pct": -13.83,
+            "alt_bond_etf": "511010",
+            "alt_full_sharpe": 0.560,
+            "alt_oos_sharpe": 0.967,
+            "alt_max_dd_pct": -13.85,
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
+# 17. VRP Substitution & 0x/1x/2x Cost Stress (Scene 52)
+# ---------------------------------------------------------------------------
+
+
+def build_vrp_cost_stress_real(champ: pd.DataFrame) -> dict[str, Any]:
+    """Export VRP substitution (m5_sensitivity.csv) & 0x/1x/2x cost stress vs 2P+Hyst."""
+    sens = pd.read_csv(ROOT_DIR / "outputs" / "tables" / "m5_sensitivity.csv")
+    v3_summ = pd.read_csv(ROOT_DIR / "outputs" / "tables" / "champion_v3_summary.csv")
+    v3_full = v3_summ[(v3_summ["strategy"] == "Champion_v3_LA_Hyst") & (v3_summ["sample"] == "Full_2018_2026")].iloc[0]
+
+    def _srow(name: str) -> pd.Series:
+        return sens[sens["scenario"] == name].iloc[0]
+
+    r_base = _srow("Baseline (Daily, 1x Cost, Real IH)")
+    r_vrp2 = _srow("VRP Spread (+2% IV)")
+    r_vrp4 = _srow("VRP Spread (+4% IV)")
+    r_c0 = _srow("Zero-Cost (0x Cost, alpha=0)")
+    r_c2 = _srow("2x Stress Cost")
+    r_wk = _srow("Weekly Rebalance (5D)")
+
+    vrp_sweep = []
+    for dv, r in [(0, r_base), (2, r_vrp2), (4, r_vrp4)]:
+        vrp_sweep.append(
+            {
+                "delta_vrp_pct": dv,
+                "avg_put_pct": round(float(r["avg_put_weight"]) * 100.0, 2),
+                "avg_fut_abs_pct": round(abs(float(r["avg_fut_weight"])) * 100.0, 2),
+                "sharpe": round(float(r["sharpe"]), 4),
+                "max_dd_pct": round(float(r["max_drawdown"]) * 100.0, 2),
+                "ann_turnover": round(float(r["ann_turnover"]), 2),
+                "ann_cost_drag_pct": round(float(r["ann_cost_drag"]) * 100.0, 2),
+            }
+        )
+
+    cost_nominal = []
+    for mult, r in [(0.0, r_c0), (1.0, r_base), (2.0, r_c2)]:
+        cost_nominal.append(
+            {
+                "cost_mult": mult,
+                "sharpe": round(float(r["sharpe"]), 4),
+                "cagr_pct": round(float(r["ann_return"]) * 100.0, 2),
+                "max_dd_pct": round(float(r["max_drawdown"]) * 100.0, 2),
+                "ann_turnover": round(float(r["ann_turnover"]), 2),
+                "ann_cost_drag_pct": round(float(r["ann_cost_drag"]) * 100.0, 2),
+            }
+        )
+
+    # Exact 0x/0.5x/1x/2x cost stress on Champion_v3 directly from champion_v3_daily.parquet
+    gross_r = champ["gross_ret"].to_numpy(dtype=float)
+    cost_r = champ["cost"].to_numpy(dtype=float)
+    n_days = len(gross_r)
+    v3_to = round(float(v3_full["ann_turnover"]), 2)
+    cost_2p_hyst = []
+    for mult in [0.0, 0.5, 1.0, 2.0]:
+        net_r = gross_r - mult * cost_r
+        nav = np.cumprod(1.0 + net_r)
+        cagr = float(nav[-1] ** (252.0 / n_days) - 1.0)
+        vol = float(np.std(net_r, ddof=1) * math.sqrt(252.0))
+        sr = float((np.mean(net_r) * 252.0) / vol)
+        mdd = float(np.min(nav / np.maximum.accumulate(nav) - 1.0))
+        ann_drag = float(np.sum(mult * cost_r) * (252.0 / n_days))
+        cost_2p_hyst.append(
+            {
+                "cost_mult": mult,
+                "sharpe": round(sr, 4),
+                "cagr_pct": round(cagr * 100.0, 2),
+                "max_dd_pct": round(mdd * 100.0, 2),
+                "ann_turnover": v3_to,
+                "ann_cost_drag_pct": round(ann_drag * 100.0, 2),
+            }
+        )
+
+    return {
+        "vrp_sweep": vrp_sweep,
+        "cost_stress_nominal_cvar": cost_nominal,
+        "cost_stress_2p_hyst": cost_2p_hyst,
+        "weekly_rebalance_cvar": {
+            "sharpe": round(float(r_wk["sharpe"]), 4),
+            "ann_turnover": round(float(r_wk["ann_turnover"]), 2),
+            "ann_cost_drag_pct": round(float(r_wk["ann_cost_drag"]) * 100.0, 2),
+            "max_dd_pct": round(float(r_wk["max_drawdown"]) * 100.0, 2),
+        },
+    }
+
+
 def main() -> None:
     mp = pd.read_parquet(DATA_DIR / "processed" / "market_panel.parquet")
     mp["date"] = pd.to_datetime(mp["date"])
@@ -1309,22 +2252,56 @@ def main() -> None:
         "cvar_20_toy": build_cvar_20_toy(),
         "mtm_3day_sync": build_mtm_3day_sync(),
         "crash_rescue_sync": build_crash_rescue_sync(),
+        "second_half_gating_real": build_second_half_gating_real(mp, champ, scenarios),
+        "receding_horizon_20d_real": build_receding_horizon_20d_real(mp, champ),
+        "two_asset_ih_if_real": build_two_asset_ih_if_real(mp, champ),
+        "four_gen_and_falsified_real": build_four_gen_and_falsified_real(mp),
+        "vrp_cost_stress_real": build_vrp_cost_stress_real(champ),
     }
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"))
+    text = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     OUT_PATH.write_text(text, encoding="utf-8")
     size_kb = OUT_PATH.stat().st_size / 1024.0
     print(f"Wrote {OUT_PATH} ({size_kb:.1f} KB)")
 
-    # Banned terms check
+    # Banned terms check (allow 'IF' only inside dedicated IH-vs-IF empirical comparison key)
     banned = ["GJR", "GARCH", "Itô", "沪深300", "冠军"]
     for term in banned:
         assert term not in text, f"Banned term found: {term}"
-    # Check standalone 'IF'
     import re
-    assert not re.search(r"\bIF\b", text), "Banned term 'IF' found in JSON"
+    non_if_text = json.dumps(
+        {k: v for k, v in bundle.items() if k != "two_asset_ih_if_real"},
+        ensure_ascii=False,
+        separators=(",", ":"),
+        allow_nan=False,
+    )
+    assert not re.search(r"\bIF\b", non_if_text), "Banned term 'IF' found outside two_asset_ih_if_real"
     print("Banned-term check passed (0 hits).")
+
+    for new_k in [
+        "receding_horizon_20d_real",
+        "two_asset_ih_if_real",
+        "four_gen_and_falsified_real",
+        "vrp_cost_stress_real",
+    ]:
+        kb = len(json.dumps(bundle[new_k], ensure_ascii=False, separators=(",", ":")).encode("utf-8")) / 1024.0
+        print(f"  {new_k}: {kb:.2f} KB")
+
+    shg = bundle["second_half_gating_real"]
+    print(
+        "SecondHalfGating:",
+        json.dumps(
+            {
+                "h1_active_pct": shg["summary"]["h1_2018_2020"]["active_rate_pct"],
+                "h2_active_pct": shg["summary"]["h2_2021_2026"]["active_rate_pct"],
+                "post22_active_pct": shg["summary"]["post_2022_2026"]["active_rate_pct"],
+                "timeline_h2_pts": shg["timeline_h2"]["sampled_points"],
+                "episodes": [(e["id"], e["gate_code"], e["metrics"]["g_net_max"], e["metrics"]["active_days"], e["metrics"]["hyst_blocked_days"]) for e in shg["episodes"]],
+            },
+            ensure_ascii=False,
+        ),
+    )
 
     print("RV5:", json.dumps(bundle["rv5_real_example"], ensure_ascii=False))
     print("ExDiv:", {k: bundle["exdiv_real"][k] for k in ["exdiv_date", "unit_nav_prev", "unit_nav_exdiv", "tr_nav_prev", "tr_nav_exdiv", "unit_drop_pct", "tr_ret_pct", "div_gap_pct"]})

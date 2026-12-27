@@ -208,8 +208,28 @@
     }
 
     window.addEventListener('resize', resize);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resize).observe(box);
+    }
     resize();
     return { state: state, render: render, pause: pause, play: play, canvas: canvas, box: box };
+  }
+
+  function applyCam(ctx, viewW, viewH, worldW, worldH, keyframes, p) {
+    if (typeof global.applyCamera === 'function') {
+      return global.applyCamera(ctx, viewW, viewH, worldW, worldH, keyframes, p);
+    }
+    var baseScale = Math.min((viewW - 24) / worldW, (viewH - 24) / worldH);
+    return {
+      scale: baseScale,
+      apply: function (c) {
+        c.save();
+        c.translate(viewW * 0.5, viewH * 0.5);
+        c.scale(baseScale, baseScale);
+        c.translate(-worldW * 0.5, -worldH * 0.5);
+      },
+      reset: function (c) { c.restore(); }
+    };
   }
 
   function drawGrid(ctx, x0, y0, pw, ph, nx, ny) {
@@ -232,7 +252,8 @@
     function fBowl(x) { return 0.52 * x * x; }
     function fWash(x) { return 0.22 * x * x + 0.24 * (1 - Math.cos(6.5 * x)); }
 
-    createCinemaScene(el, '碗与搓衣板', 8.0, 380, function (ctx, W, H, t, dur, st, setSub) {
+    createCinemaScene(el, '碗与搓衣板', 8.0, 380, function (ctx, viewW, viewH, t, dur, st, setSub) {
+      var W = 760, H = 380;
       var halfW = W * 0.5;
       var pL = 36, pR = 24, pT = 36, pB = 56;
       var pw = halfW - pL - pR, ph = H - pT - pB;
@@ -240,6 +261,12 @@
       if (t < 2.2) setSub('左侧是光滑的凸优化碗，右侧是布满坑洼的非凸搓衣板。');
       else if (t < 5.6) setSub('从 4 个不同起点同时放手：凸碗里的弹珠全部滚向唯一谷底，非凸则各自卡死。');
       else setSub('凸函数任意两点连线永远在曲线上方，保证局部最优即全局最优。');
+
+      var cam = applyCam(ctx, viewW, viewH, W, H, [
+        { p: 0.00, cx: 380, cy: 190, zoom: 1.00 },
+        { p: 1.00, cx: 380, cy: 190, zoom: 1.00 }
+      ], clamp01(t / dur));
+      cam.apply(ctx);
 
       var pDraw = easeOutCubic(seg(t, 0.0, 2.0));
       var pRoll = easeInOutCubic(seg(t, 2.2, 5.4));
@@ -264,7 +291,7 @@
         ctx.fillStyle = isLeft ? C.spot : C.down;
         ctx.font = '12px ' + SANS;
         ctx.textAlign = 'center';
-        ctx.fillText(isLeft ? '凸优化碗：唯一全局谷底' : '非凸搓衣板：局部陷阱', ox + pw / 2, pT + ph + 20);
+        ctx.fillText(isLeft ? '凸优化碗：唯一谷底' : '非凸搓衣板：局部陷阱', ox + pw / 2, pT + ph + 20);
 
         if (t >= 2.0) {
           var starts = [-1.35, -0.55, 0.65, 1.35];
@@ -299,6 +326,7 @@
 
       drawPanel(pL, fBowl, true);
       drawPanel(halfW + 16, fWash, false);
+      cam.reset(ctx);
     });
   }
 
@@ -314,7 +342,8 @@
       for (var i = 0; i < 300; i++) real.push(-18 + (i / 299) * 55);
     }
 
-    var ctrl = createCinemaScene(el, 'CVaR 激光切片', 9.5, 380, function (ctx, W, H, t, dur, st, setSub) {
+    var ctrl = createCinemaScene(el, 'CVaR 激光切片', 9.5, 380, function (ctx, viewW, viewH, t, dur, st, setSub) {
+      var W = 760, H = 380;
       var pL = 56, pR = 32, pT = 24, pB = 64;
       var pw = W - pL - pR, ph = H - pT - pB;
 
@@ -322,6 +351,12 @@
       var use300 = !st.custom.manual && t >= 7.0;
       var losses = use300 ? real : toy;
       var n = losses.length;
+
+      var cam = applyCam(ctx, viewW, viewH, W, H, [
+        { p: 0.00, cx: 380, cy: 190, zoom: 1.00 },
+        { p: 1.00, cx: 380, cy: 190, zoom: 1.00 }
+      ], clamp01(t / dur));
+      cam.apply(ctx);
 
       if (manualEta !== null) {
         setSub('拖动门槛 $\\eta = ' + manualEta.toFixed(1) + '\\%$：谷底斜率 $1-k=0$ 处锁定 $\\text{VaR}$ 与 $\\text{CVaR}$（$k$ 为尾部超额占比$/5\\%$）。');
@@ -452,6 +487,7 @@
         var pRoll = easeOutQuart(seg(t, 7.2, 9.0));
         mathText(ctx, '$F(\\eta)$ 凸函数谷底 ($1-k=0$)：$\\text{VaR}_{95}=17.30\\%$   $\\text{CVaR}_{95}=' + (23.99 * pRoll).toFixed(2) + '\\%$', pL + pw - 6, pT + 16, { size: 10.5, color: C.spot, align: 'right', weight: 'bold' });
       }
+      cam.reset(ctx);
     });
 
     if (ctrl) {
@@ -477,9 +513,16 @@
   // Scene 33 (#w-t6-roll-coupling): T-6 短视的双倍费
   // =========================================================================
   function initT6RollCoupling(el) {
-    createCinemaScene(el, 'T-6 短视的双倍费', 9.0, 380, function (ctx, W, H, t, dur, st, setSub) {
+    createCinemaScene(el, 'T-6 短视的双倍费', 9.0, 380, function (ctx, viewW, viewH, t, dur, st, setSub) {
+      var W = 760, H = 380;
       var pL = 44, pR = 36, pT = 28, pB = 46;
       var pw = W - pL - pR;
+
+      var cam = applyCam(ctx, viewW, viewH, W, H, [
+        { p: 0.00, cx: 380, cy: 190, zoom: 1.00 },
+        { p: 1.00, cx: 380, cy: 190, zoom: 1.00 }
+      ], clamp01(t / dur));
+      cam.apply(ctx);
 
       if (t < 2.0) setSub('换月前一天 $T-6$ 持仓 $x_1$ 将在 $T-5$ ($r=1$) 强行清零，短视单期仍盲目建仓。');
       else if (t < 4.5) setSub('短视单期：$T-6$ 开仓 $+1.15\\text{ bps}$，次日 $T-5$ 换月重开 $+1.15\\text{ bps}$，合计 $2.30\\text{ bps}$ 双倍摩擦！');
@@ -585,6 +628,7 @@
         mathText(ctx, '仅 $1.15\\text{ bps}$ (省 $50\\%$)', xBar + maxBarW * 0.5, yBot + 36, { size: 11, color: C.spot, align: 'center', weight: 'bold' });
         ctx.restore();
       }
+      cam.reset(ctx);
     });
   }
 
@@ -592,9 +636,16 @@
   // Scene 36 (#w-kkt-hysteresis): 静摩擦与滞回带 (白名单 g 向量拖动)
   // =========================================================================
   function initKktHysteresis(el) {
-    var ctrl = createCinemaScene(el, '静摩擦与滞回带', 9.5, 380, function (ctx, W, H, t, dur, st, setSub) {
+    var ctrl = createCinemaScene(el, '静摩擦与滞回带', 9.5, 380, function (ctx, viewW, viewH, t, dur, st, setSub) {
+      var W = 760, H = 380;
       var leftW = W * 0.44;
       var cx = leftW * 0.50, cy = H * 0.50, R = Math.min(leftW * 0.32, 88);
+
+      var cam = applyCam(ctx, viewW, viewH, W, H, [
+        { p: 0.00, cx: 380, cy: 190, zoom: 1.00 },
+        { p: 1.00, cx: 380, cy: 190, zoom: 1.00 }
+      ], clamp01(t / dur));
+      cam.apply(ctx);
 
       drawGrid(ctx, 24, 28, leftW - 36, H - 72, 4, 4);
       ctx.save();
@@ -732,6 +783,7 @@
         }
         ctx.restore();
       }
+      cam.reset(ctx);
     });
 
     if (ctrl) {
@@ -739,10 +791,13 @@
       function updateG(e) {
         var rect = cvs.getBoundingClientRect();
         var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        var baseScale = Math.min((rect.width - 24) / 760, (rect.height - 24) / 380);
+        var wx = (mx - rect.width * 0.5) / baseScale + 380;
+        var wy = (my - rect.height * 0.5) / baseScale + 190;
         var st = ctrl.state.custom;
         if (!st.scaleG) return;
-        st.gx = (mx - st.cx) / st.scaleG;
-        st.gy = -(my - st.cy) / st.scaleG;
+        st.gx = (wx - st.cx) / st.scaleG;
+        st.gy = -(wy - st.cy) / st.scaleG;
         st.manualG = true;
         ctrl.render();
       }
@@ -767,9 +822,16 @@
   // Scene 37 (#w-vss-umbrella): 带伞决策的价值
   // =========================================================================
   function initVssUmbrella(el) {
-    createCinemaScene(el, '带伞决策的价值', 9.0, 380, function (ctx, W, H, t, dur, st, setSub) {
+    createCinemaScene(el, '带伞决策的价值', 9.0, 380, function (ctx, viewW, viewH, t, dur, st, setSub) {
+      var W = 760, H = 380;
       var pL = 54, pR = 220, pT = 32, pB = 48;
       var pw = W - pL - pR, ph = H - pT - pB;
+
+      var cam = applyCam(ctx, viewW, viewH, W, H, [
+        { p: 0.00, cx: 380, cy: 190, zoom: 1.00 },
+        { p: 1.00, cx: 380, cy: 190, zoom: 1.00 }
+      ], clamp01(t / dur));
+      cam.apply(ctx);
       drawGrid(ctx, pL, pT, pw, ph, 5, 4);
 
       if (t < 2.0) setSub('暴跌情景 $L_1$ 与反弹情景 $L_2$ 构成白色上包络线（最坏情况目标）。');
@@ -873,8 +935,9 @@
         ctx.fillStyle = C.fut;
         ctx.font = '10px ' + SANS;
         ctx.textAlign = 'center';
-        ctx.fillText('上帝视角提前反手做多赚 0.62%', lx + 82, pT + 30);
+        ctx.fillText('天眼反手赚 0.62%', lx + 82, pT + 30);
       }
+      cam.reset(ctx);
     });
   }
 
@@ -893,10 +956,17 @@
       { date: '第 3 日', gross: 0.40, costBps: 1.225, net: 0.3878, eq: 98670429.56 }
     ];
 
-    createCinemaScene(el, '三日盯市台账', 9.0, 380, function (ctx, W, H, t, dur, st, setSub) {
+    createCinemaScene(el, '三日盯市台账', 9.0, 380, function (ctx, viewW, viewH, t, dur, st, setSub) {
+      var W = 760, H = 380;
       var isReal = t >= 6.0;
       var pPass = isReal ? easeOutCubic(seg(t, 6.0, 8.8)) : easeOutCubic(seg(t, 0.4, 5.6));
       var activeDay = Math.min(2, Math.floor(pPass * 3));
+
+      var cam = applyCam(ctx, viewW, viewH, W, H, [
+        { p: 0.00, cx: 380, cy: 190, zoom: 1.00 },
+        { p: 1.00, cx: 380, cy: 190, zoom: 1.00 }
+      ], clamp01(t / dur));
+      cam.apply(ctx);
 
       var items = isReal ? realDays.map(function (d) {
         return { date: d.date, gross: d.gross_ret_pct, costBps: d.cost_bps, net: d.net_ret_pct, eq: d.end_equity_rmb };
@@ -1009,6 +1079,7 @@
       }
 
       mathText(ctx, '$R^{\\text{net}} = R^{\\text{gross}} - C^{\\text{total}}$', rx0 + rw * 0.5, H - 40, { size: 12, color: C.text, align: 'center', weight: 'bold' });
+      cam.reset(ctx);
     });
   }
 
@@ -1016,9 +1087,16 @@
   // Scene 42 (#w-cscv-pbo-shuffle): 过拟合概率检验 (缺口替代画法：比例条)
   // =========================================================================
   function initCscvPboShuffle(el) {
-    createCinemaScene(el, '过拟合概率检验', 8.5, 380, function (ctx, W, H, t, dur, st, setSub) {
+    createCinemaScene(el, '过拟合概率检验', 8.5, 380, function (ctx, viewW, viewH, t, dur, st, setSub) {
+      var W = 760, H = 380;
       var pL = 52, pR = 40, pT = 26, pB = 48;
       var pw = W - pL - pR;
+
+      var cam = applyCam(ctx, viewW, viewH, W, H, [
+        { p: 0.00, cx: 380, cy: 190, zoom: 1.00 },
+        { p: 1.00, cx: 380, cy: 190, zoom: 1.00 }
+      ], clamp01(t / dur));
+      cam.apply(ctx);
 
       if (t < 2.0) setSub('在切分 $(B_1, B_3)$ 中，策略 B 样本内第一（$1.35$）但样本外垫底（$-0.25$）$\\to$ 过拟合！');
       else if (t < 5.5) setSub('用 $C(4,2)=6$ 种样本内外切分交叉检验策略 A 与策略 B 是否发生样本外反转。');
@@ -1078,7 +1156,7 @@
       }
 
       drawStratRow(cy0 + 28, '策略 A', aIS, aOOS, C.down, '(稳健)');
-      drawStratRow(cy0 + 62, '策略 B', bIS, bOOS, isOverfitSplit ? C.up : C.text, isOverfitSplit ? '→ 样本内第一，样本外垫底过拟合!' : '(正常)');
+      drawStratRow(cy0 + 62, '策略 B', bIS, bOOS, isOverfitSplit ? C.up : C.text, isOverfitSplit ? '→ 过拟合!' : '(正常)');
       ctx.restore();
 
       if (t >= 1.8) {
@@ -1106,8 +1184,9 @@
         ctx.setLineDash([]);
 
         mathText(ctx, '过拟合概率 $\\text{PBO} = 0.3571 < 0.50$ (通过)', pL, barY + barH + 20, { size: 11, color: C.model, align: 'left', weight: 'bold' });
-        mathText(ctx, '剔除运气后夏普置信度 $\\text{DSR} = 0.6959 > 0.50$', pL + pw, barY + barH + 20, { size: 11, color: C.down, align: 'right', weight: 'bold' });
+        mathText(ctx, '夏普置信度 $\\text{DSR} = 0.6959 > 0.50$', pL + pw, barY + barH + 20, { size: 11, color: C.down, align: 'right', weight: 'bold' });
       }
+      cam.reset(ctx);
     });
   }
 
@@ -1134,7 +1213,8 @@
     }
     var n = spot.length;
 
-    createCinemaScene(el, '八年全周期回放', 8.5, 440, function (ctx, W, H, t, dur, st, setSub) {
+    createCinemaScene(el, '八年全周期回放', 8.5, 440, function (ctx, viewW, viewH, t, dur, st, setSub) {
+      var W = 760, H = 440;
       var pL = 54, pR = 115, pT = 26, pB = 50;
       var pw = W - pL - pR;
       var navH = 192, ribH = 76, marH = 50;
@@ -1150,6 +1230,12 @@
 
       function mapX(i) { return pL + (i / (n - 1)) * pw; }
       function mapNavY(v) { return navY0 + navH - ((v - 0.75) / 1.35) * navH; }
+
+      var cam = applyCam(ctx, viewW, viewH, W, H, [
+        { p: 0.00, cx: 380, cy: 220, zoom: 1.00 },
+        { p: 1.00, cx: 380, cy: 220, zoom: 1.00 }
+      ], clamp01(t / dur));
+      cam.apply(ctx);
 
       drawGrid(ctx, pL, navY0, pw, navH, 8, 4);
 
@@ -1283,6 +1369,7 @@
       ctx.fillText('1.53 亿', pL + pw + 10, mapNavY(1.53));
       mathText(ctx, '年化 $+8.73\\%$', pL + pw + 8, navY0 + navH - 14, { size: 11, color: C.model, align: 'left' });
       mathText(ctx, '$\\text{SR}\\,0.614\\;(\\text{OOS}\\,0.887)$', pL + pw + 8, navY0 + navH + 2, { size: 10, color: C.spot, align: 'left' });
+      cam.reset(ctx);
     });
   }
 

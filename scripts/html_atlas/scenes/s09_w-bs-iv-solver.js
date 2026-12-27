@@ -1,0 +1,1016 @@
+(function (root) {
+  'use strict';
+
+  root.SCENE_STUDIO = root.SCENE_STUDIO || {};
+
+  var C = {
+    bg: '#0b0f19',
+    spot: '#f7b731',      // Gold: calm IV / target highlight
+    put: '#c084fc',       // Purple: BS monotonic curve P_BS(sigma)
+    fut: '#38bdf8',       // Cyan: Newton tangent rays
+    up: '#ef5350',        // A-share Red: up candle / panic IV spike
+    down: '#26a69a',      // A-share Green: down crash candle / below target
+    ivory: '#f8fafc',     // Crisp beam / active caliper
+    muted: '#64748b',
+    text: '#e2e8f0',
+    title: '#94a3b8',
+    grid: 'rgba(148,163,184,0.10)',
+    axis: 'rgba(148,163,184,0.36)'
+  };
+
+  var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  var MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+
+  function clamp01(v) {
+    return v < 0 ? 0 : (v > 1 ? 1 : v);
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function seg(p, a, b) {
+    if (b <= a) return p >= b ? 1 : 0;
+    return clamp01((p - a) / (b - a));
+  }
+
+  function easeOutCubic(t) {
+    var u = 1 - clamp01(t);
+    return 1 - u * u * u;
+  }
+
+  function easeInOutCubic(t) {
+    var x = clamp01(t);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+
+  function normPdf(x) {
+    return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
+  }
+
+  function normCdf(x) {
+    var s = x < 0 ? -1 : 1;
+    var ax = Math.abs(x) / Math.SQRT2;
+    var t = 1 / (1 + 0.3275911 * ax);
+    var y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-ax * ax);
+    return 0.5 * (1 + s * y);
+  }
+
+  function bsPutVega(S, K, tau, r, sig) {
+    var safeSig = Math.max(sig, 1e-4);
+    var rt = safeSig * Math.sqrt(tau);
+    var d1 = (Math.log(S / K) + (r + 0.5 * safeSig * safeSig) * tau) / rt;
+    var d2 = d1 - rt;
+    var price = K * Math.exp(-r * tau) * normCdf(-d2) - S * normCdf(-d1);
+    var vega = S * normPdf(d1) * Math.sqrt(tau);
+    return { price: price, vega: vega };
+  }
+
+  function drawTag(ctx, text, x, y, opts) {
+    var o = opts || {};
+    ctx.save();
+    if (typeof o.alpha === 'number') ctx.globalAlpha *= o.alpha;
+    ctx.font = (o.weight || '600') + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : SANS);
+    ctx.fillStyle = o.color || C.text;
+    ctx.textAlign = o.align || 'center';
+    ctx.textBaseline = o.baseline || 'middle';
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  function drawMathSafe(ctx, expr, x, y, opts) {
+    var o = opts || {};
+    ctx.save();
+    if (typeof o.alpha === 'number') ctx.globalAlpha *= o.alpha;
+    if (typeof root.drawMath === 'function') {
+      root.drawMath(ctx, expr, x, y, o);
+    } else {
+      drawTag(ctx, String(expr).replace(/[$\\{}]/g, ''), x, y, o);
+    }
+    ctx.restore();
+  }
+
+  function drawArrowHead(ctx, x1, y1, x2, y2, size, color, alpha) {
+    var dx = x2 - x1;
+    var dy = y2 - y1;
+    var len = Math.sqrt(dx * dx + dy * dy);
+    if (len < 1e-3) return;
+    var ux = dx / len;
+    var uy = dy / len;
+    var px = -uy;
+    var py = ux;
+    ctx.save();
+    if (typeof alpha === 'number') ctx.globalAlpha *= alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - ux * size + px * size * 0.45, y2 - uy * size + py * size * 0.45);
+    ctx.lineTo(x2 - ux * size - px * size * 0.45, y2 - uy * size - py * size * 0.45);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Subtle dark text-halo backdrop (borderless, NOT a PPT box) only where labels cross lines
+  function drawHalo(ctx, x, y, w, h) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(11,15,25,0.82)';
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  }
+
+  // Build realistic 28-bar TradingView K-line strip via window.genBrownianCandles
+  // (22 calm pre-crisis bars + 6 sharp panic crash bars, compliant with #635 KLINE_REAL_OR_GBM & KLINE_SPACING_TIGHT)
+  var TOTAL_MINI_BARS = 28;
+  var CALM_MINI_BARS = 22;
+  var PLUNGE_BAR_IDX = 24;
+
+  function buildMiniCrashSeries() {
+    var opts = {
+      start: 3.00,
+      end: 2.66,
+      vol: 0.0085,
+      seed: 20241011,
+      shocks: [
+        { idx: 22, ret: -0.021 },
+        { idx: 23, ret: -0.028 },
+        { idx: 24, ret: -0.081 },
+        { idx: 25, ret: 0.017 },
+        { idx: 26, ret: -0.024 },
+        { idx: 27, ret: 0.009 }
+      ]
+    };
+    if (typeof root.genBrownianCandles === 'function') {
+      return root.genBrownianCandles(TOTAL_MINI_BARS, opts);
+    }
+    // Deterministic GBM fallback if math_canvas.js is not loaded
+    var seed = 20241011;
+    function rnd() {
+      seed = (seed + 0x6d2b79f5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    function randn() {
+      return Math.sqrt(-2 * Math.log(Math.max(1e-9, rnd()))) * Math.cos(2 * Math.PI * rnd());
+    }
+    var shockMap = { 22: -0.021, 23: -0.028, 24: -0.081, 25: 0.017, 26: -0.024, 27: 0.009 };
+    var out = [];
+    var prev = 3.00;
+    for (var i = 0; i < TOTAL_MINI_BARS; i++) {
+      var r = shockMap[i] !== undefined ? Math.log(1 + shockMap[i]) : randn() * 0.0085;
+      var op = prev * Math.exp(randn() * 0.0012);
+      var cl = prev * Math.exp(r);
+      var hi = Math.max(op, cl) * Math.exp(Math.abs(randn()) * 0.0045 + 0.001);
+      var lo = Math.min(op, cl) * Math.exp(-(Math.abs(randn()) * 0.0045 + 0.001));
+      out.push({ o: op, h: hi, l: lo, c: cl });
+      prev = cl;
+    }
+    return out;
+  }
+
+  // Fallback candlestick renderer if drawTVCandles is unavailable in minimal headless mocks
+  function drawMiniCandlesSafe(ctx, candles, x, y, w, h, opts) {
+    if (typeof root.drawTVCandles === 'function') {
+      return root.drawTVCandles(ctx, candles, x, y, w, h, opts);
+    }
+    var o = opts || {};
+    var minP = o.minPrice || 2.52;
+    var maxP = o.maxPrice || 3.10;
+    var n = candles.length;
+    var stepX = w / Math.max(1, n);
+    var bodyW = Math.max(2.5, Math.min(stepX * 0.72, 22));
+    function py(v) { return y + h - ((v - minP) / Math.max(1e-6, maxP - minP)) * h; }
+    for (var i = 0; i < n; i++) {
+      var c = candles[i];
+      var col = c.c >= c.o ? (o.upColor || C.up) : (o.downColor || C.down);
+      var cx = x + (i + 0.5) * stepX;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(cx, py(c.h));
+      ctx.lineTo(cx, py(c.l));
+      ctx.stroke();
+      ctx.fillStyle = col;
+      var y1 = py(c.o), y2 = py(c.c);
+      ctx.fillRect(cx - bodyW * 0.5, Math.min(y1, y2), bodyW, Math.max(1.5, Math.abs(y2 - y1)));
+    }
+    return null;
+  }
+
+  root.SCENE_STUDIO['w-bs-iv-solver'] = function (el, data) {
+    if (!el || typeof root.createStudioStage !== 'function') return null;
+
+    // Exact textbook contract: S = K = 3.00, tau = 30/252, r = 0.02
+    var S = 3.00;
+    var K = 3.00;
+    var TAU = 30 / 252;
+    var R = 0.02;
+
+    var SIG_CALM = 0.20;
+    var P_CALM = bsPutVega(S, K, TAU, R, SIG_CALM).price; // 0.078956 -> 0.0790
+
+    var realIv = (data && data.fhs_6scenarios_real && typeof data.fhs_6scenarios_real.iv_atm_put_t === 'number')
+      ? data.fhs_6scenarios_real.iv_atm_put_t
+      : 0.4125;
+    var SIG_PANIC = Math.max(0.32, Math.min(0.65, realIv)); // 0.4125 (2024-10-11 real ATM put IV)
+    var P_PANIC = bsPutVega(S, K, TAU, R, SIG_PANIC).price; // 0.166450 -> 0.1665
+
+    // Precompute exact Bisection caliper steps on [1%, 100%]
+    var BISECT_STEPS = [];
+    (function buildBisect() {
+      var a = 0.01;
+      var b = 1.00;
+      for (var k = 0; k < 4; k++) {
+        var m = 0.5 * (a + b);
+        var pm = bsPutVega(S, K, TAU, R, m).price;
+        var high = pm > P_CALM;
+        BISECT_STEPS.push({
+          a: a,
+          b: b,
+          m: m,
+          pm: pm,
+          high: high,
+          nextA: high ? a : m,
+          nextB: high ? m : b
+        });
+        if (high) b = m; else a = m;
+      }
+    })();
+
+    // Precompute exact 3-step Newton-Raphson tangent ray trajectory on P_BS(sigma) = P_CALM
+    // Starting from sigma_0 = 0.45% at the curved low-sigma toe:
+    // Step 1: 0.45% -> 62.39% (shallow toe Vega = 0.127 shoots across target beam & bounces up to curve)
+    // Step 2: 62.39% -> 19.88% (steep Vega = 0.410 shoots cleanly back onto target beam & X-axis)
+    // Step 3: 19.88% -> 20.00% (exact quadratic lock onto sigma_IV = 20.00%)
+    var NEWTON_STEPS = [];
+    (function buildNewton() {
+      var sig = 0.0045;
+      for (var k = 0; k < 3; k++) {
+        var res = bsPutVega(S, K, TAU, R, sig);
+        var nextSig = sig - (res.price - P_CALM) / res.vega;
+        var nextRes = bsPutVega(S, K, TAU, R, nextSig);
+        NEWTON_STEPS.push({
+          sig: sig,
+          p: res.price,
+          vega: res.vega,
+          nextSig: nextSig,
+          nextP: nextRes.price
+        });
+        sig = nextSig;
+      }
+    })();
+
+    // Pre-sample monotonic BS curve P_BS(sigma) across sigma in [0.003, 1.00]
+    var CURVE_N = 120;
+    var CURVE_PTS = [];
+    for (var ci = 0; ci <= CURVE_N; ci++) {
+      var sv = lerp(0.003, 1.00, ci / CURVE_N);
+      CURVE_PTS.push({ s: sv, p: bsPutVega(S, K, TAU, R, sv).price });
+    }
+
+    // Build realistic 28-bar GBM TV K-line series once + compute exact price envelope
+    var MINI_SERIES = buildMiniCrashSeries();
+    var miniMinP = Infinity;
+    var miniMaxP = -Infinity;
+    for (var mi = 0; mi < MINI_SERIES.length; mi++) {
+      if (MINI_SERIES[mi].l < miniMinP) miniMinP = MINI_SERIES[mi].l;
+      if (MINI_SERIES[mi].h > miniMaxP) miniMaxP = MINI_SERIES[mi].h;
+    }
+    var miniPad = (miniMaxP - miniMinP) * 0.10 || 0.04;
+    miniMinP -= miniPad;
+    miniMaxP += miniPad;
+
+    var state = root.createStudioStage(el, {
+      title: '反解隐含波动率',
+      height: 430,
+      duration: 12.0,
+      draw: function (ctx, W, H, t, p, stage) {
+        // Dark slate background
+        ctx.fillStyle = C.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Narrative subtitles synchronized with physical beats
+        if (p < 0.22) {
+          stage.setSubtitle('因 $\\mathcal{V}_P = \\partial P/\\partial\\sigma > 0$，$P_{\\text{BS}}(\\sigma)$ 严格单调递增；市场报价 $P_{\\text{mkt}} = 0.0790$ 从纵轴水平射向曲线。');
+        } else if (p < 0.50) {
+          stage.setSubtitle('第一步「二分卡尺」：$[a,b]$ 从 $[1\\%, 100\\%]$ 逐次折半夹逼，稳健锁死解区间但线性收敛较慢。');
+        } else if (p < 0.76) {
+          stage.setSubtitle('第二步「牛顿切线」：沿斜率 $\\mathcal{V}_P(\\sigma_k)$ 发射切线直击目标价与横轴，仅 $3$ 步二次收敛至 $\\sigma_{\\text{IV}} = 20.00\\%$。');
+        } else {
+          stage.setSubtitle('左上暴跌冲击引爆买保需求：期权报价跃升至 $' + P_PANIC.toFixed(4) + '$，将 $\\sigma_{\\text{IV}}$ 瞬间推向右方恐慌高位 $' + (SIG_PANIC * 100).toFixed(2) + '\\%$！');
+        }
+
+        // Fixed zoom = 1.0 coordinate frame: full axes ALWAYS visible from t = 0
+        var pL = 62;
+        var pR = 30;
+        var pT = 32;
+        var pB = 48;
+        var pw = Math.max(240, W - pL - pR);
+        var ph = Math.max(200, H - pT - pB);
+        var xRight = pL + pw;
+        var yBot = pT + ph;
+
+        var SIG_MAX = 1.00;
+        var P_MAX = 0.42;
+
+        function mapX(sig) {
+          return pL + (sig / SIG_MAX) * pw;
+        }
+        function mapY(pv) {
+          return yBot - (pv / P_MAX) * ph;
+        }
+
+        // ---------------------------------------------------------------------
+        // 1. Axes, Ticks & Subtle Grid (ALWAYS visible at t = 0, zoom = 1.0)
+        // ---------------------------------------------------------------------
+        var yTicks = [0.00, 0.10, 0.20, 0.30, 0.40];
+        var xTicks = [0.00, 0.20, 0.40, 0.60, 0.80, 1.00];
+
+        ctx.save();
+        for (var yi = 0; yi < yTicks.length; yi++) {
+          var yv = yTicks[yi];
+          var gy = mapY(yv);
+          ctx.strokeStyle = yi === 0 ? C.axis : C.grid;
+          ctx.lineWidth = yi === 0 ? 1.2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(pL, gy);
+          ctx.lineTo(xRight, gy);
+          ctx.stroke();
+          drawTag(ctx, yv.toFixed(2), pL - 8, gy, {
+            size: 10, color: C.muted, align: 'right', mono: true, weight: 'normal'
+          });
+        }
+
+        for (var xi = 0; xi < xTicks.length; xi++) {
+          var xv = xTicks[xi];
+          var gx = mapX(xv);
+          if (xi > 0) {
+            ctx.strokeStyle = C.grid;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(gx, pT);
+            ctx.lineTo(gx, yBot);
+            ctx.stroke();
+          }
+          // X tick mark
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(gx, yBot);
+          ctx.lineTo(gx, yBot + 4);
+          ctx.stroke();
+
+          drawTag(ctx, Math.round(xv * 100) + '%', gx, yBot + 15, {
+            size: 10, color: C.muted, align: 'center', mono: true, weight: 'normal'
+          });
+        }
+
+        // Crisp open L-axes
+        ctx.strokeStyle = C.axis;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(pL, pT);
+        ctx.lineTo(pL, yBot);
+        ctx.lineTo(xRight, yBot);
+        ctx.stroke();
+        ctx.restore();
+
+        // Axis labels (minimal micro-tags + drawMath)
+        drawMathSafe(ctx, 'P_{\\text{BS}}(\\sigma)', pL + 4, pT - 13, {
+          size: 12, color: C.put, align: 'left', weight: 'bold'
+        });
+        drawTag(ctx, '价格', pL + 56, pT - 13, {
+          size: 10.5, color: C.title, align: 'left', weight: 'normal'
+        });
+        drawMathSafe(ctx, '\\sigma', xRight + 10, yBot + 1, {
+          size: 12, color: C.text, align: 'left', weight: 'bold'
+        });
+        drawTag(ctx, '波动率', pL + pw * 0.5, H - 11, {
+          size: 10.5, color: C.muted, align: 'center', weight: 'normal'
+        });
+
+        // ---------------------------------------------------------------------
+        // 2. Subtle Mini TV K-Line Strip in Upper-Left Open Space (No PPT Box!)
+        //    Lives cleanly above the low-sigma flank of P_BS(sigma)
+        // ---------------------------------------------------------------------
+        var kX = pL + Math.min(26, pw * 0.04);
+        var kY = pT + 14;
+        var kW = Math.min(212, pw * 0.34);
+        var kH = 74;
+
+        var panicBeat = seg(p, 0.76, 0.90);
+        var panicEase = easeInOutCubic(panicBeat);
+        var crashReveal = seg(p, 0.75, 0.84);
+        var crashBars = TOTAL_MINI_BARS - CALM_MINI_BARS;
+        var visCount = CALM_MINI_BARS + Math.round(crashReveal * crashBars);
+        var activeCandles = MINI_SERIES.slice(0, visCount);
+
+        // Faint baseline guide line under mini strip (no bordered box!)
+        ctx.save();
+        ctx.strokeStyle = panicBeat > 0.05 ? 'rgba(239,83,80,0.28)' : 'rgba(148,163,184,0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(kX, kY + kH);
+        ctx.lineTo(kX + kW, kY + kH);
+        ctx.stroke();
+        ctx.restore();
+
+        // Micro-label above K-line strip (0-4 chars)
+        drawTag(ctx, '510050', kX + 2, kY - 6, {
+          size: 9.5, color: C.muted, align: 'left', mono: true
+        });
+        if (panicBeat > 0.08) {
+          drawTag(ctx, '恐慌暴跌', kX + kW - 2, kY - 6, {
+            size: 10, color: C.up, align: 'right', alpha: easeOutCubic(seg(p, 0.76, 0.83))
+          });
+        } else {
+          drawTag(ctx, '盘面平稳', kX + kW - 2, kY - 6, {
+            size: 10, color: C.muted, align: 'right', weight: 'normal'
+          });
+        }
+
+        var candleDrawW = kW * (visCount / TOTAL_MINI_BARS);
+        drawMiniCandlesSafe(ctx, activeCandles, kX, kY, candleDrawW, kH, {
+          minPrice: miniMinP,
+          maxPrice: miniMaxP,
+          gridLines: 0,
+          upColor: C.up,
+          downColor: C.down,
+          highlightIdx: visCount > PLUNGE_BAR_IDX ? [PLUNGE_BAR_IDX] : null,
+          highlightColor: 'rgba(239,83,80,0.18)',
+          crashBracket: visCount > PLUNGE_BAR_IDX ? {
+            startIdx: CALM_MINI_BARS,
+            endIdx: visCount - 1,
+            color: C.up,
+            label: ''
+          } : null
+        });
+
+        // ---------------------------------------------------------------------
+        // 3. Monotonic BS Curve P_BS(sigma) — Draws smoothly in Beat 1, persists
+        // ---------------------------------------------------------------------
+        var curveProg = p < 0.02 ? lerp(0.18, 0.30, p / 0.02) : lerp(0.30, 1.0, easeOutCubic(seg(p, 0.02, 0.16)));
+        var maxIdx = Math.max(2, Math.floor(CURVE_N * curveProg));
+
+        ctx.save();
+        ctx.strokeStyle = C.put;
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = 'rgba(192,132,252,0.50)';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        for (var i = 0; i <= maxIdx; i++) {
+          var cx = mapX(CURVE_PTS[i].s);
+          var cy = mapY(CURVE_PTS[i].p);
+          if (i === 0) ctx.moveTo(cx, cy);
+          else ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Curve head glow during drawing
+        if (curveProg < 0.995) {
+          var headPt = CURVE_PTS[maxIdx];
+          ctx.save();
+          ctx.fillStyle = C.ivory;
+          ctx.shadowColor = C.put;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(mapX(headPt.s), mapY(headPt.p), 3.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Strict monotonicity micro-math near top-right of curve
+        var monoAlpha = easeOutCubic(seg(p, 0.10, 0.20));
+        if (monoAlpha > 0.01) {
+          var mxPos = mapX(0.76);
+          var myPos = mapY(bsPutVega(S, K, TAU, R, 0.76).price) - 24;
+          drawMathSafe(ctx, '\\mathcal{V}_P = \\frac{\\partial P}{\\partial \\sigma} > 0', mxPos, myPos, {
+            size: 11.5, color: C.put, align: 'center', alpha: monoAlpha
+          });
+        }
+
+        // Brief forward pricing arrow pulse (sigma -> P) in early Beat 1
+        if (p >= 0.05 && p < 0.22) {
+          var fwdA = seg(p, 0.05, 0.11) * (1 - seg(p, 0.16, 0.22));
+          if (fwdA > 0.02) {
+            var sFwd = 0.55;
+            var pFwd = bsPutVega(S, K, TAU, R, sFwd).price;
+            var fx = mapX(sFwd);
+            var fy = mapY(pFwd);
+            ctx.save();
+            ctx.globalAlpha = fwdA * 0.72;
+            ctx.strokeStyle = C.put;
+            ctx.lineWidth = 1.3;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(fx, yBot);
+            ctx.lineTo(fx, fy);
+            ctx.lineTo(pL, fy);
+            ctx.stroke();
+            ctx.restore();
+            drawArrowHead(ctx, fx, fy + 16, fx, fy, 6, C.put, fwdA * 0.85);
+            drawTag(ctx, '正向定价', fx + 32, (yBot + fy) * 0.5, {
+              size: 10, color: C.put, alpha: fwdA * 0.9
+            });
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // 4. Glowing Target Price Beam P_mkt Shooting Horizontally from Y-Axis
+        // ---------------------------------------------------------------------
+        var beamShoot = easeOutCubic(seg(p, 0.12, 0.21));
+        var curTargetP = lerp(P_CALM, P_PANIC, panicEase);
+        var curTargetSig = lerp(SIG_CALM, SIG_PANIC, panicEase);
+        var beamY = mapY(curTargetP);
+        var beamColor = panicBeat > 0.05 ? C.up : C.spot;
+        var beamGlow = panicBeat > 0.05 ? 'rgba(239,83,80,0.65)' : 'rgba(247,183,49,0.62)';
+
+        // Keep faint calm reference beam during panic beat so viewer sees the upward jump!
+        if (panicBeat > 0.02) {
+          var calmY = mapY(P_CALM);
+          var calmX = mapX(SIG_CALM);
+          ctx.save();
+          ctx.globalAlpha = 0.35;
+          ctx.strokeStyle = C.spot;
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pL, calmY);
+          ctx.lineTo(calmX, calmY);
+          ctx.lineTo(calmX, yBot);
+          ctx.stroke();
+          ctx.restore();
+
+          // Calm anchor dot retained
+          ctx.save();
+          ctx.globalAlpha = 0.72;
+          ctx.fillStyle = C.spot;
+          ctx.beginPath();
+          ctx.arc(calmX, calmY, 4.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          drawMathSafe(ctx, '20.00\\%', calmX, yBot + 29, {
+            size: 10.5, color: C.spot, align: 'center', alpha: 0.78
+          });
+        }
+
+        if (beamShoot > 0.01) {
+          var beamEndX = lerp(pL, xRight, beamShoot);
+          // Outer soft glow beam
+          ctx.save();
+          ctx.strokeStyle = beamColor;
+          ctx.lineWidth = 4.5;
+          ctx.globalAlpha = 0.20;
+          ctx.beginPath();
+          ctx.moveTo(pL, beamY);
+          ctx.lineTo(beamEndX, beamY);
+          ctx.stroke();
+
+          // Core laser beam
+          ctx.globalAlpha = 0.92;
+          ctx.lineWidth = 1.7;
+          ctx.shadowColor = beamGlow;
+          ctx.shadowBlur = 9;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pL, beamY);
+          ctx.lineTo(beamEndX, beamY);
+          ctx.stroke();
+          ctx.restore();
+
+          // Y-axis emitter dot
+          ctx.save();
+          ctx.fillStyle = beamColor;
+          ctx.shadowColor = beamGlow;
+          ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.arc(pL, beamY, 4.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Beam head arrowhead while shooting
+          if (beamShoot < 0.96) {
+            drawArrowHead(ctx, pL, beamY, beamEndX, beamY, 7, beamColor, 0.95);
+          }
+
+          // P_mkt label cleanly on the right-hand side or above left start
+          var pLabelStr = 'P_{\\text{mkt}} = ' + curTargetP.toFixed(4);
+          var lblX = xRight - 6;
+          var lblY = beamY - 12;
+          drawHalo(ctx, lblX - 102, lblY - 9, 104, 17);
+          drawMathSafe(ctx, pLabelStr, lblX, lblY, {
+            size: 11.5, color: beamColor, align: 'right', weight: 'bold'
+          });
+        }
+
+        // ---------------------------------------------------------------------
+        // 5. Beat 2 (p = 0.22 -> 0.50): Physical Bisection Caliper [a, b]
+        // ---------------------------------------------------------------------
+        var bisectFadeIn = easeOutCubic(seg(p, 0.22, 0.26));
+        var bisectDim = p >= 0.50 ? lerp(1.0, 0.16, easeOutCubic(seg(p, 0.50, 0.56))) : 1.0;
+        var bisectHidePanic = p >= 0.74 ? (1 - easeOutCubic(seg(p, 0.74, 0.80))) : 1.0;
+        var bisectAlpha = bisectFadeIn * bisectDim * bisectHidePanic;
+
+        if (bisectAlpha > 0.01 && p >= 0.22) {
+          var bProg = seg(p, 0.23, 0.48);
+          var totalSteps = BISECT_STEPS.length; // 4 crisp pinches
+          var stepF = bProg * totalSteps;
+          var sIdx = Math.min(totalSteps - 1, Math.floor(stepF));
+          var localF = clamp01(stepF - sIdx);
+          var st = BISECT_STEPS[sIdx];
+
+          // Smooth jaw pinch during second half of each step
+          var pinchT = easeInOutCubic(seg(localF, 0.48, 0.95));
+          var curA = lerp(st.a, st.nextA, pinchT);
+          var curB = lerp(st.b, st.nextB, pinchT);
+          var xA = mapX(curA);
+          var xB = mapX(curB);
+          var xM = mapX(st.m);
+          var yM = mapY(st.pm);
+          var calTop = pT + 96; // cleanly below mini K-line strip
+          var calBot = yBot;
+
+          ctx.save();
+          ctx.globalAlpha = bisectAlpha;
+
+          // Translucent search corridor between caliper jaws [a, b]
+          ctx.fillStyle = 'rgba(248,250,252,0.045)';
+          ctx.fillRect(xA, calTop, Math.max(1, xB - xA), calBot - calTop);
+
+          // Top horizontal caliper slide rail connecting jaws
+          var railY = calTop + 12;
+          ctx.strokeStyle = 'rgba(248,250,252,0.38)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(xA, railY);
+          ctx.lineTo(xB, railY);
+          ctx.stroke();
+
+          // Left jaw 'a' (physical caliper hook)
+          ctx.strokeStyle = C.ivory;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(xA + 7, railY - 5);
+          ctx.lineTo(xA, railY - 5);
+          ctx.lineTo(xA, calBot);
+          ctx.lineTo(xA + 7, calBot);
+          ctx.stroke();
+
+          // Right jaw 'b' (physical caliper hook)
+          ctx.beginPath();
+          ctx.moveTo(xB - 7, railY - 5);
+          ctx.lineTo(xB, railY - 5);
+          ctx.lineTo(xB, calBot);
+          ctx.lineTo(xB - 7, calBot);
+          ctx.stroke();
+
+          // Jaw micro-labels 'a' and 'b' tucked cleanly above each jaw inside plot bounds
+          drawMathSafe(ctx, 'a', xA + 4, railY - 13, { size: 11, color: C.ivory, align: 'left', alpha: bisectAlpha });
+          drawMathSafe(ctx, 'b', xB - 4, railY - 13, { size: 11, color: C.ivory, align: 'right', alpha: bisectAlpha });
+
+          // Active midpoint test probe (visible during active bisection beat)
+          if (p < 0.51) {
+            var probeA = easeOutCubic(seg(localF, 0.04, 0.25)) * (1 - seg(localF, 0.82, 0.98));
+            if (probeA > 0.02) {
+              var mCol = st.high ? C.up : C.down;
+              ctx.save();
+              ctx.globalAlpha = bisectAlpha * probeA;
+              ctx.strokeStyle = mCol;
+              ctx.lineWidth = 1.3;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(xM, yBot);
+              ctx.lineTo(xM, yM);
+              ctx.stroke();
+
+              // Comparison bracket between P(m) and target beam P_mkt
+              ctx.setLineDash([]);
+              ctx.lineWidth = 2.2;
+              ctx.beginPath();
+              ctx.moveTo(xM, yM);
+              ctx.lineTo(xM, mapY(P_CALM));
+              ctx.stroke();
+
+              ctx.fillStyle = mCol;
+              ctx.beginPath();
+              ctx.arc(xM, yM, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Pinch direction arrow on rail
+              if (st.high) {
+                drawArrowHead(ctx, xB, railY, xM + 8, railY, 6, mCol, probeA);
+              } else {
+                drawArrowHead(ctx, xA, railY, xM - 8, railY, 6, mCol, probeA);
+              }
+
+              drawTag(ctx, (st.m * 100).toFixed(1) + '%', xM, yM - 13, {
+                size: 10.5, color: mCol, mono: true
+              });
+              ctx.restore();
+            }
+
+            // Micro-tag cleanly above rail & jaw labels: "二分夹逼" (4 chars)
+            drawHalo(ctx, (xA + xB) * 0.5 - 28, railY - 34, 56, 15);
+            drawTag(ctx, '二分夹逼', (xA + xB) * 0.5, railY - 26, {
+              size: 10.5, color: C.ivory, alpha: bisectAlpha
+            });
+          }
+
+          ctx.restore();
+        }
+
+        // ---------------------------------------------------------------------
+        // 6. Beat 3 (p = 0.50 -> 0.76): Newton-Raphson Tangent Rays (3 Exact Steps)
+        //    Bounce off P_BS(sigma) directly onto target beam & X-axis!
+        // ---------------------------------------------------------------------
+        var newtonFadeOut = p >= 0.76 ? (1 - easeOutCubic(seg(p, 0.76, 0.83))) : 1.0;
+        if (p >= 0.50 && newtonFadeOut > 0.01) {
+          var nProg = seg(p, 0.50, 0.73);
+          var beamCalmY = mapY(P_CALM);
+
+          ctx.save();
+          ctx.globalAlpha = newtonFadeOut;
+
+          // Clean Newton update formula in lower-right open space (zero curve overlap)
+          var eqAlpha = easeOutCubic(seg(p, 0.50, 0.55)) * newtonFadeOut;
+          drawMathSafe(ctx, '\\sigma_{k+1} = \\sigma_k - \\frac{P(\\sigma_k) - P_{\\text{mkt}}}{\\mathcal{V}_P(\\sigma_k)}', xRight - 6, yBot - 22, {
+            size: 12, color: C.fut, align: 'right', alpha: eqAlpha
+          });
+
+          // Draw each of the 3 Newton tangent ray bounces progressively
+          // Step 0: [0.00, 0.42] (0.45% -> 62.39% big dramatic ray + vertical bounce to curve)
+          // Step 1: [0.42, 0.80] (62.39% -> 19.88% crisp tangent ray down to target beam & X-axis)
+          // Step 2: [0.80, 1.00] (19.88% -> 20.00% precision lock onto sigma_IV)
+          var stepWins = [
+            { a: 0.00, b: 0.42 },
+            { a: 0.42, b: 0.80 },
+            { a: 0.80, b: 1.00 }
+          ];
+
+          for (var nk = 0; nk < NEWTON_STEPS.length; nk++) {
+            var ns = NEWTON_STEPS[nk];
+            var win = stepWins[nk];
+            if (nProg <= win.a) continue;
+
+            var localN = clamp01((nProg - win.a) / (win.b - win.a));
+            var isDone = nProg >= win.b;
+            var rayAlpha = isDone ? 0.52 : 1.0;
+
+            var x0 = mapX(ns.sig);
+            var y0 = mapY(ns.p);
+            var x1 = mapX(ns.nextSig);
+            var y1Curve = mapY(ns.nextP);
+
+            // Sub-phase A (0..0.52): Tangent ray shoots from curve (x0, y0) to target beam (x1, beamCalmY)
+            var tRay = easeOutCubic(seg(localN, 0.00, 0.52));
+            var rx = lerp(x0, x1, tRay);
+            var ry = lerp(y0, beamCalmY, tRay);
+
+            ctx.save();
+            ctx.globalAlpha = newtonFadeOut * rayAlpha;
+            ctx.strokeStyle = nk === 2 ? C.spot : C.fut;
+            ctx.lineWidth = nk === 2 ? 2.4 : 2.1;
+            ctx.shadowColor = nk === 2 ? 'rgba(247,183,49,0.65)' : 'rgba(56,189,248,0.65)';
+            ctx.shadowBlur = isDone ? 3 : 9;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(rx, ry);
+            ctx.stroke();
+            ctx.restore();
+
+            // Origin dot on curve
+            ctx.save();
+            ctx.globalAlpha = newtonFadeOut * Math.max(0.65, rayAlpha);
+            ctx.fillStyle = C.fut;
+            ctx.beginPath();
+            ctx.arc(x0, y0, nk === 0 ? 4.2 : 4.6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            if (tRay > 0.15 && Math.abs(rx - x0) + Math.abs(ry - y0) > 12) {
+              drawArrowHead(ctx, x0, y0, rx, ry, 7, nk === 2 ? C.spot : C.fut, newtonFadeOut * rayAlpha);
+            }
+
+            // Sub-phase B (0.52..0.76): Drop ray hits X-axis directly at x1, stamping sigma_{k+1}
+            if (localN > 0.52) {
+              var tDrop = easeOutCubic(seg(localN, 0.52, 0.76));
+              var dropY = lerp(beamCalmY, yBot, tDrop);
+              ctx.save();
+              ctx.globalAlpha = newtonFadeOut * (isDone ? 0.45 : 0.90);
+              ctx.strokeStyle = nk === 2 ? C.spot : C.fut;
+              ctx.lineWidth = nk === 2 ? 1.8 : 1.3;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(x1, beamCalmY);
+              ctx.lineTo(x1, dropY);
+              ctx.stroke();
+              ctx.restore();
+
+              // X-axis landing diamond / dot
+              if (tDrop > 0.85) {
+                ctx.save();
+                ctx.globalAlpha = newtonFadeOut * (isDone ? 0.75 : 1.0);
+                ctx.fillStyle = nk === 2 ? C.spot : C.fut;
+                ctx.beginPath();
+                ctx.arc(x1, yBot, nk === 2 ? 4.2 : 3.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Micro step tag on X-axis for Step 1 (sigma_1)
+                if (nk === 0) {
+                  drawMathSafe(ctx, '\\sigma_1', x1, yBot + 29, {
+                    size: 10.5, color: C.fut, align: 'center', alpha: newtonFadeOut * 0.85
+                  });
+                }
+              }
+            }
+
+            // Sub-phase C (0.70..1.00): Bounce vertically from target beam up/down to curve (x1, y1Curve)
+            if (localN > 0.70 && nk < 2) {
+              var tBounce = easeOutCubic(seg(localN, 0.70, 1.00));
+              var by = lerp(beamCalmY, y1Curve, tBounce);
+              ctx.save();
+              ctx.globalAlpha = newtonFadeOut * (isDone ? 0.42 : 0.92);
+              ctx.strokeStyle = C.ivory;
+              ctx.lineWidth = 1.4;
+              ctx.setLineDash([4, 3]);
+              ctx.beginPath();
+              ctx.moveTo(x1, beamCalmY);
+              ctx.lineTo(x1, by);
+              ctx.stroke();
+              ctx.restore();
+
+              if (Math.abs(by - beamCalmY) > 10) {
+                drawArrowHead(ctx, x1, beamCalmY, x1, by, 6, C.ivory, newtonFadeOut * (isDone ? 0.45 : 0.9));
+              }
+            }
+
+            // Slope micro-tag on Step 1 & Step 2 rays (cleanly above the ray, never near X-axis)
+            if (nk === 0 && localN > 0.25) {
+              var mid1X = lerp(x0, x1, 0.56);
+              var mid1Y = lerp(y0, beamCalmY, 0.56) - 16;
+              drawHalo(ctx, mid1X - 28, mid1Y - 8, 56, 15);
+              drawTag(ctx, '牛顿切线', mid1X, mid1Y, {
+                size: 10, color: C.fut, alpha: newtonFadeOut * (isDone ? 0.65 : 1.0)
+              });
+            }
+            if (nk === 1 && localN > 0.25) {
+              var tag2X = x0 + 10;
+              var tag2Y = y0 - 12;
+              drawTag(ctx, '第2步', tag2X, tag2Y, {
+                size: 10, color: C.fut, align: 'left', alpha: newtonFadeOut * (isDone ? 0.55 : 0.95)
+              });
+            }
+          }
+
+          ctx.restore();
+        }
+
+        // ---------------------------------------------------------------------
+        // 7. Locked Solution Point & Vertical Drop to X-Axis (Beat 3 End + Beat 4 Panic Shift)
+        // ---------------------------------------------------------------------
+        var lockAlpha = easeOutCubic(seg(p, 0.70, 0.76));
+        if (lockAlpha > 0.01) {
+          var solX = mapX(curTargetSig);
+          var solY = mapY(curTargetP);
+          var solCol = panicBeat > 0.05 ? C.up : C.spot;
+          var solGlow = panicBeat > 0.05 ? 'rgba(239,83,80,0.68)' : 'rgba(247,183,49,0.68)';
+
+          // Vertical drop ray from curve intersection directly onto X-axis
+          ctx.save();
+          ctx.globalAlpha = lockAlpha;
+          ctx.strokeStyle = solCol;
+          ctx.lineWidth = 2.0;
+          ctx.shadowColor = solGlow;
+          ctx.shadowBlur = 8;
+          ctx.setLineDash([5, 3]);
+          ctx.beginPath();
+          ctx.moveTo(solX, solY);
+          ctx.lineTo(solX, yBot);
+          ctx.stroke();
+          ctx.restore();
+
+          drawArrowHead(ctx, solX, solY, solX, yBot, 7, solCol, lockAlpha);
+
+          // Glowing concentric target lock ring at intersection (sigma_IV, P_mkt)
+          var pulseR = 9 + Math.sin(t * 5.0) * 1.8;
+          ctx.save();
+          ctx.globalAlpha = lockAlpha * 0.35;
+          ctx.strokeStyle = solCol;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(solX, solY, pulseR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.globalAlpha = lockAlpha;
+          ctx.fillStyle = solCol;
+          ctx.shadowColor = solGlow;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(solX, solY, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = C.ivory;
+          ctx.beginPath();
+          ctx.arc(solX, solY, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Live sigma_IV readout anchored cleanly near intersection / X-axis
+          var ivPct = (curTargetSig * 100).toFixed(2) + '\\%';
+          var ivExpr = '\\sigma_{\\text{IV}} = ' + ivPct;
+          var ivTagX = solX + 12;
+          var ivTagY = solY + 20;
+          drawHalo(ctx, ivTagX - 4, ivTagY - 10, 108, 20);
+          drawMathSafe(ctx, ivExpr, ivTagX, ivTagY, {
+            size: 12.5, color: solCol, align: 'left', weight: 'bold', alpha: lockAlpha
+          });
+
+          if (panicBeat <= 0.05) {
+            drawTag(ctx, '3步收敛', solX + 12, solY + 38, {
+              size: 10, color: C.fut, align: 'left', alpha: lockAlpha * 0.9
+            });
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // 8. Beat 4 Physical Shock Linkage: Crash Candle -> Y-Axis P_mkt Spike -> Rightward IV Shoot
+        // ---------------------------------------------------------------------
+        if (panicBeat > 0.04) {
+          var shockA = easeOutCubic(seg(p, 0.77, 0.85));
+          // Source point at bottom of the plunge candle in the 28-bar mini TV K-line strip
+          var srcX = kX + ((PLUNGE_BAR_IDX + 0.5) / TOTAL_MINI_BARS) * kW;
+          var srcY = kY + kH - 4;
+          var dstX = pL + 4;
+          var dstY = beamY - 2;
+
+          // Curved red shock pulse arc from crash candle down to Y-axis target beam
+          ctx.save();
+          ctx.globalAlpha = shockA * 0.82;
+          ctx.strokeStyle = C.up;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(srcX, srcY);
+          ctx.quadraticCurveTo(pL + 22, (srcY + dstY) * 0.52, dstX, dstY);
+          ctx.stroke();
+          ctx.restore();
+
+          drawArrowHead(ctx, pL + 26, (srcY + dstY) * 0.52, dstX, dstY, 6.5, C.up, shockA * 0.9);
+
+          // Upward price-jump arrow along Y-axis from P_CALM to curTargetP
+          var yCalm = mapY(P_CALM);
+          if (yCalm - beamY > 14) {
+            ctx.save();
+            ctx.globalAlpha = shockA * 0.92;
+            ctx.strokeStyle = C.up;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(pL - 2, yCalm - 4);
+            ctx.lineTo(pL - 2, beamY + 4);
+            ctx.stroke();
+            ctx.restore();
+            drawArrowHead(ctx, pL - 2, yCalm, pL - 2, beamY + 2, 6.5, C.up, shockA);
+          }
+
+          // Rightward IV-shoot arrow along X-axis from 20.00% to 41.25%
+          var xCalm = mapX(SIG_CALM);
+          var xCur = mapX(curTargetSig);
+          if (xCur - xCalm > 16) {
+            var arrowY = yBot - 12;
+            ctx.save();
+            ctx.globalAlpha = shockA * 0.95;
+            ctx.strokeStyle = C.up;
+            ctx.lineWidth = 2.4;
+            ctx.shadowColor = 'rgba(239,83,80,0.55)';
+            ctx.shadowBlur = 7;
+            ctx.beginPath();
+            ctx.moveTo(xCalm + 4, arrowY);
+            ctx.lineTo(xCur - 5, arrowY);
+            ctx.stroke();
+            ctx.restore();
+            drawArrowHead(ctx, xCalm, arrowY, xCur - 2, arrowY, 7.5, C.up, shockA);
+
+            var dIv = ((curTargetSig - SIG_CALM) * 100).toFixed(2);
+            drawHalo(ctx, (xCalm + xCur) * 0.5 - 32, arrowY - 22, 64, 16);
+            drawMathSafe(ctx, '+' + dIv + '\\%', (xCalm + xCur) * 0.5, arrowY - 13, {
+              size: 11, color: C.up, align: 'center', weight: 'bold', alpha: shockA
+            });
+          }
+
+          // Final panic micro-tag near panic IV point
+          if (panicBeat > 0.65) {
+            var finA = easeOutCubic(seg(panicBeat, 0.65, 1.0));
+            drawTag(ctx, '恐慌飙升', mapX(SIG_PANIC) + 12, mapY(P_PANIC) + 38, {
+              size: 10.5, color: C.up, align: 'left', alpha: finA
+            });
+          }
+        }
+      }
+    });
+
+    return state;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -224,8 +224,25 @@
     }
 
     window.addEventListener('resize', resize);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resize).observe(box);
+    }
     resize();
     return { state: state, render: render, pause: pause, play: play, canvas: canvas, box: box };
+  }
+
+  function useCam(ctx, W, H, worldW, worldH, keyframes, p) {
+    if (typeof global.applyCamera === 'function') {
+      return global.applyCamera(ctx, W, H, worldW, worldH, keyframes, p);
+    }
+    return { apply: function () {}, reset: function () {} };
+  }
+
+  function useTrackCam(ctx, W, H, worldW, worldH, keyframes, p) {
+    if (typeof global.applyTrackCamera === 'function') {
+      return global.applyTrackCamera(ctx, W, H, worldW, worldH, keyframes, p);
+    }
+    return useCam(ctx, W, H, worldW, worldH, keyframes, p);
   }
 
   function drawGrid(ctx, x0, y0, pw, ph, nx, ny) {
@@ -251,8 +268,15 @@
       var pBeat2 = easeOutCubic(seg(p, 0.32, 0.48));
       var pBeat3 = easeOutCubic(seg(p, 0.68, 0.84));
 
+      var wW = 720, wH = 400;
+      var cam = useCam(ctx, W, H, wW, wH, [
+        { p: 0.00, cx: 360, cy: 200, zoom: 1.0 },
+        { p: 1.00, cx: 360, cy: 200, zoom: 1.0 }
+      ], p);
+      cam.apply(ctx);
+
       var pL = 62, pR = 175, pT = 34, pB = 64;
-      var pw = W - pL - pR, ph = H - pT - pB;
+      var pw = wW - pL - pR, ph = wH - pT - pB;
       drawGrid(ctx, pL, pT, pw, ph, 4, 4);
 
       var r = 0.04;
@@ -391,9 +415,10 @@
       for (var j = 0; j < rows.length; j++) {
         if (!rows[j].show) continue;
         var ry = pT + 24 + j * 34;
-        mathText(ctx, rows[j].label, W - 162, ry, { size: 10, color: rows[j].col, align: 'left' });
-        mathText(ctx, rows[j].val, W - 14, ry, { size: 11, color: rows[j].col, align: 'right', weight: 'bold' });
+        mathText(ctx, rows[j].label, wW - 162, ry, { size: 10, color: rows[j].col, align: 'left' });
+        mathText(ctx, rows[j].val, wW - 14, ry, { size: 11, color: rows[j].col, align: 'right', weight: 'bold' });
       }
+      cam.reset(ctx);
     });
   }
 
@@ -401,12 +426,20 @@
   // Scene 10 (#w-put-convexity-lab): 平值期权的凸性峰
   // =========================================================================
   function initPutConvexityLab(el) {
-    createCinemaScene(el, '平值期权的凸性峰', 8.0, 380, function (ctx, W, H, t, dur, st, setSub) {
+    createCinemaScene(el, '平值期权的凸性峰', 10.0, 400, function (ctx, W, H, t, dur, st, setSub) {
+      var p = t / dur;
+      var wW = 720, wH = 400;
+      var cam = useCam(ctx, W, H, wW, wH, [
+        { p: 0.00, cx: 360, cy: 200, zoom: 1.00 },
+        { p: 1.00, cx: 360, cy: 200, zoom: 1.00 }
+      ], p);
+      cam.apply(ctx);
+
       var pL = 52, pR = 32, pT = 26, pB = 46;
-      var pw = W - pL - pR;
-      var topH = (H - pT - pB) * 0.52;
+      var pw = wW - pL - pR;
+      var topH = (wH - pT - pB) * 0.52;
       var botY = pT + topH + 22;
-      var botH = (H - pT - pB) - topH - 22;
+      var botH = (wH - pT - pB) - topH - 22;
 
       var sMin = 2.55, sMax = 3.45, tau = 30 / 252, r = 0.02, sig = 0.20;
       function mapX(s) { return pL + ((s - sMin) / (sMax - sMin)) * pw; }
@@ -437,9 +470,9 @@
       ctx.restore();
 
       var strikes = [
-        { K: 2.70, tag: '虚值', prem: '0.0050', delay: 0.0, note: '保费便宜，跌5%几乎不保' },
+        { K: 2.70, tag: '虚值', prem: '0.0050', delay: 0.0, note: '虚值便宜' },
         { K: 3.00, tag: '平值', prem: '0.0790', delay: 0.7, note: '' },
-        { K: 3.30, tag: '实值', prem: '0.3011', delay: 1.4, note: '像期货且占用10%资金' }
+        { K: 3.30, tag: '实值', prem: '0.3011', delay: 1.4, note: '实值似期货' }
       ];
 
       var pSpot = easeOutCubic(seg(t, 5.0, 5.5));
@@ -519,6 +552,7 @@
       ctx.font = '11px ' + MONO;
       ctx.textAlign = 'center';
       [2.70, 3.00, 3.30].forEach(function (k) { ctx.fillText(k.toFixed(2), mapX(k), botY + botH + 15); });
+      cam.reset(ctx);
     });
   }
 
@@ -532,8 +566,15 @@
       var pBeat2 = easeOutCubic(seg(p, 0.32, 0.48));
       var pBeat3 = easeOutCubic(seg(p, 0.68, 0.84));
 
+      var wW = 720, wH = 410;
+      var cam = useCam(ctx, W, H, wW, wH, [
+        { p: 0.00, cx: 360, cy: 205, zoom: 1.00 },
+        { p: 1.00, cx: 360, cy: 205, zoom: 1.00 }
+      ], p);
+      cam.apply(ctx);
+
       var pL = 52, pR = 24, pT = 26, pB = 48;
-      var pw = W - pL - pR, ph = H - pT - pB;
+      var pw = wW - pL - pR, ph = wH - pT - pB;
 
       var pts = [
         [30, 0.0790], [20, 0.0650], [10, 0.0465], [6, 0.0362],
@@ -701,455 +742,364 @@
         }
         ctx.restore();
       }
+      cam.reset(ctx);
     });
   }
 
   // =========================================================================
-  // Scene 23 (#w-engines-covariates): 三引擎演进与 11 维真实市场信号
+  // Scene 23 (#w-engines-covariates): 2600x420 因果横移长卷
   // =========================================================================
   function initEnginesCovariates(el) {
-    createCinemaScene(el, '三引擎演进与 11 维真实市场信号', 10.0, 410, function (ctx, W, H, t, dur, st, setSub) {
+    createCinemaScene(el, '三引擎演进与 11 维真实市场信号', 10.0, 420, function (ctx, W, H, t, dur, st, setSub) {
       var p = t / dur;
-      var pBeat1 = easeOutCubic(seg(p, 0.00, 0.14));
-      var pBeat2 = easeOutCubic(seg(p, 0.32, 0.48));
-      var pBeat3 = easeOutCubic(seg(p, 0.68, 0.84));
-      var pPulse = seg(p, 0.72, 1.00);
+      var pZ1 = easeOutCubic(seg(p, 0.00, 0.14));
+      var pZ2 = easeOutCubic(seg(p, 0.30, 0.50));
+      var pZ3 = easeOutCubic(seg(p, 0.70, 0.86));
+      var pPulse = seg(p, 0.40, 1.00);
+
+      var wW = 2600, wH = 420;
+      var cam = useTrackCam(ctx, W, H, wW, wH, [
+        { p: 0.00, cx: 390, cy: 210, zoom: 1.0 },
+        { p: 0.28, cx: 390, cy: 210, zoom: 1.0 },
+        { p: 0.38, cx: 1300, cy: 210, zoom: 1.0 },
+        { p: 0.68, cx: 1300, cy: 210, zoom: 1.0 },
+        { p: 0.78, cx: 2210, cy: 210, zoom: 1.0 },
+        { p: 1.00, cx: 2210, cy: 210, zoom: 1.0 }
+      ], p);
+      cam.apply(ctx);
 
       if (p < 0.32) {
-        setSub('第一阶段：左栏三引擎对比——历史抽样与单变量只看历史波动率，QLIKE 误差偏高；多变量 LoRA 准备接入右侧信号。');
+        setSub('第一站：暴跌前夜 RV 平静（10.13%），只看历史价格的引擎 ① ② 对即将到来的悬崖完全“失明”。');
       } else if (p < 0.68) {
-        setSub('第二阶段：右侧 6 组真实领域仪表（共 11 维信号），从恐慌溢价、偏度、期限结构、情绪、贴水与跨标的相关性实时感知风险。');
+        setSub('第二站：暴跌前夜期权与期货早已拉响警报！11 路真实信号从盘面剥离并汇成 11 芯光缆向右传输。');
       } else {
-        setSub('第三阶段：11 维信号汇流注入引擎 ③，QLIKE 误差从 0.648 / 0.619 显著压降至 0.591（最优，p = 0.039）。');
+        setSub('第三站：11 路信号接入多变量 LoRA（引擎 ③），预测线在悬崖前提前抬升，QLIKE 降至最优 0.591（p = 0.039）。');
       }
 
-      var lx = 16;
-      var lw = Math.min(272, W * 0.375);
-      var rx = lx + lw + 26;
-      var rw = W - rx - 14;
-      var cardTop = 36;
-      var cardH = 96;
-      var cardGap = 12;
-
-      // Left column header + QLIKE scale legend
+      // Continuous ground timeline across all 3 zones (x = 40..2560)
       ctx.save();
-      ctx.globalAlpha = pBeat1;
-      ctx.fillStyle = C.title;
-      ctx.font = 'bold 11px ' + SANS;
-      ctx.textAlign = 'left';
-      ctx.fillText('预测引擎演进（误差柱越短越准）', lx, 22);
+      ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(40, 386); ctx.lineTo(2560, 386); ctx.stroke();
       ctx.restore();
 
-      // QLIKE mapping: 0.52 -> 0.67
-      function qlikeW(val, maxBarW) {
-        return clamp01((val - 0.52) / (0.67 - 0.52)) * maxBarW;
-      }
+      // =====================================================================
+      // ZONE 1 (x = 0..780): 暴跌前夜为什么旧引擎会“失明”
+      // =====================================================================
+      var z1L = 56, z1T = 48, z1W = 480, z1H = 290;
+      drawGrid(ctx, z1L, z1T, z1W, z1H, 6, 4);
 
-      var engines = [
-        {
-          title: '① 历史抽样（仅看过去 500 日）',
-          sub: '崩盘慢半拍（无前瞻信号）',
-          qlike: 0.648,
-          col: C.up,
-          badge: '500 日窗口'
-        },
-        {
-          title: '② 单变量 Bolt-Tiny（仅看 1 条波动率）',
-          sub: '看不见期权恐慌',
-          qlike: 0.619,
-          col: C.fut,
-          badge: '1 维单变量'
-        },
-        {
-          title: '③ 多变量 LoRA Chronos-2（融合 11 维信号）',
-          sub: pBeat3 > 0.1 ? '已融合 6 组 11 维实时市场信号' : '准备接入右侧信号 →',
-          qlike: lerp(0.619, 0.591, pBeat3),
-          col: C.spot,
-          badge: '11 维 LoRA'
-        }
+      function z1X(u) { return z1L + u * z1W; }
+      function z1Y(vol) { return z1T + z1H - ((vol - 5) / 45) * z1H; }
+
+      // Y-axis ticks (10% .. 45%)
+      [10, 20, 30, 40].forEach(function (v) {
+        mathText(ctx, '$' + v + '\\%$', z1L - 8, z1Y(v) + 4, { size: 10, color: C.muted, align: 'right' });
+      });
+
+      // Crash cliff vertical marker at u = 0.72
+      var cliffX = z1X(0.72);
+      ctx.save();
+      ctx.fillStyle = 'rgba(239,83,80,0.10)';
+      ctx.fillRect(cliffX, z1T, z1L + z1W - cliffX, z1H);
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = C.up;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(cliffX, z1T); ctx.lineTo(cliffX, z1T + z1H); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = C.up;
+      ctx.font = 'bold 11px ' + SANS;
+      ctx.textAlign = 'center';
+      ctx.fillText('暴跌悬崖', cliffX + 42, z1T + 18);
+      ctx.restore();
+
+      // True RV curve: calm ~10.13% before cliff, then shoots to 41%+
+      var rvPts = [
+        [0.00, 11.2], [0.15, 10.6], [0.30, 10.4], [0.45, 9.9], [0.60, 10.3],
+        [0.70, 10.13], [0.75, 24.0], [0.82, 37.5], [0.92, 41.2], [1.00, 39.8]
       ];
+      ctx.save();
+      ctx.strokeStyle = C.text;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (var i = 0; i < rvPts.length; i++) {
+        var rx = z1X(rvPts[i][0]), ry = z1Y(rvPts[i][1]);
+        if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+      }
+      ctx.stroke();
+      mathText(ctx, '$\\text{RV }10.13\\%$', z1X(0.56), z1Y(10.13) - 12, { size: 10, color: C.text, align: 'center', weight: 'bold' });
+      ctx.restore();
 
-      var engAnchors = [];
-      for (var i = 0; i < 3; i++) {
-        var eng = engines[i];
-        var ey = cardTop + i * (cardH + cardGap);
-        engAnchors.push({ x: lx + lw, y: ey + cardH * 0.5 });
-
-        var cardAlpha = pBeat1;
-        if (i < 2 && pBeat3 > 0) cardAlpha *= lerp(1, 0.58, pBeat3);
-        if (cardAlpha <= 0.01) continue;
-
+      // Engine 1 (历史抽样 0.648) & Engine 2 (Bolt-Tiny 0.619) lagging flat across the cliff
+      if (pZ1 > 0.05) {
         ctx.save();
-        ctx.globalAlpha = cardAlpha;
-        ctx.fillStyle = (i === 2 && pBeat3 > 0.2) ? 'rgba(247,183,49,0.08)' : 'rgba(255,255,255,0.03)';
-        ctx.strokeStyle = i === 2 ? (pBeat3 > 0.2 ? C.spot : 'rgba(247,183,49,0.55)') : 'rgba(148,163,184,0.22)';
-        ctx.lineWidth = (i === 2 && pBeat3 > 0.2) ? 2 : 1.2;
+        ctx.globalAlpha = pZ1;
+        // Engine 1 flat red dashed
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = C.up;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.roundRect(lx, ey, lw, cardH, 8);
-        ctx.fill();
+        ctx.moveTo(z1X(0.05), z1Y(12.2));
+        ctx.lineTo(z1X(0.95), z1Y(13.0));
         ctx.stroke();
 
-        // Title
-        ctx.fillStyle = i === 2 ? C.spot : C.text;
-        ctx.font = 'bold 11px ' + SANS;
-        ctx.textAlign = 'left';
-        ctx.fillText(eng.title, lx + 10, ey + 19);
-
-        // Bar track
-        var bx = lx + 10;
-        var by = ey + 31;
-        var bwMax = lw - 20;
-        var bh = 16;
-        ctx.fillStyle = 'rgba(148,163,184,0.12)';
+        // Engine 2 slightly curved blue
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = C.fut;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.roundRect(bx, by, bwMax, bh, 4);
-        ctx.fill();
-
-        if (i < 2 || pBeat3 > 0.05) {
-          var curW = qlikeW(eng.qlike, bwMax) * (i < 2 ? pBeat1 : 1);
-          ctx.fillStyle = eng.col;
-          ctx.beginPath();
-          ctx.roundRect(bx, by, Math.max(8, curW), bh, 4);
-          ctx.fill();
-        } else {
-          // Beat 1 & 2: Engine 3 awaiting signal
-          ctx.setLineDash([4, 3]);
-          ctx.strokeStyle = 'rgba(247,183,49,0.65)';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.roundRect(bx, by, qlikeW(0.591, bwMax), bh, 4);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-
-        // QLIKE math readout
-        if (i === 0) {
-          mathText(ctx, '$\\text{QLIKE}=0.648$', bx, ey + 66, { size: 11, color: C.up, align: 'left', weight: 'bold' });
-        } else if (i === 1) {
-          mathText(ctx, '$\\text{QLIKE}=0.619$', bx, ey + 66, { size: 11, color: C.fut, align: 'left', weight: 'bold' });
-        } else if (pBeat3 < 0.25) {
-          mathText(ctx, '$\\text{QLIKE}\\;\\text{待融合}$', bx, ey + 66, { size: 11, color: C.spot, align: 'left', weight: 'bold' });
-        } else {
-          mathText(ctx, '$\\text{QLIKE}=0.591\\;(\\text{最优},\\;p=0.039)$', bx, ey + 66, { size: 11, color: C.spot, align: 'left', weight: 'bold' });
-        }
-
-        // Mechanism subtitle inside card
-        ctx.fillStyle = (i === 2 && pBeat3 > 0.2) ? C.text : C.muted;
-        ctx.font = '10px ' + SANS;
-        ctx.textAlign = 'left';
-        ctx.fillText(eng.sub, bx, ey + 84);
-        ctx.restore();
-      }
-
-      // Beat 1 right-side placeholder before signals arrive
-      if (pBeat2 < 0.99) {
-        ctx.save();
-        ctx.globalAlpha = pBeat1 * (1 - pBeat2);
-        ctx.setLineDash([6, 5]);
-        ctx.strokeStyle = 'rgba(148,163,184,0.28)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.roundRect(rx, cardTop, rw, 3 * cardH + 2 * cardGap, 10);
+        ctx.moveTo(z1X(0.05), z1Y(11.0));
+        ctx.lineTo(z1X(0.72), z1Y(10.5));
+        ctx.lineTo(z1X(0.95), z1Y(17.5));
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = C.muted;
-        ctx.font = '12px ' + SANS;
-        ctx.textAlign = 'center';
-        ctx.fillText('右侧待接入：6 组真实市场仪表（共 11 维信号）', rx + rw / 2, cardTop + 148);
-        ctx.font = '11px ' + SANS;
-        ctx.fillText('波动率水平 · 期权偏度 · 期限结构 · 多空情绪 · 贴水利率 · 跨标的联动', rx + rw / 2, cardTop + 170);
-        ctx.restore();
-      }
 
-      // Beat 2 & 3: Right side 6 authentic domain gauges (11 dims total)
-      if (pBeat2 > 0.01) {
-        ctx.save();
-        ctx.globalAlpha = pBeat2;
-        ctx.fillStyle = C.title;
+        ctx.fillStyle = C.up;
         ctx.font = 'bold 11px ' + SANS;
         ctx.textAlign = 'left';
-        ctx.fillText('右侧 6 组真实市场信号（共 11 维）', rx, 22);
+        ctx.fillText('只看价格 → 失明', cliffX + 10, z1Y(15.5));
+
+        // Compact QLIKE comparison bars on right of Zone 1 (x = 560..760)
+        var bx1 = 566, bw1 = 180;
+        ctx.fillStyle = C.title;
+        ctx.font = 'bold 11px ' + SANS;
+        ctx.fillText('旧引擎误差', bx1, 76);
+
+        // Engine 1 bar
+        ctx.fillStyle = C.up;
+        ctx.beginPath(); ctx.roundRect(bx1, 98, bw1 * 0.92 * pZ1, 16, 4); ctx.fill();
+        ctx.fillStyle = C.text; ctx.font = '10px ' + SANS;
+        ctx.fillText('① 历史抽样', bx1, 92);
+        mathText(ctx, '$\\text{QLIKE }0.648$', bx1, 130, { size: 10, color: C.up, align: 'left', weight: 'bold' });
+
+        // Engine 2 bar
+        ctx.fillStyle = C.fut;
+        ctx.beginPath(); ctx.roundRect(bx1, 166, bw1 * 0.78 * pZ1, 16, 4); ctx.fill();
+        ctx.fillStyle = C.text; ctx.font = '10px ' + SANS;
+        ctx.fillText('② Bolt-Tiny', bx1, 160);
+        mathText(ctx, '$\\text{QLIKE }0.619$', bx1, 198, { size: 10, color: C.fut, align: 'left', weight: 'bold' });
         ctx.restore();
-
-        var colGap = 10;
-        var rowGap = 10;
-        var gw = (rw - colGap) / 2;
-        var gh = 100;
-        var gy0 = 34;
-
-        var cards = [
-          { title: '1. 波动率水平', dim: '2维' },
-          { title: '2. 期权偏度', dim: '2维' },
-          { title: '3. 期限结构', dim: '1维' },
-          { title: '4. 多空情绪', dim: '2维' },
-          { title: '5. 贴水与利率', dim: '2维' },
-          { title: '6. 跨标的联动', dim: '2维' }
-        ];
-
-        var cardAnchors = [];
-        for (var g = 0; g < 6; g++) {
-          var col = g % 2;
-          var row = Math.floor(g / 2);
-          var bx = rx + col * (gw + colGap);
-          var by = gy0 + row * (gh + rowGap);
-          cardAnchors.push({ x: bx, y: by + gh * 0.5, col: col });
-
-          ctx.save();
-          ctx.globalAlpha = pBeat2;
-          ctx.fillStyle = 'rgba(255,255,255,0.03)';
-          ctx.strokeStyle = pBeat3 > 0.2 ? 'rgba(247,183,49,0.42)' : 'rgba(148,163,184,0.22)';
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.roundRect(bx, by, gw, gh, 8);
-          ctx.fill();
-          ctx.stroke();
-
-          // Header + dimension badge
-          ctx.fillStyle = C.text;
-          ctx.font = 'bold 11px ' + SANS;
-          ctx.textAlign = 'left';
-          ctx.fillText(cards[g].title, bx + 9, by + 17);
-
-          var badgeW = 30;
-          ctx.fillStyle = 'rgba(56,189,248,0.14)';
-          ctx.beginPath();
-          ctx.roundRect(bx + gw - badgeW - 8, by + 6, badgeW, 15, 4);
-          ctx.fill();
-          ctx.fillStyle = C.fut;
-          ctx.font = '10px ' + SANS;
-          ctx.textAlign = 'center';
-          ctx.fillText(cards[g].dim, bx + gw - badgeW / 2 - 8, by + 17);
-
-          var cx = bx + 10;
-          var cw = gw - 20;
-          var cy = by + 26;
-          var ch = gh - 34;
-
-          if (g === 0) {
-            // 1. 波动率水平 (2维): ATM IV 41.25% vs RV 10.13%
-            var ivW = cw * 0.78 * pBeat2;
-            var rvW = cw * (10.13 / 41.25) * 0.78 * pBeat2;
-            ctx.fillStyle = C.put;
-            ctx.beginPath(); ctx.roundRect(cx, cy + 4, Math.max(4, ivW), 11, 3); ctx.fill();
-            mathText(ctx, '$\\text{ATM IV }41.25\\%$', cx + ivW + 4, cy + 13, { size: 9, color: C.put, align: 'left' });
-
-            ctx.fillStyle = C.down;
-            ctx.beginPath(); ctx.roundRect(cx, cy + 22, Math.max(4, rvW), 11, 3); ctx.fill();
-            mathText(ctx, '$\\text{RV }10.13\\%$', cx + rvW + 4, cy + 31, { size: 9, color: C.down, align: 'left' });
-
-            ctx.fillStyle = C.spot;
-            ctx.font = 'bold 10px ' + SANS;
-            ctx.textAlign = 'left';
-            ctx.fillText('恐慌溢价', cx, cy + 56);
-            mathText(ctx, '$+31\\%$', cx + 48, cy + 56, { size: 10, color: C.spot, align: 'left', weight: 'bold' });
-          } else if (g === 1) {
-            // 2. 期权偏度 (2维): Asymmetric smile (left Put wing high = 左尾抢保险)
-            ctx.strokeStyle = 'rgba(148,163,184,0.22)';
-            ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(cx, cy + ch - 14); ctx.lineTo(cx + cw, cy + ch - 14); ctx.stroke();
-
-            ctx.strokeStyle = C.put;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            var smilePts = 20;
-            for (var s = 0; s <= smilePts; s++) {
-              var u = s / smilePts; // 0 = OTM Put, 0.55 = ATM, 1 = OTM Call
-              var sx = cx + u * cw;
-              var skewY = 0.88 * Math.pow(Math.max(0, 0.58 - u) / 0.58, 1.55) + 0.25 * Math.pow(Math.max(0, u - 0.58) / 0.42, 1.6);
-              var sy = cy + ch - 16 - skewY * (ch - 26) * pBeat2;
-              if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
-            }
-            ctx.stroke();
-
-            // Put wing highlight dot
-            ctx.fillStyle = C.up;
-            ctx.beginPath(); ctx.arc(cx + 2, cy + ch - 16 - 0.86 * (ch - 26) * pBeat2, 3.5, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = C.up;
-            ctx.font = 'bold 10px ' + SANS;
-            ctx.textAlign = 'left';
-            ctx.fillText('左尾抢保险', cx + 10, cy + 12);
-            ctx.fillStyle = C.muted;
-            ctx.font = '9px ' + SANS;
-            ctx.fillText('虚值看跌', cx, cy + ch - 2);
-            ctx.textAlign = 'right';
-            ctx.fillText('虚值看涨', cx + cw, cy + ch - 2);
-          } else if (g === 2) {
-            // 3. 期限结构 (1维): Near-month vs far-month downward slope
-            var nodes = [
-              { lbl: '近月', v: 0.85 },
-              { lbl: '次近', v: 0.52 },
-              { lbl: '远月', v: 0.26 }
-            ];
-            ctx.strokeStyle = C.up;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            for (var n = 0; n < nodes.length; n++) {
-              var nx = cx + 14 + n * ((cw - 28) / 2);
-              var ny = cy + ch - 18 - nodes[n].v * (ch - 28) * pBeat2;
-              if (n === 0) ctx.moveTo(nx, ny); else ctx.lineTo(nx, ny);
-            }
-            ctx.stroke();
-            for (var n2 = 0; n2 < nodes.length; n2++) {
-              var nx2 = cx + 14 + n2 * ((cw - 28) / 2);
-              var ny2 = cy + ch - 18 - nodes[n2].v * (ch - 28) * pBeat2;
-              ctx.fillStyle = n2 === 0 ? C.up : C.spot;
-              ctx.beginPath(); ctx.arc(nx2, ny2, 3.5, 0, Math.PI * 2); ctx.fill();
-              ctx.fillStyle = C.muted;
-              ctx.font = '9px ' + SANS;
-              ctx.textAlign = 'center';
-              ctx.fillText(nodes[n2].lbl, nx2, cy + ch - 2);
-            }
-            ctx.fillStyle = C.up;
-            ctx.font = 'bold 10px ' + SANS;
-            ctx.textAlign = 'right';
-            ctx.fillText('近高远低 = 短期恐慌', cx + cw, cy + 12);
-          } else if (g === 3) {
-            // 4. 多空情绪 (2维): Put vs Call volume/OI balance meter
-            var putRatio = 0.64;
-            var midX = cx + cw * 0.5;
-            var barY = cy + 16;
-            ctx.fillStyle = 'rgba(239,83,80,0.22)';
-            ctx.beginPath(); ctx.roundRect(cx, barY, cw, 14, 4); ctx.fill();
-            ctx.fillStyle = C.up;
-            ctx.beginPath(); ctx.roundRect(cx, barY, cw * putRatio * pBeat2, 14, 4); ctx.fill();
-            ctx.fillStyle = C.down;
-            ctx.beginPath(); ctx.roundRect(cx + cw * putRatio, barY, cw * (1 - putRatio) * pBeat2, 14, 4); ctx.fill();
-
-            // Balance needle
-            ctx.strokeStyle = C.thresh;
-            ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.moveTo(midX, barY - 4); ctx.lineTo(midX, barY + 18); ctx.stroke();
-
-            ctx.fillStyle = C.up;
-            ctx.font = '9px ' + SANS;
-            ctx.textAlign = 'left';
-            ctx.fillText('看跌量仓占优', cx, cy + 10);
-            ctx.fillStyle = C.down;
-            ctx.textAlign = 'right';
-            ctx.fillText('看涨', cx + cw, cy + 10);
-
-            ctx.fillStyle = C.spot;
-            ctx.font = 'bold 10px ' + SANS;
-            ctx.textAlign = 'left';
-            ctx.fillText('PCR 偏空预警', cx, cy + 52);
-            mathText(ctx, '$\\text{PCR}=1.78$', cx + cw, cy + 52, { size: 10, color: C.up, align: 'right', weight: 'bold' });
-          } else if (g === 4) {
-            // 5. 贴水与利率 (2维): Futures basis -1.0% + SHIBOR gauge
-            var zeroX = cx + cw * 0.52;
-            ctx.strokeStyle = 'rgba(148,163,184,0.3)';
-            ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(zeroX, cy + 8); ctx.lineTo(zeroX, cy + 36); ctx.stroke();
-
-            // Basis discount bar pointing left
-            var discW = cw * 0.36 * pBeat2;
-            ctx.fillStyle = C.up;
-            ctx.beginPath(); ctx.roundRect(zeroX - discW, cy + 14, discW, 12, 3); ctx.fill();
-            ctx.fillStyle = C.text;
-            ctx.font = '9px ' + SANS;
-            ctx.textAlign = 'left';
-            ctx.fillText('期指贴水', cx, cy + 10);
-            mathText(ctx, '$-1.0\\%$', zeroX - discW - 3, cy + 23, { size: 9, color: C.up, align: 'right', weight: 'bold' });
-
-            // SHIBOR mini gauge on right
-            var gxC = cx + cw * 0.78;
-            var gyC = cy + 36;
-            ctx.strokeStyle = 'rgba(148,163,184,0.22)';
-            ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.arc(gxC, gyC, 16, Math.PI, 0); ctx.stroke();
-            ctx.strokeStyle = C.fut;
-            ctx.beginPath(); ctx.arc(gxC, gyC, 16, Math.PI, Math.PI + Math.PI * 0.58 * pBeat2); ctx.stroke();
-            ctx.fillStyle = C.fut;
-            ctx.font = '9px ' + SANS;
-            ctx.textAlign = 'center';
-            ctx.fillText('利率水平', gxC, cy + 10);
-            mathText(ctx, '$2.1\\%$', gxC, gyC + 10, { size: 9, color: C.fut, align: 'center' });
-          } else {
-            // 6. 跨标的联动 (2维): 510880 vs 510050 dual-line RV ratio & rho
-            var s880 = [0.22, 0.28, 0.25, 0.42, 0.68, 0.85, 0.74, 0.90, 0.82];
-            var s050 = [0.18, 0.24, 0.21, 0.38, 0.62, 0.80, 0.70, 0.86, 0.77];
-            var steps = s880.length - 1;
-            var lim = Math.max(1, Math.floor(steps * pBeat2));
-
-            ctx.strokeStyle = C.spot;
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            for (var k1 = 0; k1 <= lim; k1++) {
-              var px1 = cx + (k1 / steps) * cw;
-              var py1 = cy + ch - 14 - s880[k1] * (ch - 26);
-              if (k1 === 0) ctx.moveTo(px1, py1); else ctx.lineTo(px1, py1);
-            }
-            ctx.stroke();
-
-            ctx.strokeStyle = C.ref;
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            for (var k2 = 0; k2 <= lim; k2++) {
-              var px2 = cx + (k2 / steps) * cw;
-              var py2 = cy + ch - 14 - s050[k2] * (ch - 26);
-              if (k2 === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
-            }
-            ctx.stroke();
-
-            ctx.fillStyle = C.spot;
-            ctx.font = '9px ' + MONO;
-            ctx.textAlign = 'left';
-            ctx.fillText('510880', cx, cy + 10);
-            ctx.fillStyle = C.ref;
-            ctx.fillText('510050', cx + 42, cy + 10);
-            mathText(ctx, '$\\rho=0.86$', cx + cw, cy + 10, { size: 10, color: C.spot, align: 'right', weight: 'bold' });
-          }
-
-          ctx.restore();
-        }
-
-        // Beat 3: Glowing pulses stream FROM all 6 signal cards INTO Engine 3
-        if (pBeat3 > 0.01) {
-          var targetX = engAnchors[2].x;
-          var targetY = engAnchors[2].y;
-          for (var m = 0; m < 6; m++) {
-            var src = cardAnchors[m];
-            var startX = src.col === 0 ? src.x : src.x;
-            var startY = src.y;
-            var cp1X = lerp(startX, targetX, 0.45);
-            var cp1Y = startY;
-            var cp2X = lerp(startX, targetX, 0.55);
-            var cp2Y = targetY;
-
-            ctx.save();
-            ctx.globalAlpha = pBeat3 * 0.65;
-            ctx.strokeStyle = C.spot;
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(startX, startY);
-            ctx.bezierCurveTo(cp1X, cp1Y, cp2X, cp2Y, targetX, targetY);
-            ctx.stroke();
-
-            // Glowing pulse traveling along Bezier curve
-            var uP = (pPulse * 1.4 + m * 0.13) % 1;
-            var omt = 1 - uP;
-            var pxP = omt * omt * omt * startX + 3 * omt * omt * uP * cp1X + 3 * omt * uP * uP * cp2X + uP * uP * uP * targetX;
-            var pyP = omt * omt * omt * startY + 3 * omt * omt * uP * cp1Y + 3 * omt * uP * uP * cp2Y + uP * uP * uP * targetY;
-
-            ctx.globalAlpha = pBeat3;
-            ctx.fillStyle = '#fff7d6';
-            ctx.shadowColor = C.spot;
-            ctx.shadowBlur = 10;
-            ctx.beginPath();
-            ctx.arc(pxP, pyP, 3.6, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          }
-
-          // Target convergence ring on Engine 3 right edge
-          ctx.save();
-          ctx.globalAlpha = pBeat3;
-          ctx.fillStyle = C.spot;
-          ctx.beginPath();
-          ctx.arc(targetX, targetY, 5, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
       }
+
+      // =====================================================================
+      // ZONE 2 (x = 780..1820): 市场在暴跌前早已在期权与期货里拉响警报！
+      // =====================================================================
+      var z2TopY = 48, z2BotY = 224, z2H = 136;
+
+      // Left-Zone 2 (x = 810..1240): Option Volatility Smile + Term Structure + PCR
+      var smX = 820, smW = 390;
+      drawGrid(ctx, smX, z2TopY, smW, z2H, 4, 3);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.25, pZ2);
+      ctx.fillStyle = C.spot;
+      ctx.font = 'bold 11px ' + SANS;
+      ctx.textAlign = 'left';
+      ctx.fillText('期权提前预警', smX, z2TopY - 10);
+
+      // Asymmetric Put-heavy smile curve
+      ctx.strokeStyle = C.put;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (var s = 0; s <= 30; s++) {
+        var u = s / 30;
+        var sx = smX + u * smW;
+        var syV = 0.88 * Math.pow(Math.max(0, 0.58 - u) / 0.58, 1.5) + 0.25 * Math.pow(Math.max(0, u - 0.58) / 0.42, 1.6);
+        var sy = z2TopY + z2H - 16 - syV * (z2H - 28);
+        if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+
+      // ATM IV 41.25% >> RV 10.13% & Left-tail Put wing & Term inversion & PCR 1.78
+      ctx.fillStyle = C.up;
+      ctx.beginPath(); ctx.arc(smX + 12, z2TopY + 18, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillText('左尾抢保险', smX + 22, z2TopY + 22);
+      mathText(ctx, '$\\text{ATM IV }41.25\\% \\gg \\text{RV }10.13\\%$', smX + smW - 8, z2TopY + 22, { size: 10, color: C.put, align: 'right', weight: 'bold' });
+      mathText(ctx, '近月倒挂 · $\\text{PCR}=1.78$', smX + smW - 8, z2TopY + z2H - 10, { size: 10, color: C.spot, align: 'right', weight: 'bold' });
+      ctx.restore();
+
+      // Bottom-Left Zone 2: Futures Deep Discount (-1.0%) + 510050 dragging 510880 (rho=0.86)
+      var fuX = 820, fuW = 390;
+      drawGrid(ctx, fuX, z2BotY, fuW, z2H, 4, 3);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.25, pZ2);
+      ctx.fillStyle = C.fut;
+      ctx.font = 'bold 11px ' + SANS;
+      ctx.textAlign = 'left';
+      ctx.fillText('期指贴水与跨标的', fuX, z2BotY - 10);
+
+      // Dual crash lead-lag trajectories: 510050 spikes first, 510880 follows
+      var p050 = [0.18, 0.25, 0.42, 0.72, 0.88, 0.84, 0.92];
+      var p880 = [0.15, 0.17, 0.22, 0.45, 0.70, 0.78, 0.86];
+      ctx.strokeStyle = C.ref;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (var k1 = 0; k1 < p050.length; k1++) {
+        var kx1 = fuX + (k1 / 6) * fuW;
+        var ky1 = z2BotY + z2H - 14 - p050[k1] * (z2H - 30);
+        if (k1 === 0) ctx.moveTo(kx1, ky1); else ctx.lineTo(kx1, ky1);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = C.spot;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (var k2 = 0; k2 < p880.length; k2++) {
+        var kx2 = fuX + (k2 / 6) * fuW;
+        var ky2 = z2BotY + z2H - 14 - p880[k2] * (z2H - 30);
+        if (k2 === 0) ctx.moveTo(kx2, ky2); else ctx.lineTo(kx2, ky2);
+      }
+      ctx.stroke();
+
+      mathText(ctx, '贴水 $-1.0\\%$ · 利率 $2.1\\%$', fuX + 8, z2BotY + 20, { size: 10, color: C.up, align: 'left', weight: 'bold' });
+      mathText(ctx, '$510050 \\to 510880\\;(\\rho=0.86)$', fuX + fuW - 8, z2BotY + z2H - 10, { size: 10, color: C.spot, align: 'right', weight: 'bold' });
+      ctx.restore();
+
+      // 11 Glowing Colored Signal Threads peeling OFF Zone 2 charts and braiding into an 11-channel cable -> Zone 3!
+      var cableHubX = 1600, cableHubY = 200;
+      var plugX = 1920, plugY = 200;
+      var threadSpecs = [
+        { sy: z2TopY + 24, col: C.put, lbl: '波动率 (2维)' },
+        { sy: z2TopY + 46, col: C.put, lbl: '' },
+        { sy: z2TopY + 68, col: C.up, lbl: '偏度 (2维)' },
+        { sy: z2TopY + 88, col: C.up, lbl: '' },
+        { sy: z2TopY + 110, col: C.spot, lbl: '期限 (1维)' },
+        { sy: z2TopY + 128, col: C.spot, lbl: '情绪 (2维)' },
+        { sy: z2BotY + 24, col: C.fut, lbl: '' },
+        { sy: z2BotY + 46, col: C.fut, lbl: '贴水利率 (2维)' },
+        { sy: z2BotY + 72, col: C.ref, lbl: '' },
+        { sy: z2BotY + 98, col: C.spot, lbl: '跨标的 (2维)' },
+        { sy: z2BotY + 122, col: C.ref, lbl: '' }
+      ];
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.25, pZ2);
+      for (var th = 0; th < 11; th++) {
+        var ts = threadSpecs[th];
+        var startX = 1215;
+        var startY = ts.sy;
+        var endY = cableHubY + (th - 5) * 3.2;
+
+        ctx.strokeStyle = ts.col;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.bezierCurveTo(startX + 140, startY, cableHubX - 120, endY, cableHubX, endY);
+        ctx.lineTo(plugX, plugY + (th - 5) * 3.2);
+        ctx.stroke();
+
+        if (ts.lbl) {
+          ctx.fillStyle = ts.col;
+          ctx.font = 'bold 10px ' + SANS;
+          ctx.textAlign = 'left';
+          ctx.fillText(ts.lbl, startX + 16, startY - 4);
+        }
+
+        // Animated pulse traveling along the 11-channel cable
+        var uP = (pPulse * 1.6 + th * 0.09) % 1;
+        var pxP = lerp(startX, plugX, uP);
+        var pyP = uP < 0.5 ? lerp(startY, endY, easeInOutCubic(uP * 2)) : endY;
+        ctx.fillStyle = '#fff8dc';
+        ctx.beginPath(); ctx.arc(pxP, pyP, 3.0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Cable bundler collar
+      ctx.fillStyle = 'rgba(247,183,49,0.20)';
+      ctx.strokeStyle = C.spot;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.roundRect(cableHubX - 42, cableHubY - 26, 84, 52, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = C.spot;
+      ctx.font = 'bold 11px ' + SANS;
+      ctx.textAlign = 'center';
+      ctx.fillText('11 维光缆', cableHubX, cableHubY + 4);
+      ctx.restore();
+
+      // =====================================================================
+      // ZONE 3 (x = 1820..2600): 11 路信号接入 Engine 3 提前拉响警报
+      // =====================================================================
+      var z3L = 1920, z3T = 54, z3W = 420, z3H = 260;
+      drawGrid(ctx, z3L, z3T, z3W, z3H, 5, 4);
+
+      function z3X(u) { return z3L + u * z3W; }
+      function z3Y(vol) { return z3T + z3H - ((vol - 5) / 45) * z3H; }
+
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.25, pZ3);
+
+      // Engine 3 plug socket
+      ctx.fillStyle = 'rgba(247,183,49,0.16)';
+      ctx.strokeStyle = C.spot;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(z3L - 6, plugY - 24, 12, 48, 4); ctx.fill(); ctx.stroke();
+
+      // Cliff in Zone 3
+      var cliff3X = z3X(0.68);
+      ctx.fillStyle = 'rgba(239,83,80,0.10)';
+      ctx.fillRect(cliff3X, z3T, z3L + z3W - cliff3X, z3H);
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = C.up;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(cliff3X, z3T); ctx.lineTo(cliff3X, z3T + z3H); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = C.up;
+      ctx.font = 'bold 10px ' + SANS;
+      ctx.textAlign = 'center';
+      ctx.fillText('暴跌悬崖', cliff3X + 36, z3T + 16);
+
+      // Real RV curve in Zone 3
+      ctx.strokeStyle = 'rgba(226,232,240,0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (var j = 0; j < rvPts.length; j++) {
+        var r3x = z3X(rvPts[j][0]), r3y = z3Y(rvPts[j][1]);
+        if (j === 0) ctx.moveTo(r3x, r3y); else ctx.lineTo(r3x, r3y);
+      }
+      ctx.stroke();
+
+      // Gold LoRA Engine 3 forecast curve LIFTING BEFORE THE CLIFF!
+      var loraPts = [
+        [0.00, 11.5], [0.25, 11.2], [0.42, 14.8], [0.54, 24.5], [0.64, 34.0],
+        [0.72, 39.5], [0.85, 41.0], [1.00, 40.2]
+      ];
+      ctx.strokeStyle = C.spot;
+      ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      for (var l = 0; l < loraPts.length; l++) {
+        var lx3 = z3X(loraPts[l][0]), ly3 = z3Y(loraPts[l][1]);
+        if (l === 0) ctx.moveTo(lx3, ly3); else ctx.lineTo(lx3, ly3);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = C.spot;
+      ctx.beginPath(); ctx.arc(z3X(0.54), z3Y(24.5), 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = 'bold 11px ' + SANS;
+      ctx.textAlign = 'right';
+      ctx.fillText('提前预警！', z3X(0.52), z3Y(26.5));
+
+      // Final QLIKE comparison ladder on far right (x = 2365..2565)
+      var fx = 2365, fw = 190;
+      ctx.fillStyle = C.spot;
+      ctx.font = 'bold 11px ' + SANS;
+      ctx.textAlign = 'left';
+      ctx.fillText('③ LoRA 最优', fx, 78);
+
+      // 0.648 ghost
+      ctx.fillStyle = 'rgba(239,83,80,0.35)';
+      ctx.beginPath(); ctx.roundRect(fx, 98, fw * 0.92, 14, 4); ctx.fill();
+      mathText(ctx, '$0.648$', fx + fw * 0.92, 92, { size: 9, color: C.up, align: 'right' });
+
+      // 0.619 ghost
+      ctx.fillStyle = 'rgba(56,189,248,0.35)';
+      ctx.beginPath(); ctx.roundRect(fx, 130, fw * 0.78, 14, 4); ctx.fill();
+      mathText(ctx, '$0.619$', fx + fw * 0.78, 124, { size: 9, color: C.fut, align: 'right' });
+
+      // 0.591 glowing gold winner!
+      ctx.fillStyle = C.spot;
+      ctx.beginPath(); ctx.roundRect(fx, 168, fw * lerp(0.78, 0.56, pZ3), 20, 4); ctx.fill();
+      mathText(ctx, '$\\text{QLIKE}=0.591$', fx, 210, { size: 12, color: C.spot, align: 'left', weight: 'bold' });
+      mathText(ctx, '$\\text{最优}\\;(p=0.039)$', fx, 230, { size: 11, color: C.text, align: 'left', weight: 'bold' });
+      ctx.restore();
+
+      cam.reset(ctx);
     });
   }
 
@@ -1181,6 +1131,13 @@
       var pTailAnnot = easeOutCubic(seg(p, 0.42, 0.52));
       var pBeat3 = easeOutCubic(seg(p, 0.68, 0.84));
 
+      var wW = 740, wH = 410;
+      var cam = useCam(ctx, W, H, wW, wH, [
+        { p: 0.00, cx: 370, cy: 205, zoom: 1.00 },
+        { p: 1.00, cx: 370, cy: 205, zoom: 1.00 }
+      ], p);
+      cam.apply(ctx);
+
       if (p < 0.32) {
         setSub('9 个分位数里，最差 $5\\%$ 尾部只能抓到粗糙的 1 根柱子（$1/9 = 11.11\\%$ 颗粒太粗！）。');
       } else if (p < 0.68) {
@@ -1193,8 +1150,8 @@
       var pR = lerp(24, 240, pBeat3);
       var pT = 34;
       var pB = 64;
-      var pw = W - pL - pR;
-      var ph = H - pT - pB;
+      var pw = wW - pL - pR;
+      var ph = wH - pT - pB;
 
       // Consistent downward y-axis across ALL 3 frames: +4% at top -> 0% -> -32% at bottom
       var yMaxGain = 4;
@@ -1375,7 +1332,7 @@
         var n3 = losses.length;
         var s28X = pL + ((n3 - 7) / n3) * pw;
         var s28Y = mapLossY(losses[n3 - 7]);
-        var cardX = W - 218;
+        var cardX = wW - 218;
         var cardY = 34;
         var cardW = 204;
         var cardH = ph;
@@ -1454,6 +1411,7 @@
         }
         ctx.restore();
       }
+      cam.reset(ctx);
     });
   }
 
@@ -1467,8 +1425,15 @@
       var pC3 = easeInOutCubic(seg(p, 0.32, 0.48));
       var pL1Disk = easeOutCubic(seg(p, 0.68, 0.84));
 
+      var wW = 720, wH = 440;
+      var cam = useCam(ctx, W, H, wW, wH, [
+        { p: 0.00, cx: 360, cy: 220, zoom: 1.00 },
+        { p: 1.00, cx: 360, cy: 220, zoom: 1.00 }
+      ], p);
+      cam.apply(ctx);
+
       var pL = 60, pR = 44, pT = 30, pB = 50;
-      var pw = W - pL - pR, ph = H - pT - pB;
+      var pw = wW - pL - pR, ph = wH - pT - pB;
 
       var xMin = -1.4, xMax = 0.4, yMin = -0.4, yMax = 1.4;
       function mapX(x) { return pL + ((x - xMin) / (xMax - xMin)) * pw; }
@@ -1610,6 +1575,7 @@
         mathText(ctx, '微弱 $g$ 落入 $\\to$ 锁零', pL + pw - 4, mapY(0.10), { size: 10, color: C.up, align: 'right', weight: 'bold' });
         ctx.restore();
       }
+      cam.reset(ctx);
     });
   }
 
@@ -1623,8 +1589,15 @@
       var pBeat2 = easeOutCubic(seg(p, 0.32, 0.48));
       var pBeat3 = easeOutCubic(seg(p, 0.68, 0.84));
 
+      var wW = 720, wH = 390;
+      var cam = useCam(ctx, W, H, wW, wH, [
+        { p: 0.00, cx: 360, cy: 195, zoom: 1.00 },
+        { p: 1.00, cx: 360, cy: 195, zoom: 1.00 }
+      ], p);
+      cam.apply(ctx);
+
       var pL = 96, pR = 128, pT = 56, pB = 46;
-      var mw = W - pL - pR, mh = H - pT - pB;
+      var mw = wW - pL - pR, mh = wH - pT - pB;
 
       if (p < 0.32) {
         setSub('两期优化器总蓝图：616 个变量（$12$ 持仓换手 + $4$ 耦合阈值 $(\\eta, t)$ + $600$ 情景松弛）× 608 条稀疏约束。');
@@ -1743,6 +1716,7 @@
         mathText(ctx, '$x^{\\text{raw}}$', sx + sw / 2, sy + 82, { size: 14, color: C.text, align: 'center', weight: 'bold' });
         ctx.restore();
       }
+      cam.reset(ctx);
     });
   }
 
@@ -1756,8 +1730,15 @@
       var pBeat2 = easeInOutCubic(seg(p, 0.32, 0.48));
       var pBeat3 = easeOutCubic(seg(p, 0.68, 0.84));
 
-      var leftW = W * 0.46;
-      var cx = leftW * 0.52, cy = H * 0.54, R = Math.min(leftW * 0.36, H * 0.38);
+      var wW = 720, wH = 400;
+      var cam = useCam(ctx, W, H, wW, wH, [
+        { p: 0.00, cx: 360, cy: 200, zoom: 1.00 },
+        { p: 1.00, cx: 360, cy: 200, zoom: 1.00 }
+      ], p);
+      cam.apply(ctx);
+
+      var leftW = wW * 0.46;
+      var cx = leftW * 0.52, cy = wH * 0.54, R = Math.min(leftW * 0.36, wH * 0.38);
 
       if (p < 0.32) {
         setSub('基线无对冲夏普比率 $\\text{SR} = 0.412$（样本外 $0.793$），收益分布左尾暴露明显。');
@@ -1821,7 +1802,7 @@
       }
 
       // Right: Distribution with SHADED 5% left tail
-      var rx0 = leftW + 18, rw = W - rx0 - 28, ry0 = 42, rh = H - 112;
+      var rx0 = leftW + 18, rw = wW - rx0 - 28, ry0 = 42, rh = wH - 112;
       drawGrid(ctx, rx0, ry0, rw, rh, 4, 3);
       var pBell = pBeat2 > 0 ? pBeat2 : 0.25 * pBeat1;
       ctx.save();
@@ -1876,6 +1857,7 @@
         mathText(ctx, tk[1], rx0 + ((tk[0] + 3.5) / 7.0) * rw, ry0 + rh + 16, { size: 10, color: C.muted, align: 'center' });
       });
       ctx.restore();
+      cam.reset(ctx);
     });
   }
 
@@ -1890,6 +1872,13 @@
       var pBars = easeOutCubic(seg(p, 0.36, 0.52));
       var pVss = easeOutCubic(seg(p, 0.68, 0.84));
 
+      var wW = 740, wH = 410;
+      var cam = useCam(ctx, W, H, wW, wH, [
+        { p: 0.00, cx: 370, cy: 205, zoom: 1.00 },
+        { p: 1.00, cx: 370, cy: 205, zoom: 1.00 }
+      ], p);
+      cam.apply(ctx);
+
       if (p < 0.32) {
         setSub('消融阶梯：无对冲 ($0.412$) $\\to$ 单步 DRO（单期分布鲁棒，$0.461$）$\\to$ 两期+滞回（前瞻+死区，$0.614$，样本外 $0.887$）。');
       } else if (p < 0.68) {
@@ -1898,10 +1887,10 @@
         setSub('2020 年随机规划价值 $\\text{VSS} = +0.63\\%$，证明前瞻两期结构在危机中真实兑现。');
       }
 
-      var ladX0 = lerp(W * 0.22, 46, pSlide);
-      var ladW = lerp(W * 0.56, W * 0.25, pSlide);
-      var ladY0 = H - 72;
-      var ladH = H - 150;
+      var ladX0 = lerp(wW * 0.22, 46, pSlide);
+      var ladW = lerp(wW * 0.56, wW * 0.25, pSlide);
+      var ladY0 = wH - 72;
+      var ladH = wH - 150;
 
       // Left chart Y-axis & ticks
       ctx.save();
@@ -1957,15 +1946,15 @@
 
       // Right: 4-regime chart with Y-axis ticks & exact bar values
       if (pBars > 0.01) {
-        var rx0 = W * 0.39, rw = W - rx0 - 20;
-        var rZero = H * 0.48;
+        var rx0 = wW * 0.39, rw = wW - rx0 - 20;
+        var rZero = wH * 0.48;
         var regimes = [
           { name: '2018 熊市', sRet: -15.24, sDd: -23.63, mRet: -11.41, mDd: -20.31 },
           { name: '2020 疫情', sRet: 0.42, sDd: -17.05, mRet: 14.29, mDd: -9.28 },
           { name: '22-23 红利', sRet: 10.04, sDd: -11.10, mRet: 11.26, mDd: -11.10 },
           { name: '24-26 样本外', sRet: 28.07, sDd: -13.61, mRet: 31.32, mDd: -13.61 }
         ];
-        var scaleR = (H * 0.30) / 34;
+        var scaleR = (wH * 0.30) / 34;
 
         ctx.save();
         ctx.globalAlpha = pBars;
@@ -2020,7 +2009,7 @@
           ctx.fillStyle = C.text;
           ctx.font = '10px ' + SANS;
           ctx.textAlign = 'center';
-          ctx.fillText(rg.name, gx + pwBar + 2, H - 56);
+          ctx.fillText(rg.name, gx + pwBar + 2, wH - 56);
 
           if (r === 1 && pVss > 0.01) {
             ctx.globalAlpha = pVss;
@@ -2029,6 +2018,7 @@
           ctx.restore();
         }
       }
+      cam.reset(ctx);
     });
   }
 

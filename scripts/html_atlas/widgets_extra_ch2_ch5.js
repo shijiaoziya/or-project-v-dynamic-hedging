@@ -203,8 +203,35 @@
     }
 
     window.addEventListener('resize', resize);
+    if (typeof ResizeObserver !== 'undefined') {
+      var ro = new ResizeObserver(function () { resize(); });
+      ro.observe(box);
+    }
     resize();
     return { state: state, render: render, pause: pause, play: play };
+  }
+
+  function runCam(ctx, W, H, worldW, worldH, keyframes, p, fn) {
+    if (typeof global.applyCamera === 'function') {
+      var cam = global.applyCamera(ctx, W, H, worldW, worldH, keyframes, p);
+      cam.apply(ctx);
+      fn(worldW, worldH);
+      cam.reset(ctx);
+    } else {
+      fn(W, H);
+    }
+  }
+
+  function runTrackCam(ctx, W, H, worldW, worldH, keyframes, p, fn) {
+    var api = typeof global.applyTrackCamera === 'function' ? global.applyTrackCamera : global.applyCamera;
+    if (typeof api === 'function') {
+      var cam = api(ctx, W, H, worldW, worldH, keyframes, p);
+      cam.apply(ctx);
+      fn(worldW, worldH);
+      cam.reset(ctx);
+    } else {
+      fn(W, H);
+    }
   }
 
   function drawGrid(ctx, x0, y0, pw, ph, nx, ny) {
@@ -239,7 +266,7 @@
       ctx.closePath();
     }
 
-    createCinemaScene(el, '事前标尺防洗白', 10.0, 440, function (ctx, W, H, t, dur, st) {
+    createCinemaScene(el, '事前标尺防洗白', 10.0, 440, function (ctx, viewW, viewH, t, dur, st) {
       var u = clamp01(t / dur);
 
       // Beat subtitles
@@ -250,6 +277,19 @@
       } else {
         st.setSubtitle('真实样本封存入池：情景 #28 按事前标尺算得 $-4.99\\% \\div 2.09\\% = -2.39\\sigma$，存入历史标准库待明日拉伸');
       }
+
+      var kfs25 = [
+        { p: 0.00, cx: 320, cy: 62, zoom: 1.65 },
+        { p: 0.11, cx: 320, cy: 62, zoom: 1.65 },
+        { p: 0.20, cx: 170, cy: 268, zoom: 1.65 },
+        { p: 0.33, cx: 170, cy: 268, zoom: 1.65 },
+        { p: 0.45, cx: 398, cy: 274, zoom: 1.65 },
+        { p: 0.65, cx: 398, cy: 274, zoom: 1.65 },
+        { p: 0.78, cx: 360, cy: 220, zoom: 1.00 },
+        { p: 1.00, cx: 360, cy: 220, zoom: 1.00 }
+      ];
+
+      runCam(ctx, viewW, viewH, 720, 440, kfs25, u, function (W, H) {
 
       // ---------------------------------------------------------------------
       // 1. Top Timeline Strip (Always visible from t = 0)
@@ -357,10 +397,10 @@
       ctx.fill();
 
       var callX = brRight + 14;
-      dm(ctx, 'D96..D100 连续 5 日暴跌', callX, stripY + 34, {
+      dm(ctx, 'D96–D100 暴跌', callX, stripY + 34, {
         size: 12, color: C.text, weight: 'bold', align: 'left', baseline: 'middle'
       });
-      dm(ctx, '累计跌幅 $-10.0\\%$', callX, stripY + 58, {
+      dm(ctx, '累计 $-10.0\\%$', callX, stripY + 58, {
         size: 13.5, color: C.down, weight: 'bold', align: 'left', baseline: 'middle'
       });
       ctx.restore();
@@ -509,7 +549,7 @@
         ctx.save();
         ctx.globalAlpha = p1In * p1Stamp;
         var arith1Y = yOfSigma(-2.3);
-        dm(ctx, '暴跌后标尺被撑大 $2.0\\% \\to 10.0\\%$', x1 + colW1 / 2, arith1Y - 18, {
+        dm(ctx, '$\\sigma_t: 2.0\\% \\to 10.0\\%$', x1 + colW1 / 2, arith1Y - 18, {
           size: 10.5, color: C.title, align: 'center', baseline: 'middle'
         });
         dm(ctx, '$-10.0\\% \\div 10.0\\% = -1.0\\sigma$', x1 + colW1 / 2, arith1Y + 4, {
@@ -523,8 +563,8 @@
         ctx.strokeStyle = C.up;
         ctx.lineWidth = 1.4;
         ctx.stroke();
-        dm(ctx, '❌ 灾难被洗白成“普通波动”！', x1 + colW1 / 2, st1Y + st1H / 2, {
-          size: 10.5, color: '#fca5a5', weight: 'bold', align: 'center', baseline: 'middle'
+        dm(ctx, '❌ 灾难被洗白', x1 + colW1 / 2, st1Y + st1H / 2, {
+          size: 11, color: '#fca5a5', weight: 'bold', align: 'center', baseline: 'middle'
         });
         ctx.restore();
       }
@@ -612,7 +652,7 @@
       if (p2Stamp > 0) {
         ctx.save();
         ctx.globalAlpha = alpha2 * p2Stamp;
-        dm(ctx, '锁定暴跌前 5 日', call2CX, y0 + 26, {
+        dm(ctx, 'D95 锁定', call2CX, y0 + 26, {
           size: 10.5, color: C.spot, weight: 'bold', align: 'center', baseline: 'middle'
         });
         dm(ctx, '$\\sigma_{t-5} = 2.0\\%$', call2CX, y0 + 44, {
@@ -660,7 +700,7 @@
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      dm(ctx, '📦 真实样本封存入池', x3 + colW3 / 2, cardTop + 17, {
+      dm(ctx, '📦 真实样本入池', x3 + colW3 / 2, cardTop + 17, {
         size: 11.5, color: C.fut, weight: 'bold', align: 'center', baseline: 'middle'
       });
 
@@ -687,7 +727,7 @@
 
       // Arithmetic beside bar
       var info3CX = bar3X + bar3W + (x3 + colW3 - (bar3X + bar3W)) / 2;
-      dm(ctx, '情景 #28 事前标尺', info3CX, y0 + 22, {
+      dm(ctx, '情景 #28', info3CX, y0 + 22, {
         size: 10.5, color: C.title, weight: 'bold', align: 'center', baseline: 'middle'
       });
       dm(ctx, '$-4.99\\% \\div 2.09\\%$', info3CX, y0 + 48, {
@@ -719,12 +759,13 @@
         dm(ctx, '$-2.39\\sigma$', arcX + arcW / 2, arcY + arcH * 0.54, {
           size: 17, color: C.text, weight: 'bold', align: 'center', baseline: 'middle'
         });
-        dm(ctx, '待明日 $\\times\\hat{\\sigma}$ 拉伸', arcX + arcW / 2, arcY + arcH - 18, {
+        dm(ctx, '待 $\\times\\hat{\\sigma}$ 拉伸', arcX + arcW / 2, arcY + arcH - 18, {
           size: 10.5, color: C.ref, align: 'center', baseline: 'middle'
         });
         ctx.restore();
       }
       ctx.restore();
+      });
     });
   }
 
@@ -742,10 +783,8 @@
       ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
     }
 
-    createCinemaScene(el, '换手不对倒', 9.0, 380, function (ctx, W, H, t, dur, st) {
+    createCinemaScene(el, '换手不对倒', 9.0, 380, function (ctx, viewW, viewH, t, dur, st) {
       var u = clamp01(t / dur);
-      var pL = 56, pR = 44, pT = 36, pB = 46;
-      var pw = W - pL - pR;
 
       if (u < 0.32) {
         st.setSubtitle('目标调仓：把仓位从 $-0.20$ 调整到 $-0.35$（净卖出需求 $0.15$）');
@@ -754,6 +793,15 @@
       } else {
         st.setSubtitle('LP 最小化成本 $c(u^+ + u^-)$：自动消去重叠反向箭头，只留 $u^+ = 0, u^- = 0.15$（$u^+ \\cdot u^- = 0$）');
       }
+
+      var kfs32 = [
+        { p: 0.00, cx: 360, cy: 190, zoom: 1.00 },
+        { p: 1.00, cx: 360, cy: 190, zoom: 1.00 }
+      ];
+
+      runCam(ctx, viewW, viewH, 720, 380, kfs32, u, function (W, H) {
+      var pL = 56, pR = 44, pT = 36;
+      var pw = W - pL - pR;
 
       function mapX(x) { return pL + ((x - (-0.42)) / (0.04 - (-0.42))) * pw; }
       function drawArrow(xA, xB, y, col, lw) {
@@ -813,7 +861,7 @@
         ctx.moveTo(xStart, brY + 6); ctx.lineTo(xStart, brY);
         ctx.lineTo(xEnd, brY); ctx.lineTo(xEnd, brY + 6);
         ctx.stroke();
-        dm(ctx, '净调仓需求：$-0.15$', (xStart + xEnd) / 2, brY - 12, { size: 11.5, color: C.text, weight: 'bold', align: 'center' });
+        dm(ctx, '净需求 $-0.15$', (xStart + xEnd) / 2, brY - 12, { size: 11.5, color: C.text, weight: 'bold', align: 'center' });
         ctx.restore();
       }
 
@@ -824,7 +872,7 @@
         ctx.save();
         ctx.globalAlpha = lerp(1.0, 0.22, pCancel);
         var track1Y = pT + 46;
-        dm(ctx, '❌ 对倒路径：先买回 $+0.05$ 再卖出 $-0.20$', pL, track1Y - 22, { size: 12, color: C.up, weight: 'bold', align: 'left' });
+        dm(ctx, '❌ 对倒路径', pL, track1Y - 22, { size: 12, color: C.up, weight: 'bold', align: 'left' });
 
         // Overlap highlight box [-0.20, -0.15]
         ctx.fillStyle = 'rgba(239,83,80,0.12)';
@@ -846,7 +894,7 @@
           dm(ctx, '卖 $u^- = -0.20$', (xMid + xEnd) / 2, track1Y + 38, { size: 11, color: C.down, weight: 'bold', align: 'center' });
         }
         if (pWash > 0.75) {
-          dm(ctx, '总换手 $0.25$（多付 $0.10$ 成本）', W - pR, track1Y + 8, { size: 11.5, color: '#fca5a5', weight: 'bold', align: 'right' });
+          dm(ctx, '换手 $0.25$（多付 $0.10$）', W - pR, track1Y + 8, { size: 11.5, color: '#fca5a5', weight: 'bold', align: 'right' });
         }
         ctx.restore();
       }
@@ -857,22 +905,23 @@
         ctx.save();
         ctx.globalAlpha = pOpt;
         var track2Y = pT + 148;
-        dm(ctx, '✅ LP 最小化成本 $c(u^+ + u^-)$：自动消去重叠反向箭头', pL, track2Y - 22, { size: 12, color: C.spot, weight: 'bold', align: 'left' });
+        dm(ctx, '✅ LP 最小化 $c(u^+ + u^-)$', pL, track2Y - 22, { size: 12, color: C.spot, weight: 'bold', align: 'left' });
 
         var xOptNow = lerp(xStart, xEnd, pOpt);
         drawArrow(xStart, xOptNow, track2Y + 4, C.fut, 3.8);
-        dm(ctx, '净卖出 $u^- = 0.15$（$u^+ = 0$）', (xStart + xEnd) / 2, track2Y + 24, { size: 11.5, color: C.fut, weight: 'bold', align: 'center' });
+        dm(ctx, '$u^- = 0.15$（$u^+ = 0$）', (xStart + xEnd) / 2, track2Y + 24, { size: 11.5, color: C.fut, weight: 'bold', align: 'center' });
 
-        var bdgW = 240, bdgH = 34, bdgX = W - pR - bdgW, bdgY = track2Y - 12;
+        var bdgW = 200, bdgH = 34, bdgX = W - pR - bdgW, bdgY = track2Y - 12;
         roundRect32(ctx, bdgX, bdgY, bdgW, bdgH, 7);
         ctx.fillStyle = 'rgba(247,183,49,0.12)';
         ctx.fill();
         ctx.strokeStyle = C.spot;
         ctx.lineWidth = 1.4;
         ctx.stroke();
-        dm(ctx, '最优互补：$u^+ \\cdot u^- = 0$（省 $0.10$）', bdgX + bdgW / 2, bdgY + bdgH / 2, { size: 11.5, color: C.spot, weight: 'bold', align: 'center' });
+        dm(ctx, '$u^+ \\cdot u^- = 0$（省 $0.10$）', bdgX + bdgW / 2, bdgY + bdgH / 2, { size: 11.5, color: C.spot, weight: 'bold', align: 'center' });
         ctx.restore();
       }
+      });
     });
   }
 
@@ -890,7 +939,7 @@
       ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
     }
 
-    createCinemaScene(el, '搬土距离与蛋筒', 9.0, 400, function (ctx, W, H, t, dur, st) {
+    createCinemaScene(el, '搬土距离与蛋筒', 9.0, 400, function (ctx, viewW, viewH, t, dur, st) {
       var u = clamp01(t / dur);
       var p1 = easeOutCubic(seg(u, 0.02, 0.20));
       var pAlign = easeInOutCubic(seg(u, 0.10, 0.28));
@@ -905,15 +954,25 @@
         st.setSubtitle('二阶锥约束（蛋筒）：$\\sqrt{x_1^2 + x_2^2} \\le t/\\rho$，凸优化内点法可在毫秒级全局求解');
       }
 
+      var kfs34 = [
+        { p: 0.00, cx: 360, cy: 200, zoom: 1.00 },
+        { p: 0.28, cx: 360, cy: 200, zoom: 1.00 },
+        { p: 0.45, cx: 745, cy: 200, zoom: 1.00 },
+        { p: 0.62, cx: 745, cy: 200, zoom: 1.00 },
+        { p: 0.78, cx: 1140, cy: 200, zoom: 1.00 },
+        { p: 1.00, cx: 1140, cy: 200, zoom: 1.00 }
+      ];
+
+      runTrackCam(ctx, viewW, viewH, 1500, 400, kfs34, u, function (W, H) {
       // Left Panel (Beat 1, always visible): Uncertainty Circle ||delta||_2 <= rho
-      var cx1 = W * 0.22, cy1 = H * 0.48, R1 = 68;
+      var cx1 = 270, cy1 = 195, R1 = 88;
       ctx.save();
       ctx.globalAlpha = Math.max(0.25, p1);
-      dm(ctx, '① 分布偏移球 $\\|\\delta\\|_2 \\le \\rho$', cx1, 28, { size: 12, color: C.spot, weight: 'bold', align: 'center' });
+      dm(ctx, '① 偏移球 $\\|\\delta\\|_2 \\le \\rho$', cx1, 32, { size: 14, color: C.spot, weight: 'bold', align: 'center' });
 
       ctx.strokeStyle = 'rgba(226,232,240,0.55)';
       ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.arc(cx1, cy1, R1, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
 
@@ -922,48 +981,48 @@
       var xEndX = cx1 + Math.cos(xAng) * (R1 * 1.25);
       var xEndY = cy1 + Math.sin(xAng) * (R1 * 1.25);
       ctx.strokeStyle = C.fut;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 3.2;
       ctx.beginPath(); ctx.moveTo(cx1, cy1); ctx.lineTo(xEndX, xEndY); ctx.stroke();
       ctx.fillStyle = C.fut;
-      ctx.beginPath(); ctx.arc(xEndX, xEndY, 4, 0, Math.PI * 2); ctx.fill();
-      dm(ctx, '$x$（仓位）', xEndX + 8, xEndY - 6, { size: 11.5, color: C.fut, weight: 'bold', align: 'left' });
+      ctx.beginPath(); ctx.arc(xEndX, xEndY, 4.5, 0, Math.PI * 2); ctx.fill();
+      dm(ctx, '$x$ 仓位', xEndX + 8, xEndY - 6, { size: 13, color: C.fut, weight: 'bold', align: 'left' });
 
       // Perturbation vector delta (gold) sweeping to align with x
       var dAng = lerp(xAng + Math.PI * 1.15, xAng, pAlign);
       var dEndX = cx1 + Math.cos(dAng) * R1;
       var dEndY = cy1 + Math.sin(dAng) * R1;
       ctx.strokeStyle = C.spot;
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.8;
       ctx.beginPath(); ctx.moveTo(cx1, cy1); ctx.lineTo(dEndX, dEndY); ctx.stroke();
       ctx.fillStyle = C.spot;
-      ctx.beginPath(); ctx.arc(dEndX, dEndY, 4, 0, Math.PI * 2); ctx.fill();
-      dm(ctx, '$\\delta$（搬土偏移）', dEndX - 6, dEndY + 16, { size: 11, color: C.spot, weight: 'bold', align: 'center' });
+      ctx.beginPath(); ctx.arc(dEndX, dEndY, 4.5, 0, Math.PI * 2); ctx.fill();
+      dm(ctx, '$\\delta$ 偏移', dEndX - 6, dEndY + 18, { size: 12.5, color: C.spot, weight: 'bold', align: 'center' });
 
-      dm(ctx, '$\\delta^\\top x \\le \\rho\\|x\\|_2$', cx1, cy1 + R1 + 28, { size: 13, color: C.text, weight: 'bold', align: 'center' });
-      dm(ctx, '（最坏情况 $\\delta$ 与 $x$ 同向）', cx1, cy1 + R1 + 48, { size: 10.5, color: C.muted, align: 'center' });
+      dm(ctx, '$\\delta^\\top x \\le \\rho\\|x\\|_2$', cx1, cy1 + R1 + 30, { size: 15, color: C.text, weight: 'bold', align: 'center' });
+      dm(ctx, '最坏同向', cx1, cy1 + R1 + 52, { size: 12, color: C.muted, align: 'center' });
       ctx.restore();
 
       // Middle Bridge (Beat 2, 32..68%, visible at 55%): Auxiliary variable t
       if (pBridge > 0) {
         ctx.save();
         ctx.globalAlpha = pBridge;
-        var bx = W * 0.40, bw = W * 0.22, by = H * 0.28, bh = 148;
-        roundRect34(ctx, bx, by, bw, bh, 8);
+        var bx = 580, bw = 310, by = 112, bh = 166;
+        roundRect34(ctx, bx, by, bw, bh, 10);
         ctx.fillStyle = 'rgba(247,183,49,0.08)';
         ctx.fill();
         ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.6;
         ctx.stroke();
 
-        dm(ctx, '② 引入辅助变量 $t$', bx + bw / 2, by + 24, { size: 12, color: C.spot, weight: 'bold', align: 'center' });
-        dm(ctx, '令 $t \\ge \\rho\\|x\\|_2$', bx + bw / 2, by + 56, { size: 13, color: C.text, weight: 'bold', align: 'center' });
-        dm(ctx, '等价二阶锥：', bx + bw / 2, by + 88, { size: 11, color: C.muted, align: 'center' });
-        dm(ctx, '$\\sqrt{x_1^2 + x_2^2} \\le t/\\rho$', bx + bw / 2, by + 114, { size: 12, color: C.put, weight: 'bold', align: 'center' });
+        dm(ctx, '② 辅助变量 $t$', bx + bw / 2, by + 28, { size: 14, color: C.spot, weight: 'bold', align: 'center' });
+        dm(ctx, '$t \\ge \\rho\\|x\\|_2$', bx + bw / 2, by + 68, { size: 16, color: C.text, weight: 'bold', align: 'center' });
+        dm(ctx, '等价二阶锥', bx + bw / 2, by + 104, { size: 12.5, color: C.muted, align: 'center' });
+        dm(ctx, '$\\sqrt{x_1^2 + x_2^2} \\le t/\\rho$', bx + bw / 2, by + 134, { size: 14.5, color: C.put, weight: 'bold', align: 'center' });
 
         // Arrow from Left Circle -> Bridge
         ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(cx1 + R1 + 14, cy1); ctx.lineTo(bx - 8, cy1); ctx.stroke();
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx1 + R1 + 24, cy1); ctx.lineTo(bx - 16, cy1); ctx.stroke();
         ctx.restore();
       }
 
@@ -971,21 +1030,21 @@
       if (pCone > 0) {
         ctx.save();
         ctx.globalAlpha = pCone;
-        var cx3 = W * 0.80, cy3 = H * 0.74;
-        var coneH = 165 * pCone;
+        var cx3 = 1210, cy3 = 310;
+        var coneH = 190 * pCone;
         var topY = cy3 - coneH;
-        var topR = 76;
+        var topR = 102;
 
-        dm(ctx, '③ 二阶锥可行域（蛋筒）', cx3, 28, { size: 12, color: C.put, weight: 'bold', align: 'center' });
+        dm(ctx, '③ 二阶锥蛋筒', cx3, 32, { size: 14, color: C.put, weight: 'bold', align: 'center' });
 
         // Arrow from Bridge -> Cone
         ctx.strokeStyle = C.put;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(W * 0.62 + 6, H * 0.48); ctx.lineTo(cx3 - topR - 10, H * 0.48); ctx.stroke();
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(905, 195); ctx.lineTo(cx3 - topR - 22, 195); ctx.stroke();
 
         ctx.fillStyle = 'rgba(192,132,252,0.12)';
         ctx.strokeStyle = C.put;
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.moveTo(cx3, cy3);
         ctx.lineTo(cx3 - topR, topY);
@@ -1001,14 +1060,15 @@
 
         // Vertical axis t
         ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.moveTo(cx3, cy3); ctx.lineTo(cx3, topY - 12); ctx.stroke();
-        dm(ctx, '$t/\\rho$（含 $\\rho$ 缩放）', cx3 + 8, (cy3 + topY) / 2, { size: 10.5, color: C.spot, weight: 'bold', align: 'left' });
-        dm(ctx, '$\\sqrt{x_1^2 + x_2^2} \\le t/\\rho$', cx3, topY - topR * 0.34 - 18, { size: 12.5, color: C.text, weight: 'bold', align: 'center' });
-        dm(ctx, '$x_{\\text{fut}}$', cx3 + topR + 10, cy3 - 8, { size: 11, color: C.fut, align: 'left' });
-        dm(ctx, '$x_{\\text{put}}$', cx3 - topR - 10, cy3 - 8, { size: 11, color: C.put, align: 'right' });
+        dm(ctx, '$t/\\rho$', cx3 + 10, (cy3 + topY) / 2, { size: 13, color: C.spot, weight: 'bold', align: 'left' });
+        dm(ctx, '$\\sqrt{x_1^2 + x_2^2} \\le t/\\rho$', cx3, topY - topR * 0.34 - 20, { size: 14.5, color: C.text, weight: 'bold', align: 'center' });
+        dm(ctx, '$x_{\\text{fut}}$', cx3 + topR + 12, cy3 - 8, { size: 13, color: C.fut, align: 'left' });
+        dm(ctx, '$x_{\\text{put}}$', cx3 - topR - 12, cy3 - 8, { size: 13, color: C.put, align: 'right' });
         ctx.restore();
       }
+      });
     });
   }
 
@@ -1022,7 +1082,7 @@
       for (var i = 0; i < 120; i++) nav.push(1.0 + 0.08 * Math.sin(i * 0.1) - (i > 15 && i < 35 ? 0.23 : 0) + i * 0.004);
     }
 
-    createCinemaScene(el, '水位线与回撤', 9.0, 400, function (ctx, W, H, t, dur, st) {
+    createCinemaScene(el, '水位线与回撤', 9.0, 400, function (ctx, viewW, viewH, t, dur, st) {
       var u = clamp01(t / dur);
       var pNav = easeOutCubic(seg(u, 0.0, 0.30));
       var pTrough = easeOutCubic(seg(u, 0.32, 0.50));
@@ -1037,6 +1097,12 @@
         st.setSubtitle('动态对冲压平回撤：全样本最大回撤从 $-23.63\\%$ 降至 $-20.31\\%$（2020 仅 $-9.28\\%$，只需 $+10.23\\%$ 回本）');
       }
 
+      var kfs39 = [
+        { p: 0.00, cx: 360, cy: 200, zoom: 1.00 },
+        { p: 1.00, cx: 360, cy: 200, zoom: 1.00 }
+      ];
+
+      runCam(ctx, viewW, viewH, 720, 400, kfs39, u, function (W, H) {
       var pL = 56, pR = 32, pT = 20, pB = 40;
       var pw = W - pL - pR, ph = H - pT - pB;
       var topH = ph * 0.52;
@@ -1108,7 +1174,7 @@
 
         ctx.strokeStyle = C.up;
         ctx.beginPath(); ctx.moveTo(tx + 34, tyBot); ctx.lineTo(tx + 34, tyTop); ctx.stroke();
-        dm(ctx, '回本需 $+30.94\\%$', tx + 34, tyTop - 14, { size: 11, color: C.up, weight: 'bold', align: 'center' });
+        dm(ctx, '回本 $+30.94\\%$', tx + 34, tyTop - 14, { size: 11, color: C.up, weight: 'bold', align: 'center' });
         ctx.restore();
       }
 
@@ -1117,9 +1183,9 @@
       var botH = ph - topH - 34;
       if (pPairs > 0) {
         ctx.fillStyle = C.down; ctx.fillRect(pL, botY - 12, 10, 8);
-        dm(ctx, '回撤幅度', pL + 14, botY - 8, { size: 10, color: C.down, align: 'left' });
-        ctx.fillStyle = C.up; ctx.fillRect(pL + 72, botY - 12, 10, 8);
-        dm(ctx, '回本所需涨幅', pL + 86, botY - 8, { size: 10, color: C.up, align: 'left' });
+        dm(ctx, '回撤', pL + 14, botY - 8, { size: 10, color: C.down, align: 'left' });
+        ctx.fillStyle = C.up; ctx.fillRect(pL + 52, botY - 12, 10, 8);
+        dm(ctx, '回本涨幅', pL + 66, botY - 8, { size: 10, color: C.up, align: 'left' });
         var pairs = [['-10%', '+11.1%'], ['-20%', '+25.0%'], ['-30%', '+42.9%'], ['-50%', '+100%']];
         var gw = (pw * 0.50) / 4;
         for (var p = 0; p < 4; p++) {
@@ -1139,20 +1205,21 @@
         var hx = pL + pw * 0.54, hw = pw * 0.46;
         ctx.save();
         ctx.globalAlpha = pHedge;
-        dm(ctx, '✅ 动态对冲压缩回撤惩罚', hx, botY - 8, { size: 11.5, color: C.spot, weight: 'bold', align: 'left' });
+        dm(ctx, '✅ 对冲降回撤', hx, botY - 8, { size: 11.5, color: C.spot, weight: 'bold', align: 'left' });
 
         // Row 1: Unhedged -23.63% -> +30.94%
-        dm(ctx, '裸持最大回撤 $-23.63\\%$ → 需 $+30.94\\%$ 回本', hx, botY + 18, { size: 10.5, color: C.text, align: 'left' });
+        dm(ctx, '裸持 $-23.63\\%$ → $+30.94\\%$', hx, botY + 18, { size: 10.5, color: C.text, align: 'left' });
         ctx.fillStyle = 'rgba(239,83,80,0.45)';
         ctx.fillRect(hx, botY + 28, hw * 0.85 * pHedge, 10);
 
         // Row 2: Hedged -20.31% & 2020 -9.28% -> +10.23%
-        dm(ctx, '对冲全样本 $-20.31\\%$（2020 仅 $-9.28\\%$ → $+10.23\\%$ 回本）', hx, botY + 56, { size: 10.5, color: '#5eead4', weight: 'bold', align: 'left' });
+        dm(ctx, '对冲 $-20.31\\%$（2020 $-9.28\\% \\to +10.23\\%$）', hx, botY + 56, { size: 10.5, color: '#5eead4', weight: 'bold', align: 'left' });
         ctx.fillStyle = C.down;
         ctx.fillRect(hx, botY + 66, hw * 0.28 * pHedge, 10);
-        dm(ctx, '回本难度直降 $2/3$！', hx + hw * 0.31, botY + 71, { size: 10.5, color: C.spot, weight: 'bold', align: 'left' });
+        dm(ctx, '回本降 $2/3$', hx + hw * 0.31, botY + 71, { size: 10.5, color: C.spot, weight: 'bold', align: 'left' });
         ctx.restore();
       }
+      });
     });
   }
 
@@ -1160,11 +1227,8 @@
   // Scene 41 (#w-qlike-cliff): QLIKE 不对称悬崖
   // =========================================================================
   function initQlikeCliff(el) {
-    createCinemaScene(el, 'QLIKE 不对称悬崖', 9.0, 400, function (ctx, W, H, t, dur, st) {
+    createCinemaScene(el, 'QLIKE 不对称悬崖', 9.0, 400, function (ctx, viewW, viewH, t, dur, st) {
       var u = clamp01(t / dur);
-      var pL = 52, pR = 166, pT = 28, pB = 64;
-      var pw = W - pL - pR, ph = H - pT - pB;
-      drawGrid(ctx, pL, pT, pw, ph, 5, 4);
 
       if (u < 0.32) {
         st.setSubtitle('QLIKE 损失 $f(r) = r - \\ln r - 1$（$r = \\text{RV}^2 / \\hat{\\sigma}^2$）：$r=1$ 完美命中，$r>1$ 低估波动率');
@@ -1173,6 +1237,16 @@
       } else {
         st.setSubtitle('实证对比：LoRA 平均 QLIKE $0.591$ 显著优于基准 $0.648$（$\\text{DM} = -2.06, |\\text{DM}| > 1.96 \\implies p = 0.039$）');
       }
+
+      var kfs41 = [
+        { p: 0.00, cx: 360, cy: 200, zoom: 1.00 },
+        { p: 1.00, cx: 360, cy: 200, zoom: 1.00 }
+      ];
+
+      runCam(ctx, viewW, viewH, 720, 400, kfs41, u, function (W, H) {
+      var pL = 52, pR = 166, pT = 28, pB = 64;
+      var pw = W - pL - pR, ph = H - pT - pB;
+      drawGrid(ctx, pL, pT, pw, ph, 5, 4);
 
       function mapX(r) { return pL + ((r - 0.3) / (4.4 - 0.3)) * pw; }
       function mapY(v) { return pT + ph - (v / 2.0) * ph; }
@@ -1186,7 +1260,7 @@
         var rx = mapX(rv);
         dm(ctx, rv.toFixed(1), rx, pT + ph + 14, { size: 10.5, color: rv === 1.0 ? C.spot : C.muted, align: 'center', mathMode: true });
       });
-      dm(ctx, '$r = \\text{RV}^2 / \\hat{\\sigma}^2$（$r<1$ 高估 | $r>1$ 低估危险！）', pL + pw / 2, pT + ph + 36, { size: 11, color: C.title, align: 'center' });
+      dm(ctx, '$r = \\text{RV}^2 / \\hat{\\sigma}^2$（$r>1$ 低估危险）', pL + pw / 2, pT + ph + 36, { size: 11, color: C.title, align: 'center' });
 
       ctx.strokeStyle = C.model;
       ctx.lineWidth = 2.5;
@@ -1243,6 +1317,7 @@
         dm(ctx, '$p = 0.039 < 0.05$', rx0 + 45, pT + 38, { size: 10.5, color: '#5eead4', weight: 'bold', align: 'center' });
         ctx.restore();
       }
+      });
     });
   }
 
@@ -1256,7 +1331,7 @@
       for (var i = 0; i < 120; i++) margin.push(0.5 + (i === 25 || i === 55 || i === 95 ? 8.5 : 0.4));
     }
 
-    createCinemaScene(el, '参数高原与容量', 9.0, 400, function (ctx, W, H, t, dur, st) {
+    createCinemaScene(el, '参数高原与容量', 9.0, 400, function (ctx, viewW, viewH, t, dur, st) {
       var u = clamp01(t / dur);
       var pPlat = easeOutCubic(seg(u, 0.0, 0.30));
       var pCap = easeOutCubic(seg(u, 0.32, 0.64));
@@ -1269,6 +1344,13 @@
       } else {
         st.setSubtitle('$1.00$ 亿元规模实盘模拟 $1,995$ 日：$0$ 次保证金违约，可从容容纳 $3.5$ 亿–$9.6$ 亿资金！');
       }
+
+      var kfs45 = [
+        { p: 0.00, cx: 360, cy: 200, zoom: 1.00 },
+        { p: 1.00, cx: 360, cy: 200, zoom: 1.00 }
+      ];
+
+      runCam(ctx, viewW, viewH, 720, 400, kfs45, u, function (W, H) {
 
       // Left: Parameter Plateau (with SR y-axis ticks & perturbation x-axis)
       var lx0 = 56, lw = W * 0.33, ly0 = 46, lh = H - 124;
@@ -1297,7 +1379,7 @@
         dm(ctx, '$-20\\%$', lx0, ly0 + lh + 14, { size: 10.5, color: C.muted, align: 'left' });
         dm(ctx, '$0\\%$', lx0 + lw / 2, ly0 + lh + 14, { size: 10.5, color: C.spot, align: 'center' });
         dm(ctx, '$+20\\%$', lx0 + lw, ly0 + lh + 14, { size: 10.5, color: C.muted, align: 'right' });
-        dm(ctx, '超参数扰动幅度 $\\pm 20\\%$', lx0 + lw / 2, ly0 + lh + 32, { size: 10.5, color: C.title, align: 'center' });
+        dm(ctx, '扰动幅度 $\\pm 20\\%$', lx0 + lw / 2, ly0 + lh + 32, { size: 10.5, color: C.title, align: 'center' });
         dm(ctx, '$\\text{SR } 0.576\\text{–}0.614$', lx0 + lw / 2, ly0 + 20, { size: 11.5, color: C.spot, weight: 'bold', align: 'center' });
       }
 
@@ -1361,9 +1443,10 @@
       if (pZero > 0) {
         ctx.save();
         ctx.globalAlpha = pZero;
-        dm(ctx, '✅ $1.00$ 亿实盘 $1,995$ 日 · $0$ 次保证金违约 · 容量 $3.5$ 亿–$9.6$ 亿', W / 2, H - 18, { size: 12, color: C.model, weight: 'bold', align: 'center' });
+        dm(ctx, '✅ $1$ 亿 $1,995$ 日 · $0$ 违约 · 容量 $3.5$–$9.6$ 亿', W / 2, H - 18, { size: 12, color: C.model, weight: 'bold', align: 'center' });
         ctx.restore();
       }
+      });
     });
   }
 
