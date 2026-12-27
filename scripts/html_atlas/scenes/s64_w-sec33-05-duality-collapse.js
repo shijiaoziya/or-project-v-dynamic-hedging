@@ -1,28 +1,23 @@
 /**
  * Scene 64 (#w-sec33-05-duality-collapse): 强对偶：无穷多个分布坍缩为一项 ρ‖x‖₂
- * Section 3.3.5 — 3-Act, 32.0s 3Blue1Brown Mathematical Cinema (Wave R18 Callback Squeeze + Two-Period Promotion)
- * 本幕唯一使命：不做推导，通过复用 §3.3.4（s62）与 §3.3.3（s63）原件驱动"上下界夹逼"，展示
- *   Esfahani–Kuhn 结论（sup_Q CVaR^Q = CVaR^{\hat{P}} + \rho \|x_k\|_2），并用 3-4-5 直角三角形
- *   可视化两期保守上界推广 \rho(\|x_t\|_2 + 0.80\|x_{t+1}\|_2)。
+ * Section 3.3.5 (Part 1: Pure Single-Period Strong Duality) — 3-Act, 28.0s 3Blue1Brown Cinema (Wave R19)
+ * 本幕唯一使命：不做推导，用实时因子乘积驱动的"上下界夹逼"锁定最坏增量 0.025，经由堆叠块→符号升级
+ *   无缝过渡到单期 Esfahani–Kuhn 定理，并将 \text{CVaR}^{\hat{P}} + \rho\|x_k\|_2 0px 交接给 s69。
  *
  * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
  *
- * Act 1 (p = 0.00..0.20, 6.4 s): 内层是无穷维的
- *   - Exact 0px incoming handoff from s62 (GOLD disk (200, 230), r = 90, x_k, \delta^*, 0.025)
- *     transitions into VIOLET Wasserstein ball (200, 230), r = 120 + 14 AMBER distributions;
- *     right stage displays Minimax \sup_Q (crimson underline) + Strong Duality & §3.1 RU example.
- *
- * Act 2 (p = 0.20..0.66, 14.7 s): 复用前两幕原件的上下界夹逼
- *   - Phase 2a (0.20..0.38): Lower bound (>= 0.025) — callbacks to s62 Panel 1 (300-pt cloud)
- *     + Panel 2 (300-bar histogram) + compliance proof pushing lower-bound bar from 0 to 0.025.
- *   - Phase 2b (0.38..0.55): Upper bound (<= 0.025) — Lock 1 callback to s62 Panel 3 plateau
- *     (<= 0.05) x Lock 2 callback to s63 Cauchy-Schwarz circle (<= 0.50) pushing GOLD clamp down.
- *   - Phase 2c (0.55..0.66): Pinch contact at 0.025 (GOLD flash + shake) + VIOLET ball collapses
- *     into GOLD disk (200, 230), r = 90 locking onto \delta^*.
- *
- * Act 3A (p = 0.66..0.78, 3.8 s): Esfahani & Kuhn (2018) 单期定理与 \sup_Q 变形
- * Act 3B (p = 0.78..0.93, 4.8 s): 两期推广几何（3-4-5 直角三角形 + 展开比长条 + 保守上界链）
- * Act 3C (p = 0.93..1.00, 2.2 s): 0px 交接 s65（GOLD 3D 圆锥切片落成 y = 0.05|x|，尖点 (330, 300)）
+ * Act 1 (p = 0.00..0.20, 5.6 s): 0px 承接 s62 + VIOLET 分布球 + 极小极大 \sup_Q + 强对偶定义
+ * Act 2 (p = 0.20..0.66, 12.9 s): 实时因子乘积驱动的上下界夹逼 (yOfVal 单一映射, axX = 556)
+ *   - Phase 2a (0.20..0.38): 下界 barTopY = yOfVal(d_cur * 0.50) (s62 云图+直方图回调, 0.0000 -> 0.0250)
+ *   - Phase 2b (0.38..0.58): 上界 plateY = yOfVal(D_ub * S_ub) 两步收紧:
+ *       0.390..0.470 Lock 1 压低 D_ub: 0.070 -> 0.050 (U: 0.0490 -> 0.0350, 停顿 0.470..0.488)
+ *       0.488..0.576 Lock 2 收紧 S_ub: 0.70  -> 0.50  (U: 0.0350 -> 0.0250, 精准夹逼)
+ *   - Phase 2c (0.58..0.66): 0.0250 夹逼锁死 + 无穷分布球坍缩入 GOLD 圆盘 (200,230) r=90
+ * Act 3 (p = 0.66..1.00, 9.5 s): 无缝视觉桥 -> Esfahani–Kuhn 定理 -> 单层最小化 -> 0px 交接 s69
+ *   - 0.66..0.75: GOLD 0.025 块滑行至 x=180 叠在 CYAN 名义 CVaR 上
+ *   - 0.75..0.85: 0.025 -> 0.05 x 0.50 -> \rho ||x_k||_2 -> Esfahani & Kuhn (2018)
+ *   - 0.85..0.94: \min \sup_Q CVaR^Q => \min [CVaR^{\hat{P}} + \rho ||x_k||_2]
+ *   - 0.94..1.00: \text{CVaR}^{\hat{P}} + \rho\|x_k\|_2 滑至顶部居中 (390, 56), size 15.5, 0px 交接 s69
  *
  * Registers: window.SCENE_STUDIO['w-sec33-05-duality-collapse']
  */
@@ -33,7 +28,7 @@
 
   var WORLD_W = 780;
   var WORLD_H = 440;
-  var DURATION = 32.0;
+  var DURATION = 28.0;
 
   // Visual Bible §1.2 strict color-to-math mapping (never reused across objects)
   var C = {
@@ -61,7 +56,7 @@
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
 
-  // Exact 32.0s subtitles covering [0.00, 1.01) seamlessly across Act 1, 2, 3A, 3B, 3C
+  // Exact 28.0s single-period subtitles covering [0.00, 1.01) seamlessly
   var SUBTITLES = [
     {
       p0: 0.00, p1: 0.10,
@@ -73,27 +68,31 @@
     },
     {
       p0: 0.20, p1: 0.38,
-      text: '下界（可达到）：复用 §3.3.4 把最差 15 个情景沿 $\\delta^*$ 各移 $0.05$，合规且实测 $\\Delta\\text{CVaR} = 0.025$。'
+      text: '下界（可达到）：复用 §3.3.4 构造合法分布 $Q^*$，尾点移 $d \\to 0.05$，实时把增损推上 $0.0250$。'
     },
     {
-      p0: 0.38, p1: 0.55,
-      text: '上界（超不过）：§3.3.4 保证尾部等效位移 $\\le 0.05$，§3.3.3 保证单位位移增损 $\\le 0.50$，乘积封顶 $0.025$。'
+      p0: 0.38, p1: 0.488,
+      text: '上界第①步：§3.3.4 封顶线把位移上界 $D_{\\text{ub}}$ 从 $0.070$ 压到 $0.050$，乘积上界先降到 $0.0350$。'
     },
     {
-      p0: 0.55, p1: 0.66,
-      text: '上下界在 $0.025$ 处精确重合，无穷多个分布坍缩为 $\\rho$ 圆盘，结论不含任何近似。'
+      p0: 0.488, p1: 0.58,
+      text: '上界第②步：§3.3.3 将方向界 $S_{\\text{ub}}$ 从 $0.70$ 收紧到欧氏长度 $0.50$，乘积精准压到 $0.0250$。'
     },
     {
-      p0: 0.66, p1: 0.78,
-      text: 'Esfahani–Kuhn 定理：最坏 CVaR = 名义 CVaR + $\\rho\\|x_k\\|_2$，$\\sup_Q$ 消失，化为单层最小化。'
+      p0: 0.58, p1: 0.66,
+      text: '上下界在 $0.0250$ 处精确重合，无穷多个分布坍缩为 $\\rho$ 圆盘，结论不含任何近似。'
     },
     {
-      p0: 0.78, p1: 0.93,
-      text: '推广到两期：用三角形不等式 $\\sqrt{a^2+b^2} \\le a + b$ 并对齐折扣 $0.80$，拆成保守上界 $\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$。'
+      p0: 0.66, p1: 0.75,
+      text: '把锁定的最坏增量 $0.025$ 直接叠回名义风险 $\\text{CVaR}^{\\hat{P}}$ 上，得到最坏总风险。'
     },
     {
-      p0: 0.93, p1: 1.01,
-      text: '把 $\\rho\\|x\\|_2$ 沿一维切开，得到原点带尖点的 V 形图 $y = 0.05|x|$，下一幕看它为何能锁零仓位。'
+      p0: 0.75, p1: 0.85,
+      text: '把 $0.025$ 拆为 $0.05 \\times 0.50$ 并升级为一般符号 $\\rho\\|x_k\\|_2$，即 Esfahani–Kuhn 精确强对偶定理。'
+    },
+    {
+      p0: 0.85, p1: 1.01,
+      text: '$\\sup_Q$ 彻底消失，单期极小极大化为单层最小化 $\\text{CVaR}^{\\hat{P}} + \\rho\\|x_k\\|_2$；下一幕推广到两期目标。'
     }
   ];
 
@@ -133,7 +132,6 @@
     }
   }
 
-  // Borderless feathered radial dark halo (Visual Bible §1.1, feather >= 16px)
   function drawSoftHalo(ctx, cx, cy, rx, ry, maxAlpha) {
     var r = Math.max(rx || 32, ry || 18, 22);
     ctx.save();
@@ -323,7 +321,6 @@
 
   var HISTOS = buildMiniHistograms();
 
-  // Deterministic Callback Data mirroring s62 Panel 1 (300-pt cloud) & Panel 2 (300-bar hist)
   function buildCallbackCloud() {
     var seed = 20261227;
     function rand() {
@@ -494,14 +491,14 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Act 2 Phase 2a Callback: s62 Panel 1 (300-pt cloud) + Panel 2 (300-bar hist)
+  // Act 2a Callback: s62 Panel 1 (300-pt cloud) + Panel 2 (300-bar hist)
+  // Driven strictly by live dCur in [0.000, 0.050] and lbVal = dCur * 0.50
   // ---------------------------------------------------------------------------
-  function drawPhase2aLowerCallbacks(ctx, alpha, moveT, axX, barTopY) {
+  function drawPhase2aLowerCallbacks(ctx, alpha, moveT, dCur, lbVal, axX, barTopY) {
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalAlpha *= clamp01(alpha);
 
-    // 1. Top-Left: Mini 2D 300-point cloud
     var cCx = 136;
     var cCy = 150;
     ctx.strokeStyle = 'rgba(148,163,184,0.26)';
@@ -552,11 +549,10 @@
       ctx.fill();
     }
 
-    dm(ctx, '285 点不动，最差 15 点移 $0.05$', 136, 232, {
+    dm(ctx, '285 点不动，最差 15 点移 $' + dCur.toFixed(3) + '$', 136, 232, {
       size: 10.8, color: C.crimsonBright, align: 'center', baseline: 'middle'
     });
 
-    // 2. Bottom-Left: Mini 300-bar sorted loss histogram
     var hBaseY = 374;
     ctx.strokeStyle = C.axis;
     ctx.lineWidth = 1.1;
@@ -630,15 +626,14 @@
     ctx.stroke();
     ctx.restore();
 
-    dm(ctx, '$\\text{CVaR}_{0.95}$ 抬升 $+0.025$', 42, curCvarY - 12, {
-      size: 10.5, color: C.cyanBright, align: 'left', baseline: 'middle'
+    dm(ctx, '$\\text{CVaR}_{0.95}$ 抬升 $+' + lbVal.toFixed(4) + '$', 42, curCvarY - 12, {
+      size: 10.4, color: C.cyanBright, align: 'left', baseline: 'middle'
     });
     dm(ctx, '排序损失直方图（15 尾柱齐升）', 136, 392, {
       size: 10.8, color: C.muted, align: 'center', baseline: 'middle'
     });
 
-    // 3. Middle-Left Proof Strip
-    var proofA = easeOutCubic(seg(moveT, 0.15, 0.80));
+    var proofA = easeOutCubic(seg(moveT, 0.12, 0.72));
     if (proofA > 0.01) {
       dm(ctx, '合规检验（在分布球内）：', 256, 124, {
         size: 11.4, color: C.violetBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: proofA
@@ -649,15 +644,14 @@
 
       drawHairline(ctx, 256, 464, 180, 0.28 * proofA);
 
-      dm(ctx, '合法分布 $Q^*$ 实测增损：', 256, 206, {
-        size: 11.4, color: C.cyanBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: proofA
+      dm(ctx, '合法分布 $Q^*$ 实测增损（$d = ' + dCur.toFixed(3) + '$）：', 256, 206, {
+        size: 11.2, color: C.cyanBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: proofA
       });
-      dm(ctx, '$\\Delta\\text{CVaR} = 0.05 \\times 0.50 = 0.025$', 256, 234, {
-        size: 12.2, color: C.cyanBright, align: 'left', baseline: 'middle', alpha: proofA
+      dm(ctx, '$\\Delta\\text{CVaR} = ' + dCur.toFixed(3) + ' \\times 0.50 = ' + lbVal.toFixed(4) + '$', 256, 234, {
+        size: 12.0, color: C.cyanBright, align: 'left', baseline: 'middle', alpha: proofA
       });
     }
 
-    // 4. Luminous Dashed CYAN Beam routed cleanly UNDER $0.025$ tick (y = 228)
     if (moveT > 0.05) {
       var beamA = easeOutCubic(seg(moveT, 0.05, 0.35));
       var bx1 = 238;
@@ -696,35 +690,40 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Act 2 Phase 2b Callback: Lock 1 (s62 Plateau) x Lock 2 (s63 Cauchy-Schwarz)
+  // Act 2b Callback: Two-Stage Live Factor Tightening U(t) = D_ub(t) x S_ub(t)
   // ---------------------------------------------------------------------------
-  function drawPhase2bUpperCallbacks(ctx, alpha, traceT, snapT, axX, plateY) {
+  function drawPhase2bUpperCallbacks(ctx, alpha, t2b1, t2b2, dUb, sUb, axX, plateY) {
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalAlpha *= clamp01(alpha);
 
-    // Lock 1 Top: s62 Panel 3 Plateau Curve
     var pL = 62;
     var pR = 224;
     var pB = 192;
     var pT = 92;
     function yOfShift(val) {
-      return pB - (val / 0.06) * (pB - pT);
+      return pB - (val / 0.078) * (pB - pT);
     }
-    var ceilY = yOfShift(0.05);
+    var ceilY = yOfShift(0.050);
+    var curDubY = yOfShift(dUb);
 
     ctx.strokeStyle = C.axis;
     ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(pL, pT - 4);
+    ctx.moveTo(pL, pT - 6);
     ctx.lineTo(pL, pB);
     ctx.lineTo(pR + 6, pB);
     ctx.stroke();
 
+    if (ceilY - curDubY > 0.8) {
+      ctx.fillStyle = 'rgba(247,183,49,0.10)';
+      ctx.fillRect(pL + 1, curDubY, pR - pL - 1, ceilY - curDubY);
+    }
+
     ctx.save();
-    ctx.strokeStyle = C.gold;
-    ctx.lineWidth = 1.35;
-    setDashSafe(ctx, [4, 3]);
+    ctx.strokeStyle = 'rgba(247,183,49,0.42)';
+    ctx.lineWidth = 1.0;
+    setDashSafe(ctx, [3, 3]);
     ctx.beginPath();
     ctx.moveTo(pL, ceilY);
     ctx.lineTo(pR, ceilY);
@@ -732,14 +731,29 @@
     setDashSafe(ctx, []);
     ctx.restore();
 
+    ctx.save();
+    ctx.strokeStyle = C.goldBright;
+    ctx.lineWidth = 2.0;
+    ctx.shadowColor = C.gold;
+    ctx.shadowBlur = 9;
+    ctx.beginPath();
+    ctx.moveTo(pL, curDubY);
+    ctx.lineTo(pR, curDubY);
+    ctx.stroke();
+    ctx.restore();
+
+    if (t2b1 > 0.02 && t2b1 < 0.98) {
+      drawArrow(ctx, pR - 24, curDubY - 14, pR - 24, curDubY - 2, C.goldBright, 1.5, 5, null);
+    }
+
     dm(ctx, '$0.05$', pL - 6, ceilY, {
       size: 9.8, color: C.goldBright, align: 'right', baseline: 'middle'
     });
     dm(ctx, '$0$', pL - 6, pB, {
       size: 9.5, color: C.muted, align: 'right', baseline: 'middle'
     });
-    dm(ctx, '封顶 $\\rho = 0.05$', pR, ceilY - 12, {
-      size: 10, color: C.goldBright, align: 'right', baseline: 'middle'
+    dm(ctx, '$D_{\\text{ub}} = ' + dUb.toFixed(3) + '$', pR, 82, {
+      size: 10.4, color: C.goldBright, align: 'right', baseline: 'middle', weight: 'bold'
     });
 
     var mPts = [
@@ -765,37 +779,28 @@
       });
     }
 
-    var segCount = mPts.length - 1;
-    var prog = traceT * segCount;
     ctx.save();
     ctx.strokeStyle = C.gold;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.0;
     ctx.shadowColor = C.gold;
-    ctx.shadowBlur = 8;
+    ctx.shadowBlur = 7;
     ctx.beginPath();
     ctx.moveTo(mPts[0].x, mPts[0].y);
-    for (var si = 0; si < segCount; si++) {
-      var f = clamp01(prog - si);
-      if (f <= 0) break;
-      var a = mPts[si];
-      var b = mPts[si + 1];
-      ctx.lineTo(lerp(a.x, b.x, f), lerp(a.y, b.y, f));
+    for (var si = 1; si < mPts.length; si++) {
+      ctx.lineTo(mPts[si].x, mPts[si].y);
     }
     ctx.stroke();
     ctx.restore();
 
-    if (prog >= 3.0) {
-      drawGlowDot(ctx, mPts[3].x, mPts[3].y, 3.6, C.goldBright, 0.72);
-    }
+    drawGlowDot(ctx, mPts[3].x, mPts[3].y, 3.4, C.goldBright, 0.72);
 
-    dm(ctx, '① 来自 §3.3.4（任意分配额度 $0.75$）', 252, 124, {
+    dm(ctx, '① 来自 §3.3.4（收紧尾部平移上限）', 252, 120, {
       size: 11.2, color: C.slate, align: 'left', baseline: 'middle'
     });
-    dm(ctx, '尾部等效位移 $\\le \\rho = 0.05$', 252, 152, {
+    dm(ctx, '$D_{\\text{ub}} = ' + dUb.toFixed(3) + (t2b1 > 0.96 ? ' = \\rho$' : '\\ (\\rightarrow 0.050)$'), 252, 148, {
       size: 12.6, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold'
     });
 
-    // Glowing × operator
     ctx.save();
     var xBloom = ctx.createRadialGradient(348, 224, 2, 348, 224, 26);
     xBloom.addColorStop(0, 'rgba(247,183,49,0.26)');
@@ -809,10 +814,11 @@
       size: 18, color: C.goldBright, align: 'center', baseline: 'middle', weight: 'bold'
     });
 
-    // Lock 2 Bottom: s63 Cauchy-Schwarz Circle
     var cCx2 = 142;
     var cCy2 = 326;
-    var cR2 = 46;
+    var cR2 = 42;
+    var rL1Max = cR2 * (0.70 / 0.50);
+    var rCurSub = cR2 * (sUb / 0.50);
     var phi0 = Math.atan2(-0.6, -0.8);
 
     ctx.fillStyle = 'rgba(52,211,153,0.045)';
@@ -821,10 +827,29 @@
     ctx.lineWidth = 1.0;
     ctx.beginPath();
     ctx.moveTo(64, cCy2);
-    ctx.lineTo(220, cCy2);
+    ctx.lineTo(222, cCy2);
     ctx.moveTo(cCx2, 260);
-    ctx.lineTo(cCx2, 384);
+    ctx.lineTo(cCx2, 390);
     ctx.stroke();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148,163,184,0.26)';
+    ctx.lineWidth = 1.0;
+    setDashSafe(ctx, [3, 4]);
+    ctx.beginPath();
+    ctx.arc(cCx2, cCy2, rL1Max, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (rCurSub - cR2 > 0.6) {
+      ctx.strokeStyle = C.emeraldBright;
+      ctx.lineWidth = 1.6;
+      setDashSafe(ctx, [5, 3]);
+      ctx.beginPath();
+      ctx.arc(cCx2, cCy2, rCurSub, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    setDashSafe(ctx, []);
+    ctx.restore();
 
     ctx.save();
     ctx.fillStyle = 'rgba(247,183,49,0.08)';
@@ -836,14 +861,14 @@
     ctx.stroke();
     ctx.restore();
 
-    var xk2X = cCx2 + (-0.8) * 68;
-    var xk2Y = cCy2 + (-0.6) * 68;
+    var xk2X = cCx2 + (-0.8) * 62;
+    var xk2Y = cCy2 + (-0.6) * 62;
     drawArrow(ctx, cCx2, cCy2, xk2X, xk2Y, C.emerald, 2.2, 7.5, C.emerald);
     dm(ctx, '$x_k$', xk2X - 8, xk2Y - 6, {
-      size: 11.2, color: C.emeraldBright, align: 'right', baseline: 'middle'
+      size: 11.0, color: C.emeraldBright, align: 'right', baseline: 'middle'
     });
 
-    var thetaRad = lerp(1.92, 0.0, snapT);
+    var thetaRad = lerp(1.92, 0.0, t2b2);
     var curAng = phi0 + thetaRad;
     var delX = cCx2 + Math.cos(curAng) * cR2;
     var delY = cCy2 + Math.sin(curAng) * cR2;
@@ -867,30 +892,32 @@
     drawArrow(ctx, cCx2, cCy2, delX, delY, C.magenta, 2.2, 7.5, C.magenta);
     drawGlowDot(ctx, delX, delY, 3.0, C.magentaBright, 0.65);
 
-    if (snapT > 0.72) {
-      var lockA = easeOutCubic(seg(snapT, 0.72, 1.0));
+    dm(ctx, '$S_{\\text{ub}} = ' + sUb.toFixed(2) + '$', 206, 272, {
+      size: 10.4, color: C.emeraldBright, align: 'left', baseline: 'middle', weight: 'bold'
+    });
+    if (t2b2 > 0.72) {
+      var lockA = easeOutCubic(seg(t2b2, 0.72, 1.0));
       dm(ctx, '$\\delta^*$', delX - 10, delY + 14, {
-        size: 11.2, color: C.magentaBright, align: 'right', baseline: 'middle', alpha: lockA
+        size: 11.0, color: C.magentaBright, align: 'right', baseline: 'middle', alpha: lockA
       });
-      dm(ctx, '$\\theta = 0°$', cCx2 + cR2 + 6, cCy2 - 14, {
-        size: 10.5, color: C.goldBright, align: 'left', baseline: 'middle', alpha: lockA
+      dm(ctx, '$\\theta = 0°$', cCx2 + cR2 + 6, cCy2 + 16, {
+        size: 10.2, color: C.goldBright, align: 'left', baseline: 'middle', alpha: lockA
       });
     }
 
-    dm(ctx, '② 来自 §3.3.3（任意扰动方向 $\\theta$）', 252, 298, {
-      size: 11.2, color: C.slate, align: 'left', baseline: 'middle'
+    dm(ctx, '② 来自 §3.3.3（粗界 $0.70 \\rightarrow$ 欧氏界 $0.50$）', 252, 298, {
+      size: 11.0, color: C.slate, align: 'left', baseline: 'middle'
     });
-    dm(ctx, '单位位移增损 $\\le \\|x_k\\|_2 = 0.50$', 252, 326, {
+    dm(ctx, '$S_{\\text{ub}} = ' + sUb.toFixed(2) + (t2b2 > 0.96 ? ' = \\|x_k\\|_2$' : '\\ (\\rightarrow 0.50)$'), 252, 326, {
       size: 12.4, color: C.emeraldBright, align: 'left', baseline: 'middle', weight: 'bold'
     });
 
-    // Luminous Dashed GOLD Connector Beam arcing cleanly ABOVE $0.025$ tick (y = 228)
-    var beamT = easeOutCubic(seg(snapT, 0.25, 0.85));
+    var beamT = easeOutCubic(seg(Math.max(t2b1, t2b2), 0.05, 0.45));
     if (beamT > 0.01) {
       var mergeX = 472;
       var mergeY = 224;
       var targetX = axX - 18;
-      var targetY = Math.min(210, plateY - 6);
+      var targetY = Math.min(210, plateY - 4);
 
       ctx.save();
       ctx.globalAlpha *= beamT * 0.88;
@@ -901,8 +928,8 @@
       setDashSafe(ctx, [5, 4]);
 
       ctx.beginPath();
-      ctx.moveTo(430, 152);
-      ctx.quadraticCurveTo(mergeX, 152, mergeX, mergeY);
+      ctx.moveTo(430, 148);
+      ctx.quadraticCurveTo(mergeX, 148, mergeX, mergeY);
       ctx.stroke();
 
       ctx.beginPath();
@@ -932,398 +959,305 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Act 3B (p = 0.780..0.929): Visual Two-Period Promotion (3-4-5 Right Triangle)
+  // Act 3 (p = 0.660..1.000, 9.5 s): Unbroken Visual Bridge -> Theorem -> 0px Handoff to s69
+  //   0.66..0.75: Pinched GOLD 0.025 block glides from axX=556 onto CYAN CVaR^{\hat{P}} at x=180
+  //   0.75..0.85: 0.025 -> 0.05 x 0.50 -> \rho ||x_k||_2 -> Esfahani & Kuhn (2018)
+  //   0.85..0.94: \min \sup_Q CVaR^Q => \min [CVaR^{\hat{P}} + \rho ||x_k||_2]
+  //   0.94..1.00: CVaR^{\hat{P}} + \rho ||x_k||_2 glides smoothly to centered top (390, 56), size 15.5
   // ---------------------------------------------------------------------------
-  function drawAct3BTwoPeriodPromotion(ctx, p) {
-    var bIn = easeOutCubic(seg(p, 0.780, 0.798));
-    var bOut = 1 - easeInOutCubic(seg(p, 0.916, 0.929));
-    var bA = bIn * bOut;
-    if (bA <= 0.005) return;
+  function drawAct3BridgeAndHandoff(ctx, p) {
+    var slideT = easeInOutCubic(seg(p, 0.660, 0.704));
+    var baseIn = easeOutCubic(seg(p, 0.666, 0.696));
+    var rightIn = easeOutCubic(seg(p, 0.680, 0.712));
 
-    var triGrow = easeOutCubic(seg(p, 0.786, 0.818));
-    var unfoldT = easeInOutCubic(seg(p, 0.822, 0.860));
-    var step1A = easeOutCubic(seg(p, 0.792, 0.818));
-    var step2A = easeOutCubic(seg(p, 0.826, 0.856));
-    var step3A = easeOutCubic(seg(p, 0.860, 0.888));
-    var footA = easeOutCubic(seg(p, 0.878, 0.904));
+    // Cleanly retire non-handoff elements BEFORE hero formula glides to top center (zero overlap)
+    var restOut = 1 - easeInOutCubic(seg(p, 0.934, 0.952));
+    var handoffT = easeInOutCubic(seg(p, 0.954, 0.986));
 
-    ctx.save();
-    ctx.globalAlpha *= bA;
-
-    // Subtle vertical divider between Left Triangle Stage and Right Algebraic Chain
-    drawVertHairline(ctx, 344, 78, 386, 0.22);
-
-    // =========================================================================
-    // LEFT HALF (x = 46..332, y = 96..382): 3-4-5 Right Triangle + Comparison Bars
-    // =========================================================================
-    // Right-angle vertex B = (128, 248); A = (280, 248) (a = 0.40 => 152 px);
-    // C = (128, 134) (b = 0.30 => 114 px); Hypotenuse AC = 190 px (0.50).
-    var bx = 128;
-    var by = 248;
-    var ax = 280;
-    var ay = 248;
-    var cx = 128;
-    var cy = 134;
-
-    // Subtle shaded interior of right triangle
-    if (triGrow > 0.1) {
+    // --- Left Stack Visual (x = 180): CYAN Nominal Block + Sliding/Docked GOLD Block ---
+    if (restOut > 0.005) {
       ctx.save();
-      ctx.globalAlpha *= triGrow * 0.85;
-      ctx.fillStyle = 'rgba(245,158,11,0.06)';
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.lineTo(lerp(bx, ax, triGrow), by);
-      ctx.lineTo(bx, lerp(by, cy, triGrow));
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
+      ctx.globalAlpha *= restOut;
 
-    // EMERALD horizontal leg a = ||x_t||_2 = 0.40
-    var curAx = lerp(bx, ax, triGrow);
-    ctx.save();
-    ctx.strokeStyle = C.emerald;
-    ctx.lineWidth = 2.8;
-    ctx.lineCap = 'round';
-    ctx.shadowColor = C.emerald;
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.lineTo(curAx, ay);
-    ctx.stroke();
-    ctx.restore();
+      var stackCx = 180;
+      var stackW = 72;
+      var baseYBot = 356;
+      var baseH = 126;
+      var baseYTop = baseYBot - baseH; // 230
 
-    // CYAN vertical leg b = ||x_{t+1}||_2 = 0.30
-    var curCy = lerp(by, cy, triGrow);
-    ctx.save();
-    ctx.strokeStyle = C.cyan;
-    ctx.lineWidth = 2.8;
-    ctx.lineCap = 'round';
-    ctx.shadowColor = C.cyan;
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.lineTo(cx, curCy);
-    ctx.stroke();
-    ctx.restore();
+      if (baseIn > 0.01) {
+        ctx.save();
+        ctx.globalAlpha *= baseIn;
+        var cGrad = ctx.createLinearGradient(stackCx, baseYBot, stackCx, baseYTop);
+        cGrad.addColorStop(0, 'rgba(34,211,238,0.22)');
+        cGrad.addColorStop(1, 'rgba(34,211,238,0.44)');
+        ctx.fillStyle = cGrad;
+        ctx.fillRect(stackCx - stackW * 0.5, baseYTop, stackW, baseH);
 
-    // Right-angle square marker at B = (128, 248)
-    if (triGrow > 0.35) {
-      var sqA = easeOutCubic(seg(triGrow, 0.35, 0.85));
-      ctx.save();
-      ctx.globalAlpha *= sqA * 0.75;
-      ctx.strokeStyle = C.slate;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(bx + 12, by);
-      ctx.lineTo(bx + 12, by - 12);
-      ctx.lineTo(bx, by - 12);
-      ctx.stroke();
-      ctx.restore();
-    }
+        ctx.strokeStyle = C.cyan;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(stackCx - stackW * 0.5, baseYTop, stackW, baseH);
+        ctx.restore();
 
-    // Glowing AMBER hypotenuse sqrt(a^2 + b^2) = 0.50
-    if (triGrow > 0.35) {
-      var hypT = easeOutCubic(seg(triGrow, 0.35, 1.0));
-      var hx = lerp(cx, ax, hypT);
-      var hy = lerp(cy, ay, hypT);
-      ctx.save();
-      ctx.strokeStyle = C.amberBright;
-      ctx.lineWidth = 2.8;
-      ctx.lineCap = 'round';
-      ctx.shadowColor = C.amber;
-      ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(hx, hy);
-      ctx.stroke();
-      ctx.restore();
-
-      drawGlowDot(ctx, cx, cy, 3.2, C.cyanBright, 0.6);
-      drawGlowDot(ctx, ax, ay, 3.2, C.emeraldBright, 0.6);
-    }
-
-    // Crisp triangle labels (strictly clear of all triangle edges & right half)
-    dm(ctx, '$a = \\|x_t\\|_2 = 0.40$（当期仓位）', 204, 268, {
-      size: 11.0, color: C.emeraldBright, align: 'center', baseline: 'middle', alpha: triGrow
-    });
-    dm(ctx, '$b = \\|x_{t+1}\\|_2$', 118, 178, {
-      size: 10.8, color: C.cyanBright, align: 'right', baseline: 'middle', alpha: triGrow
-    });
-    dm(ctx, '$= 0.30$（次期）', 118, 198, {
-      size: 10.4, color: C.cyan, align: 'right', baseline: 'middle', alpha: triGrow
-    });
-    if (triGrow > 0.55) {
-      var hypLblA = easeOutCubic(seg(triGrow, 0.55, 1.0));
-      dm(ctx, '$\\sqrt{a^2+b^2} = 0.50$', 216, 142, {
-        size: 11.4, color: C.amberBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: hypLblA
-      });
-      dm(ctx, '4 维联合长度', 216, 162, {
-        size: 10.4, color: C.amber, align: 'left', baseline: 'middle', alpha: hypLblA
-      });
-    }
-
-    // Live Length-Comparison Bars below triangle (y = 302..382): sqrt(a^2+b^2) = 0.50 <= a+b = 0.70
-    var barX = 48;
-    var barScale = 310; // 0.50 -> 155px (ends 203), 0.70 -> 217px (ends 265)
-    var wHyp = 0.50 * barScale; // 155
-    var wA = 0.40 * barScale;   // 124
-    var wB = 0.30 * barScale;   // 93
-    var wSum = wA + wB;         // 217
-
-    // Bar 1: AMBER hypotenuse = 0.50
-    dm(ctx, '斜边 $\\sqrt{a^2+b^2} = 0.50$', barX, 304, {
-      size: 10.8, color: C.amberBright, align: 'left', baseline: 'middle', alpha: triGrow
-    });
-    ctx.save();
-    ctx.fillStyle = C.amber;
-    ctx.shadowColor = C.amber;
-    ctx.shadowBlur = 7;
-    ctx.fillRect(barX, 315, wHyp * triGrow, 12);
-    ctx.restore();
-
-    // Bar 2: Unfolding legs a + b = 0.70 (visibly longer than 0.50!)
-    if (unfoldT > 0.01) {
-      var curSumW = lerp(wHyp, wSum, unfoldT);
-      var aDraw = Math.min(wA, curSumW);
-      var bDraw = Math.max(0, curSumW - wA);
-
-      // Vertical dashed comparison guide at x = barX + wHyp (0.50)
-      ctx.save();
-      ctx.globalAlpha *= unfoldT * 0.55;
-      ctx.strokeStyle = C.amberBright;
-      ctx.lineWidth = 1.0;
-      setDashSafe(ctx, [3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(barX + wHyp, 314);
-      ctx.lineTo(barX + wHyp, 376);
-      ctx.stroke();
-      setDashSafe(ctx, []);
-      ctx.restore();
-
-      dm(ctx, '两直角边之和 $a + b = 0.70$', barX, 344, {
-        size: 10.8, color: C.goldBright, align: 'left', baseline: 'middle', alpha: unfoldT
-      });
-
-      // Split EMERALD (a) + VIOLET/GOLD (b) bar visibly extending beyond 0.50 guide
-      ctx.save();
-      ctx.globalAlpha *= unfoldT;
-      ctx.fillStyle = C.emerald;
-      ctx.fillRect(barX, 356, aDraw, 12);
-      if (bDraw > 0.5) {
-        var gLeg = ctx.createLinearGradient(barX + wA, 356, barX + wSum, 356);
-        gLeg.addColorStop(0, C.violet);
-        gLeg.addColorStop(1, C.gold);
-        ctx.fillStyle = gLeg;
-        ctx.fillRect(barX + wA, 356, bDraw, 12);
-      }
-      ctx.restore();
-
-      if (unfoldT > 0.55) {
-        var ineqA = easeOutCubic(seg(unfoldT, 0.55, 1.0));
-        dm(ctx, '$+0.20$', barX + wSum + 8, 362, {
-          size: 10.4, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: ineqA
+        dm(ctx, '$\\text{CVaR}^{\\hat{P}}$', stackCx, baseYTop + baseH * 0.5, {
+          size: 14, color: C.cyanBright, align: 'center', baseline: 'middle', weight: 'bold', alpha: baseIn
+        });
+        dm(ctx, '名义风险', stackCx, baseYBot + 20, {
+          size: 11.8, color: C.cyanBright, align: 'center', baseline: 'middle', alpha: baseIn
         });
       }
-    }
 
-    // =========================================================================
-    // RIGHT HALF (x = 362..754, y = 84..376): Conservative Upper-Bound Chain
-    // =========================================================================
-    var rx = 362;
-
-    // Header (y = 88)
-    dm(ctx, '推广到两期（5 日权 $0.25$ + 10 日权 $0.75$）', rx, 88, {
-      size: 13.0, color: C.text, align: 'left', baseline: 'middle', weight: 'bold'
-    });
-    drawHairline(ctx, rx, 738, 112, 0.24);
-
-    // Step 1 (y = 144): Joint exact worst case
-    if (step1A > 0.01) {
-      dm(ctx, '联合最坏：$\\rho[0.25\\,a + 0.75\\sqrt{a^2+b^2}] = 0.02375$', rx, 144, {
-        size: 12.0, color: C.amberBright, align: 'left', baseline: 'middle', alpha: step1A
-      });
-    }
-
-    // Step 2 (y = 200): Triangle inequality relaxation
-    if (step2A > 0.01) {
-      dm(ctx, '$\\le\\ \\rho[0.25\\,a + 0.75(a+b)] = \\rho(a + 0.75\\,b) = 0.03125$', rx, 200, {
-        size: 11.8, color: C.violetBright, align: 'left', baseline: 'middle', alpha: step2A
-      });
-    }
-
-    // Step 3 (y = 258): GOLD Hero Glow (0.75 -> 0.80 aligned with beta_cost2)
-    if (step3A > 0.01) {
-      ctx.save();
-      ctx.globalAlpha *= step3A;
-      var s3Bloom = ctx.createRadialGradient(rx + 150, 258, 6, rx + 150, 258, 130);
-      s3Bloom.addColorStop(0, 'rgba(247,183,49,0.20)');
-      s3Bloom.addColorStop(1, 'rgba(247,183,49,0)');
-      ctx.fillStyle = s3Bloom;
-      ctx.beginPath();
-      ctx.ellipse(rx + 150, 258, 150, 30, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      dm(ctx, '$\\le\\ \\rho(\\|x_t\\|_2 + 0.80\\,\\|x_{t+1}\\|_2) = 0.03200$', rx, 258, {
-        size: 13.4, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: step3A
-      });
-    }
-
-    // Bottom Gloss (y = 312) & Footer (y = 346)
-    if (footA > 0.01) {
-      drawHairline(ctx, rx, 738, 288, 0.22 * footA);
-      dm(ctx, '保守上界：与次期换手折扣 $\\beta_{\\text{cost2}} = 0.80$ 统一', rx, 312, {
-        size: 11.5, color: C.slate, align: 'left', baseline: 'middle', alpha: footA
-      });
-      dm(ctx, '拆成两只独立 2D 圆锥，宁可多防、绝不低估', rx, 346, {
-        size: 11.8, color: C.gold, align: 'left', baseline: 'middle', weight: 'bold', alpha: footA
-      });
-    }
-
-    ctx.restore();
-  }
-
-  // ---------------------------------------------------------------------------
-  // Act 3C (p = 0.930..1.000): Outgoing Handoff to s65 (exact 0px match: apex (330, 300))
-  // ---------------------------------------------------------------------------
-  function drawHandoffConeToV(ctx, p) {
-    // Exact Scene 6 geometry: apex (330, 300), x scale 260 px/unit, y scale 5000 px/unit
-    // x in [-1.0, 0.6] => px x in [70, 486]; y = 0.05|x| => (70, 50) -> (330, 300) -> (486, 150)
-    var apexX = 330;
-    var apexY = 300;
-    var scaleX = 260;
-    var scaleY = 5000;
-
-    var coneIn = easeOutCubic(seg(p, 0.930, 0.950));
-    var sliceT = easeInOutCubic(seg(p, 0.946, 0.970));
-    var coneOut = 1 - easeInOutCubic(seg(p, 0.966, 0.988));
-    var coneA = coneIn * coneOut;
-
-    var vSolid = easeInOutCubic(seg(p, 0.954, 0.986));
-    var axisA = easeOutCubic(seg(p, 0.964, 0.988));
-
-    if (axisA > 0.01) {
-      ctx.save();
-      ctx.globalAlpha *= axisA;
-      ctx.strokeStyle = 'rgba(148,163,184,0.42)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(58, apexY);
-      ctx.lineTo(506, apexY);
-      ctx.moveTo(apexX, 338);
-      ctx.lineTo(apexX, 38);
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(148,163,184,0.55)';
-      ctx.beginPath();
-      ctx.moveTo(510, apexY);
-      ctx.lineTo(502, apexY - 3.5);
-      ctx.lineTo(502, apexY + 3.5);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.beginPath();
-      ctx.moveTo(apexX, 34);
-      ctx.lineTo(apexX - 3.5, 42);
-      ctx.lineTo(apexX + 3.5, 42);
-      ctx.closePath();
-      ctx.fill();
-
-      dm(ctx, '$x$', 522, apexY, { size: 12, color: '#64748b', align: 'left', baseline: 'middle' });
-      dm(ctx, '$y$', apexX, 24, { size: 12, color: '#64748b', align: 'center', baseline: 'middle' });
-      dm(ctx, '$0$', apexX, apexY + 18, { size: 11.5, color: '#64748b', align: 'center', baseline: 'middle' });
-      ctx.restore();
-    }
-
-    if (coneA > 0.01) {
-      ctx.save();
-      ctx.globalAlpha *= coneA;
-      var maxR = 0.62;
-      var topY = apexY - 0.05 * maxR * scaleY;
-      var topRx = maxR * scaleX;
-      var topRy = topRx * 0.24;
-
-      ctx.fillStyle = 'rgba(247,183,49,0.07)';
-      ctx.beginPath();
-      ctx.moveTo(apexX, apexY);
-      ctx.lineTo(apexX - topRx, topY);
-      ctx.ellipse(apexX, topY, topRx, topRy, 0, Math.PI, 0, false);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.strokeStyle = 'rgba(247,183,49,0.28)';
-      ctx.lineWidth = 0.9;
-      for (var gi = 0; gi < 24; gi++) {
-        var ang = (gi / 24) * Math.PI * 2;
-        var gx = apexX + Math.cos(ang) * topRx;
-        var gy = topY + Math.sin(ang) * topRy;
-        ctx.beginPath();
-        ctx.moveTo(apexX, apexY);
-        ctx.lineTo(gx, gy);
-        ctx.stroke();
-      }
-
-      for (var li = 1; li <= 6; li++) {
-        var frac = li / 6;
-        var ly = apexY - frac * (apexY - topY);
-        var lrx = frac * topRx;
-        var lry = frac * topRy;
-        ctx.strokeStyle = li === 6 ? 'rgba(247,183,49,0.68)' : 'rgba(247,183,49,0.26)';
-        ctx.lineWidth = li === 6 ? 1.4 : 0.9;
-        ctx.beginPath();
-        ctx.ellipse(apexX, ly, lrx, lry, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      if (sliceT > 0.01) {
-        var cutSpan = lerp(20, topRx + 26, sliceT);
-        ctx.save();
-        ctx.globalAlpha *= sliceT;
-        ctx.strokeStyle = C.goldBright;
-        ctx.lineWidth = 1.6;
-        setDashSafe(ctx, [6, 4]);
-        ctx.beginPath();
-        ctx.moveTo(apexX - cutSpan, apexY);
-        ctx.lineTo(apexX + cutSpan, apexY);
-        ctx.stroke();
-        setDashSafe(ctx, []);
-        ctx.restore();
-      }
-
-      ctx.restore();
-    }
-
-    if (vSolid > 0.01) {
-      var leftXUnit = lerp(-0.62, -1.0, vSolid);
-      var rightXUnit = lerp(0.62, 0.60, vSolid);
-      var lx = apexX + leftXUnit * scaleX;
-      var ly = apexY - 0.05 * Math.abs(leftXUnit) * scaleY;
-      var rx = apexX + rightXUnit * scaleX;
-      var ry = apexY - 0.05 * Math.abs(rightXUnit) * scaleY;
+      var topBlockH = lerp(124, 96, slideT);
+      var topBlockW = lerp(28, stackW, slideT);
+      var topBlockCx = lerp(556, stackCx, slideT);
+      var topBlockYBot = lerp(352, baseYTop, slideT);
+      var topBlockYTop = topBlockYBot - topBlockH;
 
       ctx.save();
-      ctx.globalAlpha *= vSolid;
-      ctx.strokeStyle = C.gold;
-      ctx.lineWidth = 2.6;
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
+      var gGrad = ctx.createLinearGradient(topBlockCx, topBlockYBot, topBlockCx, topBlockYTop);
+      gGrad.addColorStop(0, 'rgba(247,183,49,0.28)');
+      gGrad.addColorStop(1, 'rgba(247,183,49,0.58)');
+      ctx.fillStyle = gGrad;
       ctx.shadowColor = C.gold;
       ctx.shadowBlur = 12;
-      ctx.beginPath();
-      ctx.moveTo(lx, ly);
-      ctx.lineTo(apexX, apexY);
-      ctx.lineTo(rx, ry);
-      ctx.stroke();
+      ctx.fillRect(topBlockCx - topBlockW * 0.5, topBlockYTop, topBlockW, topBlockH);
+
+      ctx.strokeStyle = C.goldBright;
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(topBlockCx - topBlockW * 0.5, topBlockYTop, topBlockW, topBlockH);
       ctx.restore();
 
-      drawGlowDot(ctx, apexX, apexY, 4.0, C.goldBright, 0.72 * vSolid);
+      if (slideT > 0.72) {
+        var dockA = easeOutCubic(seg(slideT, 0.72, 1.0));
+        var blkMidY = topBlockYTop + topBlockH * 0.5;
+        if (p < 0.750) {
+          var b1A = dockA * (1 - easeInOutCubic(seg(p, 0.740, 0.749)));
+          if (b1A > 0.01) {
+            dm(ctx, '$+0.025$', stackCx, blkMidY, {
+              size: 13.5, color: C.goldBright, align: 'center', baseline: 'middle', weight: 'bold', alpha: b1A
+            });
+          }
+        } else if (p < 0.798) {
+          var b2A = easeOutCubic(seg(p, 0.752, 0.762)) * (1 - easeInOutCubic(seg(p, 0.788, 0.797)));
+          if (b2A > 0.01) {
+            dm(ctx, '$0.05\\times 0.50$', stackCx, blkMidY, {
+              size: 11.4, color: C.goldBright, align: 'center', baseline: 'middle', weight: 'bold', alpha: b2A
+            });
+          }
+        } else {
+          var b3A = easeOutCubic(seg(p, 0.802, 0.814));
+          if (b3A > 0.01) {
+            dm(ctx, '$+\\rho\\|x_k\\|_2$', stackCx, blkMidY, {
+              size: 12.6, color: C.goldBright, align: 'center', baseline: 'middle', weight: 'bold', alpha: b3A
+            });
+          }
+        }
 
-      if (vSolid > 0.45) {
-        var lblA = easeOutCubic(seg(vSolid, 0.45, 0.95));
-        dm(ctx, '$y = 0.05\\,|x|$', 164, 96, {
-          size: 15, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: lblA
+        var brX = stackCx - stackW * 0.5 - 16;
+        ctx.save();
+        ctx.globalAlpha *= dockA * 0.72;
+        ctx.strokeStyle = C.slate;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(brX + 6, topBlockYTop);
+        ctx.lineTo(brX, topBlockYTop);
+        ctx.lineTo(brX, baseYBot);
+        ctx.lineTo(brX + 6, baseYBot);
+        ctx.stroke();
+        ctx.restore();
+
+        dm(ctx, '$\\sup_{Q}\\ \\text{CVaR}^{Q}$', brX - 8, (topBlockYTop + baseYBot) * 0.5, {
+          size: 11.8, color: C.text, align: 'right', baseline: 'middle', alpha: dockA
         });
+      }
+
+      if (rightIn > 0.01) {
+        drawVertHairline(ctx, 256, 86, 376, 0.22 * rightIn);
+      }
+      ctx.restore();
+    }
+
+    // --- Right Stage (x = 282..750) + Smooth Outgoing Handoff to s69 at (390, 56) ---
+    if (rightIn > 0.01) {
+      var rx = 282;
+      var eqY = 178;
+      var eqSz = 17.5;
+      var supPrefix = '$\\sup_{Q}\\ \\text{CVaR}^{Q} =\\ $';
+      var cvarPart = '$\\text{CVaR}^{\\hat{P}}\\ $';
+      var goldPart = '$+\\ \\rho\\|x_k\\|_2$';
+
+      var wPre = measureExprWidth(ctx, supPrefix, eqSz, 'normal');
+      var wCvarEq = measureExprWidth(ctx, cvarPart, eqSz, 'normal');
+
+      // Header line (retires with restOut)
+      if (restOut > 0.01) {
+        var hdrTxt = p < 0.800
+          ? '最坏总风险 = 名义风险 + 刚锁定的最坏增量'
+          : 'Esfahani–Kuhn 强对偶定理（一般符号升级）';
+        var hdrCol = p < 0.800 ? C.slate : C.goldBright;
+        dm(ctx, hdrTxt, rx, 112, {
+          size: 13.0, color: hdrCol, align: 'left', baseline: 'middle', weight: 'bold', alpha: rightIn * restOut
+        });
+
+        // LHS "\sup_Q CVaR^Q =" retires cleanly during handoff
+        dm(ctx, supPrefix, rx, eqY, {
+          size: eqSz, color: C.text, align: 'left', baseline: 'middle', alpha: rightIn * restOut
+        });
+      }
+
+      // 3-1 (0.66..0.75): CVaR^{\hat{P}} + 0.025
+      if (p < 0.750) {
+        dm(ctx, cvarPart, rx + wPre, eqY, {
+          size: eqSz, color: C.text, align: 'left', baseline: 'middle', alpha: rightIn
+        });
+        var s1A = rightIn * (1 - easeInOutCubic(seg(p, 0.740, 0.749)));
+        if (s1A > 0.01) {
+          dm(ctx, '$+\\ 0.025$', rx + wPre + wCvarEq, eqY, {
+            size: eqSz, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: s1A
+          });
+        }
+      } else if (p < 0.798) {
+        // 3-2a (0.75..0.798): CVaR^{\hat{P}} + 0.05 x 0.50 with color-coded tags underneath
+        dm(ctx, cvarPart, rx + wPre, eqY, {
+          size: eqSz, color: C.text, align: 'left', baseline: 'middle', alpha: rightIn
+        });
+        var s2A = easeOutCubic(seg(p, 0.752, 0.764)) * (1 - easeInOutCubic(seg(p, 0.788, 0.797)));
+        if (s2A > 0.01) {
+          var p05 = '$+\\ 0.05$';
+          var pMul = '$\\ \\times\\ $';
+          var p50 = '$0.50$';
+          var w05 = measureExprWidth(ctx, p05, eqSz, 'bold');
+          var wMul = measureExprWidth(ctx, pMul, eqSz, 'normal');
+          var w50 = measureExprWidth(ctx, p50, eqSz, 'bold');
+          var xBase = rx + wPre + wCvarEq;
+
+          dm(ctx, p05, xBase, eqY, {
+            size: eqSz, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: s2A
+          });
+          dm(ctx, pMul, xBase + w05, eqY, {
+            size: eqSz, color: C.text, align: 'left', baseline: 'middle', alpha: s2A
+          });
+          dm(ctx, p50, xBase + w05 + wMul, eqY, {
+            size: eqSz, color: C.emeraldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: s2A
+          });
+
+          dm(ctx, '尾部推离上限', xBase + w05 * 0.5, eqY + 34, {
+            size: 10.8, color: C.goldBright, align: 'center', baseline: 'middle', alpha: s2A
+          });
+          dm(ctx, '持仓长度', xBase + w05 + wMul + w50 * 0.5 + 14, eqY + 34, {
+            size: 10.8, color: C.emeraldBright, align: 'center', baseline: 'middle', alpha: s2A
+          });
+        }
+      } else {
+        // 3-2b (0.80..1.00): CVaR^{\hat{P}} + \rho ||x_k||_2 -> glides to (390, 56), size 15.5 for s69!
+        var s3In = easeOutCubic(seg(p, 0.802, 0.816));
+        var curSz = lerp(eqSz, 15.5, handoffT);
+        var wCvarCur = measureExprWidth(ctx, cvarPart, curSz, 'normal');
+        var wGoldCur = measureExprWidth(ctx, goldPart, curSz, 'bold');
+
+        var targetX = 390 - (wCvarCur + wGoldCur) * 0.5;
+        var curX = lerp(rx + wPre, targetX, handoffT);
+        var curY = lerp(eqY, 56, handoffT);
+
+        // Soft radial GOLD bloom behind +\rho||x_k||_2
+        ctx.save();
+        ctx.globalAlpha *= s3In * lerp(1.0, 0.72, handoffT);
+        var gx = curX + wCvarCur + wGoldCur * 0.5;
+        var gBloom = ctx.createRadialGradient(gx, curY, 4, gx, curY, 58);
+        gBloom.addColorStop(0, 'rgba(247,183,49,0.24)');
+        gBloom.addColorStop(1, 'rgba(247,183,49,0)');
+        ctx.fillStyle = gBloom;
+        ctx.beginPath();
+        ctx.arc(gx, curY, 58, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Persistent Hero Handoff Formula: CVaR^{\hat{P}} (TEXT) + \rho||x_k||_2 (GOLD BRIGHT bold)
+        dm(ctx, cvarPart, curX, curY, {
+          size: curSz, color: C.text, align: 'left', baseline: 'middle', alpha: 1.0
+        });
+        dm(ctx, goldPart, curX + wCvarCur, curY, {
+          size: curSz, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: s3In
+        });
+
+        // Upgrade cue & Esfahani-Kuhn caption (retire cleanly with restOut before handoff)
+        if (restOut > 0.01) {
+          var xBase3 = rx + wPre + wCvarEq;
+          dm(ctx, '$0.05 \\rightarrow \\rho$，$0.50 \\rightarrow \\|x_k\\|_2$', xBase3, eqY - 32, {
+            size: 11.2, color: C.goldBright, align: 'left', baseline: 'middle', alpha: s3In * restOut
+          });
+          dm(ctx, 'Esfahani & Kuhn (2018)：对任意仓位 $x_k$ 与一般传输方案均精确成立，无近似', rx, eqY + 38, {
+            size: 11.0, color: C.slate, align: 'left', baseline: 'middle', alpha: s3In * restOut
+          });
+        }
+      }
+
+      // 3-3 (0.850..0.945): Single-Layer Minimization Morph cleanly below theorem
+      var morphIn = easeOutCubic(seg(p, 0.850, 0.864));
+      if (morphIn > 0.01 && restOut > 0.01) {
+        var mA = morphIn * restOut;
+        var mY = 304;
+        var mSz = 17.0;
+        var morphT = easeInOutCubic(seg(p, 0.868, 0.902));
+
+        drawHairline(ctx, rx, 740, 256, 0.24 * mA);
+
+        var pMin = '$\\min_{x_k}\\ $';
+        var pSup = '$\\sup_{Q}\\ $';
+        var pCvarQ = '$\\text{CVaR}^{Q}$';
+        var pCvarP = '$[\\text{CVaR}^{\\hat{P}}\\ $';
+        var pGold = '$+\\ \\rho\\|x_k\\|_2$';
+        var pClose = '$]$';
+
+        var wM = measureExprWidth(ctx, pMin, mSz, 'normal');
+        var wS = measureExprWidth(ctx, pSup, mSz, 'normal');
+        var wCP = measureExprWidth(ctx, pCvarP, mSz, 'normal');
+        var wG = measureExprWidth(ctx, pGold, mSz, 'bold');
+
+        dm(ctx, pMin, rx, mY, {
+          size: mSz, color: C.text, align: 'left', baseline: 'middle', alpha: mA
+        });
+
+        var preFade = 1 - easeInOutCubic(seg(morphT, 0.04, 0.40));
+        if (preFade > 0.01) {
+          dm(ctx, pSup, rx + wM, mY, {
+            size: mSz, color: C.crimsonBright, align: 'left', baseline: 'middle', alpha: mA * preFade
+          });
+          dm(ctx, pCvarQ, rx + wM + wS, mY, {
+            size: mSz, color: C.text, align: 'left', baseline: 'middle', alpha: mA * preFade
+          });
+        }
+
+        var diskPulse = Math.sin(clamp01(morphT) * Math.PI);
+        if (diskPulse > 0.05) {
+          var px = lerp(rx + wM + wS * 0.5, rx + wM + wCP + wG * 0.5, morphT);
+          ctx.save();
+          ctx.globalAlpha *= mA * diskPulse * 0.88;
+          ctx.strokeStyle = C.gold;
+          ctx.fillStyle = 'rgba(247,183,49,0.22)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(px, mY, 9 + 7 * diskPulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        var postIn = easeOutCubic(seg(morphT, 0.56, 0.94));
+        if (postIn > 0.01) {
+          dm(ctx, pCvarP, rx + wM, mY, {
+            size: mSz, color: C.text, align: 'left', baseline: 'middle', alpha: mA * postIn
+          });
+          dm(ctx, pGold, rx + wM + wCP, mY, {
+            size: mSz, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: mA * postIn
+          });
+          dm(ctx, pClose, rx + wM + wCP + wG, mY, {
+            size: mSz, color: C.text, align: 'left', baseline: 'middle', alpha: mA * postIn
+          });
+          dm(ctx, '单期：$\\sup_Q$ 彻底消失 $\\Rightarrow$ 单层凸最小化', rx, mY + 38, {
+            size: 12.2, color: C.goldBright, align: 'left', baseline: 'middle', alpha: mA * postIn
+          });
+        }
       }
     }
   }
@@ -1371,10 +1305,10 @@
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // Subtle impact shake strictly during Act 2c pinch contact (p 0.550..0.578)
+        // Subtle impact shake strictly during Act 2c pinch contact (p 0.580..0.608)
         var pinchShake = 0;
-        if (p >= 0.550 && p <= 0.578) {
-          var sp = (p - 0.550) / 0.028;
+        if (p >= 0.580 && p <= 0.608) {
+          var sp = (p - 0.580) / 0.028;
           pinchShake = Math.sin(sp * Math.PI) * (1 - sp * 0.45);
         }
         var shakeHandle = null;
@@ -1383,7 +1317,7 @@
         }
 
         // =====================================================================
-        // ACT 1 (p = 0.000..0.199, 6.4 s): Handoff from s62 -> Infinite Ball + Minimax
+        // ACT 1 (p = 0.000..0.199, 5.6 s): Handoff from s62 -> Infinite Ball + Minimax
         // =====================================================================
         var act1Out = 1 - easeInOutCubic(seg(p, 0.180, 0.199));
         if (act1Out > 0.005 && p < 0.200) {
@@ -1513,42 +1447,44 @@
         }
 
         // =====================================================================
-        // ACT 2 (p = 0.200..0.659, 14.7 s): Visual-Callback Lower/Upper Squeeze
+        // ACT 2 (p = 0.200..0.659, 12.9 s): Live-Product-Driven Squeeze
         // =====================================================================
         var act2In = easeOutCubic(seg(p, 0.202, 0.224));
-        var act2Out = 1 - easeInOutCubic(seg(p, 0.638, 0.658));
+        var act2Out = 1 - easeInOutCubic(seg(p, 0.644, 0.659));
         var act2A = act2In * act2Out;
         if (act2A > 0.005 && p >= 0.200 && p < 0.660) {
           ctx.save();
           ctx.globalAlpha *= act2A;
 
-          // --- Top Borderless Phase Banners (non-overlapping windows) ---
-          var ban2aA = easeOutCubic(seg(p, 0.204, 0.226)) * (1 - easeInOutCubic(seg(p, 0.364, 0.376)));
+          var ban2aA = easeOutCubic(seg(p, 0.204, 0.226)) * (1 - easeInOutCubic(seg(p, 0.366, 0.378)));
           if (ban2aA > 0.01) {
             dm(ctx, '① 下界（可达到）：复用 §3.3.4 构造合法分布 $Q^*$（15 尾点沿 $\\delta^*$ 移 $0.05$）', 390, 28, {
               size: 12.8, color: C.cyanBright, align: 'center', baseline: 'middle', weight: 'bold', alpha: ban2aA
             });
           }
 
-          var ban2bA = easeOutCubic(seg(p, 0.384, 0.404)) * (1 - easeInOutCubic(seg(p, 0.534, 0.546)));
+          var ban2bA = easeOutCubic(seg(p, 0.384, 0.402)) * (1 - easeInOutCubic(seg(p, 0.566, 0.578)));
           if (ban2bA > 0.01) {
             dm(ctx, '② 上界（超不过）：§3.3.4 位移封顶 $\\times$ §3.3.3 最坏方向上界', 390, 28, {
               size: 12.8, color: C.goldBright, align: 'center', baseline: 'middle', weight: 'bold', alpha: ban2bA
             });
           }
 
-          var ban2cA = easeOutCubic(seg(p, 0.554, 0.574));
+          var ban2cA = easeOutCubic(seg(p, 0.582, 0.602));
           if (ban2cA > 0.01) {
             dm(ctx, '③ 下界 = 上界 = $0.025\\ \\Rightarrow$ 精确等号，无近似！', 390, 28, {
               size: 13.2, color: C.goldBright, align: 'center', baseline: 'middle', weight: 'bold', alpha: ban2cA
             });
           }
 
-          // --- Right Squeeze Axis (x = 498..754, spine at axX = 556) ---
+          // Single exact coordinate mapping yOfVal on Right Squeeze Axis (axX = 556)
           var axX = 556;
           var yZero = 352;
           var yMid = 228;
           var yTop = 104;
+          function yOfVal(v) {
+            return yZero - (v / 0.050) * (yZero - yTop);
+          }
 
           dm(ctx, '最坏 CVaR 上升量', axX, 72, {
             size: 13, color: C.text, align: 'center', baseline: 'middle', weight: 'bold'
@@ -1576,7 +1512,7 @@
           ctx.lineTo(axX + 26, yZero);
           ctx.stroke();
 
-          var pinchT = easeOutCubic(seg(p, 0.550, 0.580));
+          var pinchT = easeOutCubic(seg(p, 0.580, 0.608));
 
           var ticks = [
             { y: yZero, lblY: yZero - 4, lbl: '$0$', highlight: false },
@@ -1602,11 +1538,13 @@
             });
           }
 
-          // Lower-bound bar rising in sync with Phase 2a callback (p 0.228..0.348)
-          var lbGrow = easeInOutCubic(seg(p, 0.228, 0.348));
-          var barH = (yZero - yMid) * lbGrow;
-          var barTopY = yZero - barH;
-          if (lbGrow > 0.005) {
+          // Phase 2a: Lower bound strictly driven by barTopY = yOfVal(dCur * 0.50)
+          var lbFrac = easeInOutCubic(seg(p, 0.220, 0.345));
+          var dCur = lerp(0.000, 0.050, lbFrac);
+          var lbVal = dCur * 0.50;
+          var barTopY = yOfVal(lbVal);
+          var barH = yZero - barTopY;
+          if (barH > 0.5) {
             var barGrad = ctx.createLinearGradient(axX, yZero, axX, yMid);
             barGrad.addColorStop(0, C.cyan);
             barGrad.addColorStop(1, C.gold);
@@ -1620,7 +1558,7 @@
             ctx.lineTo(axX + 14, barTopY);
             ctx.stroke();
 
-            var lbLblA = easeOutCubic(seg(p, 0.256, 0.312));
+            var lbLblA = easeOutCubic(seg(p, 0.246, 0.300));
             if (lbLblA > 0.01) {
               ctx.save();
               ctx.globalAlpha *= lbLblA * 0.55;
@@ -1637,25 +1575,45 @@
               dm(ctx, '下界（可达到）', 594, 304, {
                 size: 12.2, color: C.cyanBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: lbLblA
               });
-              dm(ctx, '构造 $Q^*$ 推到 $0.025$', 594, 326, {
+              dm(ctx, '构造 $Q^*$ 推到 $' + lbVal.toFixed(4) + '$', 594, 326, {
                 size: 11.4, color: C.text, align: 'left', baseline: 'middle', alpha: lbLblA
               });
             }
           }
 
-          // Upper-bound GOLD clamp plate descending in sync with Phase 2b callback (p 0.415..0.548)
-          var ubIn = easeOutCubic(seg(p, 0.390, 0.418));
-          var ubPress = easeInOutCubic(seg(p, 0.415, 0.548));
-          var plateY = lerp(yTop + 10, yMid, ubPress);
+          // Phase 2b: Upper bound strictly driven by live product plateY = yOfVal(dUb * sUb)
+          //   Stage 2b-1 (0.390..0.470): D_ub: 0.070 -> 0.050, S_ub = 0.70  => U: 0.0490 -> 0.0350
+          //   Clear pause at 0.0350 during 0.470..0.488
+          //   Stage 2b-2 (0.488..0.576): D_ub = 0.050, S_ub: 0.70 -> 0.50   => U: 0.0350 -> 0.0250
+          var ubIn = easeOutCubic(seg(p, 0.380, 0.396));
+          var t2b1 = easeInOutCubic(seg(p, 0.390, 0.470));
+          var t2b2 = easeInOutCubic(seg(p, 0.488, 0.576));
+          var dUb = lerp(0.070, 0.050, t2b1);
+          var sUb = lerp(0.70, 0.50, t2b2);
+          var uVal = dUb * sUb;
+          var plateY = yOfVal(uVal);
+
           if (ubIn > 0.01) {
             var plateH = 7;
             ctx.save();
             ctx.globalAlpha *= ubIn;
 
+            if (p < 0.580) {
+              var yPause = yOfVal(0.0350);
+              ctx.strokeStyle = 'rgba(247,183,49,0.34)';
+              ctx.lineWidth = 1.0;
+              setDashSafe(ctx, [2, 2]);
+              ctx.beginPath();
+              ctx.moveTo(axX - 10, yPause);
+              ctx.lineTo(axX + 26, yPause);
+              ctx.stroke();
+              setDashSafe(ctx, []);
+            }
+
             ctx.strokeStyle = 'rgba(247,183,49,0.58)';
             ctx.lineWidth = 2.0;
             ctx.beginPath();
-            ctx.moveTo(axX, Math.max(yTop - 2, plateY - 30));
+            ctx.moveTo(axX, Math.max(yTop - 6, plateY - 26));
             ctx.lineTo(axX, plateY - plateH);
             ctx.stroke();
 
@@ -1673,7 +1631,7 @@
             ctx.fillRect(axX - 14, plateY - plateH, 40, plateH);
             ctx.restore();
 
-            var ubLblA = easeOutCubic(seg(p, 0.420, 0.472));
+            var ubLblA = easeOutCubic(seg(p, 0.384, 0.408));
             if (ubLblA > 0.01) {
               ctx.save();
               ctx.globalAlpha *= ubLblA * 0.55;
@@ -1682,33 +1640,42 @@
               setDashSafe(ctx, [3, 3]);
               ctx.beginPath();
               ctx.moveTo(axX + 28, plateY - 3);
-              ctx.lineTo(588, 140);
+              ctx.lineTo(588, 148);
               ctx.stroke();
               setDashSafe(ctx, []);
               ctx.restore();
 
-              dm(ctx, '上界（无法超过）', 594, 128, {
-                size: 12.2, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: ubLblA
+              dm(ctx, '上界（$D_{\\text{ub}} \\times S_{\\text{ub}}$）', 594, 124, {
+                size: 12.0, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: ubLblA
               });
-              dm(ctx, '$0.05 \\times 0.50 = 0.025$', 594, 152, {
-                size: 11.4, color: C.gold, align: 'left', baseline: 'middle', alpha: ubLblA
+              dm(ctx, '$' + dUb.toFixed(3) + ' \\times ' + sUb.toFixed(2) + ' = ' + uVal.toFixed(4) + '$', 594, 148, {
+                size: 11.6, color: C.gold, align: 'left', baseline: 'middle', alpha: ubLblA
               });
+
+              var stageCueOut = 1 - easeInOutCubic(seg(p, 0.568, 0.579));
+              if (stageCueOut > 0.01 && p < 0.580) {
+                var cueTxt = p < 0.484
+                  ? '步① 压低 $D_{\\text{ub}} \\rightarrow 0.0350$'
+                  : '步② 压低 $S_{\\text{ub}} \\rightarrow 0.0250$';
+                var cueCol = p < 0.484 ? C.goldBright : C.emeraldBright;
+                dm(ctx, cueTxt, 594, 172, {
+                  size: 10.6, color: cueCol, align: 'left', baseline: 'middle', alpha: ubLblA * stageCueOut
+                });
+              }
             }
           }
 
-          // --- Left Callback Stage: Phase 2a / 2b / 2c ---
-          var p2aA = easeOutCubic(seg(p, 0.204, 0.228)) * (1 - easeInOutCubic(seg(p, 0.364, 0.376)));
+          var p2aA = easeOutCubic(seg(p, 0.204, 0.228)) * (1 - easeInOutCubic(seg(p, 0.366, 0.378)));
           if (p2aA > 0.01) {
-            drawPhase2aLowerCallbacks(ctx, p2aA, lbGrow, axX, barTopY);
+            drawPhase2aLowerCallbacks(ctx, p2aA, lbFrac, dCur, lbVal, axX, barTopY);
           }
 
-          var p2bA = easeOutCubic(seg(p, 0.384, 0.406)) * (1 - easeInOutCubic(seg(p, 0.534, 0.546)));
+          var p2bA = easeOutCubic(seg(p, 0.384, 0.402)) * (1 - easeInOutCubic(seg(p, 0.566, 0.578)));
           if (p2bA > 0.01) {
-            var traceT = easeInOutCubic(seg(p, 0.392, 0.464));
-            var snapT = easeInOutCubic(seg(p, 0.406, 0.496));
-            drawPhase2bUpperCallbacks(ctx, p2bA, traceT, snapT, axX, plateY);
+            drawPhase2bUpperCallbacks(ctx, p2bA, t2b1, t2b2, dUb, sUb, axX, plateY);
           }
 
+          // Phase 2c (0.580..0.659): Pinch lock + infinite ball collapse into GOLD disk
           if (pinchT > 0.01) {
             ctx.save();
             ctx.globalAlpha *= pinchT * 0.85;
@@ -1720,7 +1687,7 @@
             ctx.stroke();
             ctx.restore();
 
-            var flashP = seg(p, 0.550, 0.602);
+            var flashP = seg(p, 0.580, 0.625);
             if (flashP > 0.005 && flashP < 0.995 && typeof root.drawImpactFlash === 'function') {
               root.drawImpactFlash(ctx, axX, yMid, 44, flashP, { color: C.gold, sparks: 12 });
             }
@@ -1732,7 +1699,7 @@
               size: 11.6, color: C.gold, align: 'left', baseline: 'middle', alpha: pinchT
             });
 
-            var collapseT = easeInOutCubic(seg(p, 0.552, 0.608));
+            var collapseT = easeInOutCubic(seg(p, 0.582, 0.628));
             ctx.save();
             ctx.globalAlpha *= pinchT;
 
@@ -1776,151 +1743,10 @@
         }
 
         // =====================================================================
-        // ACT 3A (p = 0.660..0.779, 3.8 s): Single-Period Theorem + \sup_Q Morph
+        // ACT 3 (p = 0.660..1.000, 9.5 s): Unbroken Visual Bridge -> 0px Handoff to s69
         // =====================================================================
-        if (p >= 0.660 && p < 0.780) {
-          var act3AOut = 1 - easeInOutCubic(seg(p, 0.764, 0.779));
-          if (act3AOut > 0.005) {
-            var heroIn = easeOutCubic(seg(p, 0.662, 0.684));
-            var glideUp = easeInOutCubic(seg(p, 0.684, 0.705));
-            var heroY = lerp(196, 102, glideUp);
-            var heroA = heroIn * act3AOut * lerp(1.0, 0.88, glideUp);
-
-            if (heroA > 0.01) {
-              var thSz = lerp(19, 16.5, glideUp);
-              var lhsExpr = '$\\sup_{Q}\\ \\text{CVaR}^{Q} = \\text{CVaR}^{\\hat{P}}\\ $';
-              var rhsExpr = '$+\\ \\rho\\|x_k\\|_2$';
-              var wL = measureExprWidth(ctx, lhsExpr, thSz, 'normal');
-              var wR = measureExprWidth(ctx, rhsExpr, thSz, 'bold');
-              var startX = 390 - (wL + wR) * 0.5;
-
-              ctx.save();
-              ctx.globalAlpha *= heroA;
-              var gx = startX + wL + wR * 0.5;
-              var gBloom = ctx.createRadialGradient(gx, heroY, 4, gx, heroY, 68);
-              gBloom.addColorStop(0, 'rgba(247,183,49,0.22)');
-              gBloom.addColorStop(1, 'rgba(247,183,49,0)');
-              ctx.fillStyle = gBloom;
-              ctx.beginPath();
-              ctx.arc(gx, heroY, 68, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.restore();
-
-              dm(ctx, lhsExpr, startX, heroY, {
-                size: thSz, color: C.text, align: 'left', baseline: 'middle', alpha: heroA
-              });
-              dm(ctx, rhsExpr, startX + wL, heroY, {
-                size: thSz, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: heroA
-              });
-
-              var citeA = easeOutCubic(seg(p, 0.672, 0.694)) * act3AOut * lerp(1.0, 0.86, glideUp);
-              if (citeA > 0.01) {
-                dm(ctx, 'Esfahani & Kuhn (2018)，线性损失 + 欧氏运输成本', 390, heroY + 34, {
-                  size: 12.2, color: C.slate, align: 'center', baseline: 'middle', alpha: citeA
-                });
-              }
-            }
-
-            var morphStageIn = easeOutCubic(seg(p, 0.706, 0.716));
-            if (morphStageIn > 0.01) {
-              var mA = morphStageIn * act3AOut;
-              var morphT = easeInOutCubic(seg(p, 0.716, 0.744));
-              var mY = 232;
-              var mSz = 19;
-
-              drawHairline(ctx, 130, 650, 174, 0.24 * mA);
-
-              var pMin = '$\\min_{x_k}\\ $';
-              var pSup = '$\\sup_{Q \\in \\mathcal{B}_{\\tilde{\\rho}}(\\hat{P})}\\ $';
-              var pCvarQ = '$\\text{CVaR}^{Q}$';
-              var pCvarP = '$[\\text{CVaR}^{\\hat{P}}\\ $';
-              var pGold = '$+\\ \\rho\\|x_k\\|_2$';
-              var pClose = '$]$';
-
-              var wM = measureExprWidth(ctx, pMin, mSz, 'normal');
-              var wS = measureExprWidth(ctx, pSup, mSz, 'normal');
-              var wCQ = measureExprWidth(ctx, pCvarQ, mSz, 'normal');
-              var wCP = measureExprWidth(ctx, pCvarP, mSz, 'normal');
-              var wG = measureExprWidth(ctx, pGold, mSz, 'bold');
-              var wCl = measureExprWidth(ctx, pClose, mSz, 'normal');
-
-              var beforeStart = 390 - (wM + wS + wCQ) * 0.5;
-              var afterStart = 390 - (wM + wCP + wG + wCl) * 0.5;
-
-              var minGlide = easeInOutCubic(seg(morphT, 0.40, 0.56));
-              var minX = lerp(beforeStart, afterStart, minGlide);
-              dm(ctx, pMin, minX, mY, {
-                size: mSz, color: C.text, align: 'left', baseline: 'middle', alpha: mA
-              });
-
-              var preFade = 1 - easeInOutCubic(seg(morphT, 0.04, 0.40));
-              if (preFade > 0.01) {
-                dm(ctx, pSup, beforeStart + wM, mY, {
-                  size: mSz, color: C.crimsonBright, align: 'left', baseline: 'middle', alpha: mA * preFade
-                });
-                dm(ctx, pCvarQ, beforeStart + wM + wS, mY, {
-                  size: mSz, color: C.text, align: 'left', baseline: 'middle', alpha: mA * preFade
-                });
-              }
-
-              var diskPulse = Math.sin(clamp01(morphT) * Math.PI);
-              if (diskPulse > 0.05) {
-                var px = lerp(beforeStart + wM + wS * 0.5, afterStart + wM + wCP + wG * 0.5, morphT);
-                ctx.save();
-                ctx.globalAlpha *= mA * diskPulse * 0.88;
-                ctx.strokeStyle = C.gold;
-                ctx.fillStyle = 'rgba(247,183,49,0.22)';
-                ctx.lineWidth = 1.6;
-                ctx.beginPath();
-                ctx.arc(px, mY, 9 + 7 * diskPulse, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-                ctx.restore();
-              }
-
-              var postIn = easeOutCubic(seg(morphT, 0.56, 0.94));
-              if (postIn > 0.01) {
-                ctx.save();
-                ctx.globalAlpha *= mA * postIn;
-                var mGx = afterStart + wM + wCP + wG * 0.5;
-                var mBloom = ctx.createRadialGradient(mGx, mY, 4, mGx, mY, 64);
-                mBloom.addColorStop(0, 'rgba(247,183,49,0.24)');
-                mBloom.addColorStop(1, 'rgba(247,183,49,0)');
-                ctx.fillStyle = mBloom;
-                ctx.beginPath();
-                ctx.arc(mGx, mY, 64, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-
-                dm(ctx, pCvarP, afterStart + wM, mY, {
-                  size: mSz, color: C.text, align: 'left', baseline: 'middle', alpha: mA * postIn
-                });
-                dm(ctx, pGold, afterStart + wM + wCP, mY, {
-                  size: mSz, color: C.goldBright, align: 'left', baseline: 'middle', weight: 'bold', alpha: mA * postIn
-                });
-                dm(ctx, pClose, afterStart + wM + wCP + wG, mY, {
-                  size: mSz, color: C.text, align: 'left', baseline: 'middle', alpha: mA * postIn
-                });
-                dm(ctx, '单期：精确等式（$\\sup_Q$ 消失 $\\Rightarrow$ 单层最小化）', 390, mY + 38, {
-                  size: 12.6, color: C.goldBright, align: 'center', baseline: 'middle', alpha: mA * postIn
-                });
-              }
-            }
-          }
-        }
-
-        // =====================================================================
-        // ACT 3B (p = 0.780..0.929, 4.8 s): Visual Two-Period Promotion (3-4-5 Triangle)
-        // =====================================================================
-        if (p >= 0.780 && p < 0.930) {
-          drawAct3BTwoPeriodPromotion(ctx, p);
-        }
-
-        // =====================================================================
-        // ACT 3C (p = 0.930..1.000, 2.2 s): Outgoing Handoff to s65 (0px exact)
-        // =====================================================================
-        if (p >= 0.930) {
-          drawHandoffConeToV(ctx, p);
+        if (p >= 0.660) {
+          drawAct3BridgeAndHandoff(ctx, p);
         }
 
         if (shakeHandle && typeof shakeHandle.restore === 'function') {

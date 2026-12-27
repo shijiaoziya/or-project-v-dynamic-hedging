@@ -110,6 +110,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-sec33-04-cauchy-schwarz": "最坏扰动方向：单点扰动 δ 绕圆一周与 Cauchy–Schwarz 上界",
     "w-sec33-03-ball-tail-20x": "分布球与尾部集中：ρ = ρ̃/(1−β) = 20 × 0.0025 = 0.05",
     "w-sec33-05-duality-collapse": "强对偶：无穷多个分布坍缩为一项 ρ‖x‖₂",
+    "w-sec33-05b-two-period-dro": "推广到两期目标：四维斜边、三角拆耦与原点尖点保护",
     "w-sec33-06-kink-vs-parabola": "一维对比：平方惩罚必漂移，绝对值尖点锁零（次梯度）",
     "w-sec33-07-kkt-disk-gate": "二维零点门控：次微分圆盘与 KKT 条件",
     "w-sec33-08-epigraph-cone": "上镜图提升与三维二阶锥 Q³：从 LP 到 SOCP",
@@ -1150,7 +1151,7 @@ __KATEX_INLINED_CSS__
         }
       },
       scrollToScene: function (n) {
-        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 63;
+        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 64;
         var idx = Math.max(1, Math.min(totalScenes, Number(n) || 1));
         var pad = idx < 10 ? '0' + idx : String(idx);
         var target = document.getElementById('scene-' + pad) ||
@@ -1221,7 +1222,7 @@ __SCENE_STUDIO_SCRIPTS__
         }
       });
 
-      // 2. IntersectionObserver Auto-Wake & Auto-Play for all 63 Scenes
+      // 2. IntersectionObserver Auto-Wake & Auto-Play for all 64 Scenes
       // (Studio scenes with data-studio-active="1" manage play/pause via createStudioStage's own observer)
       var animCards = Array.prototype.slice.call(document.querySelectorAll('.anim-card[data-scene]'));
       if ('IntersectionObserver' in window) {
