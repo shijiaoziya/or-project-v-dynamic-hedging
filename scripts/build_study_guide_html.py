@@ -109,7 +109,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-master-socp-objective": "完整两期 DRO-CVaR 目标函数总装配",
     "w-socp-616-blueprint": "616 变量蓝图",
     "w-kkt-hysteresis": "静摩擦与滞回带",
-    "w-vss-umbrella": "带伞决策的价值",
+    "w-vss-umbrella": "随机规划价值：WS ≤ RP ≤ EEV",
     "w-mtm-ledger-3day": "三日盯市台账",
     "w-hwm-drawdown-ann": "水位线与回撤",
     "w-sharpe-cvar-gauge": "夏普仪表与尾部",

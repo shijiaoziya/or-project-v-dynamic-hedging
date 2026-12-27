@@ -1,15 +1,17 @@
 /**
- * Scene 37 (#w-vss-umbrella): 带伞决策的价值 — 50% 暴雨 / 50% 晴天 3幕入门故事
- * OR-Novice Crystal-Clear 3-Act Animation (duration = 24.0s, zoom = 1.0)
- * ZERO PPT boxes, ZERO top title bar, shared non-negative Y-axis [0%, 12%].
+ * Scene 37 (#w-vss-umbrella): 随机规划价值 — Birge–Louveaux 不等式 WS ≤ RP ≤ EEV
+ * Pure Rigorous Two-Scenario Quantitative Derivation (duration = 24.0s, zoom = 1.0)
+ * ZERO childish analogies, ZERO PPT boxes, ZERO top title bar.
  *
- * Exact §3.5.2 2-scenario model in umbrella-protection coordinates u = -x ∈ [0, 1]:
- *   暴雨风险线: R_storm(u) = 0.10 - 0.10u  (u=0 -> 10.00%, u=9/11 -> 1.82%, u=1 -> 0.00%)
- *   晴天保费线: R_sun(u)   = max(0, -0.08 + 0.12u) (u=0 -> 0.00%, u=9/11 -> 1.82%, u=1 -> 4.00%)
- *   最坏亏损包络: J(u) = max(R_storm(u), R_sun(u))
- *   Act 1 (0.00..0.34): 平均天气不带伞 x=0 -> 暴雨淋透 EEV = 10.0% (applyImpactShake + crimson splash)
- *   Act 2 (0.34..0.68): 提前带伞沿 V 形谷滑落 -> 谷底 x*=-0.82 (RP = 1.82%), 立省 VSS = 8.18% (drawImpactFlash)
- *   Act 3 (0.68..1.00): 水晶球先知两边 0% (WS = 0.00%) -> 三级台阶 WS ≤ RP ≤ EEV + EVPI = 1.82% + 1,995日0违约
+ * Exact §3.5.2 two-scenario single-asset model (x ∈ [-1, 0], u = |x| = -x ∈ [0, 1]):
+ *   情景 1（暴跌, p=0.5）: h_1 = -10%, Σ_1 = -12% => L_1(x) = 0.10 + 0.12x
+ *   情景 2（反弹, p=0.5）: h_2 = +8%,  Σ_2 = +10% => L_2(x) = -0.08 - 0.10x
+ *   鲁棒惩罚项: ρ|x| = -0.02x => f_1(x) = 0.10 + 0.10x, f_2(x) = -0.08 - 0.12x
+ *   真实目标: J(x) = max(L_1(x), L_2(x)) - 0.02x = max(f_1(x), f_2(x))
+ *
+ *   Act 1 (0.00..0.34): 确定性均值解 EV (h̄=-1%, Σ̄=-1%, 梯度 0.01 < ρ=0.02 => x_EV*=0) -> EEV = J(0) = 10.00%
+ *   Act 2 (0.34..0.68): 两期随机规划解 RP (0.10+0.12x=-0.08-0.10x => x_RP*=-9/11≈-0.82) -> RP = 1.82%, VSS = 8.18%
+ *   Act 3 (0.68..1.00): 完全信息下界 WS (x_1*=-1 => 0.00%, x_2*=0 => -8.00% => WS = 0.00%), EVPI = 1.82%, 1,995d 0违约
  *
  * Registers: window.SCENE_STUDIO['w-vss-umbrella']
  */
@@ -23,18 +25,18 @@
     grid: 'rgba(148, 163, 184, 0.11)',
     axis: 'rgba(148, 163, 184, 0.44)',
     zeroAxis: 'rgba(148, 163, 184, 0.62)',
-    storm: '#38bdf8',        // 暴雨风险线 (sky-cyan)
-    sun: '#fb923c',          // 晴天保费线 (warm amber-orange)
-    envelope: '#f8fafc',     // V形上包络
-    eev: '#ef5350',          // 平均法 EEV 10.0%
-    rp: '#f7b731',           // 随机规划 RP 1.82%
-    vss: '#34d399',          // 随机解价值 VSS 8.18% (emerald)
-    ws: '#38bdf8',           // 先知底线 WS 0.00% & EVPI 1.82%
+    s1: '#26a69a',           // 情景 1（暴跌）
+    s2: '#fb923c',           // 情景 2（反弹）
+    envelope: '#f8fafc',     // J(x) 上包络
+    eev: '#ef5350',          // EEV = 10.00%
+    rp: '#f7b731',           // RP = 1.82%
+    vss: '#34d399',          // VSS = 8.18%
+    ws: '#38bdf8',           // WS = 0.00% & EVPI = 1.82%
     text: '#e2e8f0',
     sub: '#cbd5e1',
     muted: '#94a3b8',
     dim: '#64748b',
-    pillBg: 'rgba(11, 15, 25, 0.90)'
+    pillBg: '#0b0f19'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
@@ -44,32 +46,32 @@
     {
       p0: 0.00,
       p1: 0.17,
-      text: '第1幕（平均天气陷阱）：明天 $50\\%$ 下暴雨（不带伞亏 $10\\%$）、$50\\%$ 大晴天（不带伞亏 $0\\%$）；只看「平均天气」的人以为是微风毛毛雨，决定空手出门（$x=0$）。'
+      text: '第1幕（确定性均值解 EV）：构造双情景单资产算例（$p=0.5$ 暴跌 $h_1=-10\\%,\\Sigma_1=-12\\%$；$p=0.5$ 反弹 $h_2=+8\\%,\\Sigma_2=+10\\%$），取期望得均值问题 $\\mathcal{J}_{\\text{EV}}(x)=0.01-0.01x$。'
     },
     {
       p0: 0.17,
       p1: 0.34,
-      text: '结果暴雨真来了！没带伞在真实世界里被淋成落汤鸡，最坏亏损直接飙到 $\\text{EEV}=10.0\\%$——这就是只用均值做决策的惨痛代价。'
+      text: '因均值梯度 $0.01 < \\rho=0.02$，确定性均值解被鲁棒项锁零在 $x_{\\text{EV}}^*=0$；代回真实随机目标 $\\mathcal{J}(0)=\\max(10\\%,-8\\%)=10.00\\%$，即均值解评估值 $\\text{EEV}=10.00\\%$。'
     },
     {
       p0: 0.34,
       p1: 0.52,
-      text: '第2幕（面对不确定性提前带伞）：蓝线「暴雨风险」随带伞力度下降，橙线「晴天保费」随过度保护上升，两条线托出一条清晰的白色 V 形最坏亏损谷。'
+      text: '第2幕（随机规划最优解 RP）：在 $|x|\\in[0,1]$ 上同时展开两条含鲁棒惩罚直线 $L_1(x)-0.02x$ 与 $L_2(x)-0.02x$，其逐点上包络 $\\mathcal{J}(x)$ 构成严格凸 V 形函数。'
     },
     {
       p0: 0.52,
       p1: 0.68,
-      text: '随机规划沿 V 形谷滚至唯一最低点 $x^*=-0.82$，把最坏亏损死死压到 $\\text{RP}=1.82\\%$；相比平均法一口气省下 $\\text{VSS}=8.18\\%$！'
+      text: '令两支相等 $0.10+0.12x=-0.08-0.10x$ 解得全局最优 $x_{\\text{RP}}^*=-9/11\\approx -0.82$，最优值 $\\text{RP}=1.82\\%$；相比均值解净降尾部目标 $\\text{VSS}=\\text{EEV}-\\text{RP}=8.18\\%$。'
     },
     {
       p0: 0.68,
       p1: 0.84,
-      text: '第3幕（凡人 vs 水晶球先知）：若能预知未来，暴雨日带满伞亏 $0\\%$、晴天日不带伞也亏 $0\\%$，构筑绝对理想底线 $\\text{WS}=0.00\\%$。'
+      text: '第3幕（完全信息下界 WS）：若事前确知实现情景，情景 1 取 $x_1^*=-1$ 得 $0.00\\%$，情景 2 取 $x_2^*=0$ 得 $-8.00\\%$，取最差 $50\\%$ CVaR 得理论下界 $\\text{WS}=\\max(0\\%,-8\\%)=0.00\\%$。'
     },
     {
       p0: 0.84,
       p1: 1.01,
-      text: '三级台阶定格 $\\text{WS}(0.0\\%) \\le \\text{RP}(1.82\\%) \\le \\text{EEV}(10.0\\%)$：$1.82\\%$ 是凡人不是神仙的信息代价（$\\text{EVPI}$），$8.18\\%$ 是随机建模的真实价值（$\\text{VSS}$）；全样本 $1{,}995$ 日严格 $0$ 违约！'
+      text: 'Birge–Louveaux 不等式 $\\text{WS}(0.00\\%) \\le \\text{RP}(1.82\\%) \\le \\text{EEV}(10.00\\%)$ 严格成立：$\\text{EVPI}=1.82\\%$、$\\text{VSS}=8.18\\%$；全样本 $1{,}995$ 个交易日 $0$ 次违约！'
     }
   ];
 
@@ -80,22 +82,24 @@
     return SUBTITLES[SUBTITLES.length - 1].text;
   }
 
-  // Exact §3.5.2 model in umbrella protection u = -x ∈ [0, 1]
-  var U_STAR = 9 / 11;        // 0.81818... (x* = -0.82)
+  // Exact §3.5.2 functions in u = |x| = -x ∈ [0, 1]
+  var U_STAR = 9 / 11;        // 0.81818... => x_RP* = -0.82
   var Y_EEV = 0.10;           // 10.00%
-  var Y_RP = 0.20 / 11;       // 1.81818...% -> 1.82%
+  var Y_RP = 0.20 / 11;       // 1.81818...% => 1.82%
   var Y_WS = 0.00;            // 0.00%
 
-  function stormLoss(u) {
-    return Math.max(0, 0.10 - 0.10 * u);
+  function f1(u) {
+    // L_1(-u) + 0.02u = (0.10 - 0.12u) + 0.02u = 0.10 - 0.10u
+    return 0.10 - 0.10 * u;
   }
 
-  function sunCost(u) {
-    return Math.max(0, -0.08 + 0.12 * u);
+  function f2(u) {
+    // L_2(-u) + 0.02u = (-0.08 + 0.10u) + 0.02u = -0.08 + 0.12u
+    return -0.08 + 0.12 * u;
   }
 
-  function worstLoss(u) {
-    return Math.max(stormLoss(u), sunCost(u));
+  function Jval(u) {
+    return Math.max(f1(u), f2(u));
   }
 
   function clamp01(v) {
@@ -162,11 +166,12 @@
     ctx.textBaseline = baseline;
     if (o.pill) {
       var tw = ctx.measureText(text).width;
-      var pw = tw + (o.padX || 12);
-      var ph = sz + (o.padY || 7);
-      var px = align === 'left' ? x - (o.padX || 12) * 0.5 : (align === 'right' ? x - pw + (o.padX || 12) * 0.5 : x - pw * 0.5);
-      var py = y - ph * 0.5;
-      drawPillPath(ctx, px, py, pw, ph, o.radius || 5);
+      var padX = o.padX || 12;
+      var padY = o.padY || 7;
+      var pw = tw + padX;
+      var ph = sz + padY;
+      var px = align === 'left' ? x - padX * 0.5 : (align === 'right' ? x - pw + padX * 0.5 : x - pw * 0.5);
+      drawPillPath(ctx, px, y - ph * 0.5, pw, ph, o.radius || 5);
       ctx.fillStyle = o.pillBg || C.pillBg;
       ctx.fill();
       if (o.pillStroke) {
@@ -193,26 +198,28 @@
       weight: o.weight || 'normal'
     };
     if (o.pill) {
-      var mw = 64;
+      var mw = 68;
       if (typeof root.measureMath === 'function') {
         var met = root.measureMath(ctx, expr, drawOpts);
-        mw = met && typeof met.width === 'number' ? met.width : 64;
+        mw = met && typeof met.width === 'number' ? met.width : 68;
       } else {
         ctx.save();
         ctx.font = sz + 'px ' + MONO;
         mw = ctx.measureText(String(expr).replace(/[$\\{}]/g, '')).width;
         ctx.restore();
       }
-      var pw = mw + (o.padX || 12);
-      var ph = Math.max(18, sz + (o.padY || 8));
-      var px = align === 'left' ? x - (o.padX || 12) * 0.5 : (align === 'right' ? x - pw + (o.padX || 12) * 0.5 : x - pw * 0.5);
+      var padX = o.padX || 12;
+      var padY = o.padY || 8;
+      var pw = mw + padX;
+      var ph = Math.max(18, sz + padY);
+      var px = align === 'left' ? x - padX * 0.5 : (align === 'right' ? x - pw + padX * 0.5 : x - pw * 0.5);
       drawPill(ctx, px, y - ph * 0.5, pw, ph, o.radius || 5, o.pillBg || C.pillBg, o.pillStroke || null, 1.0);
     }
     if (typeof root.drawMath === 'function') {
       return root.drawMath(ctx, expr, x, y, drawOpts);
     }
     drawTag(ctx, String(expr).replace(/[$\\{}]/g, ''), x, y, drawOpts);
-    return { width: 64, height: sz };
+    return { width: 68, height: sz };
   }
 
   function drawMarble(ctx, cx, cy, r, color, glowAlpha) {
@@ -309,149 +316,6 @@
     ctx.restore();
   }
 
-  // Vector Weather & Metaphor Icons (crisp geometric canvas paths)
-  function drawStormCloudIcon(ctx, cx, cy, scale, rainPhase, color, alpha) {
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-
-    // Cloud body
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.7;
-    ctx.beginPath();
-    ctx.arc(-9, -2, 8.5, Math.PI * 0.5, Math.PI * 1.55);
-    ctx.arc(0, -7, 10.5, Math.PI * 1.05, Math.PI * 1.95);
-    ctx.arc(10, -2, 7.5, Math.PI * 1.45, Math.PI * 0.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Animated slanted rain streaks
-    ctx.strokeStyle = '#ef5350';
-    ctx.lineWidth = 1.7;
-    ctx.lineCap = 'round';
-    var cols = [-9, -2, 5, 11];
-    for (var i = 0; i < cols.length; i++) {
-      var off = ((rainPhase + i * 0.27) % 1) * 8;
-      var rx = cols[i] - off * 0.32;
-      var ry = 8 + off;
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 2.6, ry + 6.0);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function drawSunIcon(ctx, cx, cy, scale, rotPhase, color, alpha) {
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-
-    ctx.fillStyle = 'rgba(251, 146, 60, 0.24)';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.7;
-    ctx.beginPath();
-    ctx.arc(0, 0, 8.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.lineCap = 'round';
-    for (var i = 0; i < 8; i++) {
-      var ang = (i / 8) * Math.PI * 2 + rotPhase;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(ang) * 11.5, Math.sin(ang) * 11.5);
-      ctx.lineTo(Math.cos(ang) * 15.5, Math.sin(ang) * 15.5);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function drawCrystalIcon(ctx, cx, cy, scale, color, alpha) {
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-
-    var g = ctx.createRadialGradient(-2.5, -3.5, 1.2, 0, -1, 10);
-    g.addColorStop(0, '#e0f2fe');
-    g.addColorStop(0.45, 'rgba(56, 189, 248, 0.36)');
-    g.addColorStop(1, 'rgba(14, 116, 144, 0.16)');
-    ctx.fillStyle = g;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(0, -1, 9.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Sparkle highlight
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(-3.0, -3.8, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Stand base
-    ctx.beginPath();
-    ctx.moveTo(-6.5, 9.2);
-    ctx.lineTo(6.5, 9.2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawUmbrellaIcon(ctx, cx, cy, scale, color, alpha) {
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-
-    ctx.strokeStyle = color;
-    ctx.fillStyle = 'rgba(247, 183, 49, 0.25)';
-    ctx.lineWidth = 1.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(0, 0.5, 8.5, Math.PI, 0, false);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(0, -8.8);
-    ctx.lineTo(0, 6.4);
-    ctx.arc(2.3, 6.4, 2.3, Math.PI, 0, true);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawRainSlashIcon(ctx, cx, cy, scale, color, alpha) {
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
-    ctx.lineCap = 'round';
-    var drops = [
-      { x: -5.5, y: -5.5, len: 5.5 },
-      { x: 0.5, y: -6.5, len: 7.0 },
-      { x: 6.0, y: -4.5, len: 5.5 },
-      { x: -2.5, y: 1.5, len: 5.0 },
-      { x: 3.5, y: 2.0, len: 5.0 }
-    ];
-    for (var i = 0; i < drops.length; i++) {
-      var d = drops[i];
-      ctx.beginPath();
-      ctx.moveTo(d.x, d.y);
-      ctx.lineTo(d.x - 2.2, d.y + d.len);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
   function drawDiamond(ctx, cx, cy, r, fill, stroke) {
     ctx.save();
     ctx.beginPath();
@@ -506,11 +370,11 @@
           st.setSubtitle(getSubtitle(p));
         }
 
-        // Act 1 storm impact shake when rain drenches x=0 (p = 0.21..0.29)
-        var stormImpulse = 0;
-        if (p >= 0.21 && p <= 0.29) {
-          var sLocal = (p - 0.21) / 0.08;
-          stormImpulse = Math.sin(sLocal * Math.PI) * (1 - 0.35 * sLocal);
+        // Act 1 shock impulse when x_EV*=0 is evaluated on real J(0)=10.00%
+        var eevImpulse = 0;
+        if (p >= 0.21 && p <= 0.28) {
+          var sLocal = (p - 0.21) / 0.07;
+          eevImpulse = Math.sin(sLocal * Math.PI) * (1 - 0.4 * sLocal);
         }
 
         var cam = typeof root.applyTrackCamera === 'function'
@@ -518,28 +382,28 @@
           : null;
         if (cam) cam.apply(ctx);
 
-        var shake = (stormImpulse > 0.01 && typeof root.applyImpactShake === 'function')
-          ? root.applyImpactShake(ctx, stormImpulse, t, { maxAmp: 4.0, freq: 38 })
+        var shake = (eevImpulse > 0.01 && typeof root.applyImpactShake === 'function')
+          ? root.applyImpactShake(ctx, eevImpulse, t, { maxAmp: 3.2, freq: 38 })
           : null;
 
         // -------------------------------------------------------------------
-        // Unified Open Coordinate Geometry (Shared Non-Negative Y: 0%..12%)
+        // Unified Open Coordinate Space (Shared Y-Scale: -8.5% .. +11.5%)
         // -------------------------------------------------------------------
-        var pT = 46;
-        var ph = 300;               // 1% loss = 25.0px!
-        var yZero = pT + ph;        // 346
-        var yMin = 0.0;
-        var yMax = 0.12;
+        var pT = 44;
+        var ph = 310;               // 1% = 15.5px
+        var yBotAxis = pT + ph;     // 354
+        var yMin = -0.085;
+        var yMax = 0.115;
 
         var xL = 62;
         var xR = 372;
         var pw = xR - xL;           // 310
 
-        // Right 3-bar ladder (WS <= RP <= EEV left-to-right, compact so right calipers have 148px lane)
+        // Right 3-bar ladder (WS <= RP <= EEV left-to-right)
         var barW = 40;
-        var xWS = 438;
-        var xRP = 500;
-        var xEEV = 562;
+        var xWS = 440;
+        var xRP = 502;
+        var xEEV = 564;
         var xCaliper = 602;
 
         function mapX(u) {
@@ -547,76 +411,78 @@
         }
 
         function mapY(v) {
-          return yZero - ((v - yMin) / (yMax - yMin)) * ph;
+          return yBotAxis - ((v - yMin) / (yMax - yMin)) * ph;
         }
 
-        var yEEV = mapY(Y_EEV);     // 96.0
-        var yRP = mapY(Y_RP);       // 300.5
-        var yWS = mapY(Y_WS);       // 346.0
-        var xUStar = mapX(U_STAR);  // 315.6
+        var yZero = mapY(0.0);      // 222.25
+        var yEEV = mapY(Y_EEV);     // 67.25
+        var yRP = mapY(Y_RP);       // 194.07
+        var yWS = mapY(Y_WS);       // 222.25
+        var yS2Opt = mapY(-0.08);   // 346.25
+        var xUStar = mapX(U_STAR);  // 315.64
 
         // -------------------------------------------------------------------
         // 3-Act Timeline Phases (duration = 24.0s)
         // -------------------------------------------------------------------
-        // Act 1 (0.00..0.34): 50/50 weather -> average says x=0 -> storm hits -> EEV = 10.0%
-        var pAct1Weather = easeOutCubic(seg(p, 0.01, 0.09)) * (1 - easeInOutCubic(seg(p, 0.31, 0.36)));
-        var pAvgRule = easeOutCubic(seg(p, 0.10, 0.18)) * (1 - easeInOutCubic(seg(p, 0.31, 0.36)));
-        var pStormHit = seg(p, 0.20, 0.30);
+        // Act 1 (0.00..0.34): 2 scenarios -> mean-value EV lock x_EV*=0 -> evaluate J(0)=EEV=10.00%
+        var pAct1Scen = easeOutCubic(seg(p, 0.01, 0.09)) * (1 - easeInOutCubic(seg(p, 0.31, 0.36)));
+        var pAct1Mean = easeOutCubic(seg(p, 0.10, 0.18)) * (1 - easeInOutCubic(seg(p, 0.31, 0.36)));
+        var pEevLift = easeOutCubic(seg(p, 0.17, 0.23));
+        var pEevFlash = seg(p, 0.21, 0.29);
         var pEevBeam = easeOutCubic(seg(p, 0.21, 0.27));
         var pEevBar = easeOutCubic(seg(p, 0.22, 0.29));
 
-        // Act 2 (0.34..0.68): Two plain-Chinese lines cross -> V-valley -> RP = 1.82% & VSS = 8.18%
+        // Act 2 (0.34..0.68): f1(x), f2(x) & upper envelope J(x) -> solve x_RP*=-0.82 -> RP=1.82%, VSS=8.18%
         var pLinesDraw = easeOutCubic(seg(p, 0.34, 0.42));
         var pEnvGlow = easeOutCubic(seg(p, 0.39, 0.45));
-        // Marble slides u: 0 -> 1.00 (overshoot to show sunny cost) -> rebounds to U_STAR (0.8182)
         var pSlideOut = easeInOutCubic(seg(p, 0.42, 0.50));
         var pRebound = easeOutCubic(seg(p, 0.50, 0.55));
         var marbleU = p < 0.50 ? lerp(0, 1.0, pSlideOut) : lerp(1.0, U_STAR, pRebound);
         var marbleActive = p >= 0.42;
-        var marbleVal = worstLoss(marbleU);
+        var marbleVal = Jval(marbleU);
         var marblePx = mapX(marbleU);
         var marblePy = mapY(marbleVal);
         var pRpLock = easeOutCubic(seg(p, 0.54, 0.58));
         var pVssFlash = seg(p, 0.54, 0.62);
         var pVssCaliper = easeOutCubic(seg(p, 0.54, 0.60));
 
-        // Act 3 (0.68..1.00): Crystal-ball oracle (both 0%) -> WS = 0.00% -> EVPI = 1.82% -> 1,995d footer
-        var pOracle = easeOutCubic(seg(p, 0.69, 0.77));
+        // Act 3 (0.68..1.00): Conditional optima (0.00%, -8.00%) -> WS=0.00% -> EVPI=1.82% -> 1,995d footer
+        var pCondOpt = easeOutCubic(seg(p, 0.69, 0.77));
         var pWsBeam = easeOutCubic(seg(p, 0.74, 0.81));
-        var pEvpiCaliper = easeOutCubic(seg(p, 0.79, 0.87));
-        var pFooter = easeOutCubic(seg(p, 0.85, 0.93));
+        var pEvpiCaliper = easeOutCubic(seg(p, 0.79, 0.86));
+        var pSummary = easeOutCubic(seg(p, 0.83, 0.91));
+        var pFooter = easeOutCubic(seg(p, 0.87, 0.94));
 
         // -------------------------------------------------------------------
-        // 1. Shared Non-Negative Y-Axis & Gridlines (VISIBLE FROM t=0, ZERO top bar)
+        // 1. Shared Axes & Full Gridlines (VISIBLE FROM t=0, ZERO top title bar)
         // -------------------------------------------------------------------
-        drawTag(ctx, '最坏亏损（越低越好）', xL - 4, 24, {
-          size: 11.5, color: C.text, align: 'left', weight: '700'
+        drawMathSafe(ctx, '目标损失 $\\mathcal{J}(x)$', xL - 4, 22, {
+          size: 11.2, color: C.text, align: 'left', weight: '700'
         });
 
         var yTicks = [
-          { v: 0.12, lbl: '12%' },
-          { v: 0.10, lbl: '10%' },
-          { v: 0.08, lbl: '8%' },
-          { v: 0.06, lbl: '6%' },
-          { v: 0.04, lbl: '4%' },
-          { v: 0.02, lbl: '2%' },
-          { v: 0.00, lbl: '0%' }
+          { v: 0.10, lbl: '+10%' },
+          { v: 0.08, lbl: '+8%' },
+          { v: 0.04, lbl: '+4%' },
+          { v: 0.00, lbl: '0%' },
+          { v: -0.04, lbl: '-4%' },
+          { v: -0.08, lbl: '-8%' }
         ];
 
         ctx.save();
         for (var yi = 0; yi < yTicks.length; yi++) {
           var tk = yTicks[yi];
           var gy = mapY(tk.v);
-          var isZero = tk.v === 0;
+          var isZero = Math.abs(tk.v) < 1e-6;
           ctx.strokeStyle = isZero ? C.zeroAxis : C.grid;
           ctx.lineWidth = isZero ? 1.5 : 1.0;
           ctx.beginPath();
           ctx.moveTo(xL, gy);
-          ctx.lineTo(xEEV + barW * 0.5 + 12, gy);
+          ctx.lineTo(tk.v >= -1e-6 ? (xEEV + barW * 0.5 + 12) : xR, gy);
           ctx.stroke();
 
           drawTag(ctx, tk.lbl, xL - 8, gy, {
-            size: 10.2,
+            size: 10.0,
             color: isZero ? C.text : C.muted,
             align: 'right',
             mono: true,
@@ -624,30 +490,32 @@
           });
         }
 
-        // Left Y-axis spine (with upward arrow tip)
+        // Left Y-axis & X-axis bottom rail
         ctx.strokeStyle = C.axis;
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.35;
         ctx.beginPath();
-        ctx.moveTo(xL, yZero);
+        ctx.moveTo(xL, yBotAxis);
         ctx.lineTo(xL, pT - 6);
+        ctx.moveTo(xL, yBotAxis);
+        ctx.lineTo(xR + 6, yBotAxis);
         ctx.stroke();
         drawArrowHead(ctx, xL, pT + 10, xL, pT - 8, 6, C.axis);
 
-        // Subtle open dashed lane marker between Left Risk Chart and Right 3-Bar Ladder
+        // Subtle vertical dashed divider between Left Objective Curve & Right Ladder
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
         ctx.lineWidth = 1.0;
         ctx.setLineDash([3, 5]);
         ctx.beginPath();
-        ctx.moveTo(396, pT + 4);
-        ctx.lineTo(396, yZero - 4);
+        ctx.moveTo(398, pT + 4);
+        ctx.lineTo(398, yBotAxis - 4);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Left X-axis ticks (always visible from t=0, cleanly spaced from x*=-0.82)
+        // Left X-axis ticks (u = |x| ∈ [0, 1], cleanly separated from x_RP* = -0.82)
         var xTicks = [
-          { u: 0.0, lbl: '0% 不带伞', align: 'left' },
-          { u: 0.5, lbl: '50%', align: 'center' },
-          { u: 1.0, lbl: '100%', align: 'center' }
+          { u: 0.0, lbl: '0 (x=0)', align: 'left' },
+          { u: 0.5, lbl: '0.5', align: 'center' },
+          { u: 1.0, lbl: '1.0', align: 'center' }
         ];
         for (var xi = 0; xi < xTicks.length; xi++) {
           var xt = xTicks[xi];
@@ -655,149 +523,130 @@
           ctx.strokeStyle = C.axis;
           ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.moveTo(tx, yZero);
-          ctx.lineTo(tx, yZero + 5);
+          ctx.moveTo(tx, yBotAxis);
+          ctx.lineTo(tx, yBotAxis + 5);
           ctx.stroke();
-          drawTag(ctx, xt.lbl, tx, yZero + 17, {
-            size: 9.8,
-            color: C.muted,
-            align: xt.align
+          drawTag(ctx, xt.lbl, tx, yBotAxis + 15, {
+            size: 9.8, color: C.muted, align: xt.align, mono: true
           });
         }
-        drawTag(ctx, '带伞保护力度（期货做空比例）', (xL + xR) * 0.5, yZero + 38, {
-          size: 10.5, color: C.muted, align: 'center'
+        drawMathSafe(ctx, '空头仓位幅度 $|x|\\;(x\\in[-1,0])$', (xL + xR) * 0.5, yBotAxis + 36, {
+          size: 10.4, color: C.muted, align: 'center'
         });
         ctx.restore();
 
         // -------------------------------------------------------------------
-        // 2. ACT 1 (0.00..0.34): 50% 暴雨 vs 50% 晴天 -> 平均法锁死 x=0 -> 淋透 10%
+        // 2. ACT 1 (0.00..0.34): 双情景取均值 -> EV 梯度 0.01 < ρ=0.02 锁零 -> EEV=10.00%
         // -------------------------------------------------------------------
-        if (pAct1Weather > 0.01) {
+        if (pAct1Scen > 0.01) {
           ctx.save();
-          ctx.globalAlpha = pAct1Weather;
+          ctx.globalAlpha = pAct1Scen;
 
-          // 50% Storm actor (floating cleanly in open upper-middle canvas)
-          var stormCx = 166;
-          var stormCy = 136;
-          drawStormCloudIcon(ctx, stormCx, stormCy, 1.25, t * 2.4, C.storm, pAct1Weather);
-          drawTag(ctx, '50% 暴雨', stormCx, stormCy + 34, {
-            size: 12, color: C.storm, align: 'center', weight: '700'
-          });
-          drawTag(ctx, '不带伞亏 10%', stormCx, stormCy + 51, {
-            size: 10.5, color: C.eev, align: 'center', weight: '600'
-          });
+          // Two concise quantitative scenario strips floating cleanly in open upper-middle area
+          var c1x = 152, c2x = 304, cyScen = 112;
+          drawPill(ctx, c1x - 68, cyScen - 32, 136, 68, 7, 'rgba(15, 23, 42, 0.86)', 'rgba(38, 166, 154, 0.45)', 1.1);
+          drawTag(ctx, '情景 1 · 暴跌 (p=0.5)', c1x, cyScen - 18, { size: 10.2, color: C.s1, align: 'center', weight: '700' });
+          drawMathSafe(ctx, '$h_1=-10\\%,\\;\\Sigma_1=-12\\%$', c1x, cyScen + 2, { size: 9.6, color: C.text, align: 'center' });
+          drawMathSafe(ctx, '$L_1(x)=0.10+0.12x$', c1x, cyScen + 21, { size: 9.8, color: C.s1, align: 'center', weight: '700' });
 
-          // 50% Sunny actor
-          var sunCx = 294;
-          var sunCy = 136;
-          drawSunIcon(ctx, sunCx, sunCy, 1.25, t * 0.8, C.sun, pAct1Weather);
-          drawTag(ctx, '50% 晴天', sunCx, sunCy + 34, {
-            size: 12, color: C.sun, align: 'center', weight: '700'
-          });
-          drawTag(ctx, '不带伞亏 0%', sunCx, sunCy + 51, {
-            size: 10.5, color: C.vss, align: 'center', weight: '600'
-          });
+          drawPill(ctx, c2x - 68, cyScen - 32, 136, 68, 7, 'rgba(15, 23, 42, 0.86)', 'rgba(251, 146, 60, 0.45)', 1.1);
+          drawTag(ctx, '情景 2 · 反弹 (p=0.5)', c2x, cyScen - 18, { size: 10.2, color: C.s2, align: 'center', weight: '700' });
+          drawMathSafe(ctx, '$h_2=+8\\%,\\;\\Sigma_2=+10\\%$', c2x, cyScen + 2, { size: 9.6, color: C.text, align: 'center' });
+          drawMathSafe(ctx, '$L_2(x)=-0.08-0.10x$', c2x, cyScen + 21, { size: 9.8, color: C.s2, align: 'center', weight: '700' });
 
-          // Plus / balance divider between the two 50/50 scenarios
-          drawTag(ctx, 'vs', 230, 140, { size: 11, color: C.dim, align: 'center', weight: '700' });
-
-          // Naive average-weather arrow & conclusion
-          if (pAvgRule > 0.01) {
-            ctx.globalAlpha = pAvgRule;
+          if (pAct1Mean > 0.01) {
+            ctx.globalAlpha = pAct1Mean;
+            // Converging arrows into mean-value problem
             ctx.strokeStyle = C.muted;
-            ctx.lineWidth = 1.4;
+            ctx.lineWidth = 1.3;
             ctx.setLineDash([4, 3]);
             ctx.beginPath();
-            ctx.moveTo(stormCx, 198);
-            ctx.lineTo(230, 224);
-            ctx.lineTo(sunCx, 198);
+            ctx.moveTo(c1x, cyScen + 38);
+            ctx.lineTo(228, 178);
+            ctx.lineTo(c2x, cyScen + 38);
             ctx.stroke();
             ctx.setLineDash([]);
 
-            drawTag(ctx, '傻瓜平均法：折中成毛毛雨 → 不带伞 (x=0)', 230, 240, {
-              size: 10.8,
-              color: C.text,
-              align: 'center',
-              weight: '700',
-              pill: true,
-              pillBg: 'rgba(15, 23, 42, 0.90)',
-              pillStroke: 'rgba(239, 83, 80, 0.45)',
-              padX: 14,
-              padY: 9
+            drawPill(ctx, 98, 182, 260, 74, 8, 'rgba(15, 23, 42, 0.92)', 'rgba(239, 83, 80, 0.48)', 1.2);
+            drawMathSafe(ctx, '均值参数：$\\bar{h}=-1\\%,\\;\\bar{\\Sigma}=-1\\%$', 228, 198, {
+              size: 10.2, color: C.sub, align: 'center'
+            });
+            drawMathSafe(ctx, '$\\mathcal{J}_{\\text{EV}}(x)=0.01-0.01x\\;(0.01<\\rho=0.02)$', 228, 219, {
+              size: 10.0, color: C.text, align: 'center'
+            });
+            drawMathSafe(ctx, '确定性均值解锁零：$x_{\\text{EV}}^* = 0$', 228, 241, {
+              size: 10.6, color: C.eev, align: 'center', weight: '700'
             });
 
-            // Dashed arrow pointing left to u=0 (x=0) unprotected point
+            // Curved pointer to u=0 evaluation point
             ctx.strokeStyle = C.eev;
-            ctx.lineWidth = 1.6;
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(118, 240);
-            ctx.quadraticCurveTo(80, 224, xL + 6, yEEV + 12);
+            ctx.moveTo(98, 224);
+            ctx.quadraticCurveTo(72, 214, xL + 6, yEEV + 14);
             ctx.stroke();
-            drawArrowHead(ctx, 80, 224, xL + 6, yEEV + 12, 6.5, C.eev);
+            drawArrowHead(ctx, 72, 214, xL + 6, yEEV + 14, 6.0, C.eev);
           }
 
           ctx.restore();
         }
 
-        // Act 1 unprotected marble at (u=0, 10.0%) + crimson storm splash!
-        var pZeroDot = easeOutCubic(seg(p, 0.14, 0.21));
-        if (pZeroDot > 0.01) {
+        // Act 1 lift from EV objective J_EV(0)=1% up to real stochastic J(0)=10.00%
+        if (pEevLift > 0.01) {
+          var yEvZero = mapY(0.01);
+          var curLiftY = lerp(yEvZero, yEEV, pEevLift);
           ctx.save();
-          ctx.globalAlpha = pZeroDot;
-          // Vertical danger drop-column at u=0 up to 10.0%
-          var curDotY = lerp(yZero, yEEV, easeOutCubic(seg(p, 0.18, 0.23)));
-          ctx.strokeStyle = 'rgba(239, 83, 80, 0.45)';
+          ctx.strokeStyle = C.eev;
+          ctx.globalAlpha = lerp(0.88, 0.45, seg(p, 0.34, 0.42));
           ctx.lineWidth = 2.0;
           ctx.setLineDash([3, 3]);
           ctx.beginPath();
-          ctx.moveTo(xL, yZero);
-          ctx.lineTo(xL, curDotY);
+          ctx.moveTo(xL, yEvZero);
+          ctx.lineTo(xL, curLiftY);
           ctx.stroke();
           ctx.setLineDash([]);
 
-          drawMarble(ctx, xL, curDotY, 6.4, C.eev, p < 0.34 ? 1.0 : 0.40);
+          drawMarble(ctx, xL, curLiftY, 6.2, C.eev, p < 0.34 ? 1.0 : 0.45);
 
-          if (p >= 0.21 && p < 0.44) {
-            var splashLabelA = easeOutCubic(seg(p, 0.21, 0.26)) * (1 - seg(p, 0.38, 0.44));
-            if (splashLabelA > 0.01) {
-              ctx.globalAlpha = splashLabelA;
-              drawTag(ctx, '淋透 10.0%!', xL + 14, yEEV - 14, {
-                size: 11,
+          if (p >= 0.21 && p < 0.40) {
+            var eevTagA = easeOutCubic(seg(p, 0.21, 0.25)) * (1 - seg(p, 0.34, 0.40));
+            if (eevTagA > 0.01) {
+              ctx.globalAlpha = eevTagA;
+              drawMathSafe(ctx, '$\\mathcal{J}(0)=\\max(10\\%,-8\\%)=10.00\\%$', xL + 12, yEEV - 14, {
+                size: 10.2,
                 color: '#fca5a5',
                 align: 'left',
                 weight: '700',
                 pill: true,
-                pillBg: 'rgba(127, 29, 29, 0.85)',
-                pillStroke: C.eev
+                pillBg: '#0b0f19',
+                pillStroke: C.eev,
+                padX: 10,
+                padY: 5
               });
             }
           }
           ctx.restore();
         }
 
-        // Crimson splash flash on storm impact (p = 0.20..0.30)
-        if (pStormHit > 0.01 && pStormHit < 0.99 && typeof root.drawImpactFlash === 'function') {
-          root.drawImpactFlash(ctx, xL, yEEV, 42, pStormHit, { color: C.eev, sparks: 10 });
-          if (typeof root.drawVignettePulse === 'function') {
-            root.drawVignettePulse(ctx, W, H, Math.sin(pStormHit * Math.PI) * 0.65, C.eev);
-          }
+        if (pEevFlash > 0.01 && pEevFlash < 0.99 && typeof root.drawImpactFlash === 'function') {
+          root.drawImpactFlash(ctx, xL, yEEV, 36, pEevFlash, { color: C.eev, sparks: 8 });
         }
 
         // -------------------------------------------------------------------
-        // 3. ACT 2 (0.34..0.68): 暴雨风险线(↓) + 晴天保费线(↑) -> V 形谷底 RP=1.82%
+        // 3. ACT 2 (0.34..0.68): L_1(x)-0.02x & L_2(x)-0.02x -> V-Envelope J(x) -> RP=1.82%
         // -------------------------------------------------------------------
         if (pLinesDraw > 0.01) {
           var uEnd = lerp(0, 1.0, pLinesDraw);
 
-          // Subtle shaded area under V-envelope down to 0%
+          // Subtle area fill under upper envelope J(x) down to 0%
           if (pEnvGlow > 0.02) {
             ctx.save();
             ctx.globalAlpha = pEnvGlow;
             ctx.beginPath();
             ctx.moveTo(xL, yZero);
-            ctx.lineTo(xL, mapY(worstLoss(0)));
+            ctx.lineTo(xL, mapY(Jval(0)));
             ctx.lineTo(xUStar, yRP);
-            ctx.lineTo(xR, mapY(worstLoss(1)));
+            ctx.lineTo(xR, mapY(Jval(1)));
             ctx.lineTo(xR, yZero);
             ctx.closePath();
             var envGrad = ctx.createLinearGradient(0, yEEV, 0, yZero);
@@ -808,61 +657,57 @@
             ctx.restore();
           }
 
-          // Line 1: 暴雨风险线 (descending from 10% at u=0 down to 0% at u=1)
+          // Branch 1: f1(u) = L_1(x) - 0.02x = 0.10 - 0.10u (teal)
           ctx.save();
-          ctx.strokeStyle = C.storm;
-          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = C.s1;
+          ctx.lineWidth = 2.1;
           ctx.globalAlpha = 0.88;
           ctx.beginPath();
-          ctx.moveTo(mapX(0), mapY(stormLoss(0)));
-          ctx.lineTo(mapX(uEnd), mapY(stormLoss(uEnd)));
+          ctx.moveTo(mapX(0), mapY(f1(0)));
+          ctx.lineTo(mapX(uEnd), mapY(f1(uEnd)));
           ctx.stroke();
 
           if (pLinesDraw > 0.55) {
-            var lblStormA = seg(pLinesDraw, 0.55, 1.0);
-            ctx.globalAlpha = lblStormA;
-            drawTag(ctx, '暴雨风险线（带伞↓）', mapX(0.38), mapY(stormLoss(0.38)) - 18, {
-              size: 10.6,
-              color: C.storm,
+            ctx.globalAlpha = seg(pLinesDraw, 0.55, 1.0);
+            drawMathSafe(ctx, '$L_1(x)-0.02x$', mapX(0.32), mapY(f1(0.32)) - 17, {
+              size: 10.2,
+              color: C.s1,
               align: 'left',
               weight: '700',
               pill: true,
-              pillBg: C.pillBg
+              pillBg: C.pillBg,
+              padX: 8,
+              padY: 4
             });
           }
           ctx.restore();
 
-          // Line 2: 晴天保费线 (0% up to u=2/3, then rising smoothly through 1.82% to 4.00%)
+          // Branch 2: f2(u) = L_2(x) - 0.02x = -0.08 + 0.12u (amber)
           ctx.save();
-          ctx.strokeStyle = C.sun;
-          ctx.lineWidth = 2.2;
+          ctx.strokeStyle = C.s2;
+          ctx.lineWidth = 2.1;
           ctx.globalAlpha = 0.90;
           ctx.beginPath();
-          var steps = 60;
-          for (var si = 0; si <= steps; si++) {
-            var uu = (si / steps) * uEnd;
-            var px = mapX(uu);
-            var py = mapY(sunCost(uu));
-            if (si === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-          }
+          ctx.moveTo(mapX(0), mapY(f2(0)));
+          ctx.lineTo(mapX(uEnd), mapY(f2(uEnd)));
           ctx.stroke();
 
-          if (pLinesDraw > 0.82) {
-            var lblSunA = seg(pLinesDraw, 0.82, 1.0);
-            ctx.globalAlpha = lblSunA;
-            drawTag(ctx, '晴天保费线（带伞↑）', xR - 4, mapY(0.04) - 20, {
-              size: 10.6,
-              color: C.sun,
-              align: 'right',
+          if (pLinesDraw > 0.65) {
+            ctx.globalAlpha = seg(pLinesDraw, 0.65, 1.0);
+            drawMathSafe(ctx, '$L_2(x)-0.02x$', mapX(0.42), mapY(f2(0.42)) + 22, {
+              size: 10.2,
+              color: C.s2,
+              align: 'left',
               weight: '700',
               pill: true,
-              pillBg: C.pillBg
+              pillBg: C.pillBg,
+              padX: 8,
+              padY: 4
             });
           }
           ctx.restore();
 
-          // Bold white/gold V-valley upper envelope J(u) = max(stormLoss, sunCost)
+          // Bold upper envelope J(x) = max(L_1, L_2) - 0.02x
           if (pEnvGlow > 0.01) {
             ctx.save();
             ctx.globalAlpha = pEnvGlow;
@@ -870,15 +715,15 @@
             ctx.lineWidth = 3.0;
             ctx.lineJoin = 'round';
             ctx.beginPath();
-            ctx.moveTo(mapX(0), mapY(worstLoss(0)));
+            ctx.moveTo(mapX(0), mapY(Jval(0)));
             ctx.lineTo(xUStar, yRP);
-            ctx.lineTo(mapX(1), mapY(worstLoss(1)));
+            ctx.lineTo(mapX(1), mapY(Jval(1)));
             ctx.stroke();
             ctx.restore();
           }
         }
 
-        // Golden trail & active marble sliding along V-envelope
+        // Golden trail & live optimization marble sliding along J(x)
         if (marbleActive) {
           ctx.save();
           ctx.strokeStyle = C.rp;
@@ -895,12 +740,10 @@
           ctx.stroke();
           ctx.restore();
 
-          // Live marble + tiny umbrella gliding right above it
-          drawMarble(ctx, marblePx, marblePy, 7.0, C.rp, p < 0.68 ? 1.0 : 0.60);
-          drawUmbrellaIcon(ctx, marblePx, marblePy - 18, 0.82, C.rp, p < 0.68 ? 0.95 : 0.55);
+          drawMarble(ctx, marblePx, marblePy, 6.8, C.rp, p < 0.68 ? 1.0 : 0.60);
         }
 
-        // V-valley bottom lock: x* = -0.82, RP = 1.82% + emerald-gold impact flash!
+        // Optimal RP valley lock: x_RP* = -9/11 ≈ -0.82, RP = 1.82%
         if (pRpLock > 0.01) {
           ctx.save();
           ctx.globalAlpha = pRpLock;
@@ -911,20 +754,20 @@
           ctx.setLineDash([3, 3]);
           ctx.beginPath();
           ctx.moveTo(xUStar, yRP + 7);
-          ctx.lineTo(xUStar, yZero);
+          ctx.lineTo(xUStar, yBotAxis);
           ctx.stroke();
           ctx.setLineDash([]);
 
-          // Pulse ring on valley minimum
+          // Pulse ring at exact analytical minimum
           ctx.strokeStyle = C.vss;
           ctx.lineWidth = 1.7;
           ctx.beginPath();
           ctx.arc(xUStar, yRP, 10.5 + 2.5 * Math.sin(t * 5.0), 0, Math.PI * 2);
           ctx.stroke();
 
-          // Exact X-axis optimal tag
-          drawMathSafe(ctx, '$x^*=-0.82$', xUStar, yZero + 17, {
-            size: 10.2,
+          // X-axis tick label x_RP* = -0.82
+          drawMathSafe(ctx, '$x_{\\text{RP}}^*=-0.82$', xUStar, yBotAxis + 15, {
+            size: 9.8,
             color: C.rp,
             align: 'center',
             weight: '700',
@@ -934,104 +777,99 @@
             padY: 4
           });
 
-          // Valley minimum callout (placed cleanly left-above valley so zero collision with right leg!)
-          drawTag(ctx, 'V 谷最低点：1.82%', xUStar - 16, yRP - 24, {
-            size: 10.6,
+          // Clean leader + intersection callout in open upper-right sky (ZERO overlap with f1/f2!)
+          ctx.strokeStyle = 'rgba(247, 183, 49, 0.65)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(xUStar, yRP - 11);
+          ctx.lineTo(304, 144);
+          ctx.stroke();
+
+          drawMathSafe(ctx, '$\\text{RP}=\\mathcal{J}(-\\frac{9}{11})=1.82\\%$', 302, 128, {
+            size: 10.4,
             color: C.rp,
-            align: 'right',
+            align: 'center',
             weight: '700',
             pill: true,
             pillBg: C.pillBg,
-            pillStroke: 'rgba(247, 183, 49, 0.55)'
+            pillStroke: 'rgba(247, 183, 49, 0.55)',
+            padX: 10,
+            padY: 6
           });
           ctx.restore();
         }
 
         if (pVssFlash > 0.01 && pVssFlash < 0.99 && typeof root.drawImpactFlash === 'function') {
-          root.drawImpactFlash(ctx, xUStar, yRP, 38, pVssFlash, { color: C.vss, sparks: 10 });
-          root.drawImpactFlash(ctx, xRP, yRP, 34, pVssFlash, { color: C.rp, sparks: 8 });
+          root.drawImpactFlash(ctx, xUStar, yRP, 36, pVssFlash, { color: C.vss, sparks: 10 });
+          root.drawImpactFlash(ctx, xRP, yRP, 32, pVssFlash, { color: C.rp, sparks: 8 });
         }
 
         // -------------------------------------------------------------------
-        // 4. ACT 3 (0.68..1.00): 水晶球先知 (暴雨满伞 0% / 晴天不带 0%) -> WS = 0.00%
+        // 4. ACT 3 (0.68..1.00): 完全信息逐情景最优 (x_1*=-1 => 0%, x_2*=0 => -8%) -> WS=0.00%
         // -------------------------------------------------------------------
-        if (pOracle > 0.01) {
+        if (pCondOpt > 0.01) {
           ctx.save();
-          ctx.globalAlpha = pOracle;
+          ctx.globalAlpha = pCondOpt;
 
-          var oraX = 132;
-          var oraY = 246;
-          var sunLblX = 104;
-          var rainLblX = 212;
-          var lblY = 324;
-
-          // Dotted choice rays routed cleanly through the two open-space pills to (u=0, 0%) & (u=1, 0%)
+          // Scenario 1 conditional optimum: x_1* = -1 (u=1) => f_1(1) = 0.00%
+          // Pill sits cleanly in open center-left diamond (x∈[76,232], y∈[188,208]), ZERO line crossings!
+          var s1LblX = 154, s1LblY = 198;
           ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1.3;
           ctx.setLineDash([4, 3]);
           ctx.beginPath();
-          // Left branch: oracle -> 晴天不带 pill -> (0%, 0%) diamond
-          ctx.moveTo(oraX - 12, oraY + 18);
-          ctx.lineTo(sunLblX, lblY - 10);
-          ctx.moveTo(76, lblY + 9);
-          ctx.lineTo(xL + 4, yZero - 5);
-          // Right branch: oracle -> 暴雨满伞 pill -> (100%, 0%) diamond
-          ctx.moveTo(oraX + 14, oraY + 18);
-          ctx.lineTo(rainLblX - 6, lblY - 10);
-          ctx.moveTo(rainLblX + 42, lblY + 2);
-          ctx.lineTo(xR - 6, yZero - 4);
+          ctx.moveTo(s1LblX + 78, s1LblY + 2);
+          ctx.quadraticCurveTo(298, 214, xR - 6, yZero - 2);
           ctx.stroke();
           ctx.setLineDash([]);
+          drawArrowHead(ctx, 298, 214, xR - 6, yZero - 2, 5.5, C.ws);
 
-          // Arrowheads landing cleanly on both 0% diamonds
-          drawArrowHead(ctx, 76, lblY + 9, xL + 4, yZero - 5, 5.5, C.ws);
-          drawArrowHead(ctx, rainLblX + 42, lblY + 2, xR - 6, yZero - 4, 5.5, C.ws);
-
-          // Two glowing cyan zero-loss oracle diamonds at (u=0, 0%) and (u=1, 0%)
-          drawDiamond(ctx, xL, yZero, 5.5, 'rgba(56, 189, 248, 0.35)', C.ws);
-          drawDiamond(ctx, xR, yZero, 5.5, 'rgba(56, 189, 248, 0.35)', C.ws);
-
-          // Crystal-ball icon + plain Chinese novice explanation (clear of V-valley tag!)
-          drawCrystalIcon(ctx, oraX, oraY - 12, 1.12, C.ws, pOracle);
-          drawTag(ctx, '水晶球先知', oraX, oraY + 11, {
-            size: 10.6,
-            color: C.ws,
+          drawDiamond(ctx, xR, yZero, 5.6, 'rgba(56, 189, 248, 0.35)', C.ws);
+          drawMathSafe(ctx, '已知情景1：$x_1^*=-1\\to 0.00\\%$', s1LblX, s1LblY, {
+            size: 9.6,
+            color: '#bae6fd',
             align: 'center',
             weight: '700',
             pill: true,
-            pillBg: '#0b0f19',
-            pillStroke: 'rgba(56, 189, 248, 0.48)'
+            pillBg: C.pillBg,
+            pillStroke: 'rgba(56, 189, 248, 0.50)',
+            padX: 9,
+            padY: 5
           });
-          // Both 0% tags sit in open dark space with opaque #0b0f19 pill backdrops (ZERO lines cross glyphs!)
-          drawTag(ctx, '晴天不带 → 0%', sunLblX, lblY, {
+
+          // Scenario 2 conditional optimum: x_2* = 0 (u=0) => f_2(0) = -8.00%
+          // Pill sits cleanly in open lower-center space (x∈[112,268], y∈[324,344]), strictly below f2 & left of x_RP*!
+          var s2LblX = 190, s2LblY = 334;
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(s2LblX - 78, s2LblY + 3);
+          ctx.lineTo(xL + 6, yS2Opt - 1);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          drawArrowHead(ctx, s2LblX - 78, s2LblY + 3, xL + 6, yS2Opt - 1, 5.5, C.ws);
+
+          drawDiamond(ctx, xL, yS2Opt, 5.6, 'rgba(56, 189, 248, 0.35)', C.ws);
+          drawMathSafe(ctx, '已知情景2：$x_2^*=0\\to -8.00\\%$', s2LblX, s2LblY, {
             size: 9.6,
             color: '#bae6fd',
             align: 'center',
-            weight: '600',
+            weight: '700',
             pill: true,
-            pillBg: '#0b0f19',
-            pillStroke: 'rgba(56, 189, 248, 0.45)',
-            padX: 8,
+            pillBg: C.pillBg,
+            pillStroke: 'rgba(56, 189, 248, 0.50)',
+            padX: 9,
             padY: 5
           });
-          drawTag(ctx, '暴雨满伞 → 0%', rainLblX, lblY, {
-            size: 9.6,
-            color: '#bae6fd',
-            align: 'center',
-            weight: '600',
-            pill: true,
-            pillBg: '#0b0f19',
-            pillStroke: 'rgba(56, 189, 248, 0.45)',
-            padX: 8,
-            padY: 5
-          });
+
           ctx.restore();
         }
 
         // -------------------------------------------------------------------
         // 5. Right Zone: 3-Bar Ladder (WS ≤ RP ≤ EEV) + Laser Beams + Calipers
         // -------------------------------------------------------------------
-        // Subtle dashed ghost slots from t=0 so right side is grounded without PPT borders
+        // Subtle dashed ghost slots from t=0
         ctx.save();
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
         ctx.lineWidth = 1.0;
@@ -1041,7 +879,7 @@
         ctx.setLineDash([]);
         ctx.restore();
 
-        // --- BAR 3: 平均法 EEV = 10.0% ---
+        // --- BAR 3: EEV = 10.00% ---
         var eevCurTop = lerp(yZero, yEEV, pEevBar);
         if (pEevBar > 0.01) {
           ctx.save();
@@ -1058,14 +896,13 @@
           ctx.fillStyle = '#fca5a5';
           ctx.fillRect(xEEV - barW * 0.5, eevCurTop - 1.5, barW, 3);
 
-          var eevPct = 10.0 * pEevBar;
-          drawTag(ctx, eevPct.toFixed(1) + '%', xEEV, eevCurTop - 13, {
-            size: 12, color: C.eev, align: 'center', mono: true, weight: '700'
+          drawTag(ctx, (10.0 * pEevBar).toFixed(2) + '%', xEEV, eevCurTop - 13, {
+            size: 11.4, color: C.eev, align: 'center', mono: true, weight: '700'
           });
           ctx.restore();
         }
 
-        // --- BAR 2: 随机规划 RP = 1.82% (physically sculpted in real time by rolling marble!) ---
+        // --- BAR 2: RP = 1.82% (physically sculpted in real time by rolling marble!) ---
         if (marbleActive) {
           var rpCurY = marblePy;
           ctx.save();
@@ -1086,25 +923,25 @@
           if (rpShowA > 0.01) {
             ctx.globalAlpha = rpShowA;
             drawTag(ctx, (marbleVal * 100).toFixed(2) + '%', xRP, rpCurY - 13, {
-              size: 11.5, color: C.rp, align: 'center', mono: true, weight: '700'
+              size: 11.2, color: C.rp, align: 'center', mono: true, weight: '700'
             });
           }
           ctx.restore();
         }
 
-        // --- BAR 1: 先知底线 WS = 0.00% ---
+        // --- BAR 1: WS = 0.00% ---
         if (pWsBeam > 0.05) {
           var wsA = seg(pWsBeam, 0.05, 1.0);
           ctx.save();
           ctx.globalAlpha = wsA;
           ctx.fillStyle = C.ws;
-          ctx.fillRect(xWS - barW * 0.5, yWS - 3.0, barW, 6.0);
+          ctx.fillRect(xWS - barW * 0.5, yWS - 2.8, barW, 5.6);
           ctx.strokeStyle = '#e0f2fe';
           ctx.lineWidth = 1.1;
-          ctx.strokeRect(xWS - barW * 0.5, yWS - 3.0, barW, 6.0);
+          ctx.strokeRect(xWS - barW * 0.5, yWS - 2.8, barW, 5.6);
 
-          drawTag(ctx, '0.0%', xWS, yWS - 14, {
-            size: 11.5, color: C.ws, align: 'center', mono: true, weight: '700'
+          drawTag(ctx, '0.00%', xWS, yWS - 13, {
+            size: 10.8, color: C.ws, align: 'center', mono: true, weight: '700'
           });
           ctx.restore();
         }
@@ -1114,15 +951,15 @@
           drawLaserBeam(ctx, xL + 6, xEEV - barW * 0.5, yEEV, C.eev, pEevBeam, p < 0.34 ? 1.0 : 0.22, t * 1.1);
         }
         if (marbleActive) {
-          var rpBeamProg = easeOutCubic(seg(p, 0.43, 0.47));
-          var rpBoost = (p >= 0.43 && p < 0.68) ? 1.0 : 0.28;
+          var rpBeamProg = easeOutCubic(seg(p, 0.42, 0.46));
+          var rpBoost = (p >= 0.42 && p < 0.68) ? 1.0 : 0.26;
           drawLaserBeam(ctx, marblePx + 6, xRP - barW * 0.5, marblePy, C.rp, rpBeamProg, rpBoost, t * 1.2 + 0.3);
         }
         if (pWsBeam > 0.01) {
-          drawLaserBeam(ctx, xR + 4, xWS - barW * 0.5, yWS, C.ws, pWsBeam, p >= 0.74 ? 0.90 : 0.35, t * 1.1 + 0.6);
+          drawLaserBeam(ctx, xR + 5, xWS - barW * 0.5, yWS, C.ws, pWsBeam, p >= 0.74 ? 0.90 : 0.35, t * 1.1 + 0.6);
         }
 
-        // --- Giant Emerald Savings Caliper: VSS = 8.18% (1.82% -> 10.0%) ---
+        // --- Emerald Caliper: VSS = EEV - RP = 8.18% ---
         if (pVssCaliper > 0.01) {
           var vssCurTop = lerp(yRP, yEEV, pVssCaliper);
           ctx.save();
@@ -1130,37 +967,33 @@
           ctx.strokeStyle = 'rgba(52, 211, 153, 0.62)';
           ctx.lineWidth = 1.2;
           ctx.setLineDash([4, 3]);
-          // Top rail from EEV right edge -> caliper
           ctx.beginPath();
           ctx.moveTo(xEEV + barW * 0.5, yEEV);
           ctx.lineTo(xCaliper - 8, yEEV);
-          ctx.stroke();
-          // Lower cut rail from RP right edge across EEV -> caliper
-          ctx.beginPath();
           ctx.moveTo(xRP + barW * 0.5, yRP);
           ctx.lineTo(xCaliper - 8, yRP);
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.restore();
 
-          drawCaliper(ctx, xCaliper, vssCurTop, yRP, 8, C.vss, pVssCaliper);
+          drawCaliper(ctx, xCaliper, vssCurTop, yRP, 6, C.vss, pVssCaliper);
 
           var vssMidY = (yEEV + yRP) * 0.5;
           ctx.save();
           ctx.globalAlpha = pVssCaliper;
-          drawTag(ctx, '立省 8.18% ✓', xCaliper + 10, vssMidY - 12, {
-            size: 12.2, color: C.vss, align: 'left', weight: '700'
+          drawMathSafe(ctx, '$\\text{VSS} = 8.18\\%$', xCaliper + 10, vssMidY - 12, {
+            size: 11.8, color: C.vss, align: 'left', weight: '700'
           });
-          drawTag(ctx, '随机建模真实价值', xCaliper + 10, vssMidY + 6, {
+          drawTag(ctx, '随机解价值 ✓', xCaliper + 10, vssMidY + 6, {
             size: 10.2, color: '#a7f3d0', align: 'left', weight: '600'
           });
-          drawMathSafe(ctx, '$\\text{VSS} = \\text{EEV} - \\text{RP}$', xCaliper + 10, vssMidY + 23, {
+          drawMathSafe(ctx, '$\\text{EEV} - \\text{RP}$', xCaliper + 10, vssMidY + 22, {
             size: 9.8, color: C.muted, align: 'left'
           });
           ctx.restore();
         }
 
-        // --- Cyan Caliper: EVPI = 1.82% (0.0% -> 1.82%, 凡人不是神仙的信息代价) ---
+        // --- Cyan Caliper: EVPI = RP - WS = 1.82% ---
         if (pEvpiCaliper > 0.01) {
           var evpiCurBot = lerp(yRP, yWS, pEvpiCaliper);
           ctx.save();
@@ -1180,47 +1013,64 @@
           var evpiMidY = (yRP + yWS) * 0.5;
           ctx.save();
           ctx.globalAlpha = pEvpiCaliper;
-          drawTag(ctx, '信息代价 1.82%', xCaliper + 10, evpiMidY - 9, {
+          drawMathSafe(ctx, '$\\text{EVPI} = 1.82\\%$', xCaliper + 10, evpiMidY - 7, {
             size: 11.0, color: C.ws, align: 'left', weight: '700'
           });
-          drawTag(ctx, '凡人不是神仙 (EVPI)', xCaliper + 10, evpiMidY + 8, {
-            size: 9.8, color: '#bae6fd', align: 'left', weight: '600'
+          drawMathSafe(ctx, '$\\text{RP} - \\text{WS}$', xCaliper + 10, evpiMidY + 9, {
+            size: 9.6, color: '#bae6fd', align: 'left'
           });
           ctx.restore();
         }
 
-        // --- Bar Base Labels & Tiny Icons ---
+        // --- Right Bar Formal Labels ---
         var wsLblA = lerp(0.36, 1.0, pWsBeam);
-        var rpLblA = lerp(0.36, 1.0, seg(p, 0.43, 0.54));
+        var rpLblA = lerp(0.36, 1.0, seg(p, 0.42, 0.54));
         var eevLblA = lerp(0.36, 1.0, pEevBar);
 
         ctx.save();
         ctx.globalAlpha = wsLblA;
-        drawTag(ctx, '先知 WS', xWS, yZero + 17, { size: 10.6, color: C.ws, align: 'center', weight: '700' });
-        drawCrystalIcon(ctx, xWS, yZero + 38, 0.72, C.ws, wsLblA);
+        drawMathSafe(ctx, '$\\text{WS}$', xWS, yZero + 19, { size: 11.4, color: C.ws, align: 'center', weight: '700' });
+        drawTag(ctx, '完全信息', xWS, yZero + 36, { size: 9.8, color: C.muted, align: 'center' });
         ctx.restore();
 
         ctx.save();
         ctx.globalAlpha = rpLblA;
-        drawTag(ctx, '带伞 RP', xRP, yZero + 17, { size: 10.6, color: C.rp, align: 'center', weight: '700' });
-        drawUmbrellaIcon(ctx, xRP, yZero + 38, 0.78, C.rp, rpLblA);
+        drawMathSafe(ctx, '$\\text{RP}$', xRP, yZero + 19, { size: 11.4, color: C.rp, align: 'center', weight: '700' });
+        drawTag(ctx, '随机规划', xRP, yZero + 36, { size: 9.8, color: C.muted, align: 'center' });
         ctx.restore();
 
         ctx.save();
         ctx.globalAlpha = eevLblA;
-        drawTag(ctx, '平均 EEV', xEEV, yZero + 17, { size: 10.6, color: C.eev, align: 'center', weight: '700' });
-        drawRainSlashIcon(ctx, xEEV, yZero + 38, 0.78, C.eev, eevLblA);
+        drawMathSafe(ctx, '$\\text{EEV}$', xEEV, yZero + 19, { size: 11.4, color: C.eev, align: 'center', weight: '700' });
+        drawTag(ctx, '均值评估', xEEV, yZero + 36, { size: 9.8, color: C.muted, align: 'center' });
         ctx.restore();
 
         // -------------------------------------------------------------------
-        // 6. Clean Finale Footer: 1,995d Empirical Zero-Violation Proof
+        // 6. Act 3 Summary Equations & 1,995d Empirical Zero-Violation Footer
         // -------------------------------------------------------------------
+        if (pSummary > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = pSummary;
+          drawMathSafe(ctx, '$\\text{WS} = \\max(0.00\\%,\\,-8.00\\%) = 0.00\\%$', 578, 294, {
+            size: 10.4, color: '#bae6fd', align: 'center'
+          });
+          drawPill(ctx, 412, 316, 332, 28, 14, 'rgba(15, 23, 42, 0.88)', 'rgba(247, 183, 49, 0.40)', 1.1);
+          drawMathSafe(
+            ctx,
+            '$\\text{WS}\\,(0.00\\%) \\le \\text{RP}\\,(1.82\\%) \\le \\text{EEV}\\,(10.00\\%)$',
+            578,
+            330,
+            { size: 10.8, color: C.envelope, align: 'center', weight: '700' }
+          );
+          ctx.restore();
+        }
+
         if (pFooter > 0.01) {
           ctx.save();
           ctx.globalAlpha = pFooter;
-          drawPill(ctx, 404, 400, 342, 23, 11.5, 'rgba(15, 23, 42, 0.86)', 'rgba(52, 211, 153, 0.44)', 1.1);
-          drawTag(ctx, '实证 1,995 日严格满足 WS ≤ RP ≤ EEV（0 次违约 ✓）', 575, 411.5, {
-            size: 10.4, color: C.vss, align: 'center', weight: '700'
+          drawPill(ctx, 408, 370, 340, 24, 12, 'rgba(15, 23, 42, 0.88)', 'rgba(52, 211, 153, 0.44)', 1.1);
+          drawTag(ctx, '全样本 1,995 日严格满足 WS ≤ RP ≤ EEV（0 次违约 ✓）', 578, 382, {
+            size: 10.2, color: C.vss, align: 'center', weight: '700'
           });
           ctx.restore();
         }

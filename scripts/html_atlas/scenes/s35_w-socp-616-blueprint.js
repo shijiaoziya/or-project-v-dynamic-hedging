@@ -1,22 +1,20 @@
 /**
- * Scene 35 (#w-socp-616-blueprint): 616 变量蓝图 — 3-Act OR-Novice Visual Masterclass
- * Unified choreographed stage (820x420, zoom = 1.0, duration = 22.0s, ZERO PPT cards, ZERO canvas title bar).
+ * Scene 35 (#w-socp-616-blueprint): 616 变量 × 608 约束 SOCP 稀疏蓝图
+ * Restored & elevated block-by-block 608x616 sparse matrix assembly (820x420, zoom = 1.0, duration = 18.0s).
+ * Pure linear algebra & convex optimization — ZERO childish analogies, ZERO PPT cards, explicit align.
  *
- * Act 1 (0.00 -> 0.38): 今天只要决定 2 个数，凭啥长出 616 个变量？
- *   Start ONLY with today's 2 bright cyan/purple knobs (x_{t,fut}, x_{t,put}), then grow branch-by-branch:
- *   +10 (shadow x_{t+1} + u^+, u^-) -> 12 个仓位与买卖
- *   +4  (flood-walls eta_1, eta_10 + 3D cone heights t_1, t_2) -> 4 个辅助标尺
- *   +600 (600 miniature excess-loss water meters z_s) -> 合计 616 个变量!
- *
- * Act 2 (0.38 -> 0.72): 616 个变量凭啥几毫秒算完？鱼骨梳子 vs 38 万蜘蛛网！
- *   Flash scary tangled red 100% dense spiderweb (608x616 ≈ 37.5 万格全纠缠 -> 算不动 ✕),
- *   dissolve via tweenTransform into crisp 99% sparse fishbone/comb matrix,
- *   then spotlight ONE scenario row (第 s 条情景): touches ONLY left 16-col trunk + its OWN water meter z_s!
- *
- * Act 3 (0.72 -> 1.00): 剥壳取核：614 个脚手架退场，只吐出今天要下单的 2 个数！
- *   Parallel golden interior-point solve sweep (内点法 3 毫秒收敛 ✓ + drawImpactFlash) ->
- *   all 614 auxiliary variables dim to alpha = 0.14 ->
- *   ONLY today's 2 glowing execution dials (x_{t,fut}^*, x_{t,put}^*) pop out center-stage!
+ * Exact structure (docs/study_guide.md L730-750):
+ *   616 columns = 12 (x_t, x_{t+1}, u_t^±, u_{t+1}^±)
+ *               + 4  (eta_1, eta_10, t_1, t_2)
+ *               + 300 (z_1 in R_+^300)
+ *               + 300 (z_10 in R_+^300)
+ *   608 rows    = (1) 4 continuity equations
+ *               + (2) 2 30% margin linear inequalities
+ *               + (3) 2 second-order cones (||x_t||_2 <= t_1, ||x_{t+1}||_2 <= t_2)
+ *               + (4) 300 5d CVaR rows (-Sigma_1, -1, -I_{300})
+ *               + (5) 300 10d CVaR rows (-Sigma_1, -Sigma_2, -1, -I_{300})
+ *   Sparsity: ~3,024 / 374,528 nonzeros (~0.81% dense => >99.0% zero matrix).
+ *   Schur complement eliminates -I_{300} blocks -> 16x16 Newton core -> < 5 ms global optimum x_t^*.
  *
  * Registers: window.SCENE_STUDIO['w-socp-616-blueprint']
  */
@@ -27,22 +25,23 @@
 
   var C = {
     bg: '#0b0f19',
-    stageTint: 'rgba(15, 23, 42, 0.46)',
-    pillBg: 'rgba(11, 15, 25, 0.90)',
+    stageTint: 'rgba(15, 23, 42, 0.44)',
+    pillBg: 'rgba(11, 15, 25, 0.92)',
+    grid: 'rgba(148, 163, 184, 0.10)',
     rail: 'rgba(148, 163, 184, 0.24)',
-    axis: 'rgba(148, 163, 184, 0.50)',
-    cyan: '#38bdf8',
-    cyanBright: '#7dd3fc',
+    axis: 'rgba(148, 163, 184, 0.48)',
+    fut: '#38bdf8',
+    futDim: 'rgba(56, 189, 248, 0.28)',
     put: '#c084fc',
-    putBright: '#d8b4fe',
+    putDim: 'rgba(192, 132, 252, 0.28)',
     gold: '#f7b731',
-    red: '#ef5350',
-    emerald: '#26a69a',
-    emeraldBright: '#5eead4',
+    margin: '#ef5350',
+    sparse: '#26a69a',
+    sparseBright: '#5eead4',
     ivory: '#f8fafc',
     text: '#e2e8f0',
-    muted: '#94a3b8',
-    dim: '#64748b'
+    muted: '#64748b',
+    title: '#94a3b8'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
@@ -51,43 +50,43 @@
   var SUBTITLES = [
     {
       p0: 0.00,
-      p1: 0.10,
-      text: '今天收盘前其实只需要决定 $2$ 个数：期货空头 $x_{t,\\text{fut}}$ 和看跌期权 $x_{t,\\text{put}}$——那为什么求解器里会长出整整 $616$ 个变量？'
+      p1: 0.16,
+      text: '按列展开 $616$ 个连续变量：$12$ 个两期仓位与换手变量 $(x_t, x_{t+1}, u^\\pm)$、$+4$ 个标量 $(\\eta_1, \\eta_{10}, t_1, t_2)$、$+300$ 个 $z_1$ 与 $+300$ 个 $z_{10}$。'
     },
     {
-      p0: 0.10,
-      p1: 0.20,
-      text: '第一步（$+10 \\to 12$）：为了明天不踩换月坑、且把买入手续费与卖出手续费拆开算清，必须挂上明天 $2$ 个影子仓位 $x_{t+1}$ 和今明买卖拆分 $u^+, u^-$。'
+      p0: 0.16,
+      p1: 0.26,
+      text: '分块 ①（$4$ 条仓位递推等式）：精确耦合两期持仓与非负买卖拆分 $x_t = x_{t-1}^{\\text{eff}} + u_t^+ - u_t^-$、$x_{t+1} = (1-r)\\odot x_t + u_{t+1}^+ - u_{t+1}^-$。'
     },
     {
-      p0: 0.20,
-      p1: 0.29,
-      text: '第二步（$+4 \\to 16$）：再挂上 $4$ 根辅助标尺——两期尾部防洪堤 $\\eta_1, \\eta_{10}$，以及把二阶锥蛋筒线性化的高度标尺 $t_1, t_2$。'
+      p0: 0.26,
+      p1: 0.35,
+      text: '分块 ②（$2$ 条 $30\\%$ 保证金线性不等式）：约束两期期货保证金与期权权利金之和 $0.12|x_k^{\\text{fut}}| + \\frac{P_t^{\\text{opt}}}{S_t} x_k^{\\text{put}} \\le 0.30$。'
     },
     {
-      p0: 0.29,
-      p1: 0.38,
-      text: '第三步（$+600 \\to 616$）：给未来 $5$ 日与 $10$ 日共 $600$ 条情景，每条各挂 $1$ 只微型「超额亏损水表」$z_s$——合计正好 $12+4+600=616$ 个变量！'
+      p0: 0.35,
+      p1: 0.46,
+      text: '分块 ③（$2$ 个二维二阶锥约束）：将欧氏范数惩罚线性化为 $\\|x_t\\|_2 \\le t_1$ 与 $\\|x_{t+1}\\|_2 \\le t_2$，分别耦合仓位列与标量 $t_1, t_2$。'
     },
     {
-      p0: 0.38,
-      p1: 0.51,
-      text: '这么多变量不会算死机吗？如果 $608 \\times 616 \\approx 37.5$ 万格全部互相纠缠成一张红蜘蛛网，普通算法确实算不动！'
+      p0: 0.46,
+      p1: 0.58,
+      text: '分块 ④（$300$ 条 $5$ 日 CVaR 块）：由左端耦合块 $-\\Sigma_1$、阈值列 $-1$ 与左上单位对角阵 $-I_{300}$ 组成，定义超额尾损 $z_1 \\in \\mathbb{R}_+^{300}$。'
     },
     {
-      p0: 0.51,
-      p1: 0.72,
-      text: '但真实矩阵是一把 $99\\%$ 全是 $0$ 的「稀疏鱼骨梳子」：点亮第 $s$ 条情景可以看到，它只连左侧 $16$ 列主干与自己那 $1$ 只水表 $z_s$，$300$ 条情景彼此互不打架！'
+      p0: 0.58,
+      p1: 0.70,
+      text: '分块 ⑤（$300$ 条 $10$ 日 CVaR 块）：同时耦合两期收益块 $-\\Sigma_1, -\\Sigma_2$、阈值列 $-1$ 与右下对角阵 $-I_{300}$，合计构成完整 $608 \\times 616$ 约束矩阵！'
     },
     {
-      p0: 0.72,
-      p1: 0.83,
-      text: '正因鱼骨结构极度稀疏，内点法只需几毫秒就能并行收敛，一次锁死全市场唯一全局最优解！'
+      p0: 0.70,
+      p1: 0.85,
+      text: '整张 $608 \\times 616$ 矩阵超过 $99.0\\%$ 为零元素：任意第 $s$ 行仅耦合前 $16$ 列与自身对角元 $z_{1,s}$，经 Schur 补消元直接约化为 $16 \\times 16$ 牛顿核！'
     },
     {
-      p0: 0.83,
+      p0: 0.85,
       p1: 1.01,
-      text: '最后「剥壳取核」：算完之后，$614$ 个脚手架变量（次期影子、买卖拆分、防洪堤与 $600$ 只水表）全部退场作废，只吐出今天真正下单的 $2$ 个数 $(x_{t,\\text{fut}}^*, x_{t,\\text{put}}^*)$！'
+      text: '稀疏内点法在 $< 5\\text{ ms}$ 内求得唯一全局最优解，滚动投影提取第 $1$ 期最优权重 $x_t^* = x_t^{\\text{raw}}$ 送入外层滞回执行带。'
     }
   ];
 
@@ -153,7 +152,7 @@
     var o = opts || {};
     ctx.save();
     if (typeof o.alpha === 'number') ctx.globalAlpha *= o.alpha;
-    ctx.font = (o.weight || '700') + ' ' + (o.size || 11.5) + 'px ' + (o.mono ? MONO : SANS);
+    ctx.font = (o.weight || '700') + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : SANS);
     ctx.fillStyle = o.color || C.ivory;
     ctx.textAlign = o.align || 'center';
     ctx.textBaseline = o.baseline || 'middle';
@@ -169,7 +168,7 @@
     if (typeof o.alpha === 'number') ctx.globalAlpha *= o.alpha;
     if (typeof root.drawMath === 'function') {
       root.drawMath(ctx, expr, x, y, {
-        size: o.size || 11.5,
+        size: o.size || 11,
         color: o.color || C.ivory,
         weight: o.weight || 'bold',
         align: align,
@@ -177,7 +176,7 @@
       });
     } else {
       drawTag(ctx, String(expr).replace(/[$\\{}]|\\text|\\mathbb/g, ''), x, y, {
-        size: o.size || 11.5,
+        size: o.size || 11,
         color: o.color || C.ivory,
         weight: o.weight || 'bold',
         align: align,
@@ -191,28 +190,13 @@
     ctx.save();
     if (typeof alpha === 'number') ctx.globalAlpha *= alpha;
     ctx.fillStyle = C.pillBg;
-    roundRectPath(ctx, cx - w * 0.5, cy - h * 0.5, w, h, h * 0.42);
+    roundRectPath(ctx, cx - w * 0.5, cy - h * 0.5, w, h, Math.min(8, h * 0.4));
     ctx.fill();
     if (strokeCol) {
       ctx.strokeStyle = strokeCol;
       ctx.lineWidth = 1.0;
       ctx.stroke();
     }
-    ctx.restore();
-  }
-
-  function drawBracket(ctx, x, yTop, yBot, dir, lip, color, lw) {
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lw || 2.0;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x + dir * lip, yTop);
-    ctx.lineTo(x, yTop);
-    ctx.lineTo(x, yBot);
-    ctx.lineTo(x + dir * lip, yBot);
-    ctx.stroke();
     ctx.restore();
   }
 
@@ -229,227 +213,91 @@
     ctx.restore();
   }
 
-  function drawCurvedBranch(ctx, x0, y0, x1, y1, color, progress, lw, alpha) {
-    if (progress <= 0.01) return;
-    var dx = (x1 - x0) * 0.50;
-    var steps = 20;
-    var maxI = Math.max(1, Math.floor(steps * clamp01(progress)));
+  function drawBracket(ctx, x, yTop, yBot, dir, lip, color, lw) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw || 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + dir * lip, yTop);
+    ctx.lineTo(x, yTop);
+    ctx.lineTo(x, yBot);
+    ctx.lineTo(x + dir * lip, yBot);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTopSpanBracket(ctx, xL, xR, y, h, color, lw) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw || 1.25;
+    ctx.beginPath();
+    ctx.moveTo(xL + 2, y + h);
+    ctx.lineTo(xL + 2, y);
+    ctx.lineTo(xR - 2, y);
+    ctx.lineTo(xR - 2, y + h);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawGlowDot(ctx, x, y, r, color, alpha) {
     ctx.save();
     if (typeof alpha === 'number') ctx.globalAlpha *= alpha;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lw || 1.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    for (var i = 0; i <= maxI; i++) {
-      var u = (i / steps) * clamp01(progress);
-      var inv = 1 - u;
-      var px = inv * inv * inv * x0 + 3 * inv * inv * u * (x0 + dx) + 3 * inv * u * u * (x1 - dx) + u * u * u * x1;
-      var py = inv * inv * inv * y0 + 3 * inv * inv * u * y0 + 3 * inv * u * u * y1 + u * u * u * y1;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function tweenRect(progress, fromR, toR) {
-    if (typeof root.tweenTransform === 'function') {
-      return root.tweenTransform(null, progress, fromR, toR, null);
-    }
-    var e = easeInOutCubic(progress);
-    return {
-      x: lerp(fromR.x, toR.x, e),
-      y: lerp(fromR.y, toR.y, e),
-      w: lerp(fromR.w, toR.w, e),
-      h: lerp(fromR.h, toR.h, e)
-    };
-  }
-
-  /**
-   * Draw a crisp glowing rotary control knob (used for today's 2 decisions in Act 1 & Act 3).
-   */
-  function drawDecisionKnob(ctx, cx, cy, r, color, mathExpr, topLabel, subLabel, needleAng, alpha, dashed) {
-    if (r <= 1 || alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-
-    // Soft radial halo
-    if (!dashed && typeof ctx.createRadialGradient === 'function') {
-      var glow = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.75);
-      glow.addColorStop(0, color === C.cyan ? 'rgba(56,189,248,0.34)' : 'rgba(192,132,252,0.34)');
-      glow.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = glow;
+    if (typeof ctx.createRadialGradient === 'function') {
+      var g = ctx.createRadialGradient(x, y, 0, x, y, r * 3.0);
+      g.addColorStop(0, color);
+      g.addColorStop(0.35, color);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 1.75, 0, Math.PI * 2);
+      ctx.arc(x, y, r * 3.0, 0, Math.PI * 2);
       ctx.fill();
     }
-
-    // Dial interior
-    ctx.fillStyle = dashed ? 'rgba(15, 23, 42, 0.72)' : 'rgba(15, 23, 42, 0.92)';
+    ctx.fillStyle = C.ivory;
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
-
-    // Outer calibrated ring
-    if (dashed) setDashSafe(ctx, [4, 3]);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = dashed ? 1.4 : Math.max(2.0, r * 0.06);
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.stroke();
-    setDashSafe(ctx, []);
-
-    // Rotary scale ticks along top arc (only on larger hero knobs)
-    if (!dashed && r >= 22) {
-      ctx.strokeStyle = 'rgba(248,250,252,0.35)';
-      ctx.lineWidth = 1.1;
-      for (var tk = -3; tk <= 3; tk++) {
-        var a = -Math.PI * 0.5 + tk * 0.36;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * (r - 5), cy + Math.sin(a) * (r - 5));
-        ctx.lineTo(cx + Math.cos(a) * (r - 1.5), cy + Math.sin(a) * (r - 1.5));
-        ctx.stroke();
-      }
-      // Glowing rotary indicator pointer dot on rim
-      var pa = needleAng != null ? needleAng : -Math.PI * 0.32;
-      ctx.fillStyle = C.ivory;
-      ctx.beginPath();
-      ctx.arc(cx + Math.cos(pa) * (r - 4), cy + Math.sin(pa) * (r - 4), Math.max(2.2, r * 0.075), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Labels inside / around knob
-    if (r >= 46) {
-      if (topLabel) {
-        drawTag(ctx, topLabel, cx, cy - r * 0.44, {
-          size: 11.5, color: color, weight: '700', align: 'center', baseline: 'middle'
-        });
-      }
-      drawMathSafe(ctx, mathExpr, cx, cy + 2, {
-        size: 18, color: C.ivory, weight: 'bold', align: 'center', baseline: 'middle'
-      });
-      if (subLabel) {
-        drawTag(ctx, subLabel, cx, cy + r * 0.48, {
-          size: 10.5, color: C.muted, weight: '600', align: 'center', baseline: 'middle'
-        });
-      }
-    } else {
-      drawMathSafe(ctx, mathExpr, cx, cy + 1, {
-        size: Math.max(9.5, Math.min(13.5, r * 0.38)),
-        color: dashed ? color : C.ivory,
-        weight: 'bold',
-        align: 'center',
-        baseline: 'middle'
-      });
-      if (topLabel) {
-        drawTag(ctx, topLabel, cx, cy - r - 11, {
-          size: 10.5, color: color, weight: '700', align: 'center', baseline: 'middle'
-        });
-      }
-    }
-
     ctx.restore();
   }
 
   /**
-   * Draw a miniature circular "excess-loss water meter" dial (z_s).
+   * Draw a miniature glowing 3D second-order cone (||x_k||_2 <= t_k)
+   * centered at (cx, cy) with vertical axis pointing upward from apex.
    */
-  function drawWaterMeter(ctx, cx, cy, r, fillFrac, highlighted, alpha) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-
-    ctx.fillStyle = highlighted ? 'rgba(15, 23, 42, 0.96)' : 'rgba(15, 23, 42, 0.78)';
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Meter arc (safe emerald -> overflow gold/red)
-    ctx.strokeStyle = highlighted ? C.emeraldBright : 'rgba(38, 166, 154, 0.65)';
-    ctx.lineWidth = highlighted ? 1.8 : 1.1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Active overflow arc when fillFrac > 0.05
-    if (fillFrac > 0.05) {
-      var startA = Math.PI * 0.78;
-      var sweep = clamp01(fillFrac) * Math.PI * 1.44;
-      ctx.strokeStyle = fillFrac > 0.65 ? C.gold : C.emeraldBright;
-      ctx.lineWidth = highlighted ? 2.4 : 1.4;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r * 0.72, startA, startA + sweep);
-      ctx.stroke();
-    }
-
-    // Meter needle
-    var nAng = Math.PI * 0.78 + clamp01(fillFrac) * Math.PI * 1.44;
-    ctx.strokeStyle = highlighted ? C.gold : C.ivory;
-    ctx.lineWidth = highlighted ? 1.6 : 1.0;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(nAng) * (r * 0.68), cy + Math.sin(nAng) * (r * 0.68));
-    ctx.stroke();
-
-    ctx.fillStyle = highlighted ? C.gold : C.emeraldBright;
-    ctx.beginPath();
-    ctx.arc(cx, cy, Math.max(1.2, r * 0.16), 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  /**
-   * Draw miniature flood-wall gauge icon (eta_1, eta_10).
-   */
-  function drawFloodWall(ctx, cx, cy, w, h, labelExpr, alpha) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-
-    var left = cx - w * 0.5;
-    var top = cy - h * 0.5;
-    // Water wave below dam
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.20)';
-    roundRectPath(ctx, left, cy, w, h * 0.5, 3);
-    ctx.fill();
-
-    // Golden horizontal flood-wall bar
-    ctx.strokeStyle = C.gold;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(left - 2, cy);
-    ctx.lineTo(left + w + 2, cy);
-    ctx.stroke();
-
-    // Small dam posts
-    ctx.fillStyle = C.gold;
-    ctx.fillRect(left - 2, cy - 4, 3, 8);
-    ctx.fillRect(left + w - 1, cy - 4, 3, 8);
-
-    drawMathSafe(ctx, labelExpr, cx, top + 6, {
-      size: 10.5, color: C.gold, weight: 'bold', align: 'center', baseline: 'middle'
-    });
-
-    ctx.restore();
-  }
-
-  /**
-   * Draw miniature glowing 3D ice-cream cone (||x_k||_2 <= t_k).
-   */
-  function drawMini3DCone(ctx, cx, cy, rx, h, alpha, boost) {
-    if (alpha <= 0.01) return;
-    var rX = Math.max(3, rx);
-    var rY = Math.max(1.2, rx * 0.34);
-    var halfH = h * 0.5;
-    var topY = cy - halfH + rY * 0.5;
+  function drawMini3DCone(ctx, cx, cy, rx, h, progress, pulseGlow) {
+    if (progress <= 0.01) return;
+    var sc = lerp(0.38, 1.0, easeOutBack(progress));
+    var rX = Math.max(2, rx * sc);
+    var rY = Math.max(1, rx * 0.34 * sc);
+    var halfH = h * 0.5 * sc;
+    var topY = cy - halfH + rY * 0.6;
     var apexY = cy + halfH;
-    var b = boost || 0;
+    var boost = pulseGlow || 0;
 
     ctx.save();
-    ctx.globalAlpha *= alpha;
+    ctx.globalAlpha *= clamp01(progress * 1.4);
 
-    ctx.fillStyle = 'rgba(192, 132, 252, ' + (0.24 + 0.18 * b).toFixed(2) + ')';
+    if (typeof ctx.createRadialGradient === 'function') {
+      var aura = ctx.createRadialGradient(cx, cy, 1, cx, cy, rx * (1.80 + 0.50 * boost));
+      aura.addColorStop(0, 'rgba(192, 132, 252, ' + (0.34 + 0.26 * boost).toFixed(2) + ')');
+      aura.addColorStop(0.55, 'rgba(247, 183, 49, ' + (0.10 + 0.14 * boost).toFixed(2) + ')');
+      aura.addColorStop(1, 'rgba(192, 132, 252, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rx * (1.80 + 0.50 * boost), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    var bodyFill = 'rgba(192, 132, 252, 0.24)';
+    if (typeof ctx.createLinearGradient === 'function') {
+      var lg = ctx.createLinearGradient(cx - rX, topY, cx + rX, topY);
+      lg.addColorStop(0, 'rgba(56, 189, 248, ' + (0.34 + 0.18 * boost).toFixed(2) + ')');
+      lg.addColorStop(0.45, 'rgba(192, 132, 252, ' + (0.28 + 0.20 * boost).toFixed(2) + ')');
+      lg.addColorStop(1, 'rgba(109, 40, 217, ' + (0.16 + 0.14 * boost).toFixed(2) + ')');
+      bodyFill = lg;
+    }
+    ctx.fillStyle = bodyFill;
     ctx.beginPath();
     ctx.moveTo(cx - rX, topY);
     ctx.lineTo(cx, apexY);
@@ -457,30 +305,45 @@
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = C.gold;
+    ctx.fillStyle = 'rgba(192, 132, 252, ' + (0.20 + 0.18 * boost).toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.ellipse(cx, topY, rX, rY, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    var midT = 0.54;
+    var midY = lerp(apexY, topY, midT);
+    ctx.strokeStyle = 'rgba(248, 250, 252, ' + (0.28 + 0.24 * boost).toFixed(2) + ')';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.ellipse(cx, midY, rX * midT, rY * midT, 0, 0, Math.PI);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(247, 183, 49, ' + (0.65 + 0.30 * boost).toFixed(2) + ')';
     ctx.lineWidth = 1.0;
     setDashSafe(ctx, [2, 2]);
     ctx.beginPath();
     ctx.moveTo(cx, apexY);
-    ctx.lineTo(cx, topY);
+    ctx.lineTo(cx, topY - 1);
     ctx.stroke();
     setDashSafe(ctx, []);
 
-    ctx.strokeStyle = b > 0.2 ? C.ivory : C.put;
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = boost > 0.2 ? C.ivory : C.put;
+    ctx.lineWidth = 1.45 + 0.35 * boost;
     ctx.beginPath();
     ctx.moveTo(cx - rX, topY);
     ctx.lineTo(cx, apexY);
     ctx.lineTo(cx + rX, topY);
     ctx.stroke();
 
+    ctx.strokeStyle = C.put;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.ellipse(cx, topY, rX, rY, 0, 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.fillStyle = C.gold;
     ctx.beginPath();
-    ctx.arc(cx, apexY, 1.8, 0, Math.PI * 2);
+    ctx.arc(cx, apexY, 2.0 + 0.5 * boost, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
@@ -492,26 +355,34 @@
     var BASE_W = 820;
     var BASE_H = 420;
 
-    // Deterministic tangled chords for Act 2A scary 100% dense spiderweb
-    var WEB_CHORDS = [];
-    for (var wi = 0; wi < 68; wi++) {
-      var a1 = Math.sin(wi * 1.91 + 0.4) * 0.5 + 0.5;
-      var a2 = Math.cos(wi * 2.73 + 1.1) * 0.5 + 0.5;
-      var b1 = Math.sin(wi * 3.17 + 2.2) * 0.5 + 0.5;
-      var b2 = Math.cos(wi * 1.43 + 0.7) * 0.5 + 0.5;
-      WEB_CHORDS.push({ u0: a1, v0: a2, u1: b1, v1: b2 });
-    }
+    // Exact nonzero structure of the 4 continuity equations across 12 decision vars:
+    // cols: 0-1 (x_t), 2-3 (x_{t+1}), 4-5 (u_t^+), 6-7 (u_t^-), 8-9 (u_{t+1}^+), 10-11 (u_{t+1}^-)
+    var EQ_CELLS = [
+      { r: 0, c: 0, sign: 1 }, { r: 0, c: 4, sign: -1 }, { r: 0, c: 6, sign: 1 },
+      { r: 1, c: 1, sign: 1 }, { r: 1, c: 5, sign: -1 }, { r: 1, c: 7, sign: 1 },
+      { r: 2, c: 0, sign: -1 }, { r: 2, c: 2, sign: 1 }, { r: 2, c: 8, sign: -1 }, { r: 2, c: 10, sign: 1 },
+      { r: 3, c: 1, sign: -1 }, { r: 3, c: 3, sign: 1 }, { r: 3, c: 9, sign: -1 }, { r: 3, c: 11, sign: 1 }
+    ];
 
-    // Deterministic water-meter needle values for Act 1 fan
-    var METER_FILLS = [];
-    for (var mi = 0; mi < 24; mi++) {
-      METER_FILLS.push(mi % 5 === 0 ? (0.45 + 0.40 * Math.abs(Math.sin(mi * 1.7))) : 0.04);
+    // Exact nonzero structure of the 2 30% margin linear inequalities:
+    var MARGIN_CELLS = [
+      { r: 0, c: 0 }, { r: 0, c: 1 },
+      { r: 1, c: 2 }, { r: 1, c: 3 }
+    ];
+
+    // Deterministic scenario intensity pattern for -Sigma_1 and -Sigma_2 coupling strips
+    var STRIP_BINS = 26;
+    var stripAlpha1 = [];
+    var stripAlpha2 = [];
+    for (var bi = 0; bi < STRIP_BINS; bi++) {
+      stripAlpha1.push(0.30 + 0.34 * Math.abs(Math.sin((bi + 1) * 1.73)));
+      stripAlpha2.push(0.28 + 0.36 * Math.abs(Math.cos((bi + 1) * 2.11)));
     }
 
     return root.createStudioStage(el, {
       title: '616 变量 × 608 约束 SOCP 稀疏蓝图',
       height: BASE_H,
-      duration: 22.0,
+      duration: 18.0,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
@@ -530,693 +401,751 @@
         ctx.translate(ox, oy);
         ctx.scale(sc, sc);
 
-        // Subtle ambient radial wash (no boxes, no top title bar)
-        if (typeof ctx.createRadialGradient === 'function') {
-          var bgGrad = ctx.createRadialGradient(410, 210, 30, 410, 210, 440);
-          bgGrad.addColorStop(0, 'rgba(30, 41, 59, 0.24)');
-          bgGrad.addColorStop(1, 'rgba(11, 15, 25, 0)');
-          ctx.fillStyle = bgGrad;
-          ctx.fillRect(0, 0, BASE_W, BASE_H);
+        // =====================================================================
+        // UNIFIED 608 x 616 BLOCK-SPARSE MATRIX GEOMETRY (visible from t = 0)
+        // =====================================================================
+        var mX = 114;
+        var mY = 70;
+        var mW = 532;
+        var mH = 294;
+
+        // 4 Column Partitions (12 + 4 + 300 + 300 = 616 cols)
+        var c1W = 132;              // 114..246 (12 vars, 11px per col)
+        var c2W = 92;               // 246..338 (4 scalars, 23px per col)
+        var c3W = 154;              // 338..492 (300 z_1)
+        var c4W = mW - c1W - c2W - c3W; // 492..646 (300 z_10 = 154px)
+        var c1X = mX;
+        var c2X = c1X + c1W;
+        var c3X = c2X + c2W;
+        var c4X = c3X + c3W;
+
+        // 5 Row Partitions (4 + 2 + 2 + 300 + 300 = 608 rows)
+        var rEqY   = mY;            // 70..108  (h=38)
+        var rEqH   = 38;
+        var rMargY = rEqY + rEqH;   // 108..134 (h=26)
+        var rMargH = 26;
+        var rConeY = rMargY + rMargH; // 134..180 (h=46)
+        var rConeH = 46;
+        var rZ1Y   = rConeY + rConeH; // 180..272 (h=92)
+        var rZ1H   = 92;
+        var rZ2Y   = rZ1Y + rZ1H;   // 272..364 (h=92)
+        var rZ2H   = mY + mH - rZ2Y;
+
+        var coreW = c1W + c2W;      // 224
+        var coreH = rEqH + rMargH + rConeH; // 110
+        var subW1 = c1W / 12;
+        var subW2 = c2W / 4;
+
+        // ---------------------------------------------------------------------
+        // PHASE TIMING ENVELOPES (duration = 18.0s, unhurried block-by-block!)
+        // ---------------------------------------------------------------------
+        // Phase 0 (0.00..0.16): Column headers light up 12 -> +4 -> +300 -> +300
+        var pCol1 = easeOutCubic(seg(p, 0.00, 0.05));
+        var pCol2 = easeOutCubic(seg(p, 0.04, 0.09));
+        var pCol3 = easeOutCubic(seg(p, 0.08, 0.13));
+        var pCol4 = easeOutCubic(seg(p, 0.11, 0.16));
+
+        // Phase 1 (0.16..0.70): 5 constraint blocks snap in sequentially!
+        var pBlk1 = easeOutCubic(seg(p, 0.16, 0.25));   // (1) 4 continuity eqs
+        var pBlk2 = easeOutCubic(seg(p, 0.26, 0.34));   // (2) 2 30% margin rows
+        var pBlk3 = easeOutCubic(seg(p, 0.35, 0.45));   // (3) 2 3D SOCP cones
+        var pBlk4 = easeInOutCubic(seg(p, 0.46, 0.57)); // (4) 300 5d CVaR z_1 block
+        var pBlk5 = easeInOutCubic(seg(p, 0.58, 0.69)); // (5) 300 10d CVaR z_10 block
+
+        // Phase 2 (0.70..0.85): 99.0% zero matrix reveal + Row s Schur highlight
+        var pZeroReveal = easeOutCubic(seg(p, 0.70, 0.76));
+        var pSpotRow = easeOutCubic(seg(p, 0.73, 0.78)) * (1 - easeOutCubic(seg(p, 0.84, 0.87)));
+
+        // Phase 3 (0.85..1.00): Parallel sparse IPM wave (< 5 ms) + x_t^* extraction
+        var pSolveWave = easeInOutCubic(seg(p, 0.85, 0.93));
+        var pFlash     = seg(p, 0.885, 0.955);
+        var pExtract   = easeOutCubic(seg(p, 0.89, 0.97));
+        var pConverge  = easeOutCubic(seg(p, 0.91, 0.98));
+
+        // Soft focus multiplier per block: 1.0 while active or after full assembly, 0.68 when settled behind another active block
+        function focusMul(activeStart, activeEnd) {
+          if (p >= 0.70) {
+            return lerp(1.0, 0.56, pSpotRow);
+          }
+          if (p >= activeStart && p <= activeEnd) return 1.0;
+          return 0.68;
+        }
+        var f1 = focusMul(0.16, 0.26);
+        var f2 = focusMul(0.26, 0.35);
+        var f3 = focusMul(0.35, 0.46);
+        var f4 = focusMul(0.46, 0.58);
+        var f5 = focusMul(0.58, 0.70);
+
+        // Helper: horizontal parallel Newton wavefront boost in Phase 3
+        var waveX = mX + mW * pSolveWave;
+        function waveBoost(px) {
+          if (p < 0.85 || p > 0.96) return 0;
+          var d = px - waveX;
+          return Math.exp(-(d * d) / (40 * 40)) * (1 - seg(p, 0.93, 0.96));
         }
 
-        // Mild impact shake on Act 2A spiderweb slam
-        var webSlam = seg(p, 0.395, 0.445);
-        var shakeImp = (webSlam > 0.01 && webSlam < 0.85) ? Math.pow(1 - webSlam / 0.85, 2.0) * 0.55 : 0;
-        var shake = (shakeImp > 0.01 && typeof root.applyImpactShake === 'function')
-          ? root.applyImpactShake(ctx, shakeImp, t, { maxAmp: 3.0, freq: 44 })
-          : null;
+        // =====================================================================
+        // 0. BASE MATRIX BLUEPRINT SKELETON & ZERO-LATTICE (VISIBLE FROM t = 0)
+        // =====================================================================
+        ctx.fillStyle = C.stageTint;
+        ctx.fillRect(mX, mY, mW, mH);
 
-        // =====================================================================
-        // ACT 1 (0.00 -> 0.38): 今天只要决定 2 个数，凭啥长出 616 个变量？
-        // =====================================================================
-        var act1FadeOut = 1 - easeInOutCubic(seg(p, 0.375, 0.415));
-        if (act1FadeOut > 0.01) {
+        // Subtle zero-dot lattice inside the sparse right 600 cols
+        ctx.save();
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+        for (var gx = c3X + 10; gx < mX + mW - 6; gx += 18) {
+          for (var gy = mY + 10; gy < mY + mH - 6; gy += 16) {
+            ctx.fillRect(gx, gy, 1.5, 1.5);
+          }
+        }
+        ctx.restore();
+
+        // Partition lines
+        ctx.save();
+        ctx.strokeStyle = C.rail;
+        ctx.lineWidth = 1;
+        [c2X, c3X].forEach(function (vx) {
+          ctx.beginPath(); ctx.moveTo(vx, mY); ctx.lineTo(vx, mY + mH); ctx.stroke();
+        });
+        setDashSafe(ctx, [3, 4]);
+        ctx.strokeStyle = 'rgba(38, 166, 154, 0.26)';
+        ctx.beginPath(); ctx.moveTo(c4X, mY); ctx.lineTo(c4X, mY + mH); ctx.stroke();
+        setDashSafe(ctx, []);
+
+        ctx.strokeStyle = C.rail;
+        [rMargY, rConeY, rZ1Y, rZ2Y].forEach(function (hy) {
+          ctx.beginPath(); ctx.moveTo(mX, hy); ctx.lineTo(mX + mW, hy); ctx.stroke();
+        });
+        ctx.restore();
+
+        // Subtle micro-column ticks inside Col 1 (12 vars) & Col 2 (4 scalars)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = 1;
+        for (var s1 = 1; s1 < 12; s1++) {
+          var sx1 = c1X + s1 * subW1;
+          ctx.beginPath();
+          ctx.moveTo(sx1, mY);
+          ctx.lineTo(sx1, s1 <= 4 ? mY + mH : rZ1Y);
+          ctx.stroke();
+        }
+        for (var s2 = 1; s2 < 4; s2++) {
+          var sx2 = c2X + s2 * subW2;
+          ctx.beginPath();
+          ctx.moveTo(sx2, mY);
+          ctx.lineTo(sx2, mY + mH);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Outer architectural matrix brackets [ ... ]
+        drawBracket(ctx, mX - 3, mY - 2, mY + mH + 2, 1, 10, C.axis, 2.2);
+        drawBracket(ctx, mX + mW + 3, mY - 2, mY + mH + 2, -1, 10, C.axis, 2.2);
+
+        // Top dimension ruler (locked cleanly to 608 x 616 SOCP across all frames)
+        drawTopSpanBracket(ctx, mX, mX + mW, 24, 5, 'rgba(148, 163, 184, 0.30)', 1.1);
+        drawMathSafe(ctx, '$608 \\times 616\\;\\text{SOCP}$', mX + mW * 0.5, 13, {
+          size: 11.5,
+          color: p >= 0.70 ? C.gold : C.text,
+          weight: 'bold',
+          align: 'center',
+          baseline: 'middle'
+        });
+
+        // 4 Column Group Headers (12 -> +4 -> +300 -> +300 = 616)
+        var colHeaders = [
+          { x: c1X, w: c1W, col: C.fut,          cnt: '$12$',   sym: '$x_t,x_{t+1},u^\\pm$',    a: lerp(0.32, 1.0, pCol1), sz: 9.6 },
+          { x: c2X, w: c2W, col: C.gold,         cnt: '$+4$',   sym: '$\\eta_1,\\eta_{10},t_1,t_2$', a: lerp(0.30, 1.0, pCol2), sz: 9.0 },
+          { x: c3X, w: c3W, col: C.sparseBright, cnt: '$+300$', sym: '$z_1 \\in \\mathbb{R}_+^{300}$', a: lerp(0.28, 1.0, pCol3), sz: 9.6 },
+          { x: c4X, w: c4W, col: C.sparseBright, cnt: '$+300$', sym: '$z_{10} \\in \\mathbb{R}_+^{300}$', a: lerp(0.28, 1.0, pCol4), sz: 9.6 }
+        ];
+        for (var ch = 0; ch < colHeaders.length; ch++) {
+          var cd = colHeaders[ch];
           ctx.save();
-          ctx.globalAlpha = act1FadeOut;
+          ctx.globalAlpha = cd.a;
+          drawTopSpanBracket(ctx, cd.x, cd.x + cd.w, 63, 5, cd.col, 1.4);
+          drawMathSafe(ctx, cd.cnt, cd.x + cd.w * 0.5, 39, {
+            size: 12, color: cd.col, weight: 'bold', align: 'center', baseline: 'middle'
+          });
+          drawMathSafe(ctx, cd.sym, cd.x + cd.w * 0.5, 54, {
+            size: cd.sz, color: ch === 0 ? C.text : cd.col, weight: 'bold', align: 'center', baseline: 'middle'
+          });
+          ctx.restore();
+        }
 
-          var pDock      = seg(p, 0.085, 0.145);
-          var pBranch10  = easeOutCubic(seg(p, 0.115, 0.205));
-          var pBranch4   = easeOutCubic(seg(p, 0.205, 0.290));
-          var pBranch600 = easeOutCubic(seg(p, 0.290, 0.365));
+        // 5 Row Axis Labels on Left (highlight cleanly as each block lands)
+        var rowDefs = [
+          { y: rEqY + rEqH * 0.5,     expr: '$4$ 递推',     col: C.fut,          a: lerp(0.34, 1.0, pBlk1) * (pBlk1 > 0.01 ? f1 : 1) },
+          { y: rMargY + rMargH * 0.5, expr: '$2$ 保证金',   col: C.margin,       a: lerp(0.34, 1.0, pBlk2) * (pBlk2 > 0.01 ? f2 : 1) },
+          { y: rConeY + rConeH * 0.5, expr: '$2$ 二阶锥',   col: C.put,          a: lerp(0.34, 1.0, pBlk3) * (pBlk3 > 0.01 ? f3 : 1) },
+          { y: rZ1Y + rZ1H * 0.5,     expr: '$300\\,z_1$',  col: C.sparseBright, a: lerp(0.30, 1.0, pBlk4) * (1 - pSpotRow) },
+          { y: rZ2Y + rZ2H * 0.5,     expr: '$300\\,z_{10}$', col: C.sparseBright, a: lerp(0.30, 1.0, pBlk5) * (pBlk5 > 0.01 ? f5 : 1) }
+        ];
+        for (var rd = 0; rd < rowDefs.length; rd++) {
+          var rItem = rowDefs[rd];
+          ctx.save();
+          ctx.globalAlpha = rItem.a;
+          ctx.strokeStyle = rItem.col;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(mX - 9, rItem.y);
+          ctx.lineTo(mX - 4, rItem.y);
+          ctx.stroke();
+          drawMathSafe(ctx, rItem.expr, mX - 13, rItem.y, {
+            size: 10.5, color: rItem.col, weight: 'bold', align: 'right', baseline: 'middle'
+          });
+          ctx.restore();
+        }
 
-          // 2 Hero Knobs glide from center-stage to left trunk via tweenTransform
-          var k1Rect = tweenRect(
-            pDock,
-            { x: 326, y: 204, w: 76, h: 76 },
-            { x: 82,  y: 156, w: 52, h: 52 }
-          );
-          var k2Rect = tweenRect(
-            pDock,
-            { x: 494, y: 204, w: 76, h: 76 },
-            { x: 82,  y: 254, w: 52, h: 52 }
-          );
+        // Right-edge destination bracketed vector slot (visible softly from t = 0)
+        var vecBoxX = 696;
+        var vecBoxY = 174;
+        var vecBoxW = 98;
+        var vecBoxH = 86;
+        ctx.save();
+        ctx.globalAlpha = lerp(0.24, 0.96, pExtract);
+        drawBracket(ctx, vecBoxX, vecBoxY, vecBoxY + vecBoxH, 1, 9, pExtract > 0.2 ? C.gold : C.rail, 2.0);
+        drawBracket(ctx, vecBoxX + vecBoxW, vecBoxY, vecBoxY + vecBoxH, -1, 9, pExtract > 0.2 ? C.gold : C.rail, 2.0);
+        if (pExtract < 0.08) {
+          drawMathSafe(ctx, '$x_t^*$', vecBoxX + vecBoxW * 0.5, vecBoxY - 15, {
+            size: 12.5, color: C.muted, align: 'center', baseline: 'middle'
+          });
+        }
+        ctx.restore();
 
-          // Opening micro-caption over centered 2 knobs (fades as knobs dock left)
-          var introTagA = 1 - easeOutCubic(seg(p, 0.075, 0.125));
-          if (introTagA > 0.01) {
-            drawTag(ctx, '今天只要决定 2 个数', 410, 108, {
-              size: 16, color: C.ivory, weight: '700', align: 'center', baseline: 'middle', alpha: introTagA
-            });
-            drawTag(ctx, '期货空头 + 看跌期权', 410, 134, {
-              size: 12, color: C.muted, weight: '600', align: 'center', baseline: 'middle', alpha: introTagA
-            });
+        // =====================================================================
+        // BLOCK (1): 4 CONTINUITY EQUATIONS (p = 0.16..0.26)
+        // =====================================================================
+        if (pBlk1 > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = f1;
+          var rowH4 = (rEqH - 6) / 4;
+          // Active focus band tint while Block 1 snaps in
+          if (p >= 0.16 && p <= 0.26) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+            ctx.fillRect(c1X + 1, rEqY + 1, coreW - 2, rEqH - 2);
           }
+          for (var ei = 0; ei < EQ_CELLS.length; ei++) {
+            var ec = EQ_CELLS[ei];
+            var cellDelay = ec.r * 0.14 + ec.c * 0.025;
+            var cProg = easeOutBack(seg(pBlk1, cellDelay * 0.6, 0.55 + cellDelay * 0.4));
+            if (cProg <= 0.01) continue;
 
-          // Docked left header for the 2 hero knobs
-          if (pDock > 0.35) {
-            var leftHdrA = easeOutCubic(seg(pDock, 0.35, 1.0));
-            drawTag(ctx, '2', 82, 50, {
-              size: 16, color: C.cyanBright, weight: '800', mono: true, align: 'center', baseline: 'middle', alpha: leftHdrA
-            });
-            drawTag(ctx, '今天 2 个数', 82, 72, {
-              size: 11, color: C.cyanBright, weight: '700', align: 'center', baseline: 'middle', alpha: leftHdrA
-            });
-          }
+            var targetX = c1X + ec.c * subW1 + 1.5;
+            var targetY = rEqY + 3 + ec.r * rowH4 + 1;
+            var slideOffset = (1 - clamp01(cProg)) * -18;
+            var cw = subW1 - 3;
+            var ch = rowH4 - 2;
+            var wb1 = waveBoost(targetX + cw * 0.5);
 
-          // Branch 1 (+10 -> 12 个仓位与买卖)
-          if (pBranch10 > 0.01) {
-            var b1X = 248;
-            // Curved filaments from today's 2 knobs to tomorrow shadow & u^± splitters
-            drawCurvedBranch(ctx, k1Rect.x + k1Rect.w * 0.5, k1Rect.y, b1X - 42, 134, C.cyan, pBranch10, 1.5, 0.65);
-            drawCurvedBranch(ctx, k2Rect.x + k2Rect.w * 0.5, k2Rect.y, b1X - 42, 134, C.put, pBranch10, 1.3, 0.55);
-            drawCurvedBranch(ctx, k1Rect.x + k1Rect.w * 0.5, k1Rect.y, b1X - 46, 250, C.cyan, pBranch10, 1.5, 0.65);
-            drawCurvedBranch(ctx, k2Rect.x + k2Rect.w * 0.5, k2Rect.y, b1X - 46, 250, C.put, pBranch10, 1.3, 0.55);
-
-            // Header
-            drawTag(ctx, '+10', b1X, 50, {
-              size: 16, color: C.cyan, weight: '800', mono: true, align: 'center', baseline: 'middle', alpha: pBranch10
-            });
-            drawTag(ctx, '12 个仓位与买卖', b1X, 72, {
-              size: 11, color: C.text, weight: '700', align: 'center', baseline: 'middle', alpha: pBranch10
-            });
-
-            // 2 Tomorrow Shadow Knobs (x_{t+1})
-            drawDecisionKnob(ctx, b1X - 24, 134, 17, C.cyan, '$x_{t+1}$', null, null, null, pBranch10 * 0.9, true);
-            drawDecisionKnob(ctx, b1X + 24, 134, 17, C.put, '$x_{t+1}$', null, null, null, pBranch10 * 0.9, true);
-            drawTag(ctx, '明天 2 个影子仓位', b1X, 168, {
-              size: 10.5, color: C.muted, weight: '600', align: 'center', baseline: 'middle', alpha: pBranch10
-            });
-
-            // 8 Buy/Sell Splitter Nodes (u^+, u^-) in clean 2x4 array
-            var uCols = [b1X - 39, b1X - 13, b1X + 13, b1X + 39];
-            var uRows = [232, 268];
-            for (var ur = 0; ur < 2; ur++) {
-              for (var uc = 0; uc < 4; uc++) {
-                var isBuy = (uc % 2 === 0);
-                var ux = uCols[uc];
-                var uy = uRows[ur];
-                var uPop = easeOutBack(seg(pBranch10, (ur * 4 + uc) * 0.06, 0.55 + (ur * 4 + uc) * 0.05));
-                if (uPop <= 0.01) continue;
-                ctx.save();
-                ctx.globalAlpha *= clamp01(uPop);
-                ctx.fillStyle = isBuy ? 'rgba(38, 166, 154, 0.25)' : 'rgba(239, 83, 80, 0.25)';
-                ctx.strokeStyle = isBuy ? C.emeraldBright : C.red;
-                ctx.lineWidth = 1.2;
-                roundRectPath(ctx, ux - 10, uy - 10, 20, 20, 5);
-                ctx.fill();
-                ctx.stroke();
-                drawMathSafe(ctx, isBuy ? '$u^+$' : '$u^-$', ux, uy + 1, {
-                  size: 9.5, color: isBuy ? C.emeraldBright : C.red, weight: 'bold', align: 'center', baseline: 'middle'
-                });
-                ctx.restore();
-              }
-            }
-            drawTag(ctx, '今明 8 个买卖拆分', b1X, 300, {
-              size: 10.5, color: C.muted, weight: '600', align: 'center', baseline: 'middle', alpha: pBranch10
-            });
-          }
-
-          // Branch 2 (+4 -> 4 个辅助标尺: eta_1, eta_10 + t_1, t_2)
-          if (pBranch4 > 0.01) {
-            var b2X = 424;
-            drawCurvedBranch(ctx, 298, 134, b2X - 44, 138, C.gold, pBranch4, 1.4, 0.65);
-            drawCurvedBranch(ctx, 298, 250, b2X - 44, 254, C.put, pBranch4, 1.4, 0.65);
-
-            drawTag(ctx, '+4', b2X, 50, {
-              size: 16, color: C.gold, weight: '800', mono: true, align: 'center', baseline: 'middle', alpha: pBranch4
-            });
-            drawTag(ctx, '4 个辅助标尺', b2X, 72, {
-              size: 11, color: C.gold, weight: '700', align: 'center', baseline: 'middle', alpha: pBranch4
-            });
-
-            // 2 Flood-Wall Gauges (eta_1, eta_10)
-            drawFloodWall(ctx, b2X - 24, 136, 36, 36, '$\\eta_1$', pBranch4);
-            drawFloodWall(ctx, b2X + 24, 136, 36, 36, '$\\eta_{10}$', pBranch4);
-            drawTag(ctx, '两期防洪堤', b2X, 172, {
-              size: 10.5, color: C.gold, weight: '600', align: 'center', baseline: 'middle', alpha: pBranch4
-            });
-
-            // 2 Miniature Glowing 3D Cones (t_1, t_2)
-            drawMini3DCone(ctx, b2X - 24, 248, 15, 38, pBranch4, 0.25);
-            drawMini3DCone(ctx, b2X + 24, 248, 15, 38, pBranch4, 0.25);
-            drawMathSafe(ctx, '$t_1$', b2X - 24, 280, { size: 10, color: C.putBright, align: 'center', baseline: 'middle', alpha: pBranch4 });
-            drawMathSafe(ctx, '$t_2$', b2X + 24, 280, { size: 10, color: C.putBright, align: 'center', baseline: 'middle', alpha: pBranch4 });
-            drawTag(ctx, '蛋筒高度标尺', b2X, 302, {
-              size: 10.5, color: C.putBright, weight: '600', align: 'center', baseline: 'middle', alpha: pBranch4
-            });
-
-            // Subtle vertical trunk divider separating left 16 from right 600
             ctx.save();
-            ctx.globalAlpha *= pBranch4 * 0.45;
-            setDashSafe(ctx, [4, 4]);
-            ctx.strokeStyle = C.gold;
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(492, 92);
-            ctx.lineTo(492, 326);
-            ctx.stroke();
-            setDashSafe(ctx, []);
+            ctx.globalAlpha *= clamp01(cProg * 1.3);
+            ctx.fillStyle = wb1 > 0.28 ? C.ivory : (ec.sign > 0 ? C.fut : '#0284c7');
+            roundRectPath(ctx, targetX + slideOffset, targetY, cw, ch, 2);
+            ctx.fill();
             ctx.restore();
           }
 
-          // Branch 3 (+600 -> 600 只情景水表)
-          if (pBranch600 > 0.01) {
-            var b3X = 656;
-            // Fan filaments radiating from trunk into the 600 water meters
-            for (var fi = 0; fi < 7; fi++) {
-              var fy = 114 + fi * 31;
-              drawCurvedBranch(ctx, 476, 136 + (fi > 3 ? 114 : 0), 530, fy, C.emerald, pBranch600, 1.1, 0.45);
-            }
-
-            drawTag(ctx, '+600', b3X, 50, {
-              size: 16, color: C.emeraldBright, weight: '800', mono: true, align: 'center', baseline: 'middle', alpha: pBranch600
-            });
-            drawTag(ctx, '600 只情景水表', b3X, 72, {
-              size: 11, color: C.emeraldBright, weight: '700', align: 'center', baseline: 'middle', alpha: pBranch600
-            });
-
-            // Left bank (5d: z_1, 300 meters) + Right bank (10d: z_10, 300 meters)
-            var banks = [
-              { x0: 544, label: '5 日 300 只' },
-              { x0: 696, label: '10 日 300 只' }
-            ];
-            for (var bk = 0; bk < 2; bk++) {
-              var bx0 = banks[bk].x0;
-              for (var mr = 0; mr < 4; mr++) {
-                for (var mc = 0; mc < 3; mc++) {
-                  var mIdx = bk * 12 + mr * 3 + mc;
-                  var mLocal = easeOutCubic(seg(pBranch600, (mr * 3 + mc) * 0.035, 0.55 + (mr * 3 + mc) * 0.035));
-                  if (mLocal <= 0.01) continue;
-                  var mx = bx0 + mc * 32;
-                  var my = 114 + mr * 36;
-                  // Skip middle cell near center hero meter
-                  drawWaterMeter(ctx, mx, my, 10.5, METER_FILLS[mIdx], false, mLocal * 0.85);
-                }
-              }
-              drawTag(ctx, '⋮', bx0 + 32, 246, {
-                size: 14, color: C.emeraldBright, align: 'center', baseline: 'middle', alpha: pBranch600
-              });
-              drawTag(ctx, banks[bk].label, bx0 + 32, 268, {
-                size: 10.5, color: C.muted, weight: '600', align: 'center', baseline: 'middle', alpha: pBranch600
-              });
-            }
-
-            // Zoomed Hero Water Meter (z_s) explaining the concept visually at a glance!
-            var heroP = easeOutBack(seg(pBranch600, 0.35, 0.92));
-            if (heroP > 0.01) {
-              var hx = 652;
-              var hy = 310;
-              drawDarkPill(ctx, hx, hy, 214, 42, clamp01(heroP), 'rgba(94, 234, 212, 0.45)');
-              drawWaterMeter(ctx, hx - 76, hy, 14, 0.74, true, clamp01(heroP));
-              drawMathSafe(ctx, '超额亏损水表 $z_s$', hx + 18, hy, {
-                size: 11.5, color: C.emeraldBright, weight: 'bold', align: 'center', baseline: 'middle', alpha: clamp01(heroP)
-              });
-            }
-          }
-
-          // Render the 2 Hero Knobs on top of branch wires
-          drawDecisionKnob(
-            ctx, k1Rect.x, k1Rect.y, k1Rect.w * 0.5,
-            C.cyan, '$x_{t,\\text{fut}}$', '期货', null, -Math.PI * 0.68, 1.0, false
-          );
-          drawDecisionKnob(
-            ctx, k2Rect.x, k2Rect.y, k2Rect.w * 0.5,
-            C.put, '$x_{t,\\text{put}}$', '期权', null, -Math.PI * 0.25, 1.0, false
-          );
-
-          // Bottom Live Variable Tally Spine (clean single line, no PPT card)
-          var tallyExpr = '$\\text{今日决策：}2\\;\\text{个数}$';
-          var tallyCol = C.cyanBright;
-          if (p >= 0.29) {
-            var curTotal = Math.round(lerp(16, 616, easeOutCubic(seg(p, 0.29, 0.355))));
-            tallyExpr = '$12 + 4 + 600 = ' + curTotal + '\\;\\text{个变量}$';
-            tallyCol = C.gold;
-          } else if (p >= 0.205) {
-            tallyExpr = '$12 + 4 = 16\\;\\text{核心主干}$';
-            tallyCol = C.gold;
-          } else if (p >= 0.115) {
-            tallyExpr = '$2 + 10 = 12\\;\\text{仓位与买卖}$';
-            tallyCol = C.cyanBright;
-          }
-          drawMathSafe(ctx, tallyExpr, 410, 382, {
-            size: 13.5, color: tallyCol, weight: 'bold', align: 'center', baseline: 'middle'
+          drawMathSafe(ctx, '$x_k = \\tilde{x} + u^+ - u^-$', c2X + c2W * 0.5, rEqY + rEqH * 0.5, {
+            size: 8.6, color: C.fut, align: 'center', baseline: 'middle',
+            alpha: easeOutCubic(seg(pBlk1, 0.42, 1.0)) * 0.90
           });
+          ctx.restore();
+        }
+
+        // =====================================================================
+        // BLOCK (2): 2 30% MARGIN LINEAR INEQUALITIES (p = 0.26..0.35)
+        // =====================================================================
+        if (pBlk2 > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = f2;
+          var rowH2 = (rMargH - 6) / 2;
+          if (p >= 0.26 && p <= 0.35) {
+            ctx.fillStyle = 'rgba(239, 83, 80, 0.09)';
+            ctx.fillRect(c1X + 1, rMargY + 1, coreW - 2, rMargH - 2);
+          }
+          for (var mi = 0; mi < MARGIN_CELLS.length; mi++) {
+            var mc = MARGIN_CELLS[mi];
+            var mProg = easeOutBack(seg(pBlk2, mi * 0.12, 0.52 + mi * 0.12));
+            if (mProg <= 0.01) continue;
+
+            var mx = c1X + mc.c * subW1 + 1.5;
+            var my = rMargY + 3 + mc.r * rowH2 + 1;
+            var mSlide = (1 - clamp01(mProg)) * -16;
+            var mwCell = subW1 - 3;
+            var mhCell = rowH2 - 2;
+            var wb2 = waveBoost(mx + mwCell * 0.5);
+
+            ctx.save();
+            ctx.globalAlpha *= clamp01(mProg * 1.3);
+            ctx.fillStyle = wb2 > 0.28 ? C.ivory : C.margin;
+            roundRectPath(ctx, mx + mSlide, my, mwCell, mhCell, 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          drawMathSafe(ctx, '$\\le 30\\%$', c2X + c2W * 0.5, rMargY + rMargH * 0.5, {
+            size: 10, color: C.margin, weight: 'bold', align: 'center', baseline: 'middle',
+            alpha: easeOutCubic(seg(pBlk2, 0.35, 1.0))
+          });
+          ctx.restore();
+        }
+
+        // =====================================================================
+        // BLOCK (3): 2 SECOND-ORDER CONES ||x_k||_2 <= t_k (p = 0.35..0.46)
+        // =====================================================================
+        if (pBlk3 > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = f3;
+          if (p >= 0.35 && p <= 0.46) {
+            ctx.fillStyle = 'rgba(192, 132, 252, 0.08)';
+            ctx.fillRect(c1X + 1, rConeY + 1, coreW - 2, rConeH - 2);
+          }
+
+          var cone1Prog = seg(pBlk3, 0.00, 0.70);
+          var cone2Prog = seg(pBlk3, 0.22, 0.94);
+
+          var c1CenterX = c1X + subW1 * 3.0;
+          var c2CenterX = c1X + subW1 * 8.4;
+          var coneMidY  = rConeY + rConeH * 0.5;
+
+          var t1X = c2X + subW2 * 2.5;
+          var t2X = c2X + subW2 * 3.5;
+          var t1Y = rConeY + 14;
+          var t2Y = rConeY + 32;
+
+          var wbC1 = waveBoost(c1CenterX);
+          var wbC2 = waveBoost(c2CenterX);
+
+          // Connecting wires linking Cone 1 -> t_1 and Cone 2 -> t_2
+          ctx.save();
+          ctx.strokeStyle = 'rgba(247, 183, 49, 0.68)';
+          ctx.lineWidth = 1.25;
+          setDashSafe(ctx, [3, 2]);
+          ctx.globalAlpha *= easeOutCubic(cone1Prog) * 0.85;
+          ctx.beginPath(); ctx.moveTo(c1CenterX + 15, t1Y); ctx.lineTo(t1X - 6, t1Y); ctx.stroke();
+          if (cone2Prog > 0.05) {
+            ctx.globalAlpha = f3 * easeOutCubic(cone2Prog) * 0.85;
+            ctx.beginPath(); ctx.moveTo(c2CenterX + 15, t2Y); ctx.lineTo(t2X - 6, t2Y); ctx.stroke();
+          }
+          setDashSafe(ctx, []);
+          ctx.restore();
+
+          drawMini3DCone(ctx, c1CenterX, coneMidY, 14, 34, cone1Prog, wbC1);
+          drawMini3DCone(ctx, c2CenterX, coneMidY, 14, 34, cone2Prog, wbC2);
+
+          if (cone1Prog > 0.15) {
+            ctx.save();
+            ctx.globalAlpha *= easeOutCubic(cone1Prog);
+            ctx.fillStyle = wbC1 > 0.28 ? C.ivory : C.gold;
+            roundRectPath(ctx, t1X - 6, t1Y - 5, 12, 10, 2.5);
+            ctx.fill();
+            ctx.restore();
+          }
+          if (cone2Prog > 0.15) {
+            ctx.save();
+            ctx.globalAlpha *= easeOutCubic(cone2Prog);
+            ctx.fillStyle = wbC2 > 0.28 ? C.ivory : C.gold;
+            roundRectPath(ctx, t2X - 6, t2Y - 5, 12, 10, 2.5);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          drawMathSafe(ctx, '$\\|x_k\\|_2 \\le t_k$', c3X + 12, coneMidY, {
+            size: 10.8, color: C.put, weight: 'bold', align: 'left', baseline: 'middle',
+            alpha: easeOutCubic(seg(pBlk3, 0.35, 1.0))
+          });
+          ctx.restore();
+        }
+
+        // Core perimeter subtle accent once blocks 1..3 assemble
+        if (pBlk1 > 0.1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+          ctx.lineWidth = 1.25;
+          ctx.strokeRect(c1X + 1, mY + 1, coreW - 2, coreH - 2);
+          ctx.restore();
+        }
+
+        // Helper for crisp -I_{300} diagonal block
+        function drawDiagIdentityBlock(x0, y0, bw, bh, prog, alphaMul, labelPos) {
+          if (prog <= 0.01) return;
+          var steps = 32;
+          var pad = 5;
+          var xStart = x0 + pad;
+          var yStart = y0 + pad;
+          var spanX = bw - pad * 2;
+          var spanY = bh - pad * 2;
+          var stepW = spanX / steps;
+          var stepH = spanY / steps;
+          var activeSteps = Math.max(1, Math.floor(steps * prog));
+
+          ctx.save();
+          ctx.globalAlpha = alphaMul;
+          for (var k = 0; k < activeSteps; k++) {
+            var tx = xStart + k * stepW;
+            var ty = yStart + k * stepH;
+            var wb = waveBoost(tx + stepW * 0.5);
+            ctx.fillStyle = wb > 0.24 ? C.gold : (k % 3 === 0 ? C.sparseBright : C.sparse);
+            ctx.fillRect(tx, ty, Math.max(2.6, stepW + 1.1), Math.max(2.0, stepH + 0.8));
+          }
+
+          var xEnd = xStart + spanX * prog;
+          var yEnd = yStart + spanY * prog;
+          ctx.strokeStyle = 'rgba(94, 234, 212, 0.52)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(xStart, yStart);
+          ctx.lineTo(xEnd, yEnd);
+          ctx.stroke();
+
+          if (prog > 0.04 && prog < 0.97) {
+            drawGlowDot(ctx, xEnd, yEnd, 2.8, C.sparseBright, 0.95);
+          }
+
+          if (prog > 0.52) {
+            var lx = labelPos === 'top' ? x0 + bw * 0.68 : x0 + bw * 0.30;
+            var ly = labelPos === 'top' ? y0 + bh * 0.22 : y0 + bh * 0.76;
+            drawMathSafe(ctx, '$-I_{300}$', lx, ly, {
+              size: 10.2, color: C.sparseBright, weight: 'bold', align: 'center', baseline: 'middle',
+              alpha: seg(prog, 0.52, 1.0) * 0.94
+            });
+          }
+          ctx.restore();
+        }
+
+        // =====================================================================
+        // BLOCK (4): 300 5-DAY CVaR ROWS (-Sigma_1, -1, -I_{300}) (p = 0.46..0.58)
+        // =====================================================================
+        if (pBlk4 > 0.01) {
+          var stripP4 = easeOutCubic(seg(pBlk4, 0.00, 0.65));
+          var z1CurH = (rZ1H - 6) * stripP4;
+          var binH1 = (rZ1H - 6) / STRIP_BINS;
+          var maxBins1 = Math.floor(STRIP_BINS * stripP4);
+
+          ctx.save();
+          ctx.globalAlpha = f4;
+
+          // -Sigma_1 coupling strip in x_t columns (cols 0..1)
+          for (var b1 = 0; b1 < maxBins1; b1++) {
+            var by1 = rZ1Y + 3 + b1 * binH1;
+            var wb4 = waveBoost(c1X + subW1);
+            ctx.fillStyle = wb4 > 0.28
+              ? 'rgba(248, 250, 252, ' + (0.55 + 0.4 * wb4).toFixed(2) + ')'
+              : 'rgba(56, 189, 248, ' + stripAlpha1[b1].toFixed(2) + ')';
+            ctx.fillRect(c1X + 2, by1, subW1 * 2 - 4, Math.max(1.4, binH1 - 1));
+          }
+
+          // eta_1 coupling column (-1) in Col 2 lane 0
+          var eta1X = c2X + subW2 * 0.5;
+          var wbEta1 = waveBoost(eta1X);
+          ctx.fillStyle = wbEta1 > 0.28 ? C.ivory : 'rgba(247, 183, 49, 0.76)';
+          roundRectPath(ctx, eta1X - 5, rZ1Y + 3, 10, Math.max(2, z1CurH), 2);
+          ctx.fill();
+
+          if (stripP4 > 0.55) {
+            var lbl4A = seg(stripP4, 0.55, 1.0) * 0.92;
+            drawMathSafe(ctx, '$-\\Sigma_1$', c1X + subW1 * 5.2, rZ1Y + 20, {
+              size: 10, color: C.fut, align: 'center', baseline: 'middle', alpha: lbl4A
+            });
+            drawMathSafe(ctx, '$-1$', eta1X + 18, rZ1Y + 20, {
+              size: 9.5, color: C.gold, align: 'left', baseline: 'middle', alpha: lbl4A
+            });
+          }
+          ctx.restore();
+
+          drawDiagIdentityBlock(c3X, rZ1Y, c3W, rZ1H, pBlk4, f4, 'top');
+        }
+
+        // =====================================================================
+        // BLOCK (5): 300 10-DAY CVaR ROWS (-Sigma_1, -Sigma_2, -1, -I_{300}) (p = 0.58..0.70)
+        // =====================================================================
+        if (pBlk5 > 0.01) {
+          var stripP5 = easeOutCubic(seg(pBlk5, 0.00, 0.65));
+          var z2CurH = (rZ2H - 6) * stripP5;
+          var binH2 = (rZ2H - 6) / STRIP_BINS;
+          var maxBins2 = Math.floor(STRIP_BINS * stripP5);
+
+          ctx.save();
+          ctx.globalAlpha = f5;
+
+          // -Sigma_1 (x_t) and -Sigma_2 (x_{t+1}) coupling strips in cols 0..3
+          for (var b2 = 0; b2 < maxBins2; b2++) {
+            var by2 = rZ2Y + 3 + b2 * binH2;
+            var wb5 = waveBoost(c1X + subW1 * 2);
+            ctx.fillStyle = wb5 > 0.28
+              ? 'rgba(248, 250, 252, ' + (0.55 + 0.4 * wb5).toFixed(2) + ')'
+              : 'rgba(56, 189, 248, ' + stripAlpha1[b2].toFixed(2) + ')';
+            ctx.fillRect(c1X + 2, by2, subW1 * 2 - 4, Math.max(1.4, binH2 - 1));
+
+            ctx.fillStyle = wb5 > 0.28
+              ? 'rgba(248, 250, 252, ' + (0.55 + 0.4 * wb5).toFixed(2) + ')'
+              : 'rgba(192, 132, 252, ' + stripAlpha2[b2].toFixed(2) + ')';
+            ctx.fillRect(c1X + subW1 * 2 + 2, by2, subW1 * 2 - 4, Math.max(1.4, binH2 - 1));
+          }
+
+          // eta_10 coupling column (-1) in Col 2 lane 1
+          var eta2X = c2X + subW2 * 1.5;
+          var wbEta2 = waveBoost(eta2X);
+          ctx.fillStyle = wbEta2 > 0.28 ? C.ivory : 'rgba(247, 183, 49, 0.76)';
+          roundRectPath(ctx, eta2X - 5, rZ2Y + 3, 10, Math.max(2, z2CurH), 2);
+          ctx.fill();
+
+          if (stripP5 > 0.55) {
+            var lbl5A = seg(stripP5, 0.55, 1.0) * 0.92;
+            drawMathSafe(ctx, '$-\\Sigma_1,-\\Sigma_2$', c1X + subW1 * 8.0, rZ2Y + 20, {
+              size: 9.5, color: C.put, align: 'center', baseline: 'middle', alpha: lbl5A
+            });
+            drawMathSafe(ctx, '$-1$', eta2X + 16, rZ2Y + 20, {
+              size: 9.5, color: C.gold, align: 'left', baseline: 'middle', alpha: lbl5A
+            });
+          }
+          ctx.restore();
+
+          drawDiagIdentityBlock(c4X, rZ2Y, c4W, rZ2H, pBlk5, f5, 'bot');
+        }
+
+        // =====================================================================
+        // PHASE 2 (0.70..0.85): 99.0% ZERO-MATRIX REGIONS + ROW s SCHUR SPOTLIGHT
+        // =====================================================================
+        if (pZeroReveal > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = pZeroReveal;
+
+          // Upper-right empty zero region (cleanly clear of ||x_k||_2 <= t_k at x=350..422)
+          var zVoidX = 536;
+          drawTag(ctx, '99.0%', zVoidX, 104, {
+            size: 26, color: 'rgba(94, 234, 212, 0.92)', weight: '800', mono: true, align: 'center', baseline: 'middle'
+          });
+          drawTag(ctx, '全零矩阵区域', zVoidX, 130, {
+            size: 11, color: C.title, weight: '700', align: 'center', baseline: 'middle'
+          });
+
+          // Off-diagonal 300x300 zero-block markers (positioned clear of Row s ray at y=232)
+          drawMathSafe(ctx, '$0$', c4X + c4W * 0.5, rZ1Y + 28, {
+            size: 19, color: C.muted, align: 'center', baseline: 'middle', alpha: 0.48
+          });
+          drawMathSafe(ctx, '$0$', c3X + c3W * 0.5, rZ2Y + rZ2H * 0.5, {
+            size: 19, color: C.muted, align: 'center', baseline: 'middle', alpha: 0.48
+          });
+          ctx.restore();
+        }
+
+        // Single-row s highlight showing coupling ONLY to cols 1..16 + own diagonal z_{1,s}
+        if (pSpotRow > 0.01) {
+          var rowY = 232;
+          var fracRow = (rowY - (rZ1Y + 5)) / (rZ1H - 10);
+          var zColX = c3X + 5 + fracRow * (c3W - 10);
+
+          ctx.save();
+          ctx.globalAlpha = pSpotRow;
+
+          // Subtle highlight ribbon across row s
+          ctx.fillStyle = 'rgba(247, 183, 49, 0.11)';
+          ctx.fillRect(mX + 1, rowY - 10, mW - 2, 20);
+
+          // Left row indicator badge
+          drawDarkPill(ctx, 56, rowY, 90, 22, 0.94, 'rgba(247, 183, 49, 0.55)');
+          drawMathSafe(ctx, '第 $s$ 行', 53, rowY, {
+            size: 10.5, color: C.gold, weight: 'bold', align: 'center', baseline: 'middle'
+          });
+          drawArrowHead(ctx, 100, rowY, 111, rowY, 5.5, C.gold);
+
+          // Active nonzero entries in cols 1..16 (x_t and eta_1)
+          ctx.fillStyle = C.fut;
+          roundRectPath(ctx, c1X + 2, rowY - 5, subW1 * 2 - 4, 10, 2.5);
+          ctx.fill();
+          ctx.fillStyle = C.gold;
+          roundRectPath(ctx, c2X + subW2 * 0.5 - 5, rowY - 5, 10, 10, 2.5);
+          ctx.fill();
+
+          // Dashed emerald coupling ray hopping pure zeros to its OWN diagonal entry z_{1,s}
+          ctx.strokeStyle = C.sparseBright;
+          ctx.lineWidth = 1.8;
+          setDashSafe(ctx, [4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(c2X + subW2 * 0.5 + 8, rowY);
+          ctx.lineTo(zColX - 10, rowY);
+          ctx.stroke();
+          setDashSafe(ctx, []);
+
+          // Glowing single diagonal entry on -I_{300}
+          ctx.strokeStyle = 'rgba(94, 234, 212, 0.65)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(zColX, rowY, 11, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = C.sparseBright;
+          roundRectPath(ctx, zColX - 5, rowY - 4.5, 10, 9, 2);
+          ctx.fill();
+
+          // Label z_{1,s} tucked cleanly below the diagonal cell
+          drawDarkPill(ctx, zColX, rowY + 21, 56, 18, 0.94, 'rgba(94, 234, 212, 0.55)');
+          drawMathSafe(ctx, '$z_{1,s}$', zColX, rowY + 21, {
+            size: 10, color: C.sparseBright, weight: 'bold', align: 'center', baseline: 'middle'
+          });
+
+          // Right extension confirming remaining 599 slack coefficients are 0
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+          ctx.lineWidth = 1.1;
+          setDashSafe(ctx, [3, 4]);
+          ctx.beginPath();
+          ctx.moveTo(zColX + 13, rowY);
+          ctx.lineTo(mX + mW - 6, rowY);
+          ctx.stroke();
+          setDashSafe(ctx, []);
+
+          drawTag(ctx, '其余 599 列为 0', (zColX + 13 + mX + mW - 6) * 0.5, rowY + 18, {
+            size: 9.8, color: C.title, weight: '600', align: 'center', baseline: 'middle'
+          });
+          ctx.restore();
+        }
+
+        // =====================================================================
+        // PHASE 3 (0.85..1.00): PARALLEL SPARSE IPM WAVE (< 5 ms) -> x_t^*
+        // =====================================================================
+        if (p >= 0.85 && p <= 0.96) {
+          var waveA = (1 - easeOutCubic(seg(p, 0.92, 0.96))) * easeOutCubic(seg(p, 0.85, 0.87));
+          if (waveA > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = waveA;
+            if (typeof ctx.createLinearGradient === 'function') {
+              var wg = ctx.createLinearGradient(waveX - 42, mY, waveX + 14, mY);
+              wg.addColorStop(0, 'rgba(247, 183, 49, 0)');
+              wg.addColorStop(0.75, 'rgba(247, 183, 49, 0.30)');
+              wg.addColorStop(1, 'rgba(248, 250, 252, 0.62)');
+              ctx.fillStyle = wg;
+              var wxL = Math.max(mX, waveX - 42);
+              ctx.fillRect(wxL, mY, Math.min(56, mX + mW - wxL), mH);
+            }
+            ctx.strokeStyle = C.gold;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(waveX, mY - 3);
+            ctx.lineTo(waveX, mY + mH + 3);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        if (pFlash > 0.01 && pFlash < 0.99 && typeof root.drawImpactFlash === 'function') {
+          root.drawImpactFlash(ctx, c1X + subW1, rEqY + 20, 56, pFlash, {
+            color: C.gold,
+            sparks: 10
+          });
+        }
+
+        // Optical extraction beam & glowing x_t^* vector out the right edge
+        if (pExtract > 0.01) {
+          var beamX0 = mX + mW + 4;
+          var beamX1 = vecBoxX - 6;
+          var beamY  = vecBoxY + vecBoxH * 0.5;
+          var curX1  = lerp(beamX0, beamX1, clamp01(pExtract * 1.4));
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(247, 183, 49, 0.30)';
+          ctx.lineWidth = 6.0;
+          ctx.beginPath(); ctx.moveTo(beamX0, beamY); ctx.lineTo(curX1, beamY); ctx.stroke();
+
+          ctx.strokeStyle = C.gold;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(beamX0, beamY); ctx.lineTo(curX1, beamY); ctx.stroke();
+
+          if (pExtract > 0.45) {
+            drawArrowHead(ctx, beamX0, beamY, beamX1, beamY, 7, C.gold);
+          }
+
+          var vecPop = easeOutBack(seg(pExtract, 0.22, 0.92));
+          var slideX = (1 - clamp01(vecPop)) * -16;
+          var vecCx  = vecBoxX + vecBoxW * 0.5;
+          ctx.globalAlpha = clamp01(vecPop * 1.25);
+
+          drawMathSafe(ctx, '$x_t^* = x_t^{\\text{raw}}$', vecCx, vecBoxY - 17, {
+            size: 12.2, color: C.gold, weight: 'bold', align: 'center', baseline: 'middle'
+          });
+
+          // Row 1: x_{t,fut}^*
+          var row1Y = vecBoxY + 24;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          roundRectPath(ctx, vecBoxX + 10 + slideX, row1Y - 13, 78, 26, 5);
+          ctx.fill();
+          ctx.fillStyle = C.fut;
+          roundRectPath(ctx, vecBoxX + 13 + slideX, row1Y + 7, 68 * clamp01(vecPop), 3.2, 1.5);
+          ctx.fill();
+          drawMathSafe(ctx, '$x_{t,\\text{fut}}^*$', vecCx + slideX, row1Y - 2, {
+            size: 11, color: C.fut, weight: 'bold', align: 'center', baseline: 'middle'
+          });
+
+          // Row 2: x_{t,put}^*
+          var row2Y = vecBoxY + 62;
+          ctx.fillStyle = 'rgba(192, 132, 252, 0.22)';
+          roundRectPath(ctx, vecBoxX + 10 + slideX, row2Y - 13, 78, 26, 5);
+          ctx.fill();
+          ctx.fillStyle = C.put;
+          roundRectPath(ctx, vecBoxX + 13 + slideX, row2Y + 7, 50 * clamp01(vecPop), 3.2, 1.5);
+          ctx.fill();
+          drawMathSafe(ctx, '$x_{t,\\text{put}}^*$', vecCx + slideX, row2Y - 2, {
+            size: 11, color: C.put, weight: 'bold', align: 'center', baseline: 'middle'
+          });
+
+          if (pConverge > 0.01) {
+            ctx.globalAlpha = pConverge;
+            drawGlowDot(ctx, vecCx - 38, vecBoxY - 43, 2.4, C.gold, pConverge);
+            drawMathSafe(ctx, '$< 5\\text{ ms}$ 收敛 ✓', vecCx + 4, vecBoxY - 43, {
+              size: 11, color: C.gold, weight: 'bold', align: 'center', baseline: 'middle'
+            });
+            drawMathSafe(ctx, '$\\to$ 滞回执行带', vecCx, vecBoxY + vecBoxH + 22, {
+              size: 10.5, color: C.title, weight: 'bold', align: 'center', baseline: 'middle'
+            });
+          }
 
           ctx.restore();
         }
 
         // =====================================================================
-        // ACT 2 (0.38 -> 0.72) & ACT 3 (0.72 -> 1.00):
-        //   SPIDERWEB -> 99% SPARSE FISHBONE -> PARALLEL SOLVE -> PEEL TO 2 KNOBS
+        // BOTTOM DIMENSION & ACTIVE-BLOCK EQUATION BAR (y = 392, ZERO OVERLAP)
         // =====================================================================
-        var act2Enter = easeOutCubic(seg(p, 0.385, 0.435));
-        if (act2Enter > 0.01) {
-          var mX = 128;
-          var mY = 64;
-          var mW = 564;
-          var mH = 290;
+        drawMathSafe(ctx, '$608$ 行', mX - 13, 392, {
+          size: 10.5,
+          color: p >= 0.68 ? C.gold : C.title,
+          weight: 'bold',
+          align: 'right',
+          baseline: 'middle'
+        });
 
-          var cTrunkW = 108;             // 128..236 (16-column trunk: 12 + 4)
-          var cCombX = mX + cTrunkW;     // 236..692 (600-column water meters)
-          var cCombW = mW - cTrunkW;     // 456
-          var cCombMid = cCombX + cCombW * 0.5; // 464
-
-          var rCoreH = 74;               // 64..138 (8 core rows: 4 eq + 2 margin + 2 cones)
-          var rZ1Y = mY + rCoreH;        // 138..246 (300 5d rows)
-          var rZ1H = 108;
-          var rZ2Y = rZ1Y + rZ1H;        // 246..354 (300 10d rows)
-          var rZ2H = mY + mH - rZ2Y;
-
-          // Transition envelopes
-          var pDissolve  = seg(p, 0.495, 0.565);   // Spiderweb dissolves into sparse fishbone
-          var pFishbone  = easeOutCubic(seg(p, 0.505, 0.580));
-          var pSpotRow   = easeOutCubic(seg(p, 0.585, 0.640)) * (1 - easeOutCubic(seg(p, 0.720, 0.755)));
-          var pSolveWave = easeInOutCubic(seg(p, 0.725, 0.795));
-          var pFlash     = seg(p, 0.775, 0.855);
-          var pPeel      = easeInOutCubic(seg(p, 0.805, 0.905));
-
-          // In Act 3, keep only the faint matrix skeleton at alpha <= 0.10 (zero B3 text ghosting!)
-          var matrixAlpha = act2Enter * lerp(1.0, 0.10, pPeel);
-          var b3TextAlpha = 1 - easeOutCubic(seg(p, 0.705, 0.720));
-
-          // -------------------------------------------------------------------
-          // 2A. SCARY RED 100% DENSE SPIDERWEB (0.385 -> 0.565)
-          // -------------------------------------------------------------------
-          var webAlpha = act2Enter * (1 - easeInOutCubic(pDissolve));
-          if (webAlpha > 0.01) {
-            var webRect = tweenRect(
-              pDissolve,
-              { x: mX, y: mY, w: mW, h: mH },
-              { x: mX + 18, y: mY + 14, w: mW - 36, h: mH - 28 }
-            );
-            ctx.save();
-            ctx.globalAlpha = webAlpha;
-
-            // Dense crimson tangled cell backdrop
-            ctx.fillStyle = 'rgba(239, 83, 80, 0.17)';
-            ctx.fillRect(webRect.x, webRect.y, webRect.w, webRect.h);
-
-            // Dense red mesh grid
-            ctx.strokeStyle = 'rgba(239, 83, 80, 0.24)';
-            ctx.lineWidth = 0.85;
-            for (var wx = 0; wx <= 24; wx++) {
-              var gx = webRect.x + (wx / 24) * webRect.w;
-              ctx.beginPath(); ctx.moveTo(gx, webRect.y); ctx.lineTo(gx, webRect.y + webRect.h); ctx.stroke();
-            }
-            for (var wy = 0; wy <= 14; wy++) {
-              var gy = webRect.y + (wy / 14) * webRect.h;
-              ctx.beginPath(); ctx.moveTo(webRect.x, gy); ctx.lineTo(webRect.x + webRect.w, gy); ctx.stroke();
-            }
-
-            // Chaotic crisscrossing red/orange spiderweb chords
-            for (var ci = 0; ci < WEB_CHORDS.length; ci++) {
-              var ch = WEB_CHORDS[ci];
-              ctx.strokeStyle = ci % 3 === 0 ? 'rgba(251, 146, 60, 0.42)' : 'rgba(239, 83, 80, 0.48)';
-              ctx.lineWidth = 1.05;
-              ctx.beginPath();
-              ctx.moveTo(webRect.x + ch.u0 * webRect.w, webRect.y + ch.v0 * webRect.h);
-              ctx.lineTo(webRect.x + ch.u1 * webRect.w, webRect.y + ch.v1 * webRect.h);
-              ctx.stroke();
-            }
-
-            // Red brackets
-            drawBracket(ctx, webRect.x - 4, webRect.y - 2, webRect.y + webRect.h + 2, 1, 10, C.red, 2.2);
-            drawBracket(ctx, webRect.x + webRect.w + 4, webRect.y - 2, webRect.y + webRect.h + 2, -1, 10, C.red, 2.2);
-
-            // Crisp floating dark pill warning over the red web
-            drawDarkPill(ctx, 410, 204, 344, 62, 0.96, 'rgba(239, 83, 80, 0.65)');
-            drawTag(ctx, '100% 稠密蜘蛛网', 410, 190, {
-              size: 16, color: C.red, weight: '800', align: 'center', baseline: 'middle'
-            });
-            drawTag(ctx, '608 × 616 ≈ 37.5 万格全纠缠 → 算不动 ✕', 410, 217, {
-              size: 12, color: C.ivory, weight: '700', align: 'center', baseline: 'middle'
-            });
-
-            ctx.restore();
-          }
-
-          // -------------------------------------------------------------------
-          // 2B. CRISP 99% SPARSE FISHBONE / COMB MATRIX (0.505 -> 1.00)
-          // -------------------------------------------------------------------
-          if (pFishbone > 0.01) {
-            // Subtle dim of non-spotlight parts during Act 2C single-row spotlight
-            var nonSpotMul = lerp(1.0, 0.48, pSpotRow);
-
-            ctx.save();
-            ctx.globalAlpha = pFishbone * matrixAlpha;
-
-            // Matrix arena fill
-            ctx.fillStyle = C.stageTint;
-            ctx.fillRect(mX, mY, mW, mH);
-
-            // Calm empty zero-dot lattice across the sparse void
-            ctx.fillStyle = 'rgba(148, 163, 184, 0.13)';
-            for (var zx = cCombX + 12; zx < mX + mW - 6; zx += 18) {
-              for (var zy = mY + 10; zy < mY + mH - 6; zy += 16) {
-                ctx.fillRect(zx, zy, 1.5, 1.5);
-              }
-            }
-
-            // Partition dividers
-            ctx.strokeStyle = C.rail;
-            ctx.lineWidth = 1.0;
-            ctx.beginPath();
-            ctx.moveTo(cCombX, mY); ctx.lineTo(cCombX, mY + mH);
-            ctx.moveTo(mX, rZ1Y);   ctx.lineTo(mX + mW, rZ1Y);
-            ctx.moveTo(mX, rZ2Y);   ctx.lineTo(mX + mW, rZ2Y);
-            ctx.stroke();
-
-            setDashSafe(ctx, [3, 4]);
-            ctx.strokeStyle = 'rgba(38, 166, 154, 0.24)';
-            ctx.beginPath();
-            ctx.moveTo(cCombMid, rZ1Y);
-            ctx.lineTo(cCombMid, mY + mH);
-            ctx.stroke();
-            setDashSafe(ctx, []);
-
-            // Outer matrix brackets
-            drawBracket(ctx, mX - 4, mY - 2, mY + mH + 2, 1, 10, C.axis, 2.2);
-            drawBracket(ctx, mX + mW + 4, mY - 2, mY + mH + 2, -1, 10, C.axis, 2.2);
-
-            // Column headers & left row labels (hidden cleanly once Act 3 p >= 0.72 begins)
-            if (b3TextAlpha > 0.01) {
-              drawTag(ctx, '16 列核心主干', mX + cTrunkW * 0.5, 44, {
-                size: 11.5, color: C.cyanBright, weight: '700', align: 'center', baseline: 'middle', alpha: b3TextAlpha
-              });
-              drawTag(ctx, '600 只独立情景水表', cCombX + cCombW * 0.5, 44, {
-                size: 11.5, color: C.emeraldBright, weight: '700', align: 'center', baseline: 'middle', alpha: b3TextAlpha
-              });
-
-              drawTag(ctx, '8 条核心', mX - 14, mY + rCoreH * 0.5, {
-                size: 10.5, color: C.cyanBright, weight: '700', align: 'right', baseline: 'middle', alpha: nonSpotMul * b3TextAlpha
-              });
-              drawTag(ctx, '300 条 5日', mX - 14, rZ1Y + rZ1H * 0.5, {
-                size: 10.5, color: C.emeraldBright, weight: '700', align: 'right', baseline: 'middle',
-                alpha: (1 - pSpotRow) * b3TextAlpha
-              });
-              drawTag(ctx, '300 条 10日', mX - 14, rZ2Y + rZ2H * 0.5, {
-                size: 10.5, color: C.emeraldBright, weight: '700', align: 'right', baseline: 'middle', alpha: nonSpotMul * b3TextAlpha
-              });
-            }
-
-            // Top-left 8x16 Dense Core inside the fishbone head
-            ctx.save();
-            ctx.globalAlpha *= nonSpotMul;
-            // 4 continuity eqs
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
-            roundRectPath(ctx, mX + 5, mY + 6, 64, 22, 3);
-            ctx.fill();
-            // 2 margin rows (30%)
-            ctx.fillStyle = 'rgba(239, 83, 80, 0.65)';
-            roundRectPath(ctx, mX + 5, mY + 32, 34, 12, 2.5);
-            ctx.fill();
-            // 2 miniature glowing 3D cones inside cone band
-            drawMini3DCone(ctx, mX + 24, mY + 58, 9, 20, 1.0, 0.2);
-            drawMini3DCone(ctx, mX + 54, mY + 58, 9, 20, 1.0, 0.2);
-            // t_1, t_2 gold pins in cols 13..16
-            ctx.fillStyle = C.gold;
-            roundRectPath(ctx, mX + 82, mY + 50, 9, 7, 2); ctx.fill();
-            roundRectPath(ctx, mX + 94, mY + 58, 9, 7, 2); ctx.fill();
-
-            // Left 16-column vertical trunk spine (x_t, x_{t+1} + eta_1, eta_10)
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.36)';
-            ctx.fillRect(mX + 8, rZ1Y + 4, 18, rZ1H - 8);
-            ctx.fillRect(mX + 8, rZ2Y + 4, 18, rZ2H - 8);
-            ctx.fillStyle = 'rgba(192, 132, 252, 0.36)';
-            ctx.fillRect(mX + 30, rZ2Y + 4, 18, rZ2H - 8);
-            ctx.fillStyle = 'rgba(247, 183, 49, 0.62)';
-            ctx.fillRect(mX + 76, rZ1Y + 4, 8, rZ1H - 8);
-            ctx.fillRect(mX + 88, rZ2Y + 4, 8, rZ2H - 8);
-            ctx.restore();
-
-            // Right 600-column sparse fishbone diagonal combs (each tooth = 1 independent water meter!)
-            var drawCombBand = function (bx, by, bw, bh) {
-              var nTeeth = 32;
-              var pad = 6;
-              var sx = (bw - pad * 2) / nTeeth;
-              var sy = (bh - pad * 2) / nTeeth;
-              var waveX = mX + mW * pSolveWave;
-              for (var k = 0; k < nTeeth; k++) {
-                var tx = bx + pad + k * sx;
-                var ty = by + pad + k * sy;
-                var inWave = (p >= 0.725 && p <= 0.82) ? Math.exp(-Math.pow((tx - waveX) / 42, 2)) : 0;
-                ctx.save();
-                ctx.globalAlpha *= nonSpotMul;
-                ctx.fillStyle = inWave > 0.3 ? C.gold : (k % 2 === 0 ? C.emeraldBright : C.emerald);
-                ctx.fillRect(tx, ty, Math.max(3.4, sx + 0.8), Math.max(2.2, sy + 0.6));
-                ctx.restore();
-              }
-            };
-            drawCombBand(cCombX, rZ1Y, cCombW * 0.5, rZ1H);
-            drawCombBand(cCombMid, rZ2Y, cCombW * 0.5, rZ2H);
-
-            // Huge empty upper-right zero-void watermark (hidden cleanly once Act 3 p >= 0.72 begins)
-            if (b3TextAlpha > 0.01) {
-              var voidCx = cCombX + cCombW * 0.52;
-              ctx.save();
-              ctx.globalAlpha *= lerp(1.0, 0.65, pSpotRow) * b3TextAlpha;
-              drawTag(ctx, '99% 全是 0', voidCx, 90, {
-                size: 22, color: C.emeraldBright, weight: '800', align: 'center', baseline: 'middle'
-              });
-              drawTag(ctx, '稀疏鱼骨 → 毫秒求唯一解 ✓', voidCx, 116, {
-                size: 11.5, color: C.gold, weight: '700', align: 'center', baseline: 'middle'
-              });
-              // Subtle ghost "0" in the two massive off-diagonal empty quadrants
-              drawTag(ctx, '0', cCombMid + cCombW * 0.25, rZ1Y + rZ1H * 0.5, {
-                size: 24, color: C.dim, weight: '700', mono: true, align: 'center', baseline: 'middle', alpha: 0.45
-              });
-              drawTag(ctx, '0', cCombX + cCombW * 0.25, rZ2Y + rZ2H * 0.5, {
-                size: 24, color: C.dim, weight: '700', mono: true, align: 'center', baseline: 'middle', alpha: 0.45
-              });
-              ctx.restore();
-            }
-
-            ctx.restore(); // end matrixAlpha scope
-
-            // -----------------------------------------------------------------
-            // 2C. SPOTLIGHT ONE SCENARIO ROW (0.585 -> 0.755)
-            // -----------------------------------------------------------------
-            if (pSpotRow > 0.01) {
-              var rowY = rZ1Y + rZ1H * 0.54; // ~196
-              var zColX = cCombX + 6 + (cCombW * 0.5 - 12) * 0.54; // ~362
-
-              ctx.save();
-              ctx.globalAlpha = pSpotRow;
-
-              // Subtle golden highlight ribbon across the active scenario row
-              ctx.fillStyle = 'rgba(247, 183, 49, 0.11)';
-              ctx.fillRect(mX + 1, rowY - 12, mW - 2, 24);
-
-              // Left row badge "第 s 条情景 ->"
-              drawDarkPill(ctx, 64, rowY, 108, 24, 0.94, 'rgba(247, 183, 49, 0.55)');
-              drawMathSafe(ctx, '第 $s$ 条情景', 60, rowY, {
-                size: 11, color: C.gold, weight: 'bold', align: 'center', baseline: 'middle'
-              });
-              drawArrowHead(ctx, 114, rowY, 125, rowY, 6, C.gold);
-
-              // Bright lit trunk nodes (x_t and eta_1)
-              ctx.fillStyle = C.cyanBright;
-              roundRectPath(ctx, mX + 8, rowY - 6, 18, 12, 3);
-              ctx.fill();
-              ctx.fillStyle = C.gold;
-              roundRectPath(ctx, mX + 76, rowY - 6, 10, 12, 3);
-              ctx.fill();
-
-              // Clean luminous ray hopping across the zero void to its OWN single water meter z_s
-              ctx.strokeStyle = C.emeraldBright;
-              ctx.lineWidth = 2.0;
-              setDashSafe(ctx, [5, 4]);
-              ctx.beginPath();
-              ctx.moveTo(mX + 90, rowY);
-              ctx.lineTo(zColX - 15, rowY);
-              ctx.stroke();
-              setDashSafe(ctx, []);
-
-              // Small "跳过空白 0" tag floating cleanly below the empty hop
-              drawTag(ctx, '跳过空白 0', (mX + 90 + zColX - 15) * 0.5, rowY + 18, {
-                size: 10, color: C.muted, weight: '600', align: 'center', baseline: 'middle'
-              });
-
-              // Glowing circular water meter z_s popping right at (zColX, rowY)!
-              ctx.strokeStyle = 'rgba(94, 234, 212, 0.45)';
-              ctx.lineWidth = 2.0;
-              ctx.beginPath();
-              ctx.arc(zColX, rowY, 17, 0, Math.PI * 2);
-              ctx.stroke();
-              drawWaterMeter(ctx, zColX, rowY, 12, 0.72, true, 1.0);
-              drawDarkPill(ctx, zColX, rowY - 26, 78, 20, 0.92, 'rgba(94, 234, 212, 0.5)');
-              drawMathSafe(ctx, '水表 $z_s$', zColX, rowY - 26, {
-                size: 10.5, color: C.emeraldBright, weight: 'bold', align: 'center', baseline: 'middle'
-              });
-
-              // Dim dashed marker showing the other 599 meters are completely untouched
-              ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
-              ctx.lineWidth = 1.2;
-              setDashSafe(ctx, [3, 5]);
-              ctx.beginPath();
-              ctx.moveTo(zColX + 18, rowY);
-              ctx.lineTo(mX + mW - 8, rowY);
-              ctx.stroke();
-              setDashSafe(ctx, []);
-              drawTag(ctx, '其余 599 只水表互不串门', (zColX + 18 + mX + mW - 8) * 0.5, rowY - 17, {
-                size: 10.5, color: C.muted, weight: '600', align: 'center', baseline: 'middle'
-              });
-
-              // Bottom clear plain-Chinese takeaway pill
-              drawDarkPill(ctx, 410, 384, 488, 28, 0.94, 'rgba(94, 234, 212, 0.45)');
-              drawMathSafe(ctx, '第 $s$ 条情景只连主干 $+$ 自己的 $1$ 只水表 $z_s$ · $300$ 条情景彼此互不打架！', 410, 384, {
-                size: 11.5, color: C.ivory, weight: 'bold', align: 'center', baseline: 'middle'
-              });
-
-              ctx.restore();
-            }
-
-            // -----------------------------------------------------------------
-            // 3A. PARALLEL GOLDEN SOLVE SWEEP + IMPACT FLASH (0.725 -> 0.855)
-            // -----------------------------------------------------------------
-            if (p >= 0.725 && p <= 0.86) {
-              var waveX = mX + mW * pSolveWave;
-              var waveA = (1 - easeOutCubic(seg(p, 0.785, 0.845))) * easeOutCubic(seg(p, 0.725, 0.745));
-              if (waveA > 0.01) {
-                ctx.save();
-                ctx.globalAlpha = waveA;
-                if (typeof ctx.createLinearGradient === 'function') {
-                  var wg = ctx.createLinearGradient(waveX - 46, mY, waveX + 18, mY);
-                  wg.addColorStop(0, 'rgba(247, 183, 49, 0)');
-                  wg.addColorStop(0.75, 'rgba(247, 183, 49, 0.34)');
-                  wg.addColorStop(1, 'rgba(248, 250, 252, 0.65)');
-                  ctx.fillStyle = wg;
-                  ctx.fillRect(Math.max(mX, waveX - 46), mY, Math.min(64, mX + mW - Math.max(mX, waveX - 46)), mH);
-                }
-                ctx.strokeStyle = C.gold;
-                ctx.lineWidth = 2.4;
-                ctx.beginPath();
-                ctx.moveTo(waveX, mY - 4);
-                ctx.lineTo(waveX, mY + mH + 4);
-                ctx.stroke();
-                ctx.restore();
-              }
-
-              // Golden convergence badge above matrix
-              var badgeA = easeOutCubic(seg(p, 0.745, 0.785)) * (1 - easeOutCubic(seg(p, 0.835, 0.860)));
-              if (badgeA > 0.01) {
-                drawDarkPill(ctx, 410, 30, 196, 26, badgeA, 'rgba(247, 183, 49, 0.65)');
-                drawTag(ctx, '内点法 3 毫秒收敛 ✓', 410, 30, {
-                  size: 12.5, color: C.gold, weight: '800', align: 'center', baseline: 'middle', alpha: badgeA
-                });
-              }
-            }
-
-            // Impact flash on today's x_t core when interior-point locks optimum
-            if (pFlash > 0.01 && pFlash < 0.99 && typeof root.drawImpactFlash === 'function') {
-              root.drawImpactFlash(ctx, mX + 20, mY + 26, 72, pFlash, {
-                color: C.gold,
-                sparks: 12
-              });
-            }
-          }
-
-          // -------------------------------------------------------------------
-          // 3B. PEEL THE SHELL: 614 AUXILIARY FADE TO 0.14 -> ONLY TODAY'S 2 KNOBS!
-          // -------------------------------------------------------------------
-          if (pPeel > 0.01) {
-            var dial1 = tweenRect(
-              pPeel,
-              { x: mX + 14, y: mY + 22, w: 22, h: 22 },
-              { x: 286,     y: 212,     w: 128, h: 128 }
-            );
-            var dial2 = tweenRect(
-              pPeel,
-              { x: mX + 34, y: mY + 22, w: 22, h: 22 },
-              { x: 534,     y: 212,     w: 128, h: 128 }
-            );
-
-            // Subtle ghost tag noting the 614 dismissed scaffolding variables
-            var ghostA = easeOutCubic(seg(p, 0.85, 0.92));
-            if (ghostA > 0.01) {
-              drawTag(ctx, '614 个脚手架变量退场', 610, 100, {
-                size: 11, color: C.dim, weight: '600', align: 'center', baseline: 'middle', alpha: ghostA * 0.72
-              });
-            }
-
-            // Top celebratory stage anchor (no bordered box)
-            var headA = easeOutCubic(seg(p, 0.84, 0.91));
-            if (headA > 0.01) {
-              drawTag(ctx, '剥壳取核：内点法 3 毫秒收敛 ✓', 410, 56, {
-                size: 15, color: C.gold, weight: '800', align: 'center', baseline: 'middle', alpha: headA
-              });
-              drawMathSafe(ctx, '$x_t^{\\text{raw}} = (x_{t,\\text{fut}}^*,\\; x_{t,\\text{put}}^*)$', 410, 84, {
-                size: 12.5, color: C.ivory, weight: 'bold', align: 'center', baseline: 'middle', alpha: headA
-              });
-            }
-
-            // Center glowing link between the 2 extracted execution dials
-            if (pPeel > 0.55) {
-              var linkA = seg(pPeel, 0.55, 1.0);
-              ctx.save();
-              ctx.globalAlpha = linkA * 0.75;
-              ctx.strokeStyle = C.gold;
-              ctx.lineWidth = 1.6;
-              setDashSafe(ctx, [4, 4]);
-              ctx.beginPath();
-              ctx.moveTo(dial1.x + dial1.w * 0.5 + 8, dial1.y);
-              ctx.lineTo(dial2.x - dial2.w * 0.5 - 8, dial2.y);
-              ctx.stroke();
-              setDashSafe(ctx, []);
-              drawDarkPill(ctx, 410, 212, 68, 24, linkA, 'rgba(247, 183, 49, 0.55)');
-              drawTag(ctx, '今日 2 数', 410, 212, {
-                size: 11, color: C.gold, weight: '700', align: 'center', baseline: 'middle', alpha: linkA
-              });
-              ctx.restore();
-            }
-
-            // Render Today's 2 Radiant Execution Dials center-stage!
-            drawDecisionKnob(
-              ctx, dial1.x, dial1.y, dial1.w * 0.5,
-              C.cyan, '$x_{t,\\text{fut}}^*$', '今日期货下单', '做空对冲', -Math.PI * 0.72, clamp01(pPeel * 1.4), false
-            );
-            drawDecisionKnob(
-              ctx, dial2.x, dial2.y, dial2.w * 0.5,
-              C.put, '$x_{t,\\text{put}}^*$', '今日期权下单', '买认沽保护', -Math.PI * 0.28, clamp01(pPeel * 1.4), false
-            );
-
-            // Bottom conclusion pill + next-scene handoff arrow
-            var footA = easeOutCubic(seg(p, 0.87, 0.95));
-            if (footA > 0.01) {
-              drawDarkPill(ctx, 410, 354, 344, 30, footA, 'rgba(94, 234, 212, 0.55)');
-              drawTag(ctx, '次期与水表全部作废 · 只执行今天 2 个数 ✓', 410, 354, {
-                size: 12.5, color: C.emeraldBright, weight: '800', align: 'center', baseline: 'middle', alpha: footA
-              });
-
-              // Outgoing handoff arrow toward Scene 36 (滞回带)
-              ctx.save();
-              ctx.globalAlpha = footA * 0.9;
-              ctx.strokeStyle = C.gold;
-              ctx.lineWidth = 1.8;
-              ctx.beginPath();
-              ctx.moveTo(612, 212);
-              ctx.lineTo(682, 212);
-              ctx.stroke();
-              drawArrowHead(ctx, 612, 212, 686, 212, 7, C.gold);
-              drawTag(ctx, '送入滞回带', 736, 212, {
-                size: 11.5, color: C.gold, weight: '700', align: 'center', baseline: 'middle'
-              });
-              ctx.restore();
-            }
-          }
+        var botExpr = '$12 + 4 + 300 + 300 = 616\\;\\text{列变量}$';
+        var botCol = C.title;
+        if (p >= 0.85) {
+          botExpr = '$608 \\times 616$ 块稀疏 SOCP · 内点法 $< 5\\text{ ms}$ 求唯一全局最优解 $x_t^*$ ✓';
+          botCol = C.gold;
+        } else if (p >= 0.70) {
+          botExpr = '第 $s$ 行仅耦合前 $16$ 列与对角元 $z_{1,s}$ · Schur 补约化至 $16 \\times 16$ 核';
+          botCol = C.sparseBright;
+        } else if (p >= 0.58) {
+          botExpr = '⑤ $300$ 条 10 日 CVaR：$-\\Sigma_{1,s} x_t - \\Sigma_{2,s} x_{t+1} - \\eta_{10} - z_{10,s} \\le h_{1,s}+h_{2,s}$';
+          botCol = C.sparseBright;
+        } else if (p >= 0.46) {
+          botExpr = '④ $300$ 条 5 日 CVaR：$-\\Sigma_{1,s} x_t - \\eta_1 - z_{1,s} \\le h_{1,s},\\; s = 1,\\dots,300$';
+          botCol = C.sparseBright;
+        } else if (p >= 0.35) {
+          botExpr = '③ $2$ 个二阶锥约束：$\\|x_t\\|_2 \\le t_1,\\;\\; \\|x_{t+1}\\|_2 \\le t_2$';
+          botCol = C.put;
+        } else if (p >= 0.26) {
+          botExpr = '② $2$ 条保证金：$0.12|x_k^{\\text{fut}}| + \\frac{P_t^{\\text{opt}}}{S_t} x_k^{\\text{put}} \\le 0.30,\\; k \\in \\{t,t+1\\}$';
+          botCol = C.margin;
+        } else if (p >= 0.16) {
+          botExpr = '① $4$ 条递推：$x_t = x_{t-1}^{\\text{eff}} + u_t^+ - u_t^-,\\;\\; x_{t+1} = (1-r)\\odot x_t + u_{t+1}^+ - u_{t+1}^-$';
+          botCol = C.fut;
         }
 
-        if (shake) shake.restore(ctx);
+        drawMathSafe(ctx, botExpr, mX + mW * 0.5 + 24, 392, {
+          size: 10.6,
+          color: botCol,
+          weight: 'bold',
+          align: 'center',
+          baseline: 'middle'
+        });
+
         ctx.restore();
       }
     });

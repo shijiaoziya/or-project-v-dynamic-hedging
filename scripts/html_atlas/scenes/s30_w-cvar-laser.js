@@ -1,18 +1,23 @@
 /**
- * Scene 30 (#w-cvar-laser): CVaR 激光切片 — 「防洪堤高度 η + 漫堤 20 倍罚水缸」
- * Canvas-Only Manim Studio Stage (duration: 24.0, zoom = 1.0, ZERO PPT boxes,
- * ZERO canvas top title bar, explicit align on every drawMath):
+ * Scene 30 (#w-cvar-laser): Rockafellar–Uryasev CVaR 线性化与分段导数证明
+ * Pure 3Blue1Brown Mathematical & Linear-Algebra Studio Stage
+ * (duration: 24.0, zoom = 1.0, ZERO PPT boxes, ZERO canvas top title bar,
+ *  ZERO childish analogies, explicit align on every drawMath):
  *
- *   Act 1 (0.00..0.30): Why not sort directly? ("直接排序无法求导 ✕") ->
- *                       Introduce adjustable golden flood-levee η & 20x penalty
- *                       tank (最差 5% -> 1/(1-0.95) = 20 倍放大).
- *   Act 2 (0.30..0.68): Levee too low (η = 6.7% -> 黄堤 6.7% + 红罚水 7.8% = 14.5%,
- *                       "堤升 1%，少罚 3%，净省 2%") vs Levee too high
- *                       (η = 14.9% -> 罚水 0.0%, "纯白花造堤费").
- *   Act 3 (0.68..1.00): Marble rolls into convex V-valley floor η* = 9.0%
- *                       (9.0% + 3.0% = 12.0%), firing a glowing horizontal golden
- *                       "=" alignment beam + drawImpactFlash straight to the top
- *                       of the worst-5% bar (12.0%) on a unified 1:1 vertical scale!
+ *   Act 1 (0.00..0.30): 20 sorted losses L^(1) <= ... <= L^(20) (L^(19)=9.0%,
+ *                       L^(20)=12.0%); sorting is non-linear/non-differentiable ->
+ *                       introduce threshold η and linear slacks z_s = max(L^(s)-η, 0)
+ *                       (z_s >= L^(s)-η, z_s >= 0), defining
+ *                       F_0.95(η) = η + (1/((1-0.95)*20)) sum z_s = η + sum z_s.
+ *   Act 2 (0.30..0.68): Exact piecewise derivative F'(η) = 1 - k:
+ *                       - η = 6.7% (k=3): +Δη raises η by +Δη and shrinks 3 slacks
+ *                         by -3Δη -> F'(η) = 1 - 3 = -2 < 0 (strictly decreasing).
+ *                       - η = 14.8% (k=0): F'(η) = 1 - 0 = +1 > 0 (strictly increasing).
+ *   Act 3 (0.68..1.00): Exact first-order optimality F'(η) = 1 - 1 = 0 on
+ *                       η in [9.0%, 12.0%] (exact 5% = 1/20 excess): left endpoint
+ *                       locks η* = 9.0% = VaR_0.95; horizontal golden "=" beam +
+ *                       drawImpactFlash aligns F(η*) = 9.0% + 3.0% = 12.0% directly
+ *                       with worst-5% loss 12.0% = CVaR_0.95 (纯线性规划精确等价 ✓).
  *
  * Interactive: preserves η slider in buildControls with smooth idle auto-play.
  * Registers  : window.SCENE_STUDIO['w-cvar-laser']
@@ -35,6 +40,7 @@
     tealSoft: 'rgba(38,166,154,0.62)',
     barSafe: 'rgba(100,116,139,0.50)',
     barSafeEdge: 'rgba(148,163,184,0.34)',
+    cyan: '#38bdf8',
     orange: '#fb923c',
     ivory: '#f8fafc',
     text: '#e2e8f0',
@@ -52,32 +58,32 @@
     {
       p0: 0.00,
       p1: 0.13,
-      text: '20 个历史情景按亏损从小到大排开，最右 1 根红柱 $12.0\\%$ 就是最差 $5\\%$。但优化求解时「直接排序无法求导」，必须换一种不用排序的等价写法。'
+      text: '20 个升序情景损失 $L^{(1)} \\le \\cdots \\le L^{(20)}$ 中，最差 $5\\%$ 为 $L^{(20)}=12.0\\%$（$L^{(19)}=9.0\\%$）。但直接排序属于非线性不可微算子，无法直接写入凸优化。'
     },
     {
       p0: 0.13,
       p1: 0.30,
-      text: '引入可升降的金色防洪堤 $\\eta$：漫过堤顶的红柱超额水 $z_s=\\max(L^{(s)}-\\eta,0)$，按最差 $5\\%$ 放大 $20$ 倍（$\\frac{1}{1-0.95}=20$）倒进中间罚水缸。'
+      text: '引入阈值变量 $\\eta$ 与非负线性松弛 $z_s=\\max(L^{(s)}-\\eta,0)$（$z_s \\ge L^{(s)}-\\eta,\\; z_s \\ge 0$），构造辅助函数 $F_{0.95}(\\eta)=\\eta+\\frac{1}{(1-0.95)\\cdot 20}\\sum_{s=1}^{20} z_s=\\eta+\\sum z_s$。'
     },
     {
       p0: 0.30,
-      p1: 0.48,
-      text: '堤太低（$\\eta=6.7\\%$）：3 根红柱漫堤导致红罚水暴涨 $+7.8\\%$，总代价高达 $14.5\\%$！此时堤每升高 $1\\%$，少罚 $3\\%$，净省 $2\\%$，说明堤必须再加高。'
+      p1: 0.485,
+      text: '考察分段导数 $F\'(\\eta)=1-k$：当 $\\eta=6.7\\%$ 时有 $k=3$ 个情景超额，$\\eta$ 增加 $+\\Delta\\eta$ 会令 $3$ 个松弛各缩 $-\\Delta\\eta$，故 $F\'(\\eta)=1-3=-2<0$，严格递减。'
     },
     {
-      p0: 0.48,
-      p1: 0.68,
-      text: '堤太高（$\\eta=14.9\\%$）：虽然 1 滴漫水也没有（罚水 $=0$），但修高堤本身就要白花 $14.9\\%$ 造堤费，总代价反而又沿对角线爬上去了！'
+      p0: 0.485,
+      p1: 0.685,
+      text: '当 $\\eta=14.8\\%$ 时，全部情景均低于阈值（$k=0,\\; \\sum z_s=0$），$F_{0.95}(\\eta)=\\eta$ 沿对角线 $y=\\eta$ 上升，导数 $F\'(\\eta)=1-0=+1>0$，严格递增。'
     },
     {
-      p0: 0.68,
-      p1: 0.81,
-      text: '放手让弹珠滚进凸碗最低谷：稳稳停在 $\\eta^*=9.0\\%$！此时恰有最差 $5\\%$（1 根红柱）漫堤 $3.0\\%$，黄堤 $9.0\\%$ 加红罚水 $3.0\\%$ 压出最低总代价 $12.0\\%$。'
+      p0: 0.685,
+      p1: 0.80,
+      text: '当 $\\eta \\in [9.0\\%, 12.0\\%]$ 时，恰有 $k=1$ 个情景（$5\\% \\times 20$）超额，一阶导数精确为零 $F\'(\\eta)=1-1=0$，形成全局最小平台；左端点锁定 $\\eta^*=9.0\\%=\\text{VaR}_{0.95}$。'
     },
     {
-      p0: 0.81,
+      p0: 0.80,
       p1: 1.01,
-      text: '金色水平等号线一锤定音：谷底最低总代价 $12.0\\%$ 与左图最差 $5\\%$ 真实高度完全齐平——不用排序，纯线性规划即可锁定 $\\text{VaR}_{95}=9\\%$ 与 $\\text{CVaR}_{95}=12\\%$！'
+      text: '水平等号线验证：全局极小值 $F(\\eta^*)=9.0\\%+3.0\\%=12.0\\%$ 精确等于最差 $5\\%$ 真实损失均值 $\\text{CVaR}_{0.95}$——Rockafellar–Uryasev 线性规划无需排序即可精确等价求解！'
     }
   ];
 
@@ -155,7 +161,7 @@
     ctx.restore();
   }
 
-  function drawMarble(ctx, cx, cy, r, color, glowAlpha) {
+  function drawPointBead(ctx, cx, cy, r, color, glowAlpha) {
     ctx.save();
     if (glowAlpha > 0.01) {
       ctx.fillStyle = color;
@@ -165,15 +171,15 @@
       ctx.fill();
       ctx.globalAlpha = 1;
     }
-    var grad = ctx.createRadialGradient(cx - r * 0.32, cy - r * 0.35, r * 0.12, cx, cy, r);
+    var grad = ctx.createRadialGradient(cx - r * 0.30, cy - r * 0.32, r * 0.12, cx, cy, r);
     grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.38, color);
+    grad.addColorStop(0.40, color);
     grad.addColorStop(1, '#0f172a');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.60)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.restore();
@@ -203,6 +209,7 @@
     }
     var excess = sumZ / denom;
     var F = eta + excess;
+    var slope = 1 - k / denom;
     return {
       eta: eta,
       k: k,
@@ -210,33 +217,28 @@
       sumZ: sumZ,
       excess: excess,
       F: F,
+      slope: slope,
       slices: slices
     };
   }
 
-  // 24-second 3-act choreography:
-  //   0.00..0.13: sorted bars + "直接排序无法求导 ✕" (levee intro not active yet)
-  //   0.13..0.30: levee glides in 7.8% -> 6.73% introducing 20x penalty tank
-  //   0.30..0.48: Act 2a hold at η = 6.73% (黄堤 6.7% + 红罚水 7.8% = 14.5%)
-  //   0.48..0.58: smooth rise 6.73% -> 14.9% tracing full V-valley
-  //   0.58..0.68: Act 2b hold at η = 14.9% (黄堤 14.9% + 红罚水 0.0%, 纯白花造堤费)
-  //   0.68..0.79: Act 3a marble rolls naturally 14.9% -> η* = 9.0%
-  //   0.79..1.00: Act 3b locked at η* = 9.0% + golden horizontal "=" beam & flash
+  // 24-second 3-act mathematical proof trajectory:
+  //   0.00..0.13 : sorted losses L^(1)..L^(20) + non-differentiable sorting diagnosis
+  //   0.13..0.30 : threshold η & linear slacks z_s = max(L^(s) - η, 0) introduced (7.8% -> 6.73%)
+  //   0.30..0.485: Act 2a hold at η = 6.73% (k = 3, F'(η) = 1 - 3 = -2 < 0, F = 14.5%)
+  //   0.485..0.58: smooth sweep 6.73% -> 14.8% plotting full piecewise-linear convex curve
+  //   0.58..0.685: Act 2b hold at η = 14.8% (k = 0, F'(η) = 1 - 0 = +1 > 0, F = 14.8%)
+  //   0.685..0.79: Act 3a smooth convergence 14.8% -> η* = 9.0% (k = 1, F'(η) = 1 - 1 = 0)
+  //   0.79..1.00 : Act 3b locked at η* = 9.0% = VaR_0.95 + horizontal "=" beam -> 12.0% = CVaR_0.95
   function autoEtaAt(p, var95, maxLoss) {
     var etaLow = 6.73;
-    var etaHigh = maxLoss + 2.9; // 14.9%
+    var etaHigh = maxLoss + 2.8; // 14.8%
     if (p < 0.13) return 7.8;
     if (p < 0.27) return lerp(7.8, etaLow, easeInOutCubic(seg(p, 0.13, 0.27)));
-    if (p < 0.48) return etaLow;
-    if (p < 0.58) return lerp(etaLow, etaHigh, easeInOutCubic(seg(p, 0.48, 0.58)));
-    if (p < 0.68) return etaHigh;
-    if (p < 0.79) {
-      var u = seg(p, 0.68, 0.79);
-      var base = lerp(etaHigh, var95, easeInOutCubic(u));
-      // Subtle physical roll-settle oscillation near the valley floor
-      var wobble = Math.sin(u * Math.PI * 2.5) * 0.18 * (1 - u) * Math.sin(u * Math.PI);
-      return base + wobble;
-    }
+    if (p < 0.485) return etaLow;
+    if (p < 0.58) return lerp(etaLow, etaHigh, easeInOutCubic(seg(p, 0.485, 0.58)));
+    if (p < 0.685) return etaHigh;
+    if (p < 0.79) return lerp(etaHigh, var95, easeInOutCubic(seg(p, 0.685, 0.79)));
     return var95;
   }
 
@@ -246,7 +248,6 @@
     var losses = extractLosses(data);
     var S = losses.length;
     var tailCount = Math.max(1, Math.round((1 - BETA) * S)); // 1
-    var mult20 = Math.round(1 / (1 - BETA));                 // 20
     var var95 = losses[S - tailCount - 1];                   // 9.0
     var maxLoss = losses[S - 1];                             // 12.0
     var cvar95 = evalRU(losses, var95, BETA).F;              // 12.0
@@ -265,18 +266,33 @@
     var sliderEl = null;
     var readoutEl = null;
 
-    function syncControls(ru) {
+    function fmtConsistent(ru) {
+      var etaR = Math.round(ru.eta * 10) / 10;
+      var excR = Math.round(ru.excess * 10) / 10;
+      var fR = Math.round((etaR + excR) * 10) / 10;
+      return {
+        etaStr: etaR.toFixed(1),
+        excStr: excR.toFixed(1),
+        fStr: fR.toFixed(1)
+      };
+    }
+
+    function syncControls(ru, fmt) {
       if (sliderEl && userEta === null) {
         sliderEl.value = clamp(ru.eta, SLIDER_MIN, SLIDER_MAX).toFixed(1);
       }
       if (readoutEl) {
         var isOpt = ru.eta >= var95 - 0.15 && ru.eta <= maxLoss + 0.15;
         var isVarLock = Math.abs(ru.eta - var95) <= 0.15;
+        var slopeInt = Math.round(ru.slope);
+        var slopeStr = slopeInt === 0 ? '0' : (slopeInt > 0 ? ('+' + slopeInt) : String(slopeInt));
+        var f = fmt || fmtConsistent(ru);
         readoutEl.textContent =
-          '防洪堤 η = ' + ru.eta.toFixed(1) + '% · ' +
-          '漫堤 ' + ru.k + '/' + S + ' · ' +
-          '总代价 ' + ru.F.toFixed(1) + '%' +
-          (isVarLock ? ' ★ 谷底' : '');
+          'η = ' + f.etaStr + '% · ' +
+          'k = ' + ru.k + ' · ' +
+          'F\' = ' + slopeStr + ' · ' +
+          'F = ' + f.fStr + '%' +
+          (isVarLock ? ' ★ VaR/CVaR' : '');
         readoutEl.style.color = isOpt ? C.tealBright : (ru.k > tailCount ? C.redBright : C.gold);
       }
     }
@@ -300,7 +316,7 @@
         ].join(';');
 
         var lbl = document.createElement('span');
-        lbl.textContent = '防洪堤高度 η';
+        lbl.textContent = '阈值变量 η';
         lbl.style.color = C.gold;
         lbl.style.fontWeight = '700';
         lbl.style.fontFamily = SANS;
@@ -311,11 +327,11 @@
         sliderEl.max = String(SLIDER_MAX);
         sliderEl.step = '0.1';
         sliderEl.value = String(var95);
-        sliderEl.setAttribute('aria-label', '防洪堤高度 η');
+        sliderEl.setAttribute('aria-label', '阈值变量 η');
         sliderEl.style.cssText = 'flex:1;max-width:240px;accent-color:#f7b731;cursor:pointer;';
 
         readoutEl = document.createElement('span');
-        readoutEl.style.cssText = 'font-weight:700;min-width:270px;text-align:right;';
+        readoutEl.style.cssText = 'font-weight:700;min-width:290px;text-align:right;';
 
         bar.appendChild(lbl);
         bar.appendChild(sliderEl);
@@ -342,12 +358,13 @@
         var manual = userEta !== null;
         var eta = manual ? userEta : autoEtaAt(p, var95, maxLoss);
         var ru = evalRU(losses, eta, BETA);
-        syncControls(ru);
+        var fmt = fmtConsistent(ru);
+        syncControls(ru, fmt);
 
-        // Reveal weights for 3-act cinema (all active immediately in manual mode)
-        var leveeA = manual ? 1.0 : easeOutCubic(seg(p, 0.125, 0.18));
-        var tankA = manual ? 1.0 : easeOutCubic(seg(p, 0.16, 0.24));
-        var noSortA = manual ? 0.0 : (easeOutCubic(seg(p, 0.025, 0.06)) * (1 - easeOutCubic(seg(p, 0.115, 0.155))));
+        // Reveal weights for 3-act mathematical proof
+        var cutA = manual ? 1.0 : easeOutCubic(seg(p, 0.14, 0.19));
+        var sumA = manual ? 1.0 : easeOutCubic(seg(p, 0.16, 0.24));
+        var noSortA = manual ? 0.0 : (easeOutCubic(seg(p, 0.025, 0.06)) * (1 - easeOutCubic(seg(p, 0.11, 0.138))));
         var lowTagA = manual
           ? (ru.k > tailCount ? 1.0 : 0.0)
           : (easeOutCubic(seg(p, 0.29, 0.33)) * (1 - easeOutCubic(seg(p, 0.485, 0.515))));
@@ -367,18 +384,18 @@
           ? (isOptFloor ? 1.0 : 0.0)
           : easeOutCubic(seg(p, 0.82, 0.88));
 
-        // Update documentary subtitle
+        // Update rigorous Chinese subtitle
         if (st && typeof st.setSubtitle === 'function') {
           if (!manual) {
             st.setSubtitle(getSubtitle(p));
           } else if (isVarLock) {
-            st.setSubtitle('手动锁定谷底 $\\eta^*=' + var95.toFixed(1) + '\\%$：仅最差 $5\\%$ 红柱漫堤 $' + ru.excess.toFixed(1) + '\\%$，黄堤加红罚水 $= ' + cvar95.toFixed(1) + '\\% \\equiv \\text{CVaR}_{95}$！');
+            st.setSubtitle('最优左端点 $\\eta^*=' + var95.toFixed(1) + '\\%=\\text{VaR}_{0.95}$：恰有 $k=1$ 个情景超额，$F\'(\\eta)=1-1=0$，$F(\\eta^*)=' + var95.toFixed(1) + '\\%+' + ru.excess.toFixed(1) + '\\%=' + cvar95.toFixed(1) + '\\%=\\text{CVaR}_{0.95}$。');
           } else if (isOptFloor) {
-            st.setSubtitle('手动停在最优平底 $[' + var95.toFixed(1) + '\\%, ' + maxLoss.toFixed(1) + '\\%]$：黄堤每增 $1\\%$，红罚水恰减 $1\\%$，最低总代价恒为 $' + cvar95.toFixed(1) + '\\%$。');
+            st.setSubtitle('全局最小平台 $\\eta \\in [' + var95.toFixed(1) + '\\%, ' + maxLoss.toFixed(1) + '\\%]$：$k=1 \\implies F\'(\\eta)=1-1=0$，目标值恒为 $F_{0.95}(\\eta)=' + cvar95.toFixed(1) + '\\%$。');
           } else if (ru.k > tailCount) {
-            st.setSubtitle('手动调低防洪堤 $\\eta=' + eta.toFixed(1) + '\\%$：' + ru.k + ' 根红柱漫堤，红罚水缸暴涨 $+ ' + ru.excess.toFixed(1) + '\\%$，总代价升至 $' + ru.F.toFixed(1) + '\\%$（堤升 $1\\%$ 可净省 $' + (ru.k - 1) + '\\%$）。');
+            st.setSubtitle('阈值 $\\eta=' + fmt.etaStr + '\\%$ 处有 $k=' + ru.k + '$ 个情景超额：分段导数 $F\'(\\eta)=1-' + ru.k + '=' + (1 - ru.k) + '<0$，$F_{0.95}(\\eta)=' + fmt.etaStr + '\\%+' + fmt.excStr + '\\%=' + fmt.fStr + '\\%$ 严格递减。');
           } else {
-            st.setSubtitle('手动调高防洪堤 $\\eta=' + eta.toFixed(1) + '\\%$：零漫堤（罚水 $=0$），但纯白花 $' + eta.toFixed(1) + '\\%$ 造堤费，总代价反而更高！');
+            st.setSubtitle('阈值 $\\eta=' + fmt.etaStr + '\\%$ 高于最大损失（$k=0,\\; \\sum z_s=0$）：分段导数 $F\'(\\eta)=1-0=+1>0$，$F_{0.95}(\\eta)=' + fmt.fStr + '\\%$ 严格递增。');
           }
         }
 
@@ -387,7 +404,7 @@
           : { apply: function () {}, reset: function () {} };
         cam.apply(ctx);
 
-        // Deep-space radial wash (ZERO PPT boxes/cards)
+        // Deep-space radial ambient wash (ZERO PPT boxes/cards)
         var wash = ctx.createRadialGradient(380, 210, 40, 380, 210, 440);
         wash.addColorStop(0, 'rgba(30,41,59,0.22)');
         wash.addColorStop(1, 'rgba(11,15,25,0)');
@@ -397,7 +414,7 @@
         // =====================================================================
         // UNIFIED 1:1 VERTICAL SCALE ACROSS ALL THREE ZONES:
         //   y(v%) = yZero - v * pxPerPct  (1% = 11.5 px)
-        //   -> 12.0% is at EXACT SAME y = 166.0 on Left bar 20 AND Right valley!
+        //   -> 12.0% is at EXACT SAME y = 166.0 on Left L^(20) AND Right minimum!
         // =====================================================================
         var topY = 44;
         var yZero = 304;
@@ -408,7 +425,7 @@
           return yZero - pct * pxPerPct;
         }
 
-        // Left: 20 sorted loss bars
+        // Left: 20 sorted scenario losses
         var leftX = 46;
         var leftW = 280;
         var slotW = leftW / S;
@@ -417,15 +434,15 @@
           return leftX + (idx + 0.5) * slotW;
         }
 
-        // Center: 20x open-top glass penalty tank (exact 1:1 height scale!)
-        var troughX = 362;
-        var troughW = 48;
-        var troughCenterX = troughX + troughW * 0.5; // 386
-        var troughTopY = 116; // holds up to ~16.3% on 1:1 scale
-        var troughBotY = yZero;
-        var troughMaxPct = (troughBotY - troughTopY - 4) / pxPerPct;
+        // Center: Clean linear-sum stacked bar column ∑ z_s (exact 1:1 vertical scale!)
+        var sumX = 368;
+        var sumW = 38;
+        var sumCenterX = sumX + sumW * 0.5; // 387
+        var sumTopY = 116;
+        var sumBotY = yZero;
+        var sumMaxPct = (sumBotY - sumTopY - 4) / pxPerPct;
 
-        // Right: V-shaped convex bowl + stacked total cost bar (黄堤 + 红罚水)
+        // Right: Piecewise-linear convex function F_0.95(η) = η + ∑ z_s
         var rightX = 466;
         var rightW = 266;
         var etaAxisMin = 3.5;
@@ -435,12 +452,13 @@
         }
 
         var yEta = mapY(eta);
-        var y12 = mapY(cvar95); // 166.0 on BOTH panels!
+        var y12 = mapY(cvar95);       // 166.0 on BOTH panels!
+        var bar19X = barCenterX(S - 2);
         var bar20X = barCenterX(S - 1); // 319.0
         var optX = mapEtaX(var95);      // 583.0
 
         // =====================================================================
-        // 1. LEFT ZONE: 20 Sorted Loss Bars + Golden Flood-Levee η
+        // 1. LEFT ZONE: 20 Sorted Losses L^(1) <= ... <= L^(20) & Linear Slacks
         // =====================================================================
         ctx.save();
         var leftTicks = [-4, 0, 6, 9, 12, 15];
@@ -474,7 +492,7 @@
         drawArrowHead(ctx, leftX, topY + 12, leftX, topY - 2, 5.5, C.axis);
         ctx.restore();
 
-        // Subtle 5% tail vertical zone highlight behind bar 20 (1/20 = 5%)
+        // Subtle 5% tail vertical zone shading behind L^(20) (1/20 = 5%)
         var tailX0 = leftX + (S - tailCount) * slotW;
         var tailW = tailCount * slotW;
         ctx.save();
@@ -489,19 +507,25 @@
         ctx.stroke();
         ctx.restore();
 
-        // Compact Left zone micro-tag (ZERO canvas title bar!)
-        drawTag(ctx, '20 情景亏损', leftX + 2, 24, { size: 11, color: C.slate, align: 'left' });
-        drawMathSafe(ctx, '$L^{(1)} \\le \\cdots \\le L^{(20)}$', leftX + 74, 24, {
+        // Left zone mathematical header (ZERO top title bar)
+        drawTag(ctx, '升序情景损失', leftX + 2, 24, { size: 11, color: C.slate, align: 'left' });
+        drawMathSafe(ctx, '$L^{(1)} \\le \\cdots \\le L^{(20)}$', leftX + 78, 24, {
           size: 10.5, color: C.text, align: 'left', baseline: 'middle'
         });
 
-        // Worst 5% bar micro-tag cleanly above bar 20
-        drawTag(ctx, '最差 5%', bar20X - 2, y12 - 20, {
-          size: 9.5, color: C.redBright, align: 'right', weight: '700'
+        // L^(20) = 12.0% worst-5% anchor cleanly above bar 20
+        drawMathSafe(ctx, '$L^{(20)}=12.0\\%$', bar20X + 2, y12 - 14, {
+          size: 9.5, color: C.redBright, align: 'right', baseline: 'middle', weight: 'bold'
         });
-        drawTag(ctx, '12.0%', bar20X - 2, y12 - 8, {
-          size: 9.5, color: C.ivory, align: 'right', mono: true, weight: '700'
-        });
+        // Show L^(19)=9.0% reference during Act 1 before levee/cut enters
+        if (noSortA > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = noSortA;
+          drawMathSafe(ctx, '$L^{(19)}=9.0\\%$', bar19X - 8, mapY(var95) - 6, {
+            size: 9.5, color: C.gold, align: 'right', baseline: 'middle', weight: 'bold'
+          });
+          ctx.restore();
+        }
 
         // X-axis scenario index ticks
         [1, 5, 10, 15, 20].forEach(function (idxNum) {
@@ -515,7 +539,7 @@
         });
 
         // Draw 20 sorted scenario loss bars
-        var sparkPositions = [];
+        var activeSlices = [];
         for (var i = 0; i < S; i++) {
           var val = losses[i];
           var bx = barCenterX(i) - barW * 0.5;
@@ -529,17 +553,15 @@
             ctx.fillRect(bx, yZero - 1.5, barW, 3);
           } else {
             var isWorstBar = (i === S - 1);
-            var activeSlice = leveeA > 0.05 && val > eta + 1e-6;
+            var isExcess = cutA > 0.05 && val > eta + 1e-6;
 
-            if (!activeSlice) {
-              // Before levee enters, highlight worst-5% bar softly in crimson
-              ctx.fillStyle = (isWorstBar && leveeA < 0.3) ? 'rgba(239,83,80,0.78)' : C.barSafe;
+            if (!isExcess) {
+              ctx.fillStyle = (isWorstBar && cutA < 0.3) ? 'rgba(239,83,80,0.78)' : C.barSafe;
               ctx.fillRect(bx, yVal, barW, Math.max(1, yZero - yVal));
-              ctx.strokeStyle = (isWorstBar && leveeA < 0.3) ? C.redBright : C.barSafeEdge;
+              ctx.strokeStyle = (isWorstBar && cutA < 0.3) ? C.redBright : C.barSafeEdge;
               ctx.lineWidth = 0.8;
               ctx.strokeRect(bx + 0.4, yVal + 0.4, barW - 0.8, Math.max(0, yZero - yVal - 0.8));
             } else {
-              // Lower clipped portion below golden levee
               var baseTop = Math.min(yZero, yEta);
               var baseH = Math.max(0, yZero - baseTop);
               if (baseH > 0.5) {
@@ -550,15 +572,15 @@
                 ctx.strokeRect(bx + 0.4, baseTop + 0.4, barW - 0.8, Math.max(0, baseH - 0.8));
               }
 
-              // Protruding excess overflow z_s = max(L^(s) - η, 0) glowing crimson!
+              // Linear slack variable z_s = max(L^(s) - η, 0) glowing crimson
               var exTop = yVal;
               var exBot = Math.min(yZero, yEta);
               var exH = Math.max(1.5, exBot - exTop);
 
               ctx.save();
-              ctx.globalAlpha = leveeA;
-              ctx.shadowColor = 'rgba(239,83,80,0.78)';
-              ctx.shadowBlur = 9;
+              ctx.globalAlpha = cutA;
+              ctx.shadowColor = 'rgba(239,83,80,0.75)';
+              ctx.shadowBlur = 8;
               var gSlice = ctx.createLinearGradient(0, exTop, 0, exBot);
               gSlice.addColorStop(0, '#ff8a80');
               gSlice.addColorStop(0.4, C.red);
@@ -570,7 +592,20 @@
               ctx.fillStyle = '#ffcdd2';
               ctx.fillRect(bx, exTop, barW, Math.min(2, exH));
 
-              sparkPositions.push({
+              // Act 2a (+Δη perturbation strip): visually proves each active slack shrinks by -Δη!
+              if (lowTagA > 0.05 && exH > 3) {
+                var dH = Math.min(exH, 0.85 * pxPerPct);
+                ctx.save();
+                ctx.globalAlpha = lowTagA * 0.72;
+                ctx.fillStyle = 'rgba(56,189,248,0.45)';
+                ctx.fillRect(bx, exBot - dH, barW, dH);
+                ctx.strokeStyle = C.cyan;
+                ctx.lineWidth = 1;
+                ctx.strokeRect(bx + 0.5, exBot - dH + 0.5, barW - 1, Math.max(0, dH - 1));
+                ctx.restore();
+              }
+
+              activeSlices.push({
                 idx: i,
                 cx: barCenterX(i),
                 topY: exTop,
@@ -581,11 +616,10 @@
           }
         }
 
-        // Act 1a flash: why can't we just sort? ("直接排序无法求导 ✕")
+        // Act 1a mathematical diagnosis: why direct sorting fails in convex optimization
         if (noSortA > 0.02) {
           ctx.save();
           ctx.globalAlpha = noSortA;
-          // Draw jagged non-differentiable staircase silhouette above the mid bars
           ctx.strokeStyle = C.redBright;
           ctx.lineWidth = 1.8;
           ctx.setLineDash([4, 3]);
@@ -602,52 +636,50 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          drawTag(ctx, '直接排序无法求导 ✕', leftX + leftW * 0.46, 108, {
-            size: 13, color: C.redBright, align: 'center', weight: '700'
+          drawTag(ctx, '直接排序非线性、不可微 ✕', leftX + leftW * 0.44, 102, {
+            size: 12, color: C.redBright, align: 'center', weight: '700'
           });
-          drawTag(ctx, '改用可升降防洪堤 →', leftX + leftW * 0.46, 128, {
-            size: 10.5, color: C.gold, align: 'center', weight: '600'
+          drawMathSafe(ctx, '$\\to$ 引入阈值 $\\eta$ 与线性松弛 $z_s \\ge 0$', leftX + leftW * 0.44, 124, {
+            size: 10, color: C.gold, align: 'center', baseline: 'middle', weight: 'bold'
           });
           ctx.restore();
         }
 
         // =====================================================================
-        // 2. GOLDEN HORIZONTAL FLOOD-LEVEE / LASER BLADE (η)
+        // 2. HORIZONTAL THRESHOLD CUT LINE (η) — STOPS STRICTLY AT leftX = 46!
         // =====================================================================
-        if (leveeA > 0.01) {
+        if (cutA > 0.01) {
           var bladeX0 = leftX;
           var bladeX1 = leftX + leftW + 14;
           var bladeColor = isVarLock ? C.tealBright : C.gold;
 
           ctx.save();
-          ctx.globalAlpha = leveeA;
+          ctx.globalAlpha = cutA;
 
-          // Ambient glow halo (butt cap so it stops strictly at left Y-axis spine, never slicing ticks)
+          // Ambient glow halo (butt cap so it NEVER crosses left of leftX to slice Y ticks)
           ctx.strokeStyle = isVarLock ? 'rgba(94,234,212,0.22)' : 'rgba(247,183,49,0.22)';
-          ctx.lineWidth = 10;
+          ctx.lineWidth = 9;
           ctx.lineCap = 'butt';
           ctx.beginPath();
           ctx.moveTo(bladeX0, yEta);
           ctx.lineTo(bladeX1, yEta);
           ctx.stroke();
 
-          // Levee crest core beam
           ctx.strokeStyle = bladeColor;
-          ctx.lineWidth = 3.4;
+          ctx.lineWidth = 3.0;
           ctx.beginPath();
           ctx.moveTo(bladeX0, yEta);
           ctx.lineTo(bladeX1, yEta);
           ctx.stroke();
 
-          // White-hot razor center
           ctx.strokeStyle = '#fffbeb';
-          ctx.lineWidth = 1.3;
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.moveTo(bladeX0, yEta);
           ctx.lineTo(bladeX1, yEta);
           ctx.stroke();
 
-          // Emitter / levee gate handle strictly inside right of left Y-axis spine
+          // Pointer marker strictly inside right of left Y-axis spine
           ctx.fillStyle = bladeColor;
           ctx.beginPath();
           ctx.moveTo(bladeX0, yEta - 5);
@@ -656,206 +688,184 @@
           ctx.closePath();
           ctx.fill();
 
-          // Cut sparks where protruding bars cross the levee
-          for (var sp = 0; sp < sparkPositions.length; sp++) {
-            var spt = sparkPositions[sp];
-            var pulse = 0.8 + 0.2 * Math.sin(t * 14 + spt.idx * 1.7);
-            var sg = ctx.createRadialGradient(spt.cx, spt.cutY, 0.5, spt.cx, spt.cutY, 7.2 * pulse);
+          // Active cut sparks on bars exceeding η
+          for (var sp = 0; sp < activeSlices.length; sp++) {
+            var spt = activeSlices[sp];
+            var pulse = 0.8 + 0.2 * Math.sin(t * 12 + spt.idx * 1.7);
+            var sg = ctx.createRadialGradient(spt.cx, spt.cutY, 0.5, spt.cx, spt.cutY, 6.8 * pulse);
             sg.addColorStop(0, 'rgba(255,255,255,0.95)');
             sg.addColorStop(0.45, 'rgba(247,183,49,0.72)');
             sg.addColorStop(1, 'rgba(239,83,80,0)');
             ctx.fillStyle = sg;
             ctx.beginPath();
-            ctx.arc(spt.cx, spt.cutY, 7.2 * pulse, 0, Math.PI * 2);
+            ctx.arc(spt.cx, spt.cutY, 6.8 * pulse, 0, Math.PI * 2);
             ctx.fill();
           }
 
-          // Floating levee label (flips below blade if near top)
+          // Floating threshold math label (flips cleanly below blade when near top)
           var etaLblY = yEta < topY + 28 ? yEta + 14 : yEta - 13;
-          drawTag(ctx, '防洪堤', leftX + 8, etaLblY, {
-            size: 10.5, color: bladeColor, align: 'left', weight: '700'
-          });
-          drawMathSafe(ctx, '$\\eta=' + eta.toFixed(1) + '\\%$', leftX + 46, etaLblY, {
+          drawMathSafe(ctx, '$\\eta=' + fmt.etaStr + '\\%$', leftX + 10, etaLblY, {
             size: 10.5, color: bladeColor, align: 'left', baseline: 'middle', weight: 'bold'
           });
+          drawMathSafe(ctx, '$k=' + ru.k + '$', leftX + 82, etaLblY, {
+            size: 10.5,
+            color: isVarLock ? C.tealBright : (ru.k > tailCount ? C.redBright : C.goldLight),
+            align: 'left',
+            baseline: 'middle',
+            weight: 'bold'
+          });
 
-          // Overflow count micro-tag on levee right
-          if (ru.k > 0) {
-            drawTag(ctx, ru.k + ' 根漫堤', leftX + 128, etaLblY, {
-              size: 10,
-              color: isVarLock ? C.tealBright : C.redBright,
-              align: 'left',
-              weight: '700'
+          // Show +Δη -> -3Δη micro-annotation in Act 2a
+          if (lowTagA > 0.05) {
+            ctx.save();
+            ctx.globalAlpha = cutA * lowTagA;
+            drawMathSafe(ctx, '$+\\Delta\\eta \\implies -' + ru.k + '\\Delta\\eta$', leftX + 122, etaLblY, {
+              size: 9.5, color: C.cyan, align: 'left', baseline: 'middle', weight: 'bold'
             });
-          } else {
-            drawTag(ctx, '零漫堤', leftX + 128, etaLblY, {
-              size: 10, color: C.goldLight, align: 'left', weight: '700'
-            });
+            ctx.restore();
           }
 
-          // Excess water math micro-tag cleanly in open sky left of worst-5% label
-          if (sparkPositions.length > 0 && !isVarLock) {
-            var tallest = sparkPositions[sparkPositions.length - 1];
-            drawMathSafe(ctx, '$z_s=\\max(L^{(s)}-\\eta,0)$', tallest.cx - 58, Math.max(topY + 18, tallest.topY - 30), {
+          // Linear slack definition cleanly in open sky left of L^(20) label
+          if (activeSlices.length > 0 && !isVarLock) {
+            drawMathSafe(ctx, '$z_s=\\max(L^{(s)}-\\eta,0)$', bar20X - 66, topY + 34, {
               size: 9.5, color: C.redBright, align: 'right', baseline: 'middle', weight: 'bold'
+            });
+            drawMathSafe(ctx, '$z_s \\ge L^{(s)}-\\eta,\\; z_s \\ge 0$', bar20X - 66, topY + 52, {
+              size: 9, color: C.slate, align: 'right', baseline: 'middle'
             });
           }
           ctx.restore();
         }
 
         // =====================================================================
-        // 3. CENTER ZONE: POURING STREAMS -> 20x PENALTY TANK (漫堤 20 倍罚水缸)
+        // 3. CENTER ZONE: CLEAN LINEAR SUM STACK ∑ z_s (NO WATER TANK!)
         // =====================================================================
-        if (tankA > 0.01) {
-          var liquidH = clamp(ru.excess, 0, troughMaxPct) * pxPerPct;
-          var liquidSurfaceY = troughBotY - liquidH;
+        if (sumA > 0.01) {
+          var stackH = clamp(ru.excess, 0, sumMaxPct) * pxPerPct;
+          var stackTopY = sumBotY - stackH;
 
           ctx.save();
-          ctx.globalAlpha = tankA;
+          ctx.globalAlpha = sumA;
 
-          // Parabolic water streams from every overflowing red bar into the 20x tank
-          if (sparkPositions.length > 0 && leveeA > 0.2) {
-            var maxStreams = sparkPositions.length;
-            for (var stIdx = 0; stIdx < maxStreams; stIdx++) {
-              var src = sparkPositions[stIdx];
+          // Clean geometric projection arcs transferring each slack z_s into the linear sum stack
+          if (activeSlices.length > 0 && cutA > 0.2) {
+            var nAct = activeSlices.length;
+            for (var stIdx = 0; stIdx < nAct; stIdx++) {
+              var src = activeSlices[stIdx];
               var srcX = src.cx;
               var srcY = (src.topY + src.cutY) * 0.5;
-              var dstX = lerp(troughX + 9, troughX + troughW - 9, (stIdx + 0.5) / maxStreams);
-              var dstY = Math.max(troughTopY + 6, Math.min(liquidSurfaceY, troughBotY - 6));
-              var ctrlX = lerp(srcX, dstX, 0.58);
-              var ctrlY = Math.min(srcY, troughTopY) - 18 - Math.min(22, src.z * 2.0);
+              var dstX = lerp(sumX + 6, sumX + sumW - 6, (stIdx + 0.5) / nAct);
+              var dstY = Math.max(sumTopY + 6, Math.min(stackTopY, sumBotY - 6));
+              var ctrlX = lerp(srcX, dstX, 0.56);
+              var ctrlY = Math.min(srcY, sumTopY) - 16 - Math.min(20, src.z * 1.8);
 
-              ctx.strokeStyle = 'rgba(239,83,80,0.30)';
-              ctx.lineWidth = clamp(1.8 + src.z * 0.32, 2.0, 5.2);
+              ctx.strokeStyle = 'rgba(239,83,80,0.28)';
+              ctx.lineWidth = clamp(1.5 + src.z * 0.25, 1.6, 4.2);
               ctx.lineCap = 'round';
               ctx.beginPath();
               ctx.moveTo(srcX, srcY);
               ctx.quadraticCurveTo(ctrlX, ctrlY, dstX, dstY);
               ctx.stroke();
 
-              ctx.strokeStyle = 'rgba(255,138,128,0.85)';
-              ctx.lineWidth = clamp(0.9 + src.z * 0.14, 1.0, 2.2);
+              ctx.strokeStyle = 'rgba(255,138,128,0.80)';
+              ctx.lineWidth = 1.1;
+              ctx.setLineDash([4, 3]);
               ctx.beginPath();
               ctx.moveTo(srcX, srcY);
               ctx.quadraticCurveTo(ctrlX, ctrlY, dstX, dstY);
               ctx.stroke();
+              ctx.setLineDash([]);
 
-              var dropCount = src.z >= 2.5 ? 3 : 2;
-              for (var d = 0; d < dropCount; d++) {
-                var u = ((t * 0.90 + stIdx * 0.23 + d / dropCount) % 1 + 1) % 1;
-                var omt = 1 - u;
-                var dx = omt * omt * srcX + 2 * omt * u * ctrlX + u * u * dstX;
-                var dy = omt * omt * srcY + 2 * omt * u * ctrlY + u * u * dstY;
-                ctx.fillStyle = '#ffebee';
-                ctx.beginPath();
-                ctx.arc(dx, dy, clamp(1.5 + src.z * 0.11, 1.5, 2.8), 0, Math.PI * 2);
-                ctx.fill();
-              }
+              // Deterministic transfer node along projection path
+              var u = ((t * 0.75 + stIdx * 0.27) % 1 + 1) % 1;
+              var omt = 1 - u;
+              var dx = omt * omt * srcX + 2 * omt * u * ctrlX + u * u * dstX;
+              var dy = omt * omt * srcY + 2 * omt * u * ctrlY + u * u * dstY;
+              ctx.fillStyle = '#ffebee';
+              ctx.beginPath();
+              ctx.arc(dx, dy, 2.0, 0, Math.PI * 2);
+              ctx.fill();
             }
           }
 
-          // Tank header tag (0-5 char crisp label)
-          drawTag(ctx, '20倍罚水缸', troughCenterX, troughTopY - 14, {
-            size: 10.5, color: C.redBright, align: 'center', weight: '700'
+          // Minimal column header (pure math)
+          drawMathSafe(ctx, '$\\sum_{s=1}^{20} z_s$', sumCenterX, sumTopY - 14, {
+            size: 10.5, color: C.redBright, align: 'center', baseline: 'middle', weight: 'bold'
           });
 
-          // Subtle glass water-tank interior (open-top U vessel, NOT a PPT box)
-          ctx.fillStyle = 'rgba(15,23,42,0.40)';
-          ctx.fillRect(troughX, troughTopY, troughW, troughBotY - troughTopY);
+          // Subtle baseline & left vertical ruler spine (NO glass tank vessel!)
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(sumX - 4, sumBotY);
+          ctx.lineTo(sumX + sumW + 4, sumBotY);
+          ctx.stroke();
 
-          // Stacked red excess layers inside tank (1:1 vertical scale!)
+          ctx.strokeStyle = 'rgba(148,163,184,0.24)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(sumX, sumTopY);
+          ctx.lineTo(sumX, sumBotY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Stacked linear slack segments z_20, z_19, z_18, ... (exact 1:1 vertical scale!)
           if (ru.excess > 1e-6) {
             var accum = 0;
             var slicesDesc = ru.slices.slice().reverse();
             for (var si = 0; si < slicesDesc.length; si++) {
               var sl = slicesDesc[si];
               var contrib = sl.z / ((1 - BETA) * S);
-              var yLo = troughBotY - clamp(accum, 0, troughMaxPct) * pxPerPct;
-              var yHi = troughBotY - clamp(accum + contrib, 0, troughMaxPct) * pxPerPct;
+              var yLo = sumBotY - clamp(accum, 0, sumMaxPct) * pxPerPct;
+              var yHi = sumBotY - clamp(accum + contrib, 0, sumMaxPct) * pxPerPct;
               var segH = yLo - yHi;
               if (segH > 0.4) {
-                var sGrad = ctx.createLinearGradient(troughX, yHi, troughX + troughW, yHi);
+                var sGrad = ctx.createLinearGradient(sumX, yHi, sumX + sumW, yHi);
                 sGrad.addColorStop(0, '#c62828');
-                sGrad.addColorStop(0.45, C.red);
+                sGrad.addColorStop(0.5, C.red);
                 sGrad.addColorStop(1, '#ff7961');
                 ctx.fillStyle = sGrad;
-                ctx.fillRect(troughX + 2, yHi, troughW - 4, segH);
+                ctx.fillRect(sumX + 1, yHi, sumW - 2, segH);
 
-                ctx.strokeStyle = 'rgba(255,235,238,0.45)';
-                ctx.lineWidth = 0.8;
-                ctx.beginPath();
-                ctx.moveTo(troughX + 2, yHi);
-                ctx.lineTo(troughX + troughW - 2, yHi);
-                ctx.stroke();
+                ctx.strokeStyle = 'rgba(255,235,238,0.55)';
+                ctx.lineWidth = 0.9;
+                ctx.strokeRect(sumX + 1, yHi, sumW - 2, segH);
               }
               accum += contrib;
-              if (accum >= troughMaxPct) break;
+              if (accum >= sumMaxPct) break;
             }
-
-            // Bright meniscus line
-            ctx.strokeStyle = '#ffcdd2';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(troughX + 2, liquidSurfaceY);
-            ctx.lineTo(troughX + troughW - 2, liquidSurfaceY);
-            ctx.stroke();
           }
 
-          // Open-top U glass vessel rim
-          ctx.strokeStyle = 'rgba(148,163,184,0.65)';
-          ctx.lineWidth = 1.6;
-          ctx.lineJoin = 'round';
-          ctx.beginPath();
-          ctx.moveTo(troughX - 4, troughTopY);
-          ctx.lineTo(troughX, troughTopY + 5);
-          ctx.lineTo(troughX, troughBotY);
-          ctx.lineTo(troughX + troughW, troughBotY);
-          ctx.lineTo(troughX + troughW, troughTopY + 5);
-          ctx.lineTo(troughX + troughW + 4, troughTopY);
-          ctx.stroke();
-
-          // Graduated tick marks at 3%, 6%, 9%, 12%
-          ctx.strokeStyle = 'rgba(148,163,184,0.36)';
-          ctx.lineWidth = 1;
-          [3, 6, 9, 12].forEach(function (tv) {
-            var ty = troughBotY - tv * pxPerPct;
-            if (ty > troughTopY + 4) {
-              ctx.beginPath();
-              ctx.moveTo(troughX, ty);
-              ctx.lineTo(troughX + 6, ty);
-              ctx.stroke();
-            }
-          });
-
-          // Live collected penalty readout centered INSIDE the red liquid column
-          // (all pouring arcs land at liquidSurfaceY above, so ZERO arcs slice the digits!)
-          var excTxt = '+' + ru.excess.toFixed(1) + '%';
-          var inLiquid = liquidH >= 20;
-          var excY = inLiquid ? (liquidSurfaceY + troughBotY) * 0.5 : (troughBotY - 12);
-          if (inLiquid) {
-            ctx.fillStyle = 'rgba(69, 10, 10, 0.72)';
-            ctx.fillRect(troughX + 4, excY - 7.5, troughW - 8, 15);
+          // Numeric sum readout cleanly centered INSIDE the red stacked bar
+          // (all projection arcs land at stackTopY above, so ZERO arcs slice the digits!)
+          var excTxt = '+' + fmt.excStr + '%';
+          var inStack = stackH >= 20;
+          var excY = inStack ? (stackTopY + sumBotY) * 0.5 : (sumBotY - 12);
+          if (inStack) {
+            ctx.fillStyle = 'rgba(69, 10, 10, 0.78)';
+            ctx.fillRect(sumX + 2, excY - 7.5, sumW - 4, 15);
           }
-          drawTag(ctx, excTxt, troughCenterX, excY, {
-            size: 10.5,
+          drawTag(ctx, excTxt, sumCenterX, excY, {
+            size: 10,
             color: ru.excess > 0.01 ? '#ffffff' : C.muted,
             align: 'center',
             mono: true,
             weight: '700'
           });
 
-          // Plain-intuition 20x explanation cleanly below tank base
-          drawMathSafe(ctx, '$' + mult20 + ' \\times \\frac{1}{' + S + '}\\sum z_s$', troughCenterX, yZero + 20, {
-            size: 9.5, color: C.redBright, align: 'center', baseline: 'middle'
+          // Exact coefficient cancellation cleanly below baseline
+          drawMathSafe(ctx, '$\\frac{1}{(1-0.95)\\cdot 20}\\sum z_s$', sumCenterX, yZero + 22, {
+            size: 9, color: C.redBright, align: 'center', baseline: 'middle'
           });
-          drawTag(ctx, '最差 5% → 20×', troughCenterX, yZero + 38, {
-            size: 9.5, color: C.slate, align: 'center', weight: '600'
+          drawMathSafe(ctx, '$= \\sum_{s=1}^{20} z_s$', sumCenterX, yZero + 54, {
+            size: 9.5, color: C.slate, align: 'center', baseline: 'middle'
           });
           ctx.restore();
         }
 
         // =====================================================================
-        // 4. RIGHT ZONE: V-SHAPED CONVEX BOWL + STACKED TOTAL BAR (黄堤 + 红罚水)
+        // 4. RIGHT ZONE: PIECEWISE-LINEAR CONVEX FUNCTION F_0.95(η) = η + ∑ z_s
         // =====================================================================
         ctx.save();
         var rYTicks = [0, 6, 12, 18];
@@ -910,15 +920,15 @@
         drawArrowHead(ctx, rightX + rightW - 6, yZero, rightX + rightW + 6, yZero, 5.5, C.axis);
         ctx.restore();
 
-        // Right zone plain-Chinese formula header (ZERO canvas title bar!)
-        drawTag(ctx, '总代价 = 黄堤 + 红罚水', rightX + rightW * 0.5 + 8, 24, {
-          size: 11, color: C.gold, align: 'center', weight: '700'
+        // Right panel exact mathematical equation header (ZERO top title bar!)
+        drawMathSafe(ctx, '$F_{0.95}(\\eta) = \\eta + \\sum_{s=1}^{20} z_s$', rightX + rightW * 0.5 + 6, 24, {
+          size: 11, color: C.gold, align: 'center', baseline: 'middle', weight: 'bold'
         });
         drawMathSafe(ctx, '$\\eta$', rightX + rightW + 10, yZero, {
           size: 11, color: C.gold, align: 'left', baseline: 'middle'
         });
 
-        // Faint dashed diagonal y = η (pure levee cost with zero overflow)
+        // Faint dashed identity diagonal y = η (clear of both 14.8% bar and 12.0% beam)
         ctx.save();
         ctx.setLineDash([4, 4]);
         ctx.strokeStyle = 'rgba(247,183,49,0.28)';
@@ -928,18 +938,18 @@
         ctx.lineTo(mapEtaX(etaAxisMax), mapY(etaAxisMax));
         ctx.stroke();
         ctx.setLineDash([]);
-        drawTag(ctx, '纯堤费', mapEtaX(13.1), mapY(10.6), {
-          size: 9, color: 'rgba(247,183,49,0.62)', align: 'center', weight: '600'
+        drawMathSafe(ctx, '$y=\\eta$', mapEtaX(13.0), mapY(10.5), {
+          size: 9.5, color: 'rgba(247,183,49,0.62)', align: 'center', baseline: 'middle'
         });
         ctx.restore();
 
-        // Clip bowl curves & stacked bar inside Right plot bounds
+        // Clip curve & decomposition column inside Right plot bounds
         ctx.save();
         ctx.beginPath();
         ctx.rect(rightX, topY - 2, rightW + 2, yZero - topY + 4);
         ctx.clip();
 
-        // 1. Faint ghost silhouette of V-bowl (full context from t=0)
+        // 1. Faint ghost silhouette of F_0.95(η) (visible from t=0)
         var stepE = 0.1;
         ctx.strokeStyle = 'rgba(247,183,49,0.18)';
         ctx.lineWidth = 1.8;
@@ -954,7 +964,7 @@
         }
         ctx.stroke();
 
-        // 2. Dynamically traced glowing gold convex bowl
+        // 2. Dynamically traced glowing gold convex curve
         var sweepMaxEta = manual ? etaAxisMax : (p < 0.14 ? etaAxisMin : (p < 0.58 ? Math.max(7.2, eta) : etaAxisMax));
         if (sweepMaxEta > etaAxisMin + 0.05) {
           ctx.strokeStyle = C.gold;
@@ -974,7 +984,7 @@
           ctx.shadowBlur = 0;
         }
 
-        // 3. Highlight flat emerald optimal valley floor [9.0%, 12.0%]
+        // 3. Highlight exact optimal plateau [9.0%, 12.0%] where F'(η) = 0
         if (sweepMaxEta >= var95) {
           var floorEnd = Math.min(sweepMaxEta, maxLoss);
           ctx.strokeStyle = C.teal;
@@ -985,25 +995,23 @@
           ctx.stroke();
         }
 
-        // 4. Stacked Total Cost Bar right at current η:
-        //    Bottom GOLD bar (0 -> η) + Top RED bar (η -> η + excess = F)
+        // 4. Stacked vertical decomposition at current η:
+        //    Gold [0 -> η] + Crimson [η -> η + ∑ z_s = F_0.95(η)]
         var curX = mapEtaX(clamp(eta, etaAxisMin, etaAxisMax));
         var curYEta = mapY(eta);
         var curYF = mapY(ru.F);
 
-        if (leveeA > 0.05) {
+        if (cutA > 0.05) {
           var colW = 14;
           ctx.save();
-          ctx.globalAlpha = leveeA;
+          ctx.globalAlpha = cutA;
 
-          // Gold levee segment (0 -> η)
           ctx.fillStyle = 'rgba(247,183,49,0.34)';
           ctx.fillRect(curX - colW * 0.5, curYEta, colW, Math.max(0, yZero - curYEta));
           ctx.strokeStyle = C.gold;
           ctx.lineWidth = 1.4;
           ctx.strokeRect(curX - colW * 0.5, curYEta, colW, Math.max(0, yZero - curYEta));
 
-          // Red penalty water segment (η -> F) — identical 1:1 height to center 20x tank!
           if (ru.excess > 0.02) {
             var redTop = Math.max(topY, curYF);
             var redH = Math.max(0, curYEta - redTop);
@@ -1014,59 +1022,67 @@
             ctx.strokeRect(curX - colW * 0.5, redTop, colW, redH);
           }
 
+          // Live tangent line visualizing exact piecewise derivative F'(η) = 1 - k
+          if (ru.F <= 19.5) {
+            var dE = 1.35;
+            ctx.strokeStyle = isOptFloor ? C.tealBright : C.cyan;
+            ctx.lineWidth = 1.8;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(mapEtaX(eta - dE), mapY(ru.F - ru.slope * dE));
+            ctx.lineTo(mapEtaX(eta + dE), mapY(ru.F + ru.slope * dE));
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
           ctx.restore();
         }
         ctx.restore(); // end Right clip
 
-        // Live golden marble riding the convex bowl
-        if (leveeA > 0.05) {
+        // Live point bead on (η, F_0.95(η))
+        if (cutA > 0.05) {
           var beadY = clamp(curYF, topY + 2, yZero - 2);
-          drawMarble(ctx, curX, beadY, isVarLock ? 6.8 : 5.8, isOptFloor ? C.tealBright : C.gold, isVarLock ? 1.0 : 0.65);
+          drawPointBead(ctx, curX, beadY, isVarLock ? 6.6 : 5.6, isOptFloor ? C.tealBright : C.gold, isVarLock ? 1.0 : 0.65);
         }
 
         // =====================================================================
-        // 5. ACT 2 PLAIN-CHINESE CALLOUTS (ZERO cryptic F'=-2 / F'=+1!)
+        // 5. ACT 2 EXACT PIECEWISE DERIVATIVE CALLOUTS: F'(η) = 1 - k
         // =====================================================================
-        // Act 2a: Levee too low (η = 6.7%)
+        // Act 2a: η = 6.7% (k = 3 -> F'(η) = 1 - 3 = -2 < 0, strictly decreasing)
         if (lowTagA > 0.02) {
           ctx.save();
           ctx.globalAlpha = lowTagA;
-          var lowTxt = '黄堤 ' + eta.toFixed(1) + '% + 红罚水 ' + ru.excess.toFixed(1) + '% = ' + ru.F.toFixed(1) + '%';
-          drawTag(ctx, lowTxt, rightX + rightW - 2, 74, {
-            size: 10, color: C.ivory, align: 'right', mono: true, weight: '700'
+          drawMathSafe(ctx, '$F=' + fmt.etaStr + '\\%+' + fmt.excStr + '\\%=' + fmt.fStr + '\\%$', rightX + rightW - 2, 72, {
+            size: 10, color: C.ivory, align: 'right', baseline: 'middle', weight: 'bold'
           });
-          var netSave = Math.max(1, ru.k - 1);
-          drawTag(ctx, '堤升 1%，少罚 ' + ru.k + '%，净省 ' + netSave + '%', rightX + rightW - 2, 95, {
-            size: 10.5, color: C.tealBright, align: 'right', weight: '700'
+          drawMathSafe(ctx, '$F\'(\\eta)=1-' + ru.k + '=' + (1 - ru.k) + ' < 0$', rightX + rightW - 2, 94, {
+            size: 10.5, color: C.cyan, align: 'right', baseline: 'middle', weight: 'bold'
           });
-          drawTag(ctx, '太低! 漫堤太贵', curX + 26, Math.max(116, curYF - 12), {
+          drawTag(ctx, '严格递减，右移 →', curX + 26, Math.max(116, curYF - 12), {
             size: 9.5, color: C.redBright, align: 'left', weight: '700'
           });
           ctx.restore();
         }
 
-        // Act 2b: Levee too high (η = 14.9%)
+        // Act 2b: η = 14.8% (k = 0 -> F'(η) = 1 - 0 = +1 > 0, strictly increasing)
         if (highTagA > 0.02) {
           ctx.save();
           ctx.globalAlpha = highTagA;
-          var hiTxt = '黄堤 ' + eta.toFixed(1) + '% + 红罚水 0.0% = ' + ru.F.toFixed(1) + '%';
-          drawTag(ctx, hiTxt, rightX + rightW * 0.48, 74, {
-            size: 10, color: C.ivory, align: 'center', mono: true, weight: '700'
+          drawMathSafe(ctx, '$F=' + fmt.etaStr + '\\%+0.0\\%=' + fmt.fStr + '\\%$', rightX + rightW * 0.48, 72, {
+            size: 10, color: C.ivory, align: 'center', baseline: 'middle', weight: 'bold'
           });
-          drawTag(ctx, '纯白花造堤费', rightX + rightW * 0.48, 95, {
-            size: 11, color: C.orange, align: 'center', weight: '700'
+          drawMathSafe(ctx, '$F\'(\\eta)=1-0=+1 > 0$', rightX + rightW * 0.48, 94, {
+            size: 10.5, color: C.orange, align: 'center', baseline: 'middle', weight: 'bold'
           });
-          drawTag(ctx, '太高!', curX - 12, Math.max(118, curYF - 8), {
-            size: 10, color: C.orange, align: 'right', weight: '700'
+          drawTag(ctx, '← 严格递增，左移', curX - 16, Math.max(116, curYF - 12), {
+            size: 9.5, color: C.orange, align: 'right', weight: '700'
           });
           ctx.restore();
         }
 
         // =====================================================================
-        // 6. ACT 3: VALLEY LOCK + GOLDEN HORIZONTAL "=" ALIGNMENT BEAM + FLASH
+        // 6. ACT 3: OPTIMALITY F'(η) = 0 + GOLDEN HORIZONTAL "=" ALIGNMENT BEAM
         // =====================================================================
         if (beamProg > 0.01 || lockBadgeA > 0.01) {
-          // Vertical drop-line to η* = VaR_95 = 9.0%
           ctx.save();
           ctx.globalAlpha = Math.max(beamProg, lockBadgeA);
           ctx.setLineDash([4, 3]);
@@ -1078,18 +1094,16 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          drawMathSafe(ctx, '$\\eta^*=\\text{VaR}_{95}=' + var95.toFixed(1) + '\\%$', optX, yZero + 32, {
+          drawMathSafe(ctx, '$\\eta^*=' + var95.toFixed(1) + '\\%=\\text{VaR}_{0.95}$', optX, yZero + 32, {
             size: 10.5, color: C.tealBright, align: 'center', baseline: 'middle', weight: 'bold'
           });
           ctx.restore();
         }
 
-        // Glowing horizontal golden "=" alignment beam shooting from Right valley floor (optX, y12)
-        // dead-level straight across to Left worst-5% bar top (bar20X, y12)!
+        // Horizontal golden "=" beam aligning Right minimum (optX, y12) with Left L^(20) top (bar20X, y12)
         if (beamProg > 0.01) {
           var beamEndX = lerp(optX, bar20X, beamProg);
           ctx.save();
-          // Outer golden beam aura
           ctx.strokeStyle = 'rgba(247,183,49,0.28)';
           ctx.lineWidth = 9;
           ctx.lineCap = 'round';
@@ -1098,7 +1112,6 @@
           ctx.lineTo(beamEndX, y12);
           ctx.stroke();
 
-          // Bright gold core
           ctx.strokeStyle = C.gold;
           ctx.lineWidth = 2.6;
           ctx.beginPath();
@@ -1106,7 +1119,6 @@
           ctx.lineTo(beamEndX, y12);
           ctx.stroke();
 
-          // White-hot filament
           ctx.strokeStyle = '#fffbeb';
           ctx.lineWidth = 1.0;
           ctx.beginPath();
@@ -1114,7 +1126,6 @@
           ctx.lineTo(beamEndX, y12);
           ctx.stroke();
 
-          // Endpoint lock dots on both 12.0% heights
           ctx.fillStyle = C.gold;
           ctx.beginPath();
           ctx.arc(optX, y12, 4.2, 0, Math.PI * 2);
@@ -1126,7 +1137,7 @@
             ctx.fill();
           }
 
-          // Opaque dark pill protecting right Y-axis '12%' tick so golden '=' beam never slices it
+          // Opaque dark pill protecting Right Y-axis '12%' tick so golden '=' beam never slices it
           ctx.fillStyle = 'rgba(11,15,25,0.96)';
           ctx.fillRect(rightX - 31, y12 - 7, 29, 14);
           drawTag(ctx, Math.round(cvar95) + '%', rightX - 6, y12, {
@@ -1137,10 +1148,10 @@
             weight: '700'
           });
 
-          // Glowing "=" emblem cleanly centered in the clear gap between Left bar 20 & Center tank (x=344)
+          // Glowing "=" emblem cleanly centered in the clear gap between Left L^(20) & Center ∑ z_s
           if (beamProg > 0.72) {
             var eqA = easeOutCubic(seg(beamProg, 0.72, 1.0));
-            var eqX = (bar20X + troughX) * 0.5 + 2; // ~342
+            var eqX = (bar20X + sumX) * 0.5;
             ctx.globalAlpha = eqA;
             ctx.fillStyle = C.bg;
             ctx.strokeStyle = C.gold;
@@ -1156,7 +1167,7 @@
           ctx.restore();
         }
 
-        // Cinematic drawImpactFlash at both endpoints when beam locks!
+        // Cinematic drawImpactFlash at both 12.0% endpoints when beam locks
         if (flashProg > 0 && flashProg < 1 && typeof root.drawImpactFlash === 'function') {
           root.drawImpactFlash(ctx, optX, y12, 34, flashProg, { color: '#f7b731', sparks: 10 });
           var hitProg = seg(flashProg, 0.25, 1.0);
@@ -1165,19 +1176,19 @@
           }
         }
 
-        // Final equivalence proof callout cleanly in the wide-open sky above the Right V-bowl
+        // Final formal LP equivalence callout right-aligned cleanly clear of the yellow convex curve
         if (lockBadgeA > 0.02) {
           ctx.save();
           ctx.globalAlpha = lockBadgeA;
-          var proofCx = rightX + rightW * 0.50; // 599
-          drawTag(ctx, '最低总代价 12.0% ≡ 最差 5% 真实均值', proofCx, 72, {
-            size: 10.5, color: C.tealBright, align: 'center', weight: '700'
+          var proofRightX = WORLD_W - 14; // 746 (14px safe right margin, left edge >= 548, >45px clear of yellow curve!)
+          drawMathSafe(ctx, '$F\'(\\eta)=1-1=0,\\; \\eta \\in [9.0\\%,12.0\\%]$', proofRightX, 68, {
+            size: 9.5, color: C.tealBright, align: 'right', baseline: 'middle', weight: 'bold'
           });
-          drawMathSafe(ctx, '$\\text{CVaR}_{95} = 9.0\\% + 3.0\\% = 12.0\\%$', proofCx - 8, 94, {
-            size: 10.5, color: C.gold, align: 'center', baseline: 'middle', weight: 'bold'
+          drawMathSafe(ctx, '$F(\\eta^*)=9.0\\%+3.0\\%=12.0\\%=\\text{CVaR}_{0.95}$', proofRightX, 89, {
+            size: 9.5, color: C.gold, align: 'right', baseline: 'middle', weight: 'bold'
           });
-          drawTag(ctx, '✓', proofCx + 84, 94, {
-            size: 12, color: C.tealBright, align: 'left', weight: '700'
+          drawTag(ctx, '纯线性规划精确等价 ✓', proofRightX, 110, {
+            size: 10, color: C.tealBright, align: 'right', weight: '700'
           });
           ctx.restore();
         }

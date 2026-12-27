@@ -1,10 +1,10 @@
 /**
- * Scene 36 (#w-kkt-hysteresis): 外层非对称滞回执行带（6 日实盘卡尺演练）
+ * Scene 36 (#w-kkt-hysteresis): 外层非对称滞回执行带与 6 日执行轨迹
  * 2-Pane TradingView Studio Stage (zoom = 1.0):
  *   Top Pane    : Authentic 6-day 510880 TV K-lines (D1..D3 selloff -> D4..D6 rebound)
- *   Bottom Pane : Animated asymmetric thermostat hysteresis band
- *                 (严进 15% / 快加 3% / 慢减 20% / 净退 3%)
- *                 with physical caliper jaws measuring |x_raw - x_prev|
+ *   Bottom Pane : Animated asymmetric hysteresis execution band
+ *                 (入场阈值 15% / 加仓步长 +3% / 减仓步长 -20% / 清仓阈值 3%)
+ *                 with physical bracket gauge measuring |x_raw - x_prev|
  *                 and locking/snapping the executed position bar.
  *
  * Exact §3.4 D1..D6 table (docs/study_guide.md):
@@ -190,42 +190,42 @@
       start: 3.160, end: 3.136, vol: 0.0065, seed: 3601, rv: 0.011,
       xRaw: -0.10,
       calExpr: '$0.10 < 0.15$',
-      sub: '$D1$ 空仓试探：裸建议 $|x_1^{\\text{raw}}|=0.10$ 没过入场红线 $0.15$，空调滞回带挡掉噪音，维持空仓 $0.00$！'
+      sub: '$D1$ 空仓状态：原始建议 $|x_1^{\\text{raw}}|=0.10 < \\theta_{\\text{enter}}(0.15)$，未达入场阈值，过滤微调维持 $x_1^{\\text{exec}}=0.00$。'
     },
     {
       day: 'D2',
       start: 3.136, end: 3.054, vol: 0.0115, seed: 3602, rv: 0.026,
       xRaw: -0.22,
       calExpr: '$0.22 \\ge 0.15$',
-      sub: '$D2$ 急跌破位：裸建议 $|x_2^{\\text{raw}}|=0.22$ 冲破入场红线 $0.15$，果断严进开仓至 $0.22$！'
+      sub: '$D2$ 下行加速：$|x_2^{\\text{raw}}|=0.22 \\ge \\theta_{\\text{enter}}(0.15)$，突破入场阈值，果断执行开仓 $x_2^{\\text{exec}}=-0.22$。'
     },
     {
       day: 'D3',
       start: 3.054, end: 2.968, vol: 0.0145, seed: 3603, rv: 0.036,
       xRaw: -0.28,
       calExpr: '$+0.06 \\ge +0.03$',
-      sub: '$D3$ 恐慌探底：相对昨日持仓 $0.22$ 拟增 $+0.06 \\ge$ 快加卡尺 $+0.03$，迅速加仓增援至 $0.28$！'
+      sub: '$D3$ 风险加深：较昨日持仓 $0.22$ 拟增 $+0.06 \\ge \\delta_{\\text{inc}}(+0.03)$，达到加仓步长，增援至 $x_3^{\\text{exec}}=-0.28$。'
     },
     {
       day: 'D4',
       start: 2.968, end: 2.998, vol: 0.0105, seed: 3604, rv: 0.022,
       xRaw: -0.20,
       calExpr: '$0.08 < 0.20$',
-      sub: '$D4$ 底部弱弹：相对持仓 $0.28$ 仅拟减 $0.08 <$ 慢减卡尺 $0.20$，落入宽死区锁仓不动（再省 $1$ 次噪音换手）！'
+      sub: '$D4$ 震荡反弹：较昨日持仓 $0.28$ 拟减 $0.08 < \\delta_{\\text{dec}}(0.20)$，落入滞回死区维持 $x_4^{\\text{exec}}=-0.28$（过滤第 $2$ 次无效微调）。'
     },
     {
       day: 'D5',
       start: 2.998, end: 3.092, vol: 0.0110, seed: 3605, rv: 0.019,
       xRaw: -0.06,
       calExpr: '$0.22 \\ge 0.20$',
-      sub: '$D5$ 强势反弹：拟减 $0.28-0.06=0.22 \\ge$ 慢减卡尺 $0.20$，击穿 $0.08$ 下沿触发慢减，仓位骤降至 $0.06$！'
+      sub: '$D5$ 风险缓和：拟减 $0.28-0.06=0.22 \\ge \\delta_{\\text{dec}}(0.20)$ 且 $0.06>\\theta_{\\text{exit}}(0.03)$，突破减仓步长降至 $x_5^{\\text{exec}}=-0.06$。'
     },
     {
       day: 'D6',
       start: 3.092, end: 3.144, vol: 0.0072, seed: 3606, rv: 0.012,
       xRaw: -0.02,
       calExpr: '$0.02 \\le 0.03$',
-      sub: '$D6$ 危机解除：$|x_6^{\\text{raw}}|=0.02$ 跌破清仓绿线 $0.03$ 净退归零——$6$ 日灰线天天动 $6$ 次，滞回蓝梯仅动 $4$ 次！'
+      sub: '$D6$ 危机解除：$|x_6^{\\text{raw}}|=0.02 \\le \\theta_{\\text{exit}}(0.03)$，触及清仓阈值归零 $x_6^{\\text{exec}}=0.00$——$6$ 日原始建议 $6$ 次，滞回执行仅 $4$ 次。'
     }
   ];
 
@@ -389,7 +389,7 @@
     }
 
     var state = root.createStudioStage(el, {
-      title: '非对称滞回卡尺与 6 日执行轨迹',
+      title: '外层非对称滞回带与 6 日执行轨迹',
       height: WORLD_H,
       duration: 20.0,
       buildControls: function (stage, st, renderNow) {
@@ -647,7 +647,7 @@
         ctx.restore();
 
         // Global static threshold dashed lines ONLY for the 2 absolute thresholds:
-        // 入场红线 15% (θ_enter) & 清仓绿线 3% (θ_exit)
+        // 入场阈值 θ_enter = 15% & 清仓阈值 θ_exit = 3%
         var yEnter = mapPosY(THETA_ENTER);
         var yExit = mapPosY(THETA_EXIT);
 
@@ -672,14 +672,14 @@
         ctx.stroke();
         ctx.restore();
 
-        // Right-rail: (1) Clean 2-line thermostat trade counter (top)
+        // Right-rail: (1) Clean formal rebalance-count comparison (top)
         //             (2) ONLY the 2 absolute threshold lines aligned to Y-axis (middle/bottom)
-        // Relative step sizes (快加 ≥+3%, 慢减 ≥-20%) NEVER appear as Y-axis rail ticks!
+        // Relative step sizes (δ_inc = +3%, δ_dec = -20%) NEVER appear as Y-axis rail ticks!
         var railX = botPane.x + botPane.w + 8;
 
-        // Live thermostat trade counter contrasting raw jitter vs hysteresis staircase.
-        // Explicitly count blocked noise days (D1, D4) and active move days (D2, D3, D5, D6)
-        // so execMoves + savedMoves === rawMoves at every instant (never counts D2 as noise!).
+        // Live rebalance-count comparison contrasting raw optimizer signals vs hysteresis execution.
+        // Explicitly count filtered micro-adjustments (D1, D4) and executed moves (D2, D3, D5, D6)
+        // so execMoves + savedMoves === rawMoves at every instant.
         var rawMoves = activeIdx + 1;
         var execMoves = 0;
         var savedMoves = 0;
@@ -701,31 +701,31 @@
         ctx.stroke();
         ctx.restore();
 
-        drawTag(ctx, '空调温控', railX + 6, botPane.y + 11, {
+        drawTag(ctx, '调仓次数统计', railX + 6, botPane.y + 11, {
           size: 10, color: C.spot, align: 'left', weight: '700'
         });
-        drawTag(ctx, '灰线动 ' + rawMoves + '次', railX + 6, botPane.y + 30, {
+        drawTag(ctx, '原始建议 ' + rawMoves + '次', railX + 6, botPane.y + 30, {
           size: 10, color: C.slate, align: 'left', weight: '600'
         });
-        drawTag(ctx, '蓝梯动 ' + execMoves + '次', railX + 6, botPane.y + 48, {
+        drawTag(ctx, '滞回执行 ' + execMoves + '次', railX + 6, botPane.y + 48, {
           size: 10.5, color: C.fut, align: 'left', weight: '700'
         });
         if (savedMoves > 0) {
-          drawTag(ctx, '省' + savedMoves + '次噪音 ✓', railX + 6, botPane.y + 66, {
-            size: 10, color: C.down, align: 'left', weight: '700'
+          drawTag(ctx, '过滤微调 ' + savedMoves + '次 ✓', railX + 6, botPane.y + 66, {
+            size: 9.5, color: C.down, align: 'left', weight: '700'
           });
         }
 
         // Only the 2 absolute Y-axis thresholds aligned directly to their dashed lines
-        drawTag(ctx, '入场红线 15%', railX + 2, yEnter - 6, { size: 10, color: C.up, align: 'left', weight: '700' });
-        drawMathSafe(ctx, '$\\theta_{\\text{enter}}$', railX + 2, yEnter + 9, { size: 10, color: C.muted, align: 'left', baseline: 'middle' });
+        drawTag(ctx, '入场阈值 15%', railX + 2, yEnter - 6, { size: 10, color: C.up, align: 'left', weight: '700' });
+        drawMathSafe(ctx, '$\\theta_{\\text{enter}}=15\\%$', railX + 2, yEnter + 9, { size: 9.5, color: C.muted, align: 'left', baseline: 'middle' });
 
-        drawTag(ctx, '清仓绿线 3%', railX + 2, yExit - 6, { size: 10, color: C.down, align: 'left', weight: '700' });
-        drawMathSafe(ctx, '$\\theta_{\\text{exit}}$', railX + 2, yExit + 9, { size: 10, color: C.muted, align: 'left', baseline: 'middle' });
+        drawTag(ctx, '清仓阈值 3%', railX + 2, yExit - 6, { size: 10, color: C.down, align: 'left', weight: '700' });
+        drawMathSafe(ctx, '$\\theta_{\\text{exit}}=3\\%$', railX + 2, yExit + 9, { size: 9.5, color: C.muted, align: 'left', baseline: 'middle' });
 
         // ---------------------------------------------------------------------
-        // Smooth Animated Thermostat Hysteresis Band around Active Day's x_prev
-        // + Dynamic Relative Step Brackets (快加 ≥+3% / 慢减 ≥-20%) Hugging Held Bar
+        // Smooth Animated Asymmetric Hysteresis Band around Active Day's x_prev
+        // + Dynamic Relative Step Brackets (加仓步长 δ_inc=+3% / 减仓步长 δ_dec=-20%)
         // ---------------------------------------------------------------------
         var prevDayObj = activeIdx > 0 ? DAYS[activeIdx - 1] : cur;
         var pBandGlide = easeInOutCubic(seg(localP, 0.00, 0.22));
@@ -784,8 +784,8 @@
 
             if (activeIdx === 3 || activeIdx === 4) {
               var brkLblX = activeIdx === 4 ? (brkX + 12) : (brkX + 6);
-              drawTag(ctx, '快加 ≥+3%', brkLblX, Math.max(botPane.y + 10, (yBandTop + yPrevShelf) * 0.5 - 3), {
-                size: 9.5, color: C.up, align: 'left', weight: '700'
+              drawMathSafe(ctx, '$\\delta_{\\text{inc}}=+3\\%$', brkLblX, Math.max(botPane.y + 10, (yBandTop + yPrevShelf) * 0.5 - 3), {
+                size: 9.5, color: C.up, align: 'left', baseline: 'middle'
               });
 
               // Wide lower "-20%" slow-reduce deadband wall hugging down from yesterday's hold
@@ -798,11 +798,11 @@
               ctx.lineTo(brkX - 4, yBandBot);
               ctx.stroke();
 
-              var decTagText = activeIdx === 4 ? '破慢减 ≥-20%' : '慢减 ≥-20%';
+              var decTagExpr = activeIdx === 4 ? '破 $\\delta_{\\text{dec}}=-20\\%$' : '减仓 $\\delta_{\\text{dec}}=-20\\%$';
               var decTagCol = activeIdx === 4 ? C.fut : C.warn;
-              drawTag(ctx, decTagText, brkLblX, yBandBot - 8, {
-                size: 9.5, color: decTagCol, align: 'left', weight: '700',
-                pill: true, pillBg: 'rgba(11,15,25,0.88)', padX: 6
+              drawMathSafe(ctx, decTagExpr, brkLblX, yBandBot - 8, {
+                size: 9.5, color: decTagCol, align: 'left', baseline: 'middle',
+                pill: true, pillBg: 'rgba(11,15,25,0.88)'
               });
             }
           }
@@ -966,7 +966,12 @@
           var labelAlign = 'center';
           var usePill = false;
 
-          if (m === 4) {
+          if (m === 1) {
+            // D2 rises through 0.15 -> 0.22: pin '0.22' cleanly above the 0.22 target circle
+            // so it never rides inside the 0.15 entry shockwave ring mid-rise
+            labelY = Math.min(execY, rawY) - 13;
+            usePill = true;
+          } else if (m === 4) {
             // D5 drops vertically down x=mx from 0.28 -> 0.06: always place cleanly to the RIGHT
             // of the D5 dot/vertical step line so the incoming dashed gray line never slices '0'
             labelX = mx + 10;
@@ -1047,10 +1052,10 @@
           var calLblY = clamp((yTopCal + yBotCal) * 0.5, botPane.y + 16, botPane.y + botPane.h - 14);
           var calLblAlign = calSide === 'right' ? 'left' : 'right';
           if (activeIdx === 2) {
-            // D3: place fast-add pill cleanly in open right space with explicit 快加 tag above
+            // D3: place fast-add pill cleanly in open right space with explicit 加仓步长 δ_inc=+3% above
             calLblY = (yTopCal + yBotCal) * 0.5;
-            drawTag(ctx, '快加 ≥+3%', calLblX, calLblY - 18, {
-              size: 9.5, color: C.up, align: 'left', weight: '700'
+            drawMathSafe(ctx, '加仓 $\\delta_{\\text{inc}}=+3\\%$', calLblX, calLblY - 18, {
+              size: 9.5, color: C.up, align: 'left', baseline: 'middle'
             });
           } else if (activeIdx === 4) {
             // D5: place slow-reduce breakout pill cleanly right of the caliper spine at colX0+colW

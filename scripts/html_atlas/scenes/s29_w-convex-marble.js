@@ -389,7 +389,7 @@
               ctx.save();
               ctx.globalAlpha *= arrowA;
               drawArrow(ctx, pxm, pym - 6, ax2, ay2, C.spot, 2.0, 6);
-              drawTag(ctx, '顺坡下滑', pxm + dir * 20, pym - 24, {
+              drawMathSafe(ctx, '-\\nabla f(x)', pxm + dir * 26, pym - 24, {
                 size: 11, color: C.spot, align: 'center'
               });
               ctx.restore();
@@ -513,7 +513,7 @@
               ctx.arc(tx, ty - 4, (isTrueMin ? 17 : 15) + 2 * Math.sin(p * Math.PI * 8 + ti), 0, Math.PI * 2);
               ctx.stroke();
 
-              drawTag(ctx, isTrueMin ? '唯一真底 ✓' : '假浅坑 ✕', tx, y0 + 31, {
+              drawTag(ctx, isTrueMin ? '唯一全局最优 ✓' : '局部极小值 ✕', tx, y0 + 31, {
                 size: 10.5, color: ringColor, align: 'center'
               });
             }
