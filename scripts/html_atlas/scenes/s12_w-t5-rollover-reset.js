@@ -179,23 +179,32 @@
       { p: 1.00, cx: 360, cy: 215, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.300,
+        text: '期权是有到期日的，时间价值大致按 $\\sqrt{\\tau}$ 衰减，它的时间损耗率 Theta 按 $1/\\sqrt{\\tau}$ 增长——越靠近到期日跌得越猛，最后 $5$ 个交易日会形成陡峭的 Theta 悬崖。因此我们定下硬规则：在到期前 $5$ 天（$T\\text{-}5$）强制展期，绝不扛到最后。'
+      },
+      {
+        p0: 0.300, p1: 0.475,
+        text: '在模型里，我们用集合 $\\mathcal{R}$ 标记所有换月日。看左下角：在普通交易日 $t \\notin \\mathcal{R}$，昨天的衍生品持仓直接平滑延续，有效底仓 $x^{\\text{eff}} = x_{t-1}$，不需要额外换约损耗。'
+      },
+      {
+        p0: 0.475, p1: 0.700,
+        text: '一旦进入右下角的强制换月日 $t \\in \\mathcal{R}$，旧合约在 $T\\text{-}5$ 必须强制平仓，有效底仓瞬间归零 $x^{\\text{eff}} = 0$，把所有近月合约清干净。'
+      },
+      {
+        p0: 0.700, p1: 1.010,
+        text: '平旧仓的同时扣除一笔显式换仓成本 $-c_t |x_{t-1}|$，随后按当日现价 $K_{\\text{new}} = S_t$ 重新建起次月平值新约。这套 $T\\text{-}5$ 展期机制让我们既避开了到期前的剧烈时间损耗，又把换月摩擦真实记进了账本。'
+      }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: 'T-5 强制展期',
       height: 430,
       duration: 11.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.28) {
-          st.setSubtitle('临近到期最后 $5$ 天，时间价值按 $1/\\sqrt{\\tau}$ 加速坍塌形成 $T\\text{-}5$ 悬崖，必须提前接力展期。');
-        } else if (p < 0.54) {
-          st.setSubtitle('正常交易日 ($t \\notin \\mathcal{R}$)：持仓沿时间轴平滑延续，$x^{\\text{eff}} = x_{t-1}$，零换仓损耗。');
-        } else if (p < 0.76) {
-          st.setSubtitle('$T\\text{-}5$ 强制换月日 ($t \\in \\mathcal{R}$)：旧约持仓垂直归零 $x^{\\text{eff}} = 0$，并剥离换仓摩擦 $-c_t |x_{t-1}|$。');
-        } else {
-          st.setSubtitle('扣除成本后，立即在 $T\\text{-}5$ 按新价 $K_{\\text{new}}=S_t$ 向上建起次月新约，平滑跨越到期悬崖。');
-        }
 
         var cam = root.applyTrackCamera(ctx, w, h, 720, 430, keyframes, p);
         cam.apply(ctx);

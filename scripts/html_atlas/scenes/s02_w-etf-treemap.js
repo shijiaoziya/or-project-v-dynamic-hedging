@@ -648,10 +648,18 @@
       ctx.restore();
     }
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.240, text: '刚才说到用上证50期货和 $510050$ 期权来对冲 $510880$，但这里有个大前提：现货和衍生品标的并不是同一只篮子，我们属于交叉对冲。' },
+      { p0: 0.240, p1: 0.420, text: '先看 $2018$ 到 $2020$ 年初：左边 $510880$ 几乎全是银行、交运和建筑，传统红利接近八成；右边 $510050$ 虽有近半银行，但消费医药已经占了超过两成。' },
+      { p0: 0.420, p1: 0.580, text: '时间推到 $2021$ 至 $2024$ 年，两只篮子越走越远：$510880$ 的煤炭与能源权重一路膨胀到两成多，而 $510050$ 则不断纳入科技与半导体龙头。' },
+      { p0: 0.580, p1: 0.780, text: '定格在 $2026$ 年：$510880$ 里传统高息板块高达 $87.9\\%$、科技权重为 $0\\%$；反观 $510050$，科技加消费已达 $41.1\\%$，两只各五十只成分股里真正重合的只有 $13$ 只。' },
+      { p0: 0.780, p1: 1.010, text: '成分不同步、行业在漂移，意味着两只指数不可能完全同涨同跌——这种不完全相关性就会带来实打实的基差风险，后续建模必须把跨品种风险正面算进去。' }
+    ];
+
     return root.createStudioStage(el, {
-      title: '两只篮子的成分',
       height: 480,
       duration: 10.0,
+      subtitles: SUBTITLES,
       buildControls: function (stage, st, renderNow) {
         var bar = document.createElement('div');
         bar.className = 's02-ctrl-bar';
@@ -727,14 +735,6 @@
 
         var trad880 = pct880.bank + pct880.coal + pct880.trans;
         var growth050 = pct050.tech + pct050.cons;
-
-        if (yrFloat < 2.5) {
-          st.setSubtitle('$' + curYr + '$ 年：510880 银行建筑为主，510050 金融消费双核驱动（科技仅 $' + pct050.tech.toFixed(1) + '\\%$）。');
-        } else if (yrFloat < 5.5) {
-          st.setSubtitle('$' + curYr + '$ 年结构演进：510880 煤炭交运扩张（传统红利 $' + trad880.toFixed(1) + '\\%$），510050 科技升至 $' + pct050.tech.toFixed(1) + '\\%$。');
-        } else {
-          st.setSubtitle('$' + curYr + '$ 年分化定格：510880 传统红利占 $' + trad880.toFixed(2) + '\\%$（科技 $' + pct880.tech.toFixed(2) + '\\%$），510050 科技+消费占 $' + growth050.toFixed(2) + '\\%$。');
-        }
 
         // Top row: Year pill + 6-sector legend + compact cross-hedge badge (kept >=42px clear of || button)
         var padX = 12;

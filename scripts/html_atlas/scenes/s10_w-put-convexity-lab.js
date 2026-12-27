@@ -129,10 +129,29 @@
       { K: 3.30, tag: '实值', prem: '0.3011', color: C.down, isHero: false, delay: 0.90, calloutY: 0.3011, calloutOffsetY: -14 }
     ];
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.210,
+        text: '选认沽期权先看行权价：上方三条曲线分别是虚值（$K=2.70$）、平值（$K=3.00$）和实值（$K=3.30$）。实值保费高达 $0.3011$ 太贵，虚值虽然只要 $0.0050$ 但离现价太远、小跌根本不赔付。'
+      },
+      {
+        p0: 0.210, p1: 0.445,
+        text: '盯住曲线上滑动的金色切线：它的斜率叫 $\\Delta$（Delta），表示标的价格每变动 $1$ 元，期权赚多少钱；标的一旦往下跌，这条切线越变越陡，说明期权赔付不是匀速线性，而是在暴跌中自动提速。'
+      },
+      {
+        p0: 0.445, p1: 0.750,
+        text: '把切线斜率的变化快慢画到下方，就是二阶导数凸性 $\\Gamma$（Gamma）——它衡量“越跌赚得越快”的加速度。平值期权恰好在现价 $S=3.00$ 处顶出最高峰 $\\Gamma_{\\max} = 1.9225$，暴跌启动瞬间就能立刻发力。'
+      },
+      {
+        p0: 0.750, p1: 1.010,
+        text: '别忘了上一幕的 $\\mathcal{V}$（Vega）——市场大跌时恐慌推高隐含波动率，期权本身还会额外涨价。平值认沽只需 $2.63\\%$ 保费，却能同时吃满 $\\Gamma$ 的下跌加速与 Vega 的恐慌溢价，性价比最高。'
+      }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '平值期权凸性峰值',
       height: 430,
       duration: 10.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, W, H, t, p, stage) {
         // Background
         ctx.fillStyle = C.bg;
@@ -159,17 +178,6 @@
         }
         function mapYG(val) {
           return botBot - (val / G_MAX) * botH;
-        }
-
-        // Subtitles synced to physical beats
-        if (t < 2.2) {
-          stage.setSubtitle('比较虚值 ($K=2.70$)、平值 ($K=3.00$) 与实值 ($K=3.30$) 认沽期权的权利金曲线。');
-        } else if (t < 5.2) {
-          stage.setSubtitle('切线探针扫过 $S=2.60\\to 3.40$：平值斜率在 $S=3.00$ 处急剧弯曲，实时挤出最大凸性峰。');
-        } else if (t < 7.6) {
-          stage.setSubtitle('下方凸性曲线显示：平值期权在现价 $S=3.00$ 处拥有最高 $\\Gamma_{\\max} = 1.9225$。');
-        } else {
-          stage.setSubtitle('平值认沽仅需 $2.63\\%$ 保费，却在现价附近提供最强的加速凸性保护。');
         }
 
         // ---------------------------------------------------------------------

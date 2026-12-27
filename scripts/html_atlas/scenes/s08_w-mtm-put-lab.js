@@ -595,31 +595,23 @@
     var kCrossIdx = findFirstCrossBelow(CANDLES_510050, K, 12);
     var beCrossIdx = findFirstCrossBelow(CANDLES_510050, BE, kCrossIdx);
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.210, text: '期货空头是笔直的线性损益，既怕踏空追保、又有长期贴水损耗；换成买入 $510050$ 平值认沽期权，损益曲线就在行权价 $K = 2.80$ 处折弯——前期付一笔权利金 $P_0 = 0.08$，到期净损益为 $\\Pi_T = \\max(K - S_T, 0) - P_0$，而未到期时的盯市（$\\text{MTM}$）光滑曲线呈现出天然凸性，斜率 $\\Delta_P = \\partial P / \\partial S \\in [-1, 0]$ 会随行情动态变化。' },
+      { p0: 0.210, p1: 0.390, text: '把这套结构接入实盘行情：当 $510050$ 一路冲高至 $3.04$ 时，虚线代表的期货空头持续放大亏损，但认沽期权稳稳停在最大亏损底线 $-P_0 = -0.08$，上涨风险被彻底封顶。' },
+      { p0: 0.390, p1: 0.610, text: '随后标的拐头向下，一举击穿行权价 $K = 2.80$ 触发折弯枢纽：保护曲线开始向上发力，盯市曲线的切线斜率 $|\\Delta_P|$ 迅速变陡，下跌对冲力度自动加大。' },
+      { p0: 0.610, p1: 0.700, text: '继续下穿损益平衡点 $K - P_0 = 2.72$，零轴火花瞬间点亮——期权赔付正式覆盖权利金成本，头寸跨入净盈利区间。' },
+      { p0: 0.700, p1: 1.010, text: '极端下跌至 $2.40$ 时，保护收益一路冲高至 $+0.32$，$|\\Delta_P|$ 逼近 $1.00$。这种「上涨亏损封顶、下跌加速补偿」的非对称凸性，正是期权对冲区别于期货的核心价值。' }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '会弯的保护线',
       height: 430,
       duration: 15.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
         var ACT0_END = 0.24;
-
-        // Documentary subtitles (zero backticks, clean KaTeX inline math)
-        if (p < ACT0_END) {
-          st.setSubtitle('欧式认沽期权：行权价 $K = 2.80$、权利金 $P_0 = 0.08$，到期净损益 $\\Pi_T = \\max(K - S_T, 0) - P_0$，一阶敏感度 $\\Delta_P = \\partial P / \\partial S \\in [-1, 0]$。');
-        } else {
-          var pSub = clamp01((p - ACT0_END) / (1.0 - ACT0_END));
-          if (pSub < 0.28) {
-            st.setSubtitle('510050 冲高至 $3.04$ 时，认沽期权稳稳停在最大亏损底线 $-P_0 = -0.08$，拒绝像期货空头那样无限失血。');
-          } else if (pSub < 0.50) {
-            st.setSubtitle('K 线向下击穿行权价 $K = 2.80$ 触发枢纽铰链：弯折杆开始蓄力向上翘起，斜率 $|\\Delta_P|$ 加速变陡。');
-          } else if (pSub < 0.72) {
-            st.setSubtitle('标的下穿损益平衡点 $K - P_0 = 2.72$ 点燃零轴火花：认沽头寸正式跨过保费成本进入净盈利区！');
-          } else {
-            st.setSubtitle('暴跌至 $2.40$ 时，曲棍球棒 $\\max(K-S,0)-P_0$ 强力弹射至 $+0.32$，展现「上封顶、下加速」的非对称凸性。');
-          }
-        }
 
         var cam = null;
         if (typeof root.applyTrackCamera === 'function') {

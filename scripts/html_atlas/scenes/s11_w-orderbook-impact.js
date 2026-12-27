@@ -150,10 +150,33 @@
       { p: 1.00, cx: 360, cy: 210, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.212,
+        text: '现实交易从来不是零摩擦的。盘口上买一价（Bid-1）和卖一价（Ask-1）之间天然存在买卖价差，主动下单必须跨过半价差，成交价偏离中间价 $P_{\\text{mid}}$ 的损耗就是滑点，通常按基点度量：$1\\,\\text{bps} = 0.01\\%$，对 $1$ 亿元组合就是 $1$ 万元；日均成交额 $\\text{ADV}$ 则决定了盘口的承载上限。'
+      },
+      {
+        p0: 0.212, p1: 0.442,
+        text: '先看 $1$ 亿元常规对冲单入场：它只轻触买一表层，占日均成交额不到 $1\\%$，成交价紧贴中间价 $P_{\\text{mid}}$，单次滑点停留在 $1\\text{--}5$ 亿元的低冲击安全区。'
+      },
+      {
+        p0: 0.442, p1: 0.688,
+        text: '但如果把单笔委托放大到 $100$ 亿元市价砸盘，买一到买三的挂单会被逐档打穿，实际成交均价被强行往下拖，右图上的价格冲击点一路攀升。'
+      },
+      {
+        p0: 0.688, p1: 0.820,
+        text: '继续击穿买四、买五并越过 $10\\%\\,\\text{ADV}$ 流动性红线后，盘口深度迅速枯竭，冲击直接飙升到 $18.7\\,\\text{bps}$ 以上。'
+      },
+      {
+        p0: 0.820, p1: 1.010,
+        text: '盘口深度越往下越厚，积分出来就是经典的平方根冲击律 $\\Delta P \\propto \\sigma\\sqrt{Q/\\text{ADV}}$。哪怕对我们 $1$ 亿元组合，天天高频乱调仓也会被价差和滑点一点点啃光收益——所以我们必须显式建立交易成本项 $c_t$，在后续优化里管住换手。'
+      }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '盘口滑点与平方根冲击',
       height: 420,
       duration: 15.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
@@ -166,14 +189,6 @@
         // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.24
         // =====================================================================
         if (p < 0.24) {
-          if (p < 0.09) {
-            st.setSubtitle('盘口价梯：买一价 $\\text{Bid-1}$ 与卖一价 $\\text{Ask-1}$ 的均值构成中间价 $P_{\\text{mid}}$，主动下单必须跨过半价差。');
-          } else if (p < 0.16) {
-            st.setSubtitle('交易滑点以基点 $\\text{bps}$ 度量：$1\\,\\text{bps} = 0.01\\% = 10^{-4}$（$1$ 亿元交易 $1\\,\\text{bps}$ 约合 $1$ 万元）。');
-          } else {
-            st.setSubtitle('$\\text{ADV}$ 为近 $20$ 日日均成交额，衡量市场流动性承载上限，机构单日占比须严守 $10\\%$ 红线。');
-          }
-
           var act0Exit = 1 - easeOutCubic(seg(p, 0.214, 0.239));
           if (act0Exit <= 0.005) {
             cam.reset(ctx);
@@ -475,17 +490,6 @@
         // MAIN ANIMATION (p = 0.24..1.00 -> remapped cleanly to pm = 0.00..1.00)
         // =====================================================================
         var pm = clamp01((p - 0.24) / 0.76);
-
-        // Documentary subtitles synchronized to physical beats
-        if (pm < 0.29) {
-          st.setSubtitle('$1\\text{亿}$ 常规对冲单仅轻咬买一表层：成交价贴近中间价 $P_{\\text{mid}}$，滑点稳居 $1\\text{--}5\\text{亿}$ 低冲击安全区。');
-        } else if (pm < 0.60) {
-          st.setSubtitle('$100\\text{亿}$ 巨额市价单砸入盘口：逐档压扁买一至买三深度，成交价被强行向下拖拽，冲击点沿曲线攀升。');
-        } else if (pm < 0.78) {
-          st.setSubtitle('继续砸穿买四、买五并越过 $10\\%\\,\\text{ADV}$ 流动性红线：每多砸一档，盘口滑点急剧恶化！');
-        } else {
-          st.setSubtitle('盘口深度随价差线性增厚，积分即得平方根冲击律 $\\Delta P \\propto \\sigma\\sqrt{Q/\\text{ADV}}$：$1\\text{--}5\\text{亿}$ 低滑点，百亿级冲击爆发。');
-        }
 
         // =====================================================================
         // LAYOUT COORDINATES (World: 720 x 420, zoom = 1.0, ZERO cards/boxes)

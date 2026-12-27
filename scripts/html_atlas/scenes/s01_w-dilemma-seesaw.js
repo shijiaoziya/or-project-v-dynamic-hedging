@@ -262,21 +262,21 @@
       { p: 1.00, cx: 360, cy: 215, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.200, text: '先看八年实盘回测的起点：如果把 $1$ 亿元裸持 $510880$ 放着不管，$2018$ 年要硬吃 $-23.63\\%$ 的大跌，$2020$ 年疫情冲击再摔 $-17.05\\%$。' },
+      { p0: 0.200, p1: 0.380, text: '熬满八年到 $2026$ 年初，裸持净值能涨到 $' + endSpotVal.toFixed(2) + '\\text{亿}$，但夏普比率 $\\mathrm{SR}$——也就是每承受一单位波动换来的超额收益——只有 $0.412$，回撤实在太煎熬。' },
+      { p0: 0.380, p1: 0.580, text: '现在把动态对冲打开，看下方仓位子图：我们约定 $x_{\\text{fut}} \\le 0$ 表示做空股指期货、向下伸出蓝柱，$x_{\\text{put}} \\ge 0$ 表示买入认沽期权、向上伸出紫柱。' },
+      { p0: 0.580, p1: 0.800, text: '这套系统平时很克制：八年里有 $83.4\\%$ 的交易日完全零对冲休眠，只在 $16.6\\%$ 的高风险窗口精准出手，就把 $2020$ 年最大回撤从 $-17.05\\%$ 压到了 $-9.28\\%$。' },
+      { p0: 0.800, p1: 1.010, text: '八年跑完，$1$ 亿元稳步增长到 $' + endHedgedVal.toFixed(2) + '\\text{亿}$，比裸持多赚了 $' + deltaVStr + '\\text{亿}$，夏普比率从 $0.412$ 跃升至 $0.614$——收益与安全第一次不再冲突。' }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '一亿元的两难',
       height: 430,
       duration: 11.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.38) {
-          st.setSubtitle('八年裸持 $510880$ 底仓（$1.00\\text{亿} \\to ' + endSpotVal.toFixed(2) + '\\text{亿}$，$\\mathrm{SR}=0.412$）：虽能兑现长期复利，却必须硬扛 $2018$ 年 $-23.63\\%$ 与 $2020$ 年 $-17.05\\%$ 的剧烈回撤。');
-        } else if (p < 0.80) {
-          st.setSubtitle('叠加动态股指期货 $x_{\\text{fut}}$ 与看跌期权 $x_{\\text{put}}$ 护航：$2020$ 年回撤被压缩至 $-9.28\\%$，全年 $83.4\\%$ 时间零对冲休眠，仅在 $16.6\\%$ 危机日精准触发。');
-        } else {
-          st.setSubtitle('跨越 $2018$ 熊市、$2020$ 疫情、$2022\\text{--}23$ 震荡与 $2024$ 急跌，$1.00\\text{亿}$ 稳健增长至 $' + endHedgedVal.toFixed(2) + '\\text{亿}$（$\\mathrm{SR}=0.614$），终结“要收益还是要安全”的两难。');
-        }
 
         // Beat progress: Beat 1 (0.02..0.34) finishes 2026-03; Beat 2 (0.36..0.76) easeOutCubic keeps F1(0.18)->F2(0.55)->F3(0.90) strictly monotonic
         var spotProg = easeInOutCubic(seg(p, 0.02, 0.34));

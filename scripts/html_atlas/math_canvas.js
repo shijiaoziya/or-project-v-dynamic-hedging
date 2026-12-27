@@ -1069,6 +1069,7 @@
     var prevText = subEl._lastSubText;
     if (prevText === text) return subEl;
     subEl._lastSubText = text;
+    subEl.dataset.rawSub = text;
 
     if (!text) {
       subEl.style.display = 'none';

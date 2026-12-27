@@ -5261,6 +5261,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     var prevText = subEl._lastSubText;
     if (prevText === text) return subEl;
     subEl._lastSubText = text;
+    subEl.dataset.rawSub = text;
 
     if (!text) {
       subEl.style.display = 'none';
@@ -17624,21 +17625,21 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       { p: 1.00, cx: 360, cy: 215, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.200, text: '先看八年实盘回测的起点：如果把 $1$ 亿元裸持 $510880$ 放着不管，$2018$ 年要硬吃 $-23.63\\%$ 的大跌，$2020$ 年疫情冲击再摔 $-17.05\\%$。' },
+      { p0: 0.200, p1: 0.380, text: '熬满八年到 $2026$ 年初，裸持净值能涨到 $' + endSpotVal.toFixed(2) + '\\text{亿}$，但夏普比率 $\\mathrm{SR}$——也就是每承受一单位波动换来的超额收益——只有 $0.412$，回撤实在太煎熬。' },
+      { p0: 0.380, p1: 0.580, text: '现在把动态对冲打开，看下方仓位子图：我们约定 $x_{\\text{fut}} \\le 0$ 表示做空股指期货、向下伸出蓝柱，$x_{\\text{put}} \\ge 0$ 表示买入认沽期权、向上伸出紫柱。' },
+      { p0: 0.580, p1: 0.800, text: '这套系统平时很克制：八年里有 $83.4\\%$ 的交易日完全零对冲休眠，只在 $16.6\\%$ 的高风险窗口精准出手，就把 $2020$ 年最大回撤从 $-17.05\\%$ 压到了 $-9.28\\%$。' },
+      { p0: 0.800, p1: 1.010, text: '八年跑完，$1$ 亿元稳步增长到 $' + endHedgedVal.toFixed(2) + '\\text{亿}$，比裸持多赚了 $' + deltaVStr + '\\text{亿}$，夏普比率从 $0.412$ 跃升至 $0.614$——收益与安全第一次不再冲突。' }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '一亿元的两难',
       height: 430,
       duration: 11.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.38) {
-          st.setSubtitle('八年裸持 $510880$ 底仓（$1.00\\text{亿} \\to ' + endSpotVal.toFixed(2) + '\\text{亿}$，$\\mathrm{SR}=0.412$）：虽能兑现长期复利，却必须硬扛 $2018$ 年 $-23.63\\%$ 与 $2020$ 年 $-17.05\\%$ 的剧烈回撤。');
-        } else if (p < 0.80) {
-          st.setSubtitle('叠加动态股指期货 $x_{\\text{fut}}$ 与看跌期权 $x_{\\text{put}}$ 护航：$2020$ 年回撤被压缩至 $-9.28\\%$，全年 $83.4\\%$ 时间零对冲休眠，仅在 $16.6\\%$ 危机日精准触发。');
-        } else {
-          st.setSubtitle('跨越 $2018$ 熊市、$2020$ 疫情、$2022\\text{--}23$ 震荡与 $2024$ 急跌，$1.00\\text{亿}$ 稳健增长至 $' + endHedgedVal.toFixed(2) + '\\text{亿}$（$\\mathrm{SR}=0.614$），终结“要收益还是要安全”的两难。');
-        }
 
         // Beat progress: Beat 1 (0.02..0.34) finishes 2026-03; Beat 2 (0.36..0.76) easeOutCubic keeps F1(0.18)->F2(0.55)->F3(0.90) strictly monotonic
         var spotProg = easeInOutCubic(seg(p, 0.02, 0.34));
@@ -18849,10 +18850,18 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       ctx.restore();
     }
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.240, text: '刚才说到用上证50期货和 $510050$ 期权来对冲 $510880$，但这里有个大前提：现货和衍生品标的并不是同一只篮子，我们属于交叉对冲。' },
+      { p0: 0.240, p1: 0.420, text: '先看 $2018$ 到 $2020$ 年初：左边 $510880$ 几乎全是银行、交运和建筑，传统红利接近八成；右边 $510050$ 虽有近半银行，但消费医药已经占了超过两成。' },
+      { p0: 0.420, p1: 0.580, text: '时间推到 $2021$ 至 $2024$ 年，两只篮子越走越远：$510880$ 的煤炭与能源权重一路膨胀到两成多，而 $510050$ 则不断纳入科技与半导体龙头。' },
+      { p0: 0.580, p1: 0.780, text: '定格在 $2026$ 年：$510880$ 里传统高息板块高达 $87.9\\%$、科技权重为 $0\\%$；反观 $510050$，科技加消费已达 $41.1\\%$，两只各五十只成分股里真正重合的只有 $13$ 只。' },
+      { p0: 0.780, p1: 1.010, text: '成分不同步、行业在漂移，意味着两只指数不可能完全同涨同跌——这种不完全相关性就会带来实打实的基差风险，后续建模必须把跨品种风险正面算进去。' }
+    ];
+
     return root.createStudioStage(el, {
-      title: '两只篮子的成分',
       height: 480,
       duration: 10.0,
+      subtitles: SUBTITLES,
       buildControls: function (stage, st, renderNow) {
         var bar = document.createElement('div');
         bar.className = 's02-ctrl-bar';
@@ -18928,14 +18937,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 
         var trad880 = pct880.bank + pct880.coal + pct880.trans;
         var growth050 = pct050.tech + pct050.cons;
-
-        if (yrFloat < 2.5) {
-          st.setSubtitle('$' + curYr + '$ 年：510880 银行建筑为主，510050 金融消费双核驱动（科技仅 $' + pct050.tech.toFixed(1) + '\\%$）。');
-        } else if (yrFloat < 5.5) {
-          st.setSubtitle('$' + curYr + '$ 年结构演进：510880 煤炭交运扩张（传统红利 $' + trad880.toFixed(1) + '\\%$），510050 科技升至 $' + pct050.tech.toFixed(1) + '\\%$。');
-        } else {
-          st.setSubtitle('$' + curYr + '$ 年分化定格：510880 传统红利占 $' + trad880.toFixed(2) + '\\%$（科技 $' + pct880.tech.toFixed(2) + '\\%$），510050 科技+消费占 $' + growth050.toFixed(2) + '\\%$。');
-        }
 
         // Top row: Year pill + 6-sector legend + compact cross-hedge badge (kept >=42px clear of || button)
         var padX = 12;
@@ -19244,21 +19245,21 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       { p: 1.00, cx: 360, cy: 210, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.220, text: '路线图看清了，现在正式进入第一章的底层资产机制。拿高股息的 $510880$ 做回测，第一步就会踩到一个隐蔽的数据陷阱：除息日。' },
+      { p0: 0.220, p1: 0.360, text: '盯紧 $2021$ 年 $1$ 月 $18$ 日这一天：只看裸价走势，价格净值突然向下跳空 $-4.57\\%$，画面上像极了一场毫无征兆的暴跌。' },
+      { p0: 0.360, p1: 0.560, text: '但这其实是一场假暴跌——红利 $\\mathrm{ETF}$ 只是把真金白银的现金分红派发给了持有人。一旦把这笔分红加回来，当日真实收益反而是微涨 $+0.59\\%$。' },
+      { p0: 0.560, p1: 0.720, text: '把现金分红自动再投资后，上方红绿 $\\mathrm{K}$ 线展示的就是全收益复权口径 $\\mathrm{TR}$；此后它始终稳稳走在裸价净值上方，真实反映险资底仓的总回报。' },
+      { p0: 0.720, p1: 1.010, text: '看底部子图，单这一次分红就在两条净值之间撕开了 $+5.16\\%$ 的累积缺口。所以后面所有建模与八年回测，必须统一采用全收益净值 $N_t$，绝不能拿裸价误把分红当亏损。' }
+    ];
+
     return root.createStudioStage(el, {
-      title: '除息日的假暴跌',
       height: 420,
       duration: 10.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.36) {
-          st.setSubtitle('两套 K 线同归一至 $1.000$（2020-12-23），除息日裸价骤降 $-4.57\\%$（假暴跌），实为现金分红除权。');
-        } else if (p < 0.70) {
-          st.setSubtitle('现金分红自动再投资：全收益 K 线接力上行，除息日当日真实微涨 $+0.59\\%$，稳居价格净值上方。');
-        } else {
-          st.setSubtitle('底部累积除息缺口由 $0\\%$ 跃升至 $+5.16\\%$：回测必须使用全收益净值 $N_t$。');
-        }
 
         var cam = root.applyTrackCamera(ctx, w, h, 720, 420, keyframes, p);
         cam.apply(ctx);
@@ -19719,21 +19720,21 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       { p: 1.00, cx: 360, cy: 210, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.380, text: '看左边线性坐标：资产连续交替涨 $+20\\%$、跌 $-20\\%$，但 K 线像素高度却越走越短——先涨 $+20$、再跌 $-24$，六天后净值漂移到 $88.47$，简单百分比既不等高也无法直接相加。' },
+      { p0: 0.380, p1: 0.500, text: '切换到右边对数坐标 $\\ln P$：所有 $+20\\%$ 的阳线立刻变成完全等高的位移 $\\ln(1.2) \\approx +0.1823$，不再受基准价格高低影响。' },
+      { p0: 0.500, p1: 0.695, text: '同理，所有 $-20\\%$ 的阴线也严格等高，对应 $\\ln(0.8) \\approx -0.2231$——在对数尺度下，等比例涨跌就是等长位移，跌幅绝对值更大也解释了为何先涨后跌会净亏损。' },
+      { p0: 0.695, p1: 0.900, text: '更关键的是时间可加性：我们把前 $5$ 根 K 线的对数收益 $r_1 \\dots r_5$ 依次平移到右侧首尾相接，多日累计变动直接变成向量相加。' },
+      { p0: 0.900, p1: 1.010, text: '拼接终点与 $C_5$ 严丝合缝对齐：$\\ln(N_t / N_{t-5}) = \\sum r_k$。多日风险建模必须用对数收益而不是简单百分比，因为只有可加的日收益，才能把单日波动率与尾部情景准确聚合成五日风险。' }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '对数收益可相加',
       height: 420,
       duration: 11.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.38) {
-          st.setSubtitle('线性坐标下，交替 $+20\\%$ 与 $-20\\%$ 的 K 线像素高度逐日缩水（$+20$ vs $-24$），简单百分比无法直接相加。');
-        } else if (p < 0.70) {
-          st.setSubtitle('切换到对数坐标 $\\ln P$：所有 $+20\\%$ 阳线等高（$+0.1823$），所有 $-20\\%$ 阴线等高（$-0.2231$）——等比例即等高！');
-        } else {
-          st.setSubtitle('将连续 $5$ 根 K 线的对数位移 $r_1 \\dots r_5$ 首尾相接平移至右缘，终点像素级对齐 $C_0 \\to C_5$：$\\ln(N_t / N_{t-5}) = \\sum r_k$。');
-        }
 
         var cam = root.applyTrackCamera(ctx, w, h, 720, 420, keyframes, p);
         cam.apply(ctx);
@@ -20432,21 +20433,21 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       { p: 1.00, cx: 360, cy: 210, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.340, text: '做空股指期货对冲听起来很直接，但红利 $510880$ 没有专属期货，实盘只能跨品种做空上证 50 股指期货（对应 $510050$ 的 $\\text{IH}$ 合约）；$12\\%$ 保证金机制下，$1,200$ 万就能撬动 $1.00$ 亿名义空头，杠杆高达 $8.3\\times$。' },
+      { p0: 0.340, p1: 0.540, text: '一旦市场风格切换，跨品种基差就会反向漂移：左边保证金账户退居侧栏，右边 $510050$ 与 $510880$ 开始劈叉，现货和空头两边同时承压。' },
+      { p0: 0.540, p1: 0.680, text: '当上证 50 上涨 $+10\\%$（$\\text{IH}$ 空头巨亏）、红利反跌 $-8\\%$（现货亏损）时，$-18\\%$ 的基差双亏瞬间抽干保证金，账户可用比例跌穿 $4\\%$ 追保红线。' },
+      { p0: 0.680, p1: 0.860, text: '期货空头一旦穿仓就会被强行平仓，在最差的价位把浮亏变成实亏；相比之下，买入看跌期权把最大亏损封顶在前期权利金，天然具备限损底线、永不触发强平。' },
+      { p0: 0.860, p1: 1.010, text: '跨品种基差风险只是期货对冲的第一道坎——哪怕标的完全匹配，做空期货还要面对定价贴水带来的持续损耗。接下来我们从连续复利出发，拆解期货理论定价与贴水成本的根源。' }
+    ];
+
     return root.createStudioStage(el, {
-      title: '做空与基差漂移',
       height: 420,
       duration: 11.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.34) {
-          st.setSubtitle('红利 $510880$ 无期货，被迫借道做空上证50（$510050$）；期货仅需 $12\\%$ 保证金（$1,200$ 万撬动 $1.00$ 亿，$8.3\\times$ 杠杆）。');
-        } else if (p < 0.68) {
-          st.setSubtitle('风格分化时基差反向漂移：$510050$ 上涨 $+10\\%$（空头亏）同时 $510880$ 下跌 $-8\\%$（现货亏），$-18\\%$ 双亏直接抽干保证金跌破追保红线！');
-        } else {
-          st.setSubtitle('保证金穿仓触发强平；反观买入看跌期权，最大亏损锁定为保费封顶的限损底线，永不爆仓。');
-        }
 
         var cam = root.applyTrackCamera(ctx, w, h, 720, 420, keyframes, p);
         cam.apply(ctx);
@@ -20851,21 +20852,21 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       { p: 1.00, cx: 360, cy: 200, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.210, text: '假设年化无风险利率 $r = 4\\%$，本金 $1$ 元存一年。按年计息 $n=1$ 到期为 $1.040000$；把计息频率细分为半年 $n=2$ 再到季度 $n=4$，阶梯逐级抬升至 $1.040604$。' },
+      { p0: 0.210, p1: 0.460, text: '继续细分到 $n=8, 16, 64$，直到对应一年约 $252$ 个交易日的日复利 $n=252$，本息和收敛到 $1.040807$，增长幅度已经越来越小。' },
+      { p0: 0.460, p1: 0.660, text: '当计息次数 $n \\to \\infty$ 时，离散阶梯平滑过渡为金色连续曲线 $e^{0.04\\tau}$。在 $\\tau = 1.0$ 处放大对比：日复利 $n=252$ 与连续复利 $e^{0.04} = 1.040811$ 仅差 $0.000004$，实盘定价完全可以用连续复利近似。' },
+      { p0: 0.660, p1: 0.805, text: '连续复利还有一项极佳的数学性质：把一年拆成前段 $\\tau_1 = 0.4$ 年和后段 $\\tau_2 = 0.6$ 年，两段分别对应独立复利乘子 $e^{r\\tau_1}$ 与 $e^{r\\tau_2}$。' },
+      { p0: 0.805, p1: 1.010, text: '把后段蓝弧平移接在前段金弧末端，两段乘子直接合并为 $e^{r\\tau_1} \\cdot e^{r\\tau_2} = e^{r(\\tau_1+\\tau_2)}$。正因为指数可加，期货与期权在跨期定价和展期折现时才能严密衔接。' }
+    ];
+
     return root.createStudioStage(el, {
-      title: '连续复利的极限',
       height: 400,
       duration: 10.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.38) {
-          st.setSubtitle('离散计息从 $n=1$ 连续细分为 $n=2 \\to 4 \\to 8 \\to 16 \\to 64$，水平阶梯物理分裂并逐级抬升。');
-        } else if (p < 0.68) {
-          st.setSubtitle('细分至 $n=252 \\to \\infty$ 时阶梯融化为金色连续曲线 $e^{0.04\\tau}$，$\tau=1.0$ 放大卡尺标出 $0.000004$ 极限差。');
-        } else {
-          st.setSubtitle('连续复利满足指数可加性：$\\tau_1=0.4\\text{年}$ 乘子 $e^{r\\tau_1}$ 与 $\\tau_2=0.6\\text{年}$ 乘子 $e^{r\\tau_2}$ 首尾相接为 $e^{r(\\tau_1+\\tau_2)}$。');
-        }
 
         var cam = root.applyTrackCamera(ctx, w, h, 720, 400, keyframes, p);
         cam.apply(ctx);
@@ -21603,21 +21604,21 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       { p: 1.00, cx: 360, cy: 205, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.220, text: '按无套利连续复利定价，期货理论价应高于现货，等于 $F = S e^{r\\tau}$。但 A 股融券做空受限、机构套保空单集中加上分红预期，把上证 50 期货（$\\text{IH}$）长期压在现货下方——现货在 $3.00$ 窄幅震荡，近月期货却以 $F_0 = 2.9895$ 开出，形成 $-0.35\\%$ 的常态贴水。' },
+      { p0: 0.220, p1: 0.445, text: '临近到期日 $T$，交割机制强制期货价格向现货 $3.00$ 收敛。空头当初在 $2.9895$ 折价卖出、到期被迫在 $3.00$ 平仓，哪怕现货一动不动，单月也要凭空承担 $-0.35\\%$（每亿元亏损 $35$ 万）的收敛失血。' },
+      { p0: 0.445, p1: 0.720, text: '把单月收敛折叠成「$\\times 12$ 月」换月链：只要维持长期对冲，每个月展期都要再经历一次 $-0.35\\%/\\text{月}$ 的锯齿收敛，把组合净值一阶阶向下拉低。' },
+      { p0: 0.720, p1: 0.915, text: '要注意区分常态与极端：这里演示的是月均 $-0.35\\%$ 的平均贴水损耗，一年下来已落入 $-3\\% \\sim -5\\%$ 的年化失血带；若遭遇悲观情绪引发的深度贴水压力（单月可达 $-1.00\\%$），空头展期拖累还会成倍扩大。' },
+      { p0: 0.915, p1: 1.010, text: '全年 $12$ 个月走完，累计贴水失血定格在 $-4.2\\%$。期货空头既有线性亏损风险，又要忍受长期贴水损耗——有没有一种工具，上涨时亏得有限、下跌时又能加速保护？接下来看期权。' }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '贴水收敛的失血',
       height: 410,
       duration: 11.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.24) {
-          st.setSubtitle('510050 现货在 $3.00$ 窄幅震荡，近月期货却折价开在 $F_0 = 2.9895$（贴水 $-0.35\\%$），被压在理论价 $F = S e^{r\\tau}$ 下方。');
-        } else if (p < 0.52) {
-          st.setSubtitle('临近到期日 $T$，交割机制迫使期货从 $2.9895$ 向上收敛至 $3.00$：空头「卖 $2.9895$ $\\to$ 迫买 $3.00$」，单月失血 $-0.35\\%$（$-35$ 万）。');
-        } else {
-          st.setSubtitle('将单月收敛缩进全年 $12$ 个月换月链：每月贴水 $-0.35\\%$ 向上收敛，红滴逐月敲低净值阶梯，全年累计失血 $-4.2\\%$（$-3\\% \\sim -5\\%$）。');
-        }
 
         var cam = root.applyTrackCamera(ctx, w, h, 720, 410, keyframes, p);
         cam.apply(ctx);
@@ -22726,31 +22727,23 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     var kCrossIdx = findFirstCrossBelow(CANDLES_510050, K, 12);
     var beCrossIdx = findFirstCrossBelow(CANDLES_510050, BE, kCrossIdx);
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.210, text: '期货空头是笔直的线性损益，既怕踏空追保、又有长期贴水损耗；换成买入 $510050$ 平值认沽期权，损益曲线就在行权价 $K = 2.80$ 处折弯——前期付一笔权利金 $P_0 = 0.08$，到期净损益为 $\\Pi_T = \\max(K - S_T, 0) - P_0$，而未到期时的盯市（$\\text{MTM}$）光滑曲线呈现出天然凸性，斜率 $\\Delta_P = \\partial P / \\partial S \\in [-1, 0]$ 会随行情动态变化。' },
+      { p0: 0.210, p1: 0.390, text: '把这套结构接入实盘行情：当 $510050$ 一路冲高至 $3.04$ 时，虚线代表的期货空头持续放大亏损，但认沽期权稳稳停在最大亏损底线 $-P_0 = -0.08$，上涨风险被彻底封顶。' },
+      { p0: 0.390, p1: 0.610, text: '随后标的拐头向下，一举击穿行权价 $K = 2.80$ 触发折弯枢纽：保护曲线开始向上发力，盯市曲线的切线斜率 $|\\Delta_P|$ 迅速变陡，下跌对冲力度自动加大。' },
+      { p0: 0.610, p1: 0.700, text: '继续下穿损益平衡点 $K - P_0 = 2.72$，零轴火花瞬间点亮——期权赔付正式覆盖权利金成本，头寸跨入净盈利区间。' },
+      { p0: 0.700, p1: 1.010, text: '极端下跌至 $2.40$ 时，保护收益一路冲高至 $+0.32$，$|\\Delta_P|$ 逼近 $1.00$。这种「上涨亏损封顶、下跌加速补偿」的非对称凸性，正是期权对冲区别于期货的核心价值。' }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '会弯的保护线',
       height: 430,
       duration: 15.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
         var ACT0_END = 0.24;
-
-        // Documentary subtitles (zero backticks, clean KaTeX inline math)
-        if (p < ACT0_END) {
-          st.setSubtitle('欧式认沽期权：行权价 $K = 2.80$、权利金 $P_0 = 0.08$，到期净损益 $\\Pi_T = \\max(K - S_T, 0) - P_0$，一阶敏感度 $\\Delta_P = \\partial P / \\partial S \\in [-1, 0]$。');
-        } else {
-          var pSub = clamp01((p - ACT0_END) / (1.0 - ACT0_END));
-          if (pSub < 0.28) {
-            st.setSubtitle('510050 冲高至 $3.04$ 时，认沽期权稳稳停在最大亏损底线 $-P_0 = -0.08$，拒绝像期货空头那样无限失血。');
-          } else if (pSub < 0.50) {
-            st.setSubtitle('K 线向下击穿行权价 $K = 2.80$ 触发枢纽铰链：弯折杆开始蓄力向上翘起，斜率 $|\\Delta_P|$ 加速变陡。');
-          } else if (pSub < 0.72) {
-            st.setSubtitle('标的下穿损益平衡点 $K - P_0 = 2.72$ 点燃零轴火花：认沽头寸正式跨过保费成本进入净盈利区！');
-          } else {
-            st.setSubtitle('暴跌至 $2.40$ 时，曲棍球棒 $\\max(K-S,0)-P_0$ 强力弹射至 $+0.32$，展现「上封顶、下加速」的非对称凸性。');
-          }
-        }
 
         var cam = null;
         if (typeof root.applyTrackCamera === 'function') {
@@ -23747,10 +23740,33 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     miniMinP -= miniPad;
     miniMaxP += miniPad;
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.210,
+        text: '期权定价的基石是 Black–Scholes（简称 BS）定价公式：正向把波动率 $\\sigma$ 代入公式算出理论价 $P_{\\text{BS}}$；反过来，从市场真实报价 $P_{\\text{mkt}}$ 倒推出的隐含波动率（IV）$\\sigma_{\\text{IV}}$，就是全市场对未来风险的实时恐慌指标——因为 $\\mathcal{V} = \\partial P_{\\text{BS}}/\\partial\\sigma > 0$，曲线严格单调递增，反解必定唯一。'
+      },
+      {
+        p0: 0.210, p1: 0.405,
+        text: '把 $P_{\\text{BS}}(\\sigma)$ 完整画在坐标系里，它从原点一路单调抬升；当市场报出 $P_{\\text{mkt}} = 0.0790$ 时，只需从纵轴水平射出一条目标线，它与曲线的唯一交点横坐标就是我们要找的 $\\sigma_{\\text{IV}}$。'
+      },
+      {
+        p0: 0.405, p1: 0.580,
+        text: '实际数值求解分两步：先用二分法卡尺把搜索区间 $[a, b]$ 从 $[1\\%, 100\\%]$ 逐次折半夹逼，保证解绝对不跑偏，只是线性收敛速度偏慢。'
+      },
+      {
+        p0: 0.580, p1: 0.808,
+        text: '再切入牛顿切线法：从初值 $\\sigma_0 = 62\\%$ 沿曲线真实斜率 $\\mathcal{V}_P(\\sigma_0)$ 发射切线直击 $P_{\\text{mkt}}$，仅仅两步迭代就二次收敛并锁死 $\\sigma_{\\text{IV}} = 20.00\\%$。'
+      },
+      {
+        p0: 0.808, p1: 1.010,
+        text: '看左上角 $510050$ 突发暴跌时发生了什么：恐慌买保需求把认沽报价从 $0.0790$ 直接推高到 $' + P_PANIC.toFixed(4) + '$，沿着单调曲线反解出的 $\\sigma_{\\text{IV}}$ 瞬间飙升至 $' + (SIG_PANIC * 100).toFixed(2) + '\\%$——这就是隐含波动率捕捉市场恐慌的完整机制。'
+      }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '反解隐含波动率',
       height: 430,
       duration: 16.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, W, H, t, p, stage) {
         // Dark slate background
         ctx.fillStyle = C.bg;
@@ -23761,14 +23777,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.24
         // =====================================================================
         if (p < 0.24) {
-          if (p < 0.05) {
-            stage.setSubtitle('正向 BS 定价：已知波动率 $\\sigma$ 与合约参数 $(S,K,\\tau,r_f)$，代入公式直接算出理论价 $P_{\\text{BS}}$。');
-          } else if (p < 0.10) {
-            stage.setSubtitle('反解隐含波动率：市场先给出真实报价 $P_{\\text{mkt}}$，需要反向求解市场隐含的波动率 $\\sigma_{\\text{IV}}$。');
-          } else {
-            stage.setSubtitle('因 Vega 恒正 $\\mathcal{V} = \\partial P_{\\text{BS}}/\\partial \\sigma > 0$，定价曲线严格单调递增，保证反解 $\\sigma_{\\text{IV}}$ 唯一存在。');
-          }
-
           var act0Exit = 1 - easeOutCubic(seg(p, 0.212, 0.239));
           if (act0Exit <= 0.005) return;
 
@@ -23965,17 +23973,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // =====================================================================
         var pm = seg(p, 0.24, 1.00);
         var mainIn = easeOutCubic(seg(p, 0.24, 0.268));
-
-        // Narrative subtitles synchronized with physical beats
-        if (pm < 0.22) {
-          stage.setSubtitle('因 $\\mathcal{V}_P = \\partial P/\\partial\\sigma > 0$，$P_{\\text{BS}}(\\sigma)$ 严格单调递增；市场报价 $P_{\\text{mkt}} = 0.0790$ 从纵轴水平射向曲线。');
-        } else if (pm < 0.50) {
-          stage.setSubtitle('第一步「二分卡尺」：$[a,b]$ 从 $[1\\%, 100\\%]$ 逐次折半夹逼，稳健锁死解区间但线性收敛较慢。');
-        } else if (pm < 0.76) {
-          stage.setSubtitle('第二步「牛顿切线」：从 $\\sigma_0 = 62\\%$ 沿斜率 $\\mathcal{V}_P(\\sigma_0)$ 向左下发射切线直击 $P_{\\text{mkt}}$，极速二次收敛至 $\\sigma_{\\text{IV}} = 20.00\\%$。');
-        } else {
-          stage.setSubtitle('左上暴跌冲击引爆买保需求：期权报价跃升至 $' + P_PANIC.toFixed(4) + '$，将 $\\sigma_{\\text{IV}}$ 瞬间推向右方恐慌高位 $' + (SIG_PANIC * 100).toFixed(2) + '\\%$！');
-        }
 
         ctx.save();
         ctx.globalAlpha = mainIn;
@@ -24870,10 +24867,29 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       { K: 3.30, tag: '实值', prem: '0.3011', color: C.down, isHero: false, delay: 0.90, calloutY: 0.3011, calloutOffsetY: -14 }
     ];
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.210,
+        text: '选认沽期权先看行权价：上方三条曲线分别是虚值（$K=2.70$）、平值（$K=3.00$）和实值（$K=3.30$）。实值保费高达 $0.3011$ 太贵，虚值虽然只要 $0.0050$ 但离现价太远、小跌根本不赔付。'
+      },
+      {
+        p0: 0.210, p1: 0.445,
+        text: '盯住曲线上滑动的金色切线：它的斜率叫 $\\Delta$（Delta），表示标的价格每变动 $1$ 元，期权赚多少钱；标的一旦往下跌，这条切线越变越陡，说明期权赔付不是匀速线性，而是在暴跌中自动提速。'
+      },
+      {
+        p0: 0.445, p1: 0.750,
+        text: '把切线斜率的变化快慢画到下方，就是二阶导数凸性 $\\Gamma$（Gamma）——它衡量“越跌赚得越快”的加速度。平值期权恰好在现价 $S=3.00$ 处顶出最高峰 $\\Gamma_{\\max} = 1.9225$，暴跌启动瞬间就能立刻发力。'
+      },
+      {
+        p0: 0.750, p1: 1.010,
+        text: '别忘了上一幕的 $\\mathcal{V}$（Vega）——市场大跌时恐慌推高隐含波动率，期权本身还会额外涨价。平值认沽只需 $2.63\\%$ 保费，却能同时吃满 $\\Gamma$ 的下跌加速与 Vega 的恐慌溢价，性价比最高。'
+      }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '平值期权凸性峰值',
       height: 430,
       duration: 10.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, W, H, t, p, stage) {
         // Background
         ctx.fillStyle = C.bg;
@@ -24900,17 +24916,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         }
         function mapYG(val) {
           return botBot - (val / G_MAX) * botH;
-        }
-
-        // Subtitles synced to physical beats
-        if (t < 2.2) {
-          stage.setSubtitle('比较虚值 ($K=2.70$)、平值 ($K=3.00$) 与实值 ($K=3.30$) 认沽期权的权利金曲线。');
-        } else if (t < 5.2) {
-          stage.setSubtitle('切线探针扫过 $S=2.60\\to 3.40$：平值斜率在 $S=3.00$ 处急剧弯曲，实时挤出最大凸性峰。');
-        } else if (t < 7.6) {
-          stage.setSubtitle('下方凸性曲线显示：平值期权在现价 $S=3.00$ 处拥有最高 $\\Gamma_{\\max} = 1.9225$。');
-        } else {
-          stage.setSubtitle('平值认沽仅需 $2.63\\%$ 保费，却在现价附近提供最强的加速凸性保护。');
         }
 
         // ---------------------------------------------------------------------
@@ -25467,10 +25472,33 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       { p: 1.00, cx: 360, cy: 210, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.212,
+        text: '现实交易从来不是零摩擦的。盘口上买一价（Bid-1）和卖一价（Ask-1）之间天然存在买卖价差，主动下单必须跨过半价差，成交价偏离中间价 $P_{\\text{mid}}$ 的损耗就是滑点，通常按基点度量：$1\\,\\text{bps} = 0.01\\%$，对 $1$ 亿元组合就是 $1$ 万元；日均成交额 $\\text{ADV}$ 则决定了盘口的承载上限。'
+      },
+      {
+        p0: 0.212, p1: 0.442,
+        text: '先看 $1$ 亿元常规对冲单入场：它只轻触买一表层，占日均成交额不到 $1\\%$，成交价紧贴中间价 $P_{\\text{mid}}$，单次滑点停留在 $1\\text{--}5$ 亿元的低冲击安全区。'
+      },
+      {
+        p0: 0.442, p1: 0.688,
+        text: '但如果把单笔委托放大到 $100$ 亿元市价砸盘，买一到买三的挂单会被逐档打穿，实际成交均价被强行往下拖，右图上的价格冲击点一路攀升。'
+      },
+      {
+        p0: 0.688, p1: 0.820,
+        text: '继续击穿买四、买五并越过 $10\\%\\,\\text{ADV}$ 流动性红线后，盘口深度迅速枯竭，冲击直接飙升到 $18.7\\,\\text{bps}$ 以上。'
+      },
+      {
+        p0: 0.820, p1: 1.010,
+        text: '盘口深度越往下越厚，积分出来就是经典的平方根冲击律 $\\Delta P \\propto \\sigma\\sqrt{Q/\\text{ADV}}$。哪怕对我们 $1$ 亿元组合，天天高频乱调仓也会被价差和滑点一点点啃光收益——所以我们必须显式建立交易成本项 $c_t$，在后续优化里管住换手。'
+      }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '盘口滑点与平方根冲击',
       height: 420,
       duration: 15.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
@@ -25483,14 +25511,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.24
         // =====================================================================
         if (p < 0.24) {
-          if (p < 0.09) {
-            st.setSubtitle('盘口价梯：买一价 $\\text{Bid-1}$ 与卖一价 $\\text{Ask-1}$ 的均值构成中间价 $P_{\\text{mid}}$，主动下单必须跨过半价差。');
-          } else if (p < 0.16) {
-            st.setSubtitle('交易滑点以基点 $\\text{bps}$ 度量：$1\\,\\text{bps} = 0.01\\% = 10^{-4}$（$1$ 亿元交易 $1\\,\\text{bps}$ 约合 $1$ 万元）。');
-          } else {
-            st.setSubtitle('$\\text{ADV}$ 为近 $20$ 日日均成交额，衡量市场流动性承载上限，机构单日占比须严守 $10\\%$ 红线。');
-          }
-
           var act0Exit = 1 - easeOutCubic(seg(p, 0.214, 0.239));
           if (act0Exit <= 0.005) {
             cam.reset(ctx);
@@ -25792,17 +25812,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // MAIN ANIMATION (p = 0.24..1.00 -> remapped cleanly to pm = 0.00..1.00)
         // =====================================================================
         var pm = clamp01((p - 0.24) / 0.76);
-
-        // Documentary subtitles synchronized to physical beats
-        if (pm < 0.29) {
-          st.setSubtitle('$1\\text{亿}$ 常规对冲单仅轻咬买一表层：成交价贴近中间价 $P_{\\text{mid}}$，滑点稳居 $1\\text{--}5\\text{亿}$ 低冲击安全区。');
-        } else if (pm < 0.60) {
-          st.setSubtitle('$100\\text{亿}$ 巨额市价单砸入盘口：逐档压扁买一至买三深度，成交价被强行向下拖拽，冲击点沿曲线攀升。');
-        } else if (pm < 0.78) {
-          st.setSubtitle('继续砸穿买四、买五并越过 $10\\%\\,\\text{ADV}$ 流动性红线：每多砸一档，盘口滑点急剧恶化！');
-        } else {
-          st.setSubtitle('盘口深度随价差线性增厚，积分即得平方根冲击律 $\\Delta P \\propto \\sigma\\sqrt{Q/\\text{ADV}}$：$1\\text{--}5\\text{亿}$ 低滑点，百亿级冲击爆发。');
-        }
 
         // =====================================================================
         // LAYOUT COORDINATES (World: 720 x 420, zoom = 1.0, ZERO cards/boxes)
@@ -26754,23 +26763,32 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       { p: 1.00, cx: 360, cy: 215, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.300,
+        text: '期权是有到期日的，时间价值大致按 $\\sqrt{\\tau}$ 衰减，它的时间损耗率 Theta 按 $1/\\sqrt{\\tau}$ 增长——越靠近到期日跌得越猛，最后 $5$ 个交易日会形成陡峭的 Theta 悬崖。因此我们定下硬规则：在到期前 $5$ 天（$T\\text{-}5$）强制展期，绝不扛到最后。'
+      },
+      {
+        p0: 0.300, p1: 0.475,
+        text: '在模型里，我们用集合 $\\mathcal{R}$ 标记所有换月日。看左下角：在普通交易日 $t \\notin \\mathcal{R}$，昨天的衍生品持仓直接平滑延续，有效底仓 $x^{\\text{eff}} = x_{t-1}$，不需要额外换约损耗。'
+      },
+      {
+        p0: 0.475, p1: 0.700,
+        text: '一旦进入右下角的强制换月日 $t \\in \\mathcal{R}$，旧合约在 $T\\text{-}5$ 必须强制平仓，有效底仓瞬间归零 $x^{\\text{eff}} = 0$，把所有近月合约清干净。'
+      },
+      {
+        p0: 0.700, p1: 1.010,
+        text: '平旧仓的同时扣除一笔显式换仓成本 $-c_t |x_{t-1}|$，随后按当日现价 $K_{\\text{new}} = S_t$ 重新建起次月平值新约。这套 $T\\text{-}5$ 展期机制让我们既避开了到期前的剧烈时间损耗，又把换月摩擦真实记进了账本。'
+      }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: 'T-5 强制展期',
       height: 430,
       duration: 11.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.28) {
-          st.setSubtitle('临近到期最后 $5$ 天，时间价值按 $1/\\sqrt{\\tau}$ 加速坍塌形成 $T\\text{-}5$ 悬崖，必须提前接力展期。');
-        } else if (p < 0.54) {
-          st.setSubtitle('正常交易日 ($t \\notin \\mathcal{R}$)：持仓沿时间轴平滑延续，$x^{\\text{eff}} = x_{t-1}$，零换仓损耗。');
-        } else if (p < 0.76) {
-          st.setSubtitle('$T\\text{-}5$ 强制换月日 ($t \\in \\mathcal{R}$)：旧约持仓垂直归零 $x^{\\text{eff}} = 0$，并剥离换仓摩擦 $-c_t |x_{t-1}|$。');
-        } else {
-          st.setSubtitle('扣除成本后，立即在 $T\\text{-}5$ 按新价 $K_{\\text{new}}=S_t$ 向上建起次月新约，平滑跨越到期悬崖。');
-        }
 
         var cam = root.applyTrackCamera(ctx, w, h, 720, 430, keyframes, p);
         cam.apply(ctx);
@@ -27598,24 +27616,36 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       { p: 1.00, cx: worldW * 0.5, cy: worldH * 0.5, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.295,
+        text: '先看上方真实历史行情：$2020$ 年 $2$ 月 $3$ 日疫情开盘日，红利 ETF（$510880$）单日暴跌 $-8.58\\%$，上证50（$510050$）同跌 $-7.01\\%$ 且隐含波动率从 $15\\%$ 冲上 $38\\%$。为了把账算清楚，下方我们用一个标准暴跌算例拆解：假设红利现货单日下跌 $h = -4.50\\%$，对 $1$ 亿元底仓就是直亏 $450$ 万元。'
+      },
+      {
+        p0: 0.295, p1: 0.490,
+        text: '第一步由上证50股指期货空头顶上：配置 $x_{\\text{fut}} = -0.40$，当标的下跌 $-5\\%$ 时，空头线性赚回 $+2.00\\%$，直接把亏损从深谷往上托起 $200$ 万元。'
+      },
+      {
+        p0: 0.490, p1: 0.720,
+        text: '第二步由平值认沽期权接力：配置 $x_{\\text{put}} = +0.20$，在下跌加速和恐慌波动率飙升的双重推动下，再向上抬升 $+0.70\\%$，多挽回 $70$ 万元。'
+      },
+      {
+        p0: 0.720, p1: 0.900,
+        text: '把现货收益 $h$ 和衍生品对冲收益矩阵 $\\Sigma x$ 合起来，就是整个组合的线性损益公式 $W = h + \\Sigma x$：本例净损益收窄到 $-1.80\\%$（$-180$ 万元），硬生生挽回 $270$ 万元、削减 $60\\%$ 的暴跌亏损。'
+      },
+      {
+        p0: 0.900, p1: 1.010,
+        text: '至此，第一章的工具与账本都建好了，但明天市场到底会怎么走？接下来进入第二章：波动率预测与 300 条情景生成。'
+      }
+    ];
+
     return root.createStudioStage(el, {
-      title: '暴跌中的救援',
       height: 430,
       duration: 10.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        // Narrative subtitles aligned to beats
-        if (p < 0.30) {
-          st.setSubtitle('危机爆发（$2020\\text{-}02\\text{-}03$）：$510880$ 与 $510050$ 同步暴跌，红利底仓重锤直坠 $h = -4.50\\%$（$-450$ 万）。');
-        } else if (p < 0.50) {
-          st.setSubtitle('借道做空上证50期货（$x_{\\text{fut}}=-0.40$）：线性配重块从谷底向上托举 $+2.00\\%$（$+200$ 万）。');
-        } else if (p < 0.72) {
-          st.setSubtitle('叠加平值认沽期权（$x_{\\text{put}}=+0.20$）：暴跌中 $\\Gamma$ 与 IV 共振点火，凸性助推器再抬升 $+0.70\\%$（$+70$ 万）。');
-        } else {
-          st.setSubtitle('最终组合净损益 $W = h + \\Sigma x = -1.80\\%$（$-180$ 万），成功挽回 $+270$ 万，削减 $60\\%$ 暴跌亏损！');
-        }
 
         var cam = applyCamSafe(ctx, w, h, worldW, worldH, keyframes, p);
         cam.apply(ctx);
@@ -55506,6 +55536,15 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     ctx.restore();
   }
 
+  var SUBTITLES = [
+    { p0: 0.000, p1: 0.180, text: '承接刚才中国人寿的 $1$ 亿元配置：为了吃稳低利率下的高股息息差，险资通常把 $510880$ 计入 $\\mathrm{FVOCI}$——按其他综合收益计量，浮亏不直接进利润表，但一旦卖出就会立刻兑现损益。' },
+    { p0: 0.180, p1: 0.300, text: '第二道锁来自央行 $\\mathrm{SFISF}$ 互换便利：机构拿红利 $\\mathrm{ETF}$ 底仓质押融资，政策明确要求质押标的长期锁仓、不得随意减持。' },
+    { p0: 0.300, p1: 0.460, text: '底仓被两把硬锁固定住，市场却不会手软：回到 $2018$ 年单边熊市，$510880$ 一路下挫，最大回撤达到 $-23.63\\%$。' },
+    { p0: 0.460, p1: 0.590, text: '大跌来了，传统直觉是砍仓止损；可强行卖出现货在制度和会计上根本行不通，这 $1$ 亿元底仓只能留在场内硬扛。' },
+    { p0: 0.590, p1: 0.760, text: '既然底仓不能动，破局办法就是体外对冲：我们在底仓外挂上两件衍生品工具——做空 $\\mathrm{IH}$ 上证50股指期货，再搭配买入 $510050$ 平值认沽期权。' },
+    { p0: 0.760, p1: 1.010, text: '这套外挂组合既能挡住暴跌冲击，占用的保证金也只有 $11.5\\%$，远低于 $30\\%$ 的风控上限，同时不碰现货底仓、股息照收不误。' }
+  ];
+
   // ---------------------------------------------------------------------------
   // Scene Registration
   // ---------------------------------------------------------------------------
@@ -55515,19 +55554,10 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     var crashCandles = build2018CrashCandles(data);
 
     return root.createStudioStage(el, {
-      title: '政策与会计锁仓：为何现货不能卖',
       height: WORLD_H,
       duration: 12.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
-        // Concise verified single-line subtitles across the 3 beats
-        if (p < 0.28) {
-          st.setSubtitle('2023.01 $\\mathrm{FVOCI}$ 与 2024.10 $\\mathrm{SFISF}$（$5{,}000\\text{亿}$，12月 $+550\\text{亿}$）双锁落下：$1.00\\text{亿}$ $510880$ 底仓只收息、不可卖。');
-        } else if (p < 0.58) {
-          st.setSubtitle('2018 熊市 $510880$ 暴跌 $-23.63\\%$ 袭来：强行“卖出”剪切撞上钢锁瞬间崩碎，现货根本卖不掉。');
-        } else {
-          st.setSubtitle('体外加装可拆卸 $\\mathrm{IH}+\\text{平值认沽}$ 护盾（保证金仅 $11.5\\%\\le 30\\%$）：偏转暴跌冲击，金库照常派息。');
-        }
-
         // Smooth tweenTransform vault shift from Beat 1 center (360) -> Beat 2/3 right (500)
         var shiftProg = seg(p, 0.28, 0.39);
         var fromRect = { x: 360, y: 226, w: 56, h: 56 };
@@ -56803,6 +56833,16 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     }
   }
 
+  var SUBTITLES = [
+    { p0: 0.000, p1: 0.110, text: '在展开具体公式前，先预览整套系统每天下午 $15{:}00$ 收盘后的四站路线图：第一站读入当日行情与最新持仓，先过临近到期的换月检查。' },
+    { p0: 0.110, p1: 0.240, text: '第二站预判未来波动并生成 $300$ 条情景走势，同步估算出期货和期权在每条情景下的对应盈亏。' },
+    { p0: 0.240, p1: 0.440, text: '第三站交给鲁棒优化算仓位，但下单前必须过一道静摩擦门槛：平静日风险很低，系统直接走绿色休眠通道跳过交易，省下无谓的手续费。' },
+    { p0: 0.440, p1: 0.580, text: '切换到 $2024$ 年秋天的剧烈波动危机日：收盘行情大幅震荡，中央指针立刻冲破静摩擦门槛，正式唤醒对冲引擎。' },
+    { p0: 0.580, p1: 0.710, text: '危机信号传入第二站，波动预判瞬间抬升，$300$ 条未来情景大幅张开，定价齿轮同步重算衍生品的尾部保护价值。' },
+    { p0: 0.710, p1: 0.840, text: '紧接着第三站鲁棒优化迅速出结果：蓝色 $\\mathrm{IH}$ 期货空头与紫色认沽期权多头同步长出实盘下单仓位，按风险配比精准发单。' },
+    { p0: 0.840, p1: 1.010, text: '最后在第四站盘后算账：当日净值稳步升至 $1.014\\text{亿}$，保证金占用仅 $5.43\\%$，远低于 $30\\%$ 风控上限，随后无缝交接给下一个交易日。' }
+  ];
+
   // ---------------------------------------------------------------------------
   // Studio Scene Registration
   // ---------------------------------------------------------------------------
@@ -56812,33 +56852,12 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     var payload = extractRealPayload(data);
 
     return root.createStudioStage(el, {
-      title: '每日 15:00 全系统闭环流水线',
       height: WORLD_H,
       duration: 13.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        // Documentary subtitles carry full math & data narrative
-        if (st && typeof st.setSubtitle === 'function') {
-          if (p < 0.12) {
-            st.setSubtitle('【平静日 · Ch1】15:00 收盘打包 $(S_t,\\mathrm{IV}_t,c_t,x_{t-1}^{\\mathrm{eff}})$，穿过 $T{-}5$ 展期闸门。');
-          } else if (p < 0.24) {
-            st.setSubtitle('【平静日 · Ch2】Chronos-2 预测低波 $\\hat{\\sigma}=' + payload.sigmaCalmPct.toFixed(2) + '\\%$，$S=300$ 情景束紧凑，齿轮输出 $(h,\\Sigma)$。');
-          } else if (p < 0.34) {
-            st.setSubtitle('【平静日 · Ch3】$\\|g\\|=' + payload.gCalm.toFixed(3) + ' < \\rho=0.05$，指针留在安全绿区，被静摩擦圆盘弹回锁零。');
-          } else if (p < 0.44) {
-            st.setSubtitle('【平静日 · 休眠短路】无需调仓！令牌直走绿色 $x=0$ 休眠回路回传至次日，零换手零损耗。');
-          } else if (p < 0.58) {
-            st.setSubtitle('【2024.924 危机日 · 破闸启动】高波收盘 15:00，$\\|g\\|=' + payload.gCrisis.toFixed(4) + '>0.05$ 瞬间击穿静摩擦，冲开 $T{-}5$ 闸门！');
-          } else if (p < 0.72) {
-            st.setSubtitle('【2024.924 · Ch2】2024-10-11 预测飙至 $\\hat{\\sigma}=' + payload.sigmaCrisisPct.toFixed(2) + '\\%$，$S=300$ 情景扇大幅张开，齿轮输出 $300\\times 6$ 矩阵。');
-          } else if (p < 0.85) {
-            st.setSubtitle('【2024.924 · Ch3】SOCP 锥长出实盘仓位条 $x_t^{\\mathrm{exec}}=(' + payload.xFut.toFixed(3) + ',+' + payload.xPut.toFixed(3) + ')$，次期幻影 $x_{t+1}$ 消散。');
-          } else {
-            st.setSubtitle('【2024.924 · Ch4 盯市闭环】2024-10-16 一亿净值升至 $V=' + payload.endEqYi.toFixed(3) + '$ 亿（$R_{\\mathrm{net}}=+' + payload.netRetPct.toFixed(2) + '\\%$，保证金 $' + payload.marginPct.toFixed(2) + '\\%\\ll 30\\%$），跨缝回传第 $t{+}1$ 日。');
-          }
-        }
 
         var cam = typeof root.applyTrackCamera === 'function'
           ? root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, KEYFRAMES, p)

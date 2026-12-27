@@ -24,8 +24,9 @@ def main() -> None:
         const out = [];
         for (const card of cards) {
             const num = parseInt(card.getAttribute('data-scene') || '0', 10);
+            const meta = (Array.isArray(window.ATLAS_SCENES) ? window.ATLAS_SCENES : []).find(s => Number(s.scene) === num);
             const titleEl = card.querySelector('.anim-title');
-            const title = titleEl ? titleEl.textContent.trim() : '';
+            const title = (meta && meta.title) ? String(meta.title).trim() : (titleEl ? titleEl.textContent.trim() : '');
             const host = card.querySelector('div[id]');
             const id = host ? host.id : '';
             const stage = host ? host.querySelector('.cinema-stage') : null;
@@ -48,7 +49,9 @@ def main() -> None:
                         bar.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.left + r.width * f, clientY: r.top + 1 }));
                         bar.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: r.left + r.width * f, clientY: r.top + 1 }));
                     }
-                    const txt = (ctrl && ctrl._lastSubText) ? ctrl._lastSubText.trim() : (subEl ? subEl.textContent.trim() : '');
+                    const txt = (ctrl && ctrl._lastSubText)
+                        ? ctrl._lastSubText.trim()
+                        : ((subEl && subEl.dataset && subEl.dataset.rawSub) ? subEl.dataset.rawSub.trim() : (subEl ? subEl.textContent.trim() : ''));
                     if (txt && (!seen.length || seen[seen.length - 1].text !== txt)) {
                         seen.push({ p0: Number(f.toFixed(2)), p1: Number(f.toFixed(2)), text: txt });
                     }

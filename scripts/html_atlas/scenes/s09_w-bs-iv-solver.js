@@ -280,10 +280,33 @@
     miniMinP -= miniPad;
     miniMaxP += miniPad;
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.210,
+        text: '期权定价的基石是 Black–Scholes（简称 BS）定价公式：正向把波动率 $\\sigma$ 代入公式算出理论价 $P_{\\text{BS}}$；反过来，从市场真实报价 $P_{\\text{mkt}}$ 倒推出的隐含波动率（IV）$\\sigma_{\\text{IV}}$，就是全市场对未来风险的实时恐慌指标——因为 $\\mathcal{V} = \\partial P_{\\text{BS}}/\\partial\\sigma > 0$，曲线严格单调递增，反解必定唯一。'
+      },
+      {
+        p0: 0.210, p1: 0.405,
+        text: '把 $P_{\\text{BS}}(\\sigma)$ 完整画在坐标系里，它从原点一路单调抬升；当市场报出 $P_{\\text{mkt}} = 0.0790$ 时，只需从纵轴水平射出一条目标线，它与曲线的唯一交点横坐标就是我们要找的 $\\sigma_{\\text{IV}}$。'
+      },
+      {
+        p0: 0.405, p1: 0.580,
+        text: '实际数值求解分两步：先用二分法卡尺把搜索区间 $[a, b]$ 从 $[1\\%, 100\\%]$ 逐次折半夹逼，保证解绝对不跑偏，只是线性收敛速度偏慢。'
+      },
+      {
+        p0: 0.580, p1: 0.808,
+        text: '再切入牛顿切线法：从初值 $\\sigma_0 = 62\\%$ 沿曲线真实斜率 $\\mathcal{V}_P(\\sigma_0)$ 发射切线直击 $P_{\\text{mkt}}$，仅仅两步迭代就二次收敛并锁死 $\\sigma_{\\text{IV}} = 20.00\\%$。'
+      },
+      {
+        p0: 0.808, p1: 1.010,
+        text: '看左上角 $510050$ 突发暴跌时发生了什么：恐慌买保需求把认沽报价从 $0.0790$ 直接推高到 $' + P_PANIC.toFixed(4) + '$，沿着单调曲线反解出的 $\\sigma_{\\text{IV}}$ 瞬间飙升至 $' + (SIG_PANIC * 100).toFixed(2) + '\\%$——这就是隐含波动率捕捉市场恐慌的完整机制。'
+      }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '反解隐含波动率',
       height: 430,
       duration: 16.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, W, H, t, p, stage) {
         // Dark slate background
         ctx.fillStyle = C.bg;
@@ -294,14 +317,6 @@
         // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.24
         // =====================================================================
         if (p < 0.24) {
-          if (p < 0.05) {
-            stage.setSubtitle('正向 BS 定价：已知波动率 $\\sigma$ 与合约参数 $(S,K,\\tau,r_f)$，代入公式直接算出理论价 $P_{\\text{BS}}$。');
-          } else if (p < 0.10) {
-            stage.setSubtitle('反解隐含波动率：市场先给出真实报价 $P_{\\text{mkt}}$，需要反向求解市场隐含的波动率 $\\sigma_{\\text{IV}}$。');
-          } else {
-            stage.setSubtitle('因 Vega 恒正 $\\mathcal{V} = \\partial P_{\\text{BS}}/\\partial \\sigma > 0$，定价曲线严格单调递增，保证反解 $\\sigma_{\\text{IV}}$ 唯一存在。');
-          }
-
           var act0Exit = 1 - easeOutCubic(seg(p, 0.212, 0.239));
           if (act0Exit <= 0.005) return;
 
@@ -498,17 +513,6 @@
         // =====================================================================
         var pm = seg(p, 0.24, 1.00);
         var mainIn = easeOutCubic(seg(p, 0.24, 0.268));
-
-        // Narrative subtitles synchronized with physical beats
-        if (pm < 0.22) {
-          stage.setSubtitle('因 $\\mathcal{V}_P = \\partial P/\\partial\\sigma > 0$，$P_{\\text{BS}}(\\sigma)$ 严格单调递增；市场报价 $P_{\\text{mkt}} = 0.0790$ 从纵轴水平射向曲线。');
-        } else if (pm < 0.50) {
-          stage.setSubtitle('第一步「二分卡尺」：$[a,b]$ 从 $[1\\%, 100\\%]$ 逐次折半夹逼，稳健锁死解区间但线性收敛较慢。');
-        } else if (pm < 0.76) {
-          stage.setSubtitle('第二步「牛顿切线」：从 $\\sigma_0 = 62\\%$ 沿斜率 $\\mathcal{V}_P(\\sigma_0)$ 向左下发射切线直击 $P_{\\text{mkt}}$，极速二次收敛至 $\\sigma_{\\text{IV}} = 20.00\\%$。');
-        } else {
-          stage.setSubtitle('左上暴跌冲击引爆买保需求：期权报价跃升至 $' + P_PANIC.toFixed(4) + '$，将 $\\sigma_{\\text{IV}}$ 瞬间推向右方恐慌高位 $' + (SIG_PANIC * 100).toFixed(2) + '\\%$！');
-        }
 
         ctx.save();
         ctx.globalAlpha = mainIn;

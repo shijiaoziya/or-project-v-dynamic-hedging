@@ -1201,6 +1201,16 @@
     }
   }
 
+  var SUBTITLES = [
+    { p0: 0.000, p1: 0.110, text: '在展开具体公式前，先预览整套系统每天下午 $15{:}00$ 收盘后的四站路线图：第一站读入当日行情与最新持仓，先过临近到期的换月检查。' },
+    { p0: 0.110, p1: 0.240, text: '第二站预判未来波动并生成 $300$ 条情景走势，同步估算出期货和期权在每条情景下的对应盈亏。' },
+    { p0: 0.240, p1: 0.440, text: '第三站交给鲁棒优化算仓位，但下单前必须过一道静摩擦门槛：平静日风险很低，系统直接走绿色休眠通道跳过交易，省下无谓的手续费。' },
+    { p0: 0.440, p1: 0.580, text: '切换到 $2024$ 年秋天的剧烈波动危机日：收盘行情大幅震荡，中央指针立刻冲破静摩擦门槛，正式唤醒对冲引擎。' },
+    { p0: 0.580, p1: 0.710, text: '危机信号传入第二站，波动预判瞬间抬升，$300$ 条未来情景大幅张开，定价齿轮同步重算衍生品的尾部保护价值。' },
+    { p0: 0.710, p1: 0.840, text: '紧接着第三站鲁棒优化迅速出结果：蓝色 $\\mathrm{IH}$ 期货空头与紫色认沽期权多头同步长出实盘下单仓位，按风险配比精准发单。' },
+    { p0: 0.840, p1: 1.010, text: '最后在第四站盘后算账：当日净值稳步升至 $1.014\\text{亿}$，保证金占用仅 $5.43\\%$，远低于 $30\\%$ 风控上限，随后无缝交接给下一个交易日。' }
+  ];
+
   // ---------------------------------------------------------------------------
   // Studio Scene Registration
   // ---------------------------------------------------------------------------
@@ -1210,33 +1220,12 @@
     var payload = extractRealPayload(data);
 
     return root.createStudioStage(el, {
-      title: '每日 15:00 全系统闭环流水线',
       height: WORLD_H,
       duration: 13.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        // Documentary subtitles carry full math & data narrative
-        if (st && typeof st.setSubtitle === 'function') {
-          if (p < 0.12) {
-            st.setSubtitle('【平静日 · Ch1】15:00 收盘打包 $(S_t,\\mathrm{IV}_t,c_t,x_{t-1}^{\\mathrm{eff}})$，穿过 $T{-}5$ 展期闸门。');
-          } else if (p < 0.24) {
-            st.setSubtitle('【平静日 · Ch2】Chronos-2 预测低波 $\\hat{\\sigma}=' + payload.sigmaCalmPct.toFixed(2) + '\\%$，$S=300$ 情景束紧凑，齿轮输出 $(h,\\Sigma)$。');
-          } else if (p < 0.34) {
-            st.setSubtitle('【平静日 · Ch3】$\\|g\\|=' + payload.gCalm.toFixed(3) + ' < \\rho=0.05$，指针留在安全绿区，被静摩擦圆盘弹回锁零。');
-          } else if (p < 0.44) {
-            st.setSubtitle('【平静日 · 休眠短路】无需调仓！令牌直走绿色 $x=0$ 休眠回路回传至次日，零换手零损耗。');
-          } else if (p < 0.58) {
-            st.setSubtitle('【2024.924 危机日 · 破闸启动】高波收盘 15:00，$\\|g\\|=' + payload.gCrisis.toFixed(4) + '>0.05$ 瞬间击穿静摩擦，冲开 $T{-}5$ 闸门！');
-          } else if (p < 0.72) {
-            st.setSubtitle('【2024.924 · Ch2】2024-10-11 预测飙至 $\\hat{\\sigma}=' + payload.sigmaCrisisPct.toFixed(2) + '\\%$，$S=300$ 情景扇大幅张开，齿轮输出 $300\\times 6$ 矩阵。');
-          } else if (p < 0.85) {
-            st.setSubtitle('【2024.924 · Ch3】SOCP 锥长出实盘仓位条 $x_t^{\\mathrm{exec}}=(' + payload.xFut.toFixed(3) + ',+' + payload.xPut.toFixed(3) + ')$，次期幻影 $x_{t+1}$ 消散。');
-          } else {
-            st.setSubtitle('【2024.924 · Ch4 盯市闭环】2024-10-16 一亿净值升至 $V=' + payload.endEqYi.toFixed(3) + '$ 亿（$R_{\\mathrm{net}}=+' + payload.netRetPct.toFixed(2) + '\\%$，保证金 $' + payload.marginPct.toFixed(2) + '\\%\\ll 30\\%$），跨缝回传第 $t{+}1$ 日。');
-          }
-        }
 
         var cam = typeof root.applyTrackCamera === 'function'
           ? root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, KEYFRAMES, p)
