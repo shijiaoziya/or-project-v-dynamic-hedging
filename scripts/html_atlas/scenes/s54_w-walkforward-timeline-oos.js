@@ -171,7 +171,7 @@
     var gbm = (typeof root.genBrownianCandles === 'function')
       ? root.genBrownianCandles(n, {
         start: 1.00,
-        end: 1.5331,
+        end: 1.556,
         vol: 0.017,
         seed: 51088054,
         shocks: [
@@ -206,7 +206,7 @@
       }
       spot.push(cur);
     }
-    spot[n - 1] = 1.5331;
+    spot[n - 1] = 1.556;
     var oosIdx = Math.floor(n * 0.738);
     dates[oosIdx] = '2024-01-02';
     return {

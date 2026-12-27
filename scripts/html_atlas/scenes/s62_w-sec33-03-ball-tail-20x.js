@@ -1,14 +1,15 @@
 /**
  * Scene 62 (#w-sec33-03-ball-tail-20x): 分布球与尾部集中：ρ = ρ̃/(1−β) = 20 × 0.0025 = 0.05
- * Section 3.3.3 — 3-Act, 24.0s Visual Cinema
+ * Section 3.3.4 — 3-Act, 30.0s Visual Cinema (Scheme B + Wave R17c 3-Panel Synchronized 6-Stage Cinema)
  * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
  *
- * 本幕唯一使命：同样花掉 0.0025 的预算，全部集中到最差 15 个情景上，尾部会被推动 0.05，
- * 是均匀平移的 20 倍，并且再怎么集中也超不过 0.05。
+ * 本幕唯一使命：承接 §3.3.3 的单点最坏方向 δ*（移 d => ΔL = 0.50 d），通过三图实时联动完整演示
+ * 总位移额度 Σ d_s = 0.75 从 m = 300 -> 60 -> 30 -> 15 -> 5 -> 1 逐步集中，揭示 m = 15 时 20x 放大
+ * 与有效鲁棒半径 ρ = 0.05 封顶平台的几何机制。
  *
- * Act 1 (p = 0.00..0.28, 6.7s): 分布空间里的球 — B_{rho_tilde}(P_hat) (r = 120px at (240, 220))
- * Act 2 (p = 0.28..0.66, 9.1s): 同样预算，两种花法 — 300 排序条带，均匀平移 (+0.00125) vs 集中尾部 (+0.025, 20x)
- * Act 3 (p = 0.66..1.00, 8.2s): 平台：再集中也超不过 0.05 — 对数 m 平台图 + GOLD 0.05 天花板扫出圆盘交接第 4 幕
+ * Act 1 (p = 0.00..0.22, 6.6s): 分布空间里的球 — B_{rho_tilde}(P_hat) (r = 120px at (240, 220)) + 总位移额度 0.75
+ * Act 2 (p = 0.22..0.90, 20.4s): 三图同步 6 阶段联动（情景分布图 + 尾 15 点放大直方图 + ΔCVaR(m) 封顶曲线）
+ * Act 3 (p = 0.90..1.00, 3.0s): GOLD 0.05 封顶线扫出圆盘 (200,230) r=90 + x_k, δ* 0px 交接 §3.3.5 (s64)
  *
  * Registers: window.SCENE_STUDIO['w-sec33-03-ball-tail-20x']
  */
@@ -19,7 +20,7 @@
 
   var WORLD_W = 780;
   var WORLD_H = 440;
-  var DURATION = 24.0;
+  var DURATION = 30.0;
 
   // Unified Visual Bible §1.2 Color-to-Math-Object Mapping
   var C = {
@@ -34,6 +35,10 @@
     crimsonBright: '#fca5a5',
     gold: '#f7b731',
     goldBright: '#fde68a',
+    emerald: '#34d399',
+    emeraldBright: '#6ee7b7',
+    magenta: '#e879f9',
+    magentaBright: '#f5d0fe',
     text: '#e2e8f0',
     muted: '#64748b',
     axis: 'rgba(148,163,184,0.45)',
@@ -42,32 +47,40 @@
 
   var SUBTITLES = [
     {
-      p0: 0.00, p1: 0.18,
-      text: '以 $\\hat{P}$ 为球心、传输预算 $\\tilde{\\rho} = 0.0025$ 为半径，所有 $W_1 \\le 0.0025$ 的分布组成 Wasserstein 分布球。'
+      p0: 0.00, p1: 0.13,
+      text: '以 $\\hat{P}$ 为球心、$\\tilde{\\rho} = 0.0025$ 为半径，所有 $W_1 \\le 0.0025$ 的分布组成 Wasserstein 分布球。'
     },
     {
-      p0: 0.18, p1: 0.28,
-      text: '球内有无穷多个分布：预算可以按任意方式分给 300 个情景。'
+      p0: 0.13, p1: 0.22,
+      text: '平均位移 $\\le 0.0025$ 等价于 300 点总位移额度 $\\sum d_s \\le 0.75$：预算可以在 300 个点之间自由集中。'
     },
     {
-      p0: 0.28, p1: 0.40,
-      text: '同一个尾部情景：在 $W_1$ 中权重 $\\frac{1}{300}$，在 CVaR 中权重 $\\frac{1}{15}$，相差 $20$ 倍。'
+      p0: 0.22, p1: 0.38,
+      text: '三图联动：$m = 300$ 均匀分配，每点只移 $d = 0.0025$，由 §3.3.3 仅使 $\\Delta\\text{CVaR} = 0.00125$。'
     },
     {
-      p0: 0.40, p1: 0.54,
-      text: '均匀平移：300 个情景各移 $0.0025$，CVaR 只上升 $0.00125$。'
+      p0: 0.38, p1: 0.48,
+      text: '集中到最差 $m = 60$ 点（240 点不动）：每点移 $0.0125$，$\\Delta\\text{CVaR} = 0.00625$（$5\\times$）。'
     },
     {
-      p0: 0.54, p1: 0.66,
-      text: '集中尾部：只移最差 15 个，每个可移 $0.05$，成本仍是 $0.0025$，CVaR 上升 $0.025$，是 20 倍。'
+      p0: 0.48, p1: 0.58,
+      text: '继续集中到 $m = 30$ 点（270 点不动）：每点移 $0.025$，$\\Delta\\text{CVaR} = 0.0125$（$10\\times$）。'
     },
     {
-      p0: 0.66, p1: 0.86,
-      text: '预算撒得越广越浪费；一旦集中到 15 个以内，尾部平移就停在 $0.05$ 的平台上。'
+      p0: 0.58, p1: 0.71,
+      text: '集中到最差 $m = 15$ 个尾点：每点移 $0.05$，$\\Delta\\text{CVaR} = 0.025$（$20\\times$），触及有效半径 $\\rho = 0.05$。'
     },
     {
-      p0: 0.86, p1: 1.01,
-      text: '这就是有效鲁棒半径 $\\rho = \\frac{\\tilde{\\rho}}{1-\\beta} = 0.05$：最坏情况下，最差 5% 被整体推离 5 个百分点。'
+      p0: 0.71, p1: 0.80,
+      text: '再集中到 $m = 5$ 点：5 根红柱升至 $0.15$，其余 10 根回落，15 点均值仍是 $0.05$，CVaR 曲线走平。'
+    },
+    {
+      p0: 0.80, p1: 0.90,
+      text: '极限集中到 $m = 1$ 点：单柱冲高 $0.75$，14 根红柱不动，均值仍封顶在 $0.75/15 = 0.05$。'
+    },
+    {
+      p0: 0.90, p1: 1.01,
+      text: '有效鲁棒半径锁定 $\\rho = \\frac{\\tilde{\\rho}}{1-\\beta} = 0.05$，联立 §3.3.3 得最坏损失增量 $\\rho\\|x_k\\|_2 = 0.025$。'
     }
   ];
 
@@ -76,6 +89,10 @@
   // ---------------------------------------------------------------------------
   function clamp01(v) {
     return v < 0 ? 0 : (v > 1 ? 1 : v);
+  }
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
   }
 
   function seg(p, a, b) {
@@ -118,14 +135,15 @@
     return dots;
   }
 
-  // Precompute 300 sorted baseline loss bar heights (px) and exact baseline CVaR average
+  // Precompute 300 sorted baseline loss bar heights (px) for Panel 2 (yBase = 356)
+  // Rightmost 15 bars (idx 285..299) have baseline average ~68px -> baseCvarY = 288
   function buildSortedBars() {
     var bars = [];
     var tailSum = 0;
     for (var i = 0; i < 300; i++) {
       var u = i / 299;
-      var tailBoost = u > 0.72 ? Math.pow((u - 0.72) / 0.28, 2.1) * 58 : 0;
-      var h = 24 + 52 * Math.pow(u, 1.35) + tailBoost;
+      var tailBoost = u > 0.72 ? Math.pow((u - 0.72) / 0.28, 2.0) * 32 : 0;
+      var h = 14 + 28 * Math.pow(u, 1.35) + tailBoost;
       bars.push(h);
       if (i >= 285) tailSum += h;
     }
@@ -133,6 +151,45 @@
       heights: bars,
       tailAvg: tailSum / 15
     };
+  }
+
+  // Deterministic 300-point 2D scenario cloud for Panel 1 (x in [28, 248], y in [110, 362])
+  // Sorted in ASCENDING loss order (idx 0 = best, idx 285..299 = 15 worst tail points in upper-left crash cluster,
+  // idx 299 = single worst extreme point so m = 1 shoots it 108px diagonally across Panel 1 cleanly inside bounds).
+  function buildCloudPoints() {
+    var seed = 20261227;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    function gauss() {
+      var u1 = Math.max(1e-6, rand());
+      var u2 = rand();
+      return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    }
+    var raw = [];
+    for (var i = 0; i < 300; i++) {
+      var z1 = gauss();
+      var z2 = gauss();
+      var fut = clamp(z1, -2.3, 2.3);
+      var put = clamp(-0.85 * z1 + Math.sqrt(1 - 0.85 * 0.85) * z2, -2.3, 2.3);
+      raw.push({
+        fut: fut,
+        put: put,
+        x: 138 + fut * 34,
+        y: 246 - put * 34
+      });
+    }
+    // Sort DESCENDING by fut so idx 0 = best (highest futures), idx 299 = worst crash point (lowest futures)
+    raw.sort(function (a, b) { return b.fut - a.fut; });
+    for (var k = 0; k < raw.length; k++) {
+      raw[k].idx = k;
+      raw[k].isTail = k >= 285;
+    }
+    // Pin point #299 neatly in upper-left crash corner so 108px (+86.4, +64.8) lands center-stage
+    raw[299].x = 58;
+    raw[299].y = 176;
+    return raw;
   }
 
   // Soft feather dark radial halo behind labels (NO boxes, NO borders)
@@ -213,16 +270,43 @@
 
     var microDots = buildMicroDots();
     var barData = buildSortedBars();
+    var cloudPts = buildCloudPoints();
 
-    // Plateau data points (m = 300 -> 1, from right to left on log axis)
-    var PLATEAU_PTS = [
-      { m: 300, val: 0.0025, valStr: '$0.0025$' },
-      { m: 60,  val: 0.0125, valStr: '$0.0125$' },
-      { m: 30,  val: 0.025,  valStr: '$0.025$' },
-      { m: 15,  val: 0.05,   valStr: '$0.05$' },
-      { m: 5,   val: 0.05,   valStr: '$0.05$' },
-      { m: 1,   val: 0.05,   valStr: '' }
+    // 6 Synchronized Stages in Act 2 (m = 300 -> 60 -> 30 -> 15 -> 5 -> 1)
+    var STAGES = [
+      {
+        m: 300, dStr: '0.0025', tag: '$d = 0.0025$', dPx: 3.5, barLift: 3, cvarPx: 3, dcvar: 0.00125,
+        tStart: 0.28, tSettle: 0.32, tEnd: 0.38, col: C.cyanBright,
+        eq: '300 点各移 $d = 0.0025 \\;\\Rightarrow\\; \\Delta\\text{CVaR} = 0.00125$'
+      },
+      {
+        m: 60, dStr: '0.0125', tag: '$d = 0.0125$', dPx: 12.0, barLift: 14, cvarPx: 14, dcvar: 0.00625,
+        tStart: 0.38, tSettle: 0.42, tEnd: 0.48, col: C.violetBright,
+        eq: '60 点各移 $d = 0.0125$（240 点不动）$\\;\\Rightarrow\\; \\Delta\\text{CVaR} = 0.00625\\ (5\\times)$'
+      },
+      {
+        m: 30, dStr: '0.025', tag: '$d = 0.025$', dPx: 22.0, barLift: 28, cvarPx: 28, dcvar: 0.0125,
+        tStart: 0.48, tSettle: 0.52, tEnd: 0.58, col: C.violetBright,
+        eq: '30 点各移 $d = 0.025$（270 点不动）$\\;\\Rightarrow\\; \\Delta\\text{CVaR} = 0.0125\\ (10\\times)$'
+      },
+      {
+        m: 15, dStr: '0.05', tag: '$d = 0.05\\ (20\\times)$', dPx: 38.0, barLift: 56, cvarPx: 56, dcvar: 0.025,
+        tStart: 0.58, tSettle: 0.62, tEnd: 0.71, col: C.goldBright,
+        eq: '15 个尾点各移 $d = 0.05$（285 点不动）$\\;\\Rightarrow\\; \\Delta\\text{CVaR} = 0.025\\ (20\\times,\\ \\rho = 0.05)$'
+      },
+      {
+        m: 5, dStr: '0.15', tag: '$d = 0.15$', dPx: 68.0, barLift: 122, cvarPx: 56, dcvar: 0.025,
+        tStart: 0.71, tSettle: 0.74, tEnd: 0.80, col: C.crimsonBright,
+        eq: '5 点各移 $d = 0.15$，其余 10 尾点不动 $\\;\\Rightarrow\\; 0.15 \\times \\frac{5}{15} = 0.05,\\ \\Delta\\text{CVaR} = 0.025$'
+      },
+      {
+        m: 1, dStr: '0.75', tag: '$d = 0.75$', dPx: 108.0, barLift: 186, cvarPx: 56, dcvar: 0.025,
+        tStart: 0.80, tSettle: 0.84, tEnd: 0.90, col: C.goldBright,
+        eq: '仅 1 点猛移 $d = 0.75$，其余 14 尾点不动 $\\;\\Rightarrow\\; \\frac{0.75}{15} = 0.05,\\ \\Delta\\text{CVaR} = 0.025$'
+      }
     ];
+
+    var REST_STATE = { m: 0, dPx: 0, barLift: 0, cvarPx: 0, dcvar: 0 };
 
     return factory(el, {
       height: WORLD_H,
@@ -261,12 +345,12 @@
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
         // =====================================================================
-        // ACT 1 (p = 0.00..0.28): 分布空间里的球
-        // Opening frame matches Scene 2 end frame: P_hat at (240, 220),
-        // VIOLET ball r = 120px, horizontal radius labeled rho_tilde = 0.0025.
+        // ACT 1 (p = 0.00..0.22): 分布空间里的球 + 总位移额度 0.75
+        // Exact 0px opening handoff from s63: P_hat at (240, 220), VIOLET ball
+        // r = 120px, horizontal radius labeled rho_tilde = 0.0025.
         // =====================================================================
-        var act1Out = 1 - easeInOutCubic(seg(p, 0.262, 0.280));
-        if (act1Out > 0.005 && p < 0.280) {
+        var act1Out = 1 - easeInOutCubic(seg(p, 0.202, 0.220));
+        if (act1Out > 0.005 && p < 0.220) {
           ctx.save();
           ctx.globalAlpha = act1Out;
 
@@ -299,7 +383,6 @@
           ctx.lineTo(bCx + bR, bCy);
           ctx.stroke();
 
-          // End tick at rim
           ctx.beginPath();
           ctx.moveTo(bCx + bR, bCy - 4);
           ctx.lineTo(bCx + bR, bCy + 4);
@@ -310,8 +393,8 @@
             size: 13, color: C.violetBright, align: 'center', baseline: 'middle'
           });
 
-          // 60 AMBER micro-dots flashing inside ball (p = 0.18..0.262)
-          var microP = seg(p, 0.180, 0.258);
+          // 60 AMBER micro-dots flashing inside ball (p = 0.125..0.200)
+          var microP = seg(p, 0.125, 0.200);
           if (microP > 0.005) {
             for (var mi = 0; mi < microDots.length; mi++) {
               var md = microDots[mi];
@@ -335,19 +418,19 @@
             size: 15, color: C.cyanBright, align: 'right', baseline: 'middle'
           });
 
-          // Main Ball Definition Formula (upper right, x = 400, y = 88)
-          var f1A = easeOutCubic(seg(p, 0.012, 0.058));
+          // Main Ball Definition Formula (upper right)
+          var f1A = easeOutCubic(seg(p, 0.008, 0.036));
           if (f1A > 0.01) {
             ctx.save();
             ctx.globalAlpha = act1Out * f1A;
-            root.drawMath(ctx, '$\\mathcal{B}_{\\tilde{\\rho}}(\\hat{P}) = \\{Q : W_1(\\hat{P}, Q) \\le 0.0025\\}$', 400, 88, {
+            root.drawMath(ctx, '$\\mathcal{B}_{\\tilde{\\rho}}(\\hat{P}) = \\{Q : W_1(\\hat{P}, Q) \\le 0.0025\\}$', 400, 74, {
               size: 15, color: C.text, align: 'left', baseline: 'middle'
             });
             ctx.restore();
           }
 
           // Candidate 1: Q_1 (inside ball, dist = 58px at -120 deg)
-          var q1A = easeOutCubic(seg(p, 0.060, 0.095));
+          var q1A = easeOutCubic(seg(p, 0.038, 0.064));
           if (q1A > 0.01) {
             var q1Ang = -120 * Math.PI / 180;
             var q1x = bCx + 58 * Math.cos(q1Ang);
@@ -373,7 +456,7 @@
           }
 
           // Candidate 2: Q_2 (exactly on circumference, dist = 120px at +58 deg)
-          var q2A = easeOutCubic(seg(p, 0.100, 0.135));
+          var q2A = easeOutCubic(seg(p, 0.066, 0.092));
           if (q2A > 0.01) {
             var q2Ang = 58 * Math.PI / 180;
             var q2x = bCx + bR * Math.cos(q2Ang);
@@ -394,15 +477,15 @@
             root.drawMath(ctx, '$Q_2:\\ W_1 = 0.0025$', q2x + 16, q2y - 4, {
               size: 13, color: C.amberBright, align: 'left', baseline: 'middle'
             });
-            root.drawMath(ctx, '上一幕的 3 点分布', q2x + 16, q2y + 16, {
+            root.drawMath(ctx, '§3.3.2 的 3 点分布', q2x + 16, q2y + 16, {
               size: 11.5, color: C.muted, align: 'left', baseline: 'middle'
             });
             ctx.restore();
           }
 
-          // Candidate 3: Q_out (outside ball, dist = 240px at -6 deg, REJECT style: MUTED + dashed + thin x)
-          var q3A = easeOutCubic(seg(p, 0.132, 0.152));
-          var q3Reject = easeInOutCubic(seg(p, 0.144, 0.162));
+          // Candidate 3: Q_out (outside ball, dist = 240px at -6 deg, REJECT style)
+          var q3A = easeOutCubic(seg(p, 0.094, 0.118));
+          var q3Reject = easeInOutCubic(seg(p, 0.106, 0.124));
           if (q3A > 0.01) {
             var q3Ang = -6 * Math.PI / 180;
             var q3x = bCx + 240 * Math.cos(q3Ang);
@@ -413,7 +496,6 @@
             ctx.save();
             ctx.globalAlpha = act1Out * q3A;
 
-            // Dashed tether from ball rim to Q_out (MUTED when rejected)
             ctx.strokeStyle = q3Reject > 0.5 ? 'rgba(100,116,139,0.55)' : 'rgba(245,158,11,0.50)';
             ctx.lineWidth = 1.2;
             ctx.setLineDash([4, 4]);
@@ -423,14 +505,11 @@
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // Point fades from AMBER into MUTED REJECT dot
-            var dotCol = q3Reject > 0.5 ? C.muted : C.amber;
-            ctx.fillStyle = dotCol;
+            ctx.fillStyle = q3Reject > 0.5 ? C.muted : C.amber;
             ctx.beginPath();
             ctx.arc(q3x, q3y, 5.0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Thin MUTED cross (x) over Q_out
             if (q3Reject > 0.05) {
               ctx.save();
               ctx.globalAlpha = act1Out * q3A * q3Reject;
@@ -449,7 +528,6 @@
             var mQ3 = root.drawMath(ctx, '$Q_{\\text{out}}:\\ W_1 = 0.0050$', q3x + 16, q3y - 6, {
               size: 13, color: lblCol, align: 'left', baseline: 'middle'
             });
-            // Subtle strikethrough on rejected label
             if (q3Reject > 0.25 && mQ3 && mQ3.width > 0) {
               ctx.strokeStyle = C.muted;
               ctx.lineWidth = 1.1;
@@ -464,8 +542,19 @@
             ctx.restore();
           }
 
-          // Caption: infinitely many distributions inside ball (p = 0.185..0.262)
-          var infA = easeOutCubic(seg(p, 0.185, 0.215));
+          // Total displacement budget equivalence reveal (p = 0.138..0.205)
+          var eq075A = easeOutCubic(seg(p, 0.138, 0.168));
+          if (eq075A > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act1Out * eq075A;
+            root.drawMath(ctx, '$\\frac{1}{300}\\sum_{s=1}^{300} d_s \\le 0.0025 \\;\\leftrightarrow\\; \\sum_{s=1}^{300} d_s \\le 0.75$', 400, 128, {
+              size: 13.5, color: C.goldBright, align: 'left', baseline: 'middle'
+            });
+            ctx.restore();
+          }
+
+          // Caption: infinitely many distributions inside ball
+          var infA = easeOutCubic(seg(p, 0.128, 0.155));
           if (infA > 0.01) {
             ctx.save();
             ctx.globalAlpha = act1Out * infA;
@@ -479,312 +568,533 @@
         }
 
         // =====================================================================
-        // ACT 2 (p = 0.28..0.66): 同样预算，两种花法
-        // 300 sorted bars (x in [60, 540]), VIOLET budget bar at (700, 120..220),
-        // Weight scales (0.34..0.40), Uniform +5px (0.40..0.52), Reset (0.52..0.56),
-        // Tail concentration +100px (0.56..0.66).
+        // ACT 2 (p = 0.22..0.90): 3-Panel Synchronized m = 300->60->30->15->5->1 Cinema
+        // Panel 1 (x=28..248): 2D 300-point scenario cloud
+        // Panel 2 (x=274..502): Piecewise-linear sorted histogram (15 tail bars magnified)
+        // Panel 3 (x=528..754): ΔCVaR(m) progressive curve hitting 0.025 (ρ = 0.05) plateau
         // =====================================================================
-        var act2In = easeOutCubic(seg(p, 0.280, 0.312));
-        var act2Out = 1 - easeInOutCubic(seg(p, 0.642, 0.660));
+        var act2In = easeOutCubic(seg(p, 0.220, 0.252));
+        var act2Out = 1 - easeInOutCubic(seg(p, 0.900, 0.928));
         var act2A = act2In * act2Out;
 
-        if (act2A > 0.005 && p >= 0.280 && p < 0.660) {
+        // Shared Panel 3 ceiling coordinates (also anchor Act 3 handoff sweep)
+        var p3Left = 562;
+        var p3Right = 742;
+        var p3Bottom = 356;
+        var p3Top = 132;
+        var p3ScaleY = (p3Bottom - p3Top) / 0.030;
+        var p3CeilY = p3Bottom - 0.025 * p3ScaleY; // ~169.33
+        var log300 = Math.log(300);
+
+        function xOfM3(m) {
+          return p3Left + (1 - Math.log(m) / log300) * (p3Right - p3Left);
+        }
+
+        function yOfDcvar(v) {
+          return p3Bottom - v * p3ScaleY;
+        }
+
+        if (act2A > 0.005 && p >= 0.220 && p < 0.928) {
           ctx.save();
           ctx.globalAlpha = act2A;
 
-          var barLeft = 60;
-          var barBaseY = 368;
-          var barPitch = 1.6; // 300 * 1.6 = 480px -> [60, 540]
-          var barW = 1.25;
+          // Determine active stage index (-1 = rest before p = 0.28, 0..5 = m = 300..1)
+          var stageIdx = -1;
+          for (var k = 0; k < STAGES.length; k++) {
+            if (p >= STAGES[k].tStart) stageIdx = k;
+          }
 
-          // Compute experiment progress values
-          var uniRise = easeInOutCubic(seg(p, 0.405, 0.478));
-          var uniReset = easeInOutCubic(seg(p, 0.520, 0.545));
-          var uniAmt = uniRise * (1 - uniReset); // 0 -> 1 -> 0
+          var prevSt = stageIdx <= 0 ? REST_STATE : STAGES[stageIdx - 1];
+          var curSt = stageIdx < 0 ? REST_STATE : STAGES[stageIdx];
+          var transT = stageIdx < 0 ? 0 : easeInOutCubic(seg(p, curSt.tStart, curSt.tSettle));
 
-          var tailRise = easeInOutCubic(seg(p, 0.560, 0.610)); // 0 -> 1
+          // -------------------------------------------------------------------
+          // 2.0 Top Readout Strip (y = 22..84, borderless, ZERO PPT boxes)
+          // -------------------------------------------------------------------
+          root.drawMath(ctx, '移动最差 $m$ 个点：', 28, 34, {
+            size: 12.5, color: C.text, align: 'left', baseline: 'middle'
+          });
 
-          // Budget spent ratio (0 -> 1 during uniform, resets to 0, 0 -> 1 during tail)
-          var spentRatio = clamp01(uniAmt + tailRise);
-          var isTailPhase = tailRise > 0.01;
-
-          // Bar baseline axis
-          ctx.strokeStyle = C.axis;
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.moveTo(barLeft - 4, barBaseY);
-          ctx.lineTo(barLeft + 486, barBaseY);
-          ctx.stroke();
-
-          // Draw 300 vertical bars
-          for (var bi = 0; bi < 300; bi++) {
-            var isTail = bi >= 285;
-            var baseH = barData.heights[bi];
-            var extraH = uniAmt * 5 + (isTail ? tailRise * 100 : 0);
-            var totalH = baseH + extraH;
-            var bx = barLeft + bi * barPitch;
-
-            // Base segment
-            ctx.fillStyle = isTail ? 'rgba(239,83,80,0.68)' : 'rgba(34,211,238,0.42)';
-            ctx.fillRect(bx, barBaseY - baseH, barW, baseH);
-
-            // Highlighted shift increment segment
-            if (extraH > 0.25) {
-              ctx.fillStyle = isTail ? C.crimsonBright : C.cyanBright;
-              ctx.fillRect(bx, barBaseY - totalH, barW, extraH);
+          // 6 compact inline stage numbers highlighting active m
+          var stageTickXs = [158, 194, 224, 254, 282, 306];
+          for (var sk = 0; sk < STAGES.length; sk++) {
+            var isCur = sk === stageIdx;
+            var isPast = sk < stageIdx;
+            var sCol = isCur ? STAGES[sk].col : (isPast ? C.text : C.muted);
+            root.drawMath(ctx, '$' + STAGES[sk].m + '$', stageTickXs[sk], 34, {
+              size: isCur ? 13.5 : 11.5, color: sCol, align: 'center', baseline: 'middle',
+              weight: isCur ? 'bold' : 'normal'
+            });
+            if (isCur) {
+              ctx.strokeStyle = STAGES[sk].col;
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.moveTo(stageTickXs[sk] - 11, 45);
+              ctx.lineTo(stageTickXs[sk] + 11, 45);
+              ctx.stroke();
             }
           }
 
-          // Baseline CVaR level and dynamic shifted CVaR level
-          var baseCvarY = barBaseY - barData.tailAvg;
-          var curCvarShiftPx = uniAmt * 5 + tailRise * 100;
-          var curCvarY = baseCvarY - curCvarShiftPx;
-
-          // Ghost baseline CVaR reference when shifted
-          if (curCvarShiftPx > 1.5) {
-            ctx.save();
-            ctx.strokeStyle = 'rgba(239,83,80,0.35)';
-            ctx.lineWidth = 1.0;
-            ctx.setLineDash([4, 4]);
-            ctx.beginPath();
-            ctx.moveTo(barLeft, baseCvarY);
-            ctx.lineTo(548, baseCvarY);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Shaded delta band across the 15 tail bars
-            ctx.fillStyle = 'rgba(239,83,80,0.14)';
-            ctx.fillRect(barLeft + 285 * barPitch, curCvarY, 15 * barPitch, curCvarShiftPx);
-            ctx.restore();
-          }
-
-          // Active CVaR waterline
-          ctx.save();
-          ctx.strokeStyle = 'rgba(239,83,80,0.32)';
-          ctx.lineWidth = 1.0;
-          ctx.setLineDash([3, 4]);
-          ctx.beginPath();
-          ctx.moveTo(barLeft, curCvarY);
-          ctx.lineTo(504, curCvarY);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          ctx.strokeStyle = C.crimson;
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.moveTo(504, curCvarY);
-          ctx.lineTo(560, curCvarY);
-          ctx.stroke();
-          ctx.restore();
-
-          root.drawMath(ctx, '$\\text{CVaR}_{0.95}$', 566, curCvarY, {
-            size: 12.5, color: C.crimsonBright, align: 'left', baseline: 'middle'
+          // Top-right constant total-displacement invariant
+          var invColor = stageIdx >= 3 ? C.goldBright : C.violetBright;
+          var invExpr = stageIdx < 0
+            ? '总位移额度上限：$\\sum d_s \\le 0.75$'
+            : '总位移额度恒定：$\\sum d_s = m \\cdot d = 0.75$';
+          root.drawMath(ctx, invExpr, 752, 34, {
+            size: 12.5, color: invColor, align: 'right', baseline: 'middle'
           });
 
-          // Bottom axis labels & tail bracket
-          root.drawMath(ctx, '300 个情景（按损失从小到大排序）', 280, 394, {
-            size: 12, color: C.muted, align: 'center', baseline: 'middle'
-          });
-
-          // Tail bracket under bars 285..299 (x = 516..540)
-          ctx.strokeStyle = C.crimson;
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.moveTo(516, 372);
-          ctx.lineTo(516, 377);
-          ctx.lineTo(540, 377);
-          ctx.lineTo(540, 372);
-          ctx.stroke();
-
-          root.drawMath(ctx, '最差 15 个', 528, 394, {
-            size: 11.5, color: C.crimsonBright, align: 'center', baseline: 'middle'
-          });
-
-          // VIOLET / GOLD Spent Budget Meter at (700, 120..220)
-          var budX = 688;
-          var budW = 24;
-          var budTop = 120;
-          var budH = 100;
-          var budBot = budTop + budH;
-
-          // Base pool (available budget ceiling)
-          ctx.fillStyle = 'rgba(167,139,250,0.20)';
-          ctx.fillRect(budX, budTop, budW, budH);
-
-          // Vivid spent fill rising from bottom to 100% (VIOLET for uniform, VIOLET->GOLD for tail)
-          var spentH = budH * spentRatio;
-          if (spentH > 0.5) {
-            var bGrad = ctx.createLinearGradient(0, budBot - spentH, 0, budBot);
-            if (isTailPhase) {
-              bGrad.addColorStop(0, C.gold);
-              bGrad.addColorStop(0.55, C.violetBright);
-              bGrad.addColorStop(1, C.violet);
-            } else {
-              bGrad.addColorStop(0, C.violetBright);
-              bGrad.addColorStop(1, C.violet);
-            }
-            ctx.fillStyle = bGrad;
-            ctx.fillRect(budX, budBot - spentH, budW, spentH);
-
-            // Crisp luminous meniscus line at current spent level
-            ctx.strokeStyle = isTailPhase ? C.goldBright : C.violetBright;
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(budX - 2, budBot - spentH);
-            ctx.lineTo(budX + budW + 2, budBot - spentH);
-            ctx.stroke();
-          }
-
-          // Top and bottom graduation ticks on budget meter
-          ctx.strokeStyle = spentRatio > 0.96 ? (isTailPhase ? C.gold : C.violetBright) : C.violet;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(budX - 4, budTop);
-          ctx.lineTo(budX + budW + 4, budTop);
-          ctx.moveTo(budX - 4, budBot);
-          ctx.lineTo(budX + budW + 4, budBot);
-          ctx.stroke();
-
-          root.drawMath(ctx, '传输预算', 700, 84, {
-            size: 11.5, color: C.muted, align: 'center', baseline: 'middle'
-          });
-          root.drawMath(ctx, '$\\tilde{\\rho} = 0.0025$', 700, 105, {
-            size: 12.5, color: C.violetBright, align: 'center', baseline: 'middle'
-          });
-          if (spentRatio >= 0.96) {
-            root.drawMath(ctx, '预算 $0.0025$', 700, 238, {
-              size: 11.5, color: isTailPhase ? C.goldBright : C.violetBright, align: 'center', baseline: 'middle'
-            });
-            root.drawMath(ctx, '已全部投入', 700, 256, {
-              size: 11.5, color: isTailPhase ? C.goldBright : C.violetBright, align: 'center', baseline: 'middle'
-            });
-          } else if (spentRatio > 0.02) {
-            root.drawMath(ctx, '已投入 $' + (0.0025 * spentRatio).toFixed(4) + '$', 700, 238, {
-              size: 11.5, color: C.violetBright, align: 'center', baseline: 'middle'
+          // Line 2 exact stage arithmetic (y = 68, centered at 390)
+          if (stageIdx < 0) {
+            root.drawMath(ctx, '基准分布 $\\hat{P}$（$d = 0$）：左看点群移动，中看尾 15 点均值，右看 $\\Delta\\text{CVaR}$ 曲线', 390, 68, {
+              size: 12.5, color: C.text, align: 'center', baseline: 'middle'
             });
           } else {
-            root.drawMath(ctx, '可用 $0.0025$', 700, 238, {
-              size: 11.5, color: C.violet, align: 'center', baseline: 'middle'
-            });
-          }
-
-          // Weight Comparison Scales (p = 0.340..0.400, clean exit before Exp 1)
-          var wScaleIn = easeOutCubic(seg(p, 0.336, 0.358));
-          var wScaleOut = 1 - easeInOutCubic(seg(p, 0.394, 0.408));
-          var wScaleA = wScaleIn * wScaleOut;
-          if (wScaleA > 0.01) {
+            var eqIn = easeOutCubic(seg(p, curSt.tStart, curSt.tStart + 0.016));
             ctx.save();
-            ctx.globalAlpha = act2A * wScaleA;
-
-            // Positioned cleanly in open canvas above left-mid bars (x = 72..440, y = 76..154)
-            // plus visual 2px vs 40px bars side-by-side in right open space (y = 290..346)
-            root.drawMath(ctx, '$W_1$ 中每个情景：$\\frac{1}{300}$', 574, 292, {
-              size: 11.5, color: C.violetBright, align: 'left', baseline: 'middle'
+            ctx.globalAlpha = act2A * eqIn;
+            root.drawMath(ctx, curSt.eq, 390, 68, {
+              size: 12.5, color: curSt.col, align: 'center', baseline: 'middle'
             });
-            ctx.fillStyle = C.violet;
-            ctx.fillRect(696, 287, 2, 10);
-
-            root.drawMath(ctx, 'CVaR 尾部情景：$\\frac{1}{15}$', 574, 324, {
-              size: 11.5, color: C.crimsonBright, align: 'left', baseline: 'middle'
-            });
-            ctx.fillStyle = C.crimson;
-            ctx.fillRect(696, 319, 40, 10);
-
-            root.drawMath(ctx, '$\\frac{1}{15} = 20 \\times \\frac{1}{300}$', 574, 356, {
-              size: 12.5, color: C.goldBright, align: 'left', baseline: 'middle'
-            });
-
             ctx.restore();
           }
 
-          // Experiment 1: Uniform Shift (p = 0.400..0.535)
-          var exp1In = easeOutCubic(seg(p, 0.402, 0.422));
-          var exp1Out = 1 - easeInOutCubic(seg(p, 0.520, 0.538));
-          var exp1A = exp1In * exp1Out;
-          if (exp1A > 0.01) {
-            ctx.save();
-            ctx.globalAlpha = act2A * exp1A;
+          // -------------------------------------------------------------------
+          // 2.1 Panel 1 (Left, x = 28..248, y = 110..362): ① 情景分布图 (300 点移动)
+          // -------------------------------------------------------------------
+          var cCx = 138;
+          var cCy = 246;
 
-            root.drawMath(ctx, '均匀平移：全部 300 个情景各移 $0.0025$', 66, 62, {
-              size: 14, color: C.cyanBright, align: 'left', baseline: 'middle'
-            });
-            root.drawMath(ctx, '成本：$300 \\times \\frac{1}{300} \\times 0.0025 = 0.0025$', 66, 94, {
-              size: 13, color: C.violetBright, align: 'left', baseline: 'middle'
-            });
-            var exp1ResA = easeOutCubic(seg(p, 0.445, 0.478));
-            if (exp1ResA > 0.01) {
-              ctx.save();
-              ctx.globalAlpha = act2A * exp1A * exp1ResA;
-              root.drawMath(ctx, '$\\Delta\\text{CVaR} = 0.0025 \\times 0.50$（持仓长度）$= 0.00125$', 66, 130, {
-                size: 14.5, color: C.text, align: 'left', baseline: 'middle'
-              });
-              ctx.restore();
-            }
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(32, cCy);
+          ctx.lineTo(242, cCy);
+          ctx.moveTo(cCx, 354);
+          ctx.lineTo(cCx, 118);
+          ctx.stroke();
+          drawArrowHead(ctx, 234, cCy, 244, cCy, C.axis, 1.0, 5);
+          drawArrowHead(ctx, cCx, 126, cCx, 116, C.axis, 1.0, 5);
 
-            // Subtle upward indicators across bar strip showing uniform tiny lift
-            var arrXs = [130, 230, 330, 430];
-            for (var ai = 0; ai < arrXs.length; ai++) {
-              var idx = Math.round((arrXs[ai] - barLeft) / barPitch);
-              var topY = barBaseY - barData.heights[idx] - uniAmt * 5;
-              drawArrowHead(ctx, arrXs[ai], topY - 4, arrXs[ai], topY - 22, C.cyan, 1.3, 5);
-            }
+          root.drawMath(ctx, '期货', 242, cCy + 13, {
+            size: 10, color: C.muted, align: 'right', baseline: 'middle'
+          });
+          root.drawMath(ctx, '期权', cCx + 8, 122, {
+            size: 10, color: C.muted, align: 'left', baseline: 'middle'
+          });
 
-            ctx.restore();
-          }
+          // Adverse return-shift unit vector: -delta* = (+0.04, -0.03) -> canvas (+0.8, +0.6)
+          var advX = 0.8;
+          var advY = 0.6;
+          var prevCutoff = 300 - prevSt.m;
+          var curCutoff = 300 - curSt.m;
 
-          // Experiment 2: Tail Concentration (p = 0.560..0.658)
-          var exp2In = easeOutCubic(seg(p, 0.560, 0.578));
-          if (exp2In > 0.01) {
-            ctx.save();
-            ctx.globalAlpha = act2A * exp2In;
+          // Pass 1: 285 ordinary CYAN points (idx 0..284)
+          for (var ci = 0; ci < 285; ci++) {
+            var cp = cloudPts[ci];
+            var pShift = ci >= prevCutoff ? prevSt.dPx : 0;
+            var cShift = ci >= curCutoff ? curSt.dPx : 0;
+            var sh = lerp(pShift, cShift, transT);
+            var isMov = cShift > 0.1;
 
-            root.drawMath(ctx, '集中尾部：仅移最差 15 个情景，各移 $0.05$', 66, 62, {
-              size: 14, color: C.crimsonBright, align: 'left', baseline: 'middle'
-            });
-            root.drawMath(ctx, '$15 \\times \\frac{1}{300} \\times 0.05 = 0.0025$', 66, 96, {
-              size: 14, color: C.violetBright, align: 'left', baseline: 'middle'
-            });
+            var cxPos = clamp(cp.x + advX * sh, 34, 242);
+            var cyPos = clamp(cp.y + advY * sh, 116, 354);
 
-            var exp2ResA = easeOutCubic(seg(p, 0.592, 0.618));
-            if (exp2ResA > 0.01) {
-              ctx.save();
-              ctx.globalAlpha = act2A * exp2In * exp2ResA;
-              root.drawMath(ctx, '$\\Delta\\text{CVaR} = 0.05 \\times 0.50 = 0.025 = 20 \\times 0.00125$', 66, 132, {
-                size: 15, color: C.crimsonBright, align: 'left', baseline: 'middle'
-              });
-              root.drawMath(ctx, '（其中 $0.50$ 为持仓长度 $\\|x_k\\|_2$）', 66, 158, {
-                size: 11.5, color: C.muted, align: 'left', baseline: 'middle'
-              });
-              ctx.restore();
-            }
+            if (sh > 0.8) {
+              ctx.fillStyle = 'rgba(34,211,238,0.18)';
+              ctx.beginPath();
+              ctx.arc(cp.x, cp.y, 1.6, 0, Math.PI * 2);
+              ctx.fill();
 
-            // Vertical CRIMSON rise arrow showing 100px (20x) jump next to tail
-            if (tailRise > 0.12) {
-              drawArrowHead(ctx, 502, baseCvarY - 2, 502, curCvarY + 2, C.crimsonBright, 1.8, 7);
-              if (tailRise > 0.55) {
-                var tagA = clamp01((tailRise - 0.55) / 0.35);
-                ctx.save();
-                ctx.globalAlpha = act2A * exp2In * tagA;
-                root.drawMath(ctx, '$+0.025\\ (20\\times)$', 494, (baseCvarY + curCvarY) * 0.5, {
-                  size: 12.5, color: C.crimsonBright, align: 'right', baseline: 'middle'
-                });
-                ctx.restore();
+              if (sh > 6 && ci % 6 === 0) {
+                ctx.strokeStyle = 'rgba(167,139,250,0.42)';
+                ctx.lineWidth = 0.85;
+                ctx.beginPath();
+                ctx.moveTo(cp.x, cp.y);
+                ctx.lineTo(cxPos, cyPos);
+                ctx.stroke();
               }
             }
 
+            var dotAlpha = stageIdx < 0 ? 0.56 : (isMov ? 0.78 : 0.26);
+            ctx.fillStyle = isMov && stageIdx >= 1
+              ? 'rgba(167,139,250,' + dotAlpha.toFixed(2) + ')'
+              : 'rgba(34,211,238,' + dotAlpha.toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.arc(cxPos, cyPos, isMov ? 2.0 : 1.7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Pass 2: 15 worst CRIMSON tail points (idx 285..299)
+          for (var ti = 285; ti < 300; ti++) {
+            var tp = cloudPts[ti];
+            var ptShift = ti >= prevCutoff ? prevSt.dPx : 0;
+            var ctShift = ti >= curCutoff ? curSt.dPx : 0;
+            var tSh = lerp(ptShift, ctShift, transT);
+            var tMov = ctShift > 0.1;
+            var isSingleExtreme = (ti === 299 && curSt.m === 1);
+
+            var txPos = clamp(tp.x + advX * tSh, 34, 242);
+            var tyPos = clamp(tp.y + advY * tSh, 116, 354);
+
+            // Ghost origin ring at P_hat
+            if (tSh > 0.6) {
+              ctx.strokeStyle = isSingleExtreme ? 'rgba(247,183,49,0.55)' : 'rgba(239,83,80,0.40)';
+              ctx.lineWidth = 0.9;
+              ctx.beginPath();
+              ctx.arc(tp.x, tp.y, 2.2, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+
+            // Luminous displacement arrow
+            if (tSh > 4.0) {
+              var arrCol = isSingleExtreme ? C.goldBright : C.crimsonBright;
+              ctx.strokeStyle = isSingleExtreme ? C.gold : 'rgba(239,83,80,0.72)';
+              ctx.lineWidth = isSingleExtreme ? 2.0 : 1.15;
+              ctx.beginPath();
+              ctx.moveTo(tp.x, tp.y);
+              ctx.lineTo(txPos, tyPos);
+              ctx.stroke();
+
+              if (isSingleExtreme || (curSt.m <= 5 && tMov) || (ti % 3 === 0 && tSh > 12)) {
+                drawArrowHead(ctx, tp.x, tp.y, txPos, tyPos, arrCol, isSingleExtreme ? 2.0 : 1.25, isSingleExtreme ? 7 : 5);
+              }
+            }
+
+            // Active point dot (bright GOLD halo on #299 during m = 1)
+            if (isSingleExtreme) {
+              drawGlowDot(ctx, txPos, tyPos, 3.8, C.goldBright, 0.70);
+            } else {
+              ctx.fillStyle = tMov ? C.crimsonBright : 'rgba(239,83,80,0.48)';
+              ctx.beginPath();
+              ctx.arc(txPos, tyPos, tMov ? 2.6 : 2.1, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Active arrow length tag in upper-left of Panel 1 (strictly clear of 期权 at x=146)
+          if (stageIdx >= 0) {
+            drawSoftHalo(ctx, 74, 126, 42, 11, 0.72);
+            root.drawMath(ctx, curSt.tag, 34, 126, {
+              size: 10.5, color: curSt.col, align: 'left', baseline: 'middle'
+            });
+          }
+
+          root.drawMath(ctx, '① 情景分布图（300 点移动）', 138, 394, {
+            size: 11.5, color: C.muted, align: 'center', baseline: 'middle'
+          });
+
+          // -------------------------------------------------------------------
+          // 2.2 Panel 2 (Center, x = 274..502, y = 110..362): ② 损失排序直方图（尾 15 点放大）
+          // Piecewise-linear x: idx 0..284 in [278, 430], 95% divider at 434,
+          // idx 285..299 (15 individual countable CRIMSON bars, w=3.6, gap=0.5) in [438, 499].
+          // -------------------------------------------------------------------
+          var p2BaseY = 356;
+          var p2MinTopY = 118; // Clean ceiling cap for m=1 bar #299
+
+          // Baseline axis
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(274, p2BaseY);
+          ctx.lineTo(504, p2BaseY);
+          ctx.stroke();
+
+          // Dashed 95% divider at x = 434
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148,163,184,0.34)';
+          ctx.lineWidth = 1.0;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(434, 124);
+          ctx.lineTo(434, p2BaseY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          root.drawMath(ctx, '$95\\%$', 434, 370, {
+            size: 9.5, color: C.muted, align: 'center', baseline: 'middle'
+          });
+          root.drawMath(ctx, '最差 15 点', 474, 370, {
+            size: 9.5, color: C.crimsonBright, align: 'center', baseline: 'middle'
+          });
+
+          // Draw 285 ordinary bars (idx 0..284) in x = 278..430
+          var ordPitch = 152 / 285;
+          for (var oi = 0; oi < 285; oi++) {
+            var oPrevLift = oi >= prevCutoff ? prevSt.barLift : 0;
+            var oCurLift = oi >= curCutoff ? curSt.barLift : 0;
+            var oLift = lerp(oPrevLift, oCurLift, transT);
+            var oBase = barData.heights[oi];
+            var oBx = 278 + oi * ordPitch;
+
+            ctx.fillStyle = 'rgba(34,211,238,0.40)';
+            ctx.fillRect(oBx, p2BaseY - oBase, 0.65, oBase);
+
+            if (oLift > 0.2) {
+              ctx.fillStyle = stageIdx >= 1 ? C.violetBright : C.cyanBright;
+              ctx.fillRect(oBx, p2BaseY - oBase - oLift, 0.65, oLift);
+            }
+          }
+
+          // Draw 15 individual countable CRIMSON tail bars (idx 285..299) in x = 438..499
+          var bar299TopY = p2BaseY - barData.heights[299];
+          for (var ri = 285; ri < 300; ri++) {
+            var rPrevLift = ri >= prevCutoff ? prevSt.barLift : 0;
+            var rCurLift = ri >= curCutoff ? curSt.barLift : 0;
+            var rLift = lerp(rPrevLift, rCurLift, transT);
+            var rBase = barData.heights[ri];
+            var rBx = 438 + (ri - 285) * 4.1;
+            var rawTopY = p2BaseY - rBase - rLift;
+            var clampedTopY = Math.max(p2MinTopY, rawTopY);
+            var drawnLift = Math.max(0, (p2BaseY - rBase) - clampedTopY);
+            var isBar299Peak = (ri === 299 && curSt.m === 1);
+
+            if (ri === 299) bar299TopY = clampedTopY;
+
+            ctx.fillStyle = 'rgba(239,83,80,0.58)';
+            ctx.fillRect(rBx, p2BaseY - rBase, 3.6, rBase);
+
+            if (drawnLift > 0.25) {
+              ctx.fillStyle = isBar299Peak ? C.gold : C.crimsonBright;
+              ctx.fillRect(rBx, clampedTopY, 3.6, drawnLift);
+            }
+          }
+
+          // Single-bar break arrow + ↑ 0.75 callout during m = 1
+          if (curSt.m === 1 && transT > 0.45) {
+            var peakA = clamp01((transT - 0.45) / 0.45);
+            ctx.save();
+            ctx.globalAlpha = act2A * peakA;
+            drawArrowHead(ctx, 497.2, p2MinTopY + 14, 497.2, p2MinTopY - 6, C.goldBright, 1.5, 5);
+            root.drawMath(ctx, '↑ $0.75$', 491, p2MinTopY + 8, {
+              size: 10.5, color: C.goldBright, align: 'right', baseline: 'middle'
+            });
             ctx.restore();
           }
 
-          // Impact Flash when tail concentration reaches +100px (p = 0.606..0.638)
-          var flash2P = seg(p, 0.606, 0.638);
-          if (flash2P > 0.005 && flash2P < 0.995) {
+          // Baseline & Live CVaR_{0.95} average waterline
+          var p2BaseCvarY = p2BaseY - barData.tailAvg; // ~288
+          var curCvarPx = lerp(prevSt.cvarPx, curSt.cvarPx, transT);
+          var p2CurCvarY = p2BaseCvarY - curCvarPx;
+          var cvarLocked = (stageIdx >= 3 && (stageIdx > 3 || transT > 0.85));
+
+          // Ghost baseline CVaR reference & delta fill when elevated
+          if (curCvarPx > 1.2) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(239,83,80,0.34)';
+            ctx.lineWidth = 1.0;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(278, p2BaseCvarY);
+            ctx.lineTo(502, p2BaseCvarY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = cvarLocked ? 'rgba(247,183,49,0.12)' : 'rgba(239,83,80,0.12)';
+            ctx.fillRect(438, p2CurCvarY, 61, curCvarPx);
+            ctx.restore();
+          }
+
+          // Active CVaR waterline (locks rock-flat at +56px for m = 15, 5, 1)
+          var wlCol = cvarLocked ? C.gold : C.crimson;
+          ctx.save();
+          ctx.strokeStyle = cvarLocked ? 'rgba(247,183,49,0.45)' : 'rgba(239,83,80,0.35)';
+          ctx.lineWidth = 1.0;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath();
+          ctx.moveTo(278, p2CurCvarY);
+          ctx.lineTo(436, p2CurCvarY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.strokeStyle = wlCol;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(436, p2CurCvarY);
+          ctx.lineTo(502, p2CurCvarY);
+          ctx.stroke();
+          ctx.restore();
+
+          // CVaR label cleanly on left side above dashed line (zero collision with Panel 3)
+          var cvarTag = cvarLocked
+            ? '$\\text{CVaR}_{0.95}$（封顶 $+0.025$）'
+            : '$\\text{CVaR}_{0.95}$';
+          root.drawMath(ctx, cvarTag, 280, p2CurCvarY - 12, {
+            size: 10.5, color: cvarLocked ? C.goldBright : C.crimsonBright, align: 'left', baseline: 'middle'
+          });
+
+          root.drawMath(ctx, '② 损失排序直方图（尾 15 点放大）', 388, 394, {
+            size: 11.5, color: C.muted, align: 'center', baseline: 'middle'
+          });
+
+          // -------------------------------------------------------------------
+          // 2.3 Panel 3 (Right, x = 528..754, y = 110..362): ③ ΔCVaR 随 m 变化曲线
+          // Log-spaced x ticks: 300 -> 60 -> 30 -> 15 -> 5 -> 1 left-to-right
+          // -------------------------------------------------------------------
+          // Subtle horizontal gridlines + Y ticks
+          var p3YTicks = [
+            { v: 0.00, str: '$0$' },
+            { v: 0.01, str: '$0.01$' },
+            { v: 0.02, str: '$0.02$' },
+            { v: 0.025, str: '$0.025$' },
+            { v: 0.03, str: '$0.03$' }
+          ];
+          for (var yi = 0; yi < p3YTicks.length; yi++) {
+            var yv = p3YTicks[yi].v;
+            var yy = yOfDcvar(yv);
+            var isCap = Math.abs(yv - 0.025) < 1e-6;
+            if (yv > 0 && !isCap) {
+              ctx.strokeStyle = C.grid;
+              ctx.lineWidth = 1.0;
+              ctx.beginPath();
+              ctx.moveTo(p3Left, yy);
+              ctx.lineTo(p3Right, yy);
+              ctx.stroke();
+            }
+            root.drawMath(ctx, p3YTicks[yi].str, p3Left - 6, yy, {
+              size: isCap ? 10 : 9.5,
+              color: isCap ? C.goldBright : C.muted,
+              align: 'right',
+              baseline: 'middle'
+            });
+          }
+
+          // Axes
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(p3Left, p3Top - 4);
+          ctx.lineTo(p3Left, p3Bottom);
+          ctx.lineTo(p3Right + 8, p3Bottom);
+          ctx.stroke();
+
+          root.drawMath(ctx, '$\\Delta\\text{CVaR}$', p3Left, 118, {
+            size: 11, color: C.text, align: 'left', baseline: 'middle'
+          });
+
+          // GOLD dashed ceiling line at ΔCVaR = 0.025 (y = 169.3)
+          ctx.save();
+          ctx.strokeStyle = stageIdx >= 3 ? C.gold : 'rgba(247,183,49,0.45)';
+          ctx.lineWidth = stageIdx >= 3 ? 1.5 : 1.1;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(p3Left, p3CeilY);
+          ctx.lineTo(p3Right, p3CeilY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          root.drawMath(ctx, '封顶 $0.025$（$\\rho = 0.05$）', p3Right + 2, p3CeilY - 14, {
+            size: 10, color: C.goldBright, align: 'right', baseline: 'middle'
+          });
+
+          // X-axis log ticks (300 -> 60 -> 30 -> 15 -> 5 -> 1)
+          for (var xi = 0; xi < STAGES.length; xi++) {
+            var xm = xOfM3(STAGES[xi].m);
+            ctx.strokeStyle = C.axis;
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            ctx.moveTo(xm, p3Bottom);
+            ctx.lineTo(xm, p3Bottom + 4);
+            ctx.stroke();
+
+            var isActiveTick = xi === stageIdx;
+            var is15Tick = STAGES[xi].m === 15;
+            root.drawMath(ctx, '$' + STAGES[xi].m + '$', xm, p3Bottom + 14, {
+              size: (isActiveTick || is15Tick) ? 10 : 9.5,
+              color: isActiveTick ? STAGES[xi].col : (is15Tick ? C.goldBright : C.muted),
+              align: 'center',
+              baseline: 'middle'
+            });
+          }
+
+          // Vertical dashed guide at m = 15 once reached
+          if (stageIdx >= 3) {
+            var x15 = xOfM3(15);
+            ctx.save();
+            ctx.strokeStyle = 'rgba(247,183,49,0.42)';
+            ctx.lineWidth = 1.0;
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath();
+            ctx.moveTo(x15, p3CeilY);
+            ctx.lineTo(x15, p3Bottom);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+
+          // Progressive theoretical curve + live glowing dot synced to stageIdx & transT
+          if (stageIdx >= 0) {
+            var prevX3 = stageIdx === 0 ? xOfM3(300) : xOfM3(STAGES[stageIdx - 1].m);
+            var curX3 = xOfM3(STAGES[stageIdx].m);
+            var liveX3 = lerp(prevX3, curX3, transT);
+            var liveY3 = stageIdx === 0
+              ? lerp(p3Bottom, yOfDcvar(STAGES[0].dcvar), transT)
+              : yOfDcvar(Math.min(0.025, 0.00125 * 300 / Math.exp((1 - (liveX3 - p3Left) / (p3Right - p3Left)) * log300)));
+
+            var x15Pos = xOfM3(15);
+
+            // Rising VIOLET ramp (from m = 300 up to min(liveX3, x15Pos))
+            if (liveX3 > p3Left + 0.5) {
+              var rampEnd = Math.min(liveX3, x15Pos);
+              ctx.save();
+              ctx.strokeStyle = C.violetBright;
+              ctx.lineWidth = 2.0;
+              ctx.beginPath();
+              var rSteps = 44;
+              for (var rs = 0; rs <= rSteps; rs++) {
+                var rx = lerp(p3Left, rampEnd, rs / rSteps);
+                var rm = Math.exp((1 - (rx - p3Left) / (p3Right - p3Left)) * log300);
+                var rv = Math.min(0.025, 0.00125 * 300 / rm);
+                var ry = yOfDcvar(rv);
+                if (rs === 0) ctx.moveTo(rx, ry);
+                else ctx.lineTo(rx, ry);
+              }
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Flat GOLD plateau (from x15Pos to liveX3 when liveX3 > x15Pos)
+            if (liveX3 > x15Pos + 0.5) {
+              ctx.save();
+              ctx.strokeStyle = C.gold;
+              ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              ctx.moveTo(x15Pos, p3CeilY);
+              ctx.lineTo(liveX3, p3CeilY);
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Settled stage dots
+            for (var dk = 0; dk < stageIdx; dk++) {
+              var dx3 = xOfM3(STAGES[dk].m);
+              var dy3 = yOfDcvar(STAGES[dk].dcvar);
+              drawGlowDot(ctx, dx3, dy3, STAGES[dk].m <= 15 ? 4.0 : 3.4, STAGES[dk].m <= 15 ? C.gold : C.violetBright, 0.35);
+            }
+
+            // Live glowing dot at curve tip
+            drawGlowDot(ctx, liveX3, liveY3, 4.8, curSt.col, 0.65);
+          }
+
+          root.drawMath(ctx, '③ CVaR 增量（m=15 起封顶）', 641, 394, {
+            size: 11.5, color: C.muted, align: 'center', baseline: 'middle'
+          });
+
+          // GOLD impact flash at Stage 4 (m = 15, p = 0.616..0.648) on BOTH Panel 2 CVaR & Panel 3 corner
+          var flash15P = seg(p, 0.616, 0.648);
+          if (flash15P > 0.005 && flash15P < 0.995) {
             if (typeof root.drawImpactFlash === 'function') {
-              root.drawImpactFlash(ctx, 528, baseCvarY - 100, 46, flash2P, {
-                color: C.crimson, sparks: 10
+              root.drawImpactFlash(ctx, xOfM3(15), p3CeilY, 34, flash15P, {
+                color: C.gold, sparks: 10
+              });
+              root.drawImpactFlash(ctx, 468, p2BaseCvarY - 56, 36, flash15P, {
+                color: C.gold, sparks: 8
               });
             }
             if (typeof root.drawVignettePulse === 'function') {
-              root.drawVignettePulse(ctx, WORLD_W, WORLD_H, Math.sin(flash2P * Math.PI) * 0.35, C.crimson);
+              root.drawVignettePulse(ctx, WORLD_W, WORLD_H, Math.sin(flash15P * Math.PI) * 0.28, C.gold);
             }
           }
 
@@ -792,342 +1102,129 @@
         }
 
         // =====================================================================
-        // ACT 3 (p = 0.66..1.00): 平台：再集中也超不过 0.05
-        // Log-scale m decreasing right-to-left (300 -> 1), y in [0, 0.06] (240px),
-        // GOLD ceiling at 0.05, then 110px segment sweeps 360 deg into GOLD disk
-        // centered at (250, 225) with radius 110px for seamless Scene 4 handoff.
+        // ACT 3 / Outgoing Handoff (p = 0.90..1.00, 3.0s) -> s64 (§3.3.5)
+        // 90px GOLD ceiling segment carved from Panel 3 sweeps 360 deg into
+        // exact GOLD disk (200, 230), r = 90px + locked EMERALD x_k & MAGENTA delta*
+        // + GOLD readout at (308, 230) matching s64 Act 1 opening frame pixel-for-pixel.
         // =====================================================================
-        var act3In = easeOutCubic(seg(p, 0.660, 0.688));
-        if (act3In > 0.005 && p >= 0.660) {
-          var plotOut = 1 - easeInOutCubic(seg(p, 0.935, 0.956));
-          var plotA = act3In * plotOut;
+        var handoffP = seg(p, 0.905, 1.000);
+        if (handoffP > 0.002) {
+          var moveP = easeInOutCubic(seg(p, 0.912, 0.952));
+          var sweepP = easeInOutCubic(seg(p, 0.934, 0.976));
+          var axesIn = easeOutCubic(seg(p, 0.952, 0.980));
+          var vecIn = easeOutCubic(seg(p, 0.956, 0.984));
+          var lbl5A = easeOutCubic(seg(p, 0.968, 0.990));
 
-          var pLeft = 84;
-          var pRight = 496;
-          var pBottom = 350;
-          var pTop = 110; // height = 240px = 0.06 (4000 px/unit)
-          var logMax = Math.log(300);
+          var diskR = 90;
+          var pivotX = lerp(p3Right - diskR, 200, moveP); // (652, 169.3) -> (200, 230)
+          var pivotY = lerp(p3CeilY, 230, moveP);
+          var sweepAng = sweepP * Math.PI * 2;
 
-          function xOfM(m) {
-            return pLeft + (Math.log(m) / logMax) * (pRight - pLeft);
-          }
+          ctx.save();
 
-          function yOfVal(v) {
-            return pBottom - v * 4000;
-          }
-
-          var ceilY = yOfVal(0.05); // 150
-          var xM15 = xOfM(15);      // ~279.6
-
-          // --- Plateau Chart (fades out cleanly before disk sweep completes) ---
-          if (plotA > 0.005) {
+          // Faint x-plane axes & Quadrant II EMERALD tint matching s64 p=0.00
+          if (axesIn > 0.01) {
             ctx.save();
-            ctx.globalAlpha = plotA;
+            ctx.globalAlpha = axesIn * 0.85;
+            ctx.fillStyle = 'rgba(52,211,153,0.04)';
+            ctx.fillRect(40, 74, 200 - 40, 230 - 74);
 
-            // Subtle horizontal gridlines (0.01..0.06)
-            var yTicks = [0.00, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06];
-            for (var yi = 0; yi < yTicks.length; yi++) {
-              var yv = yTicks[yi];
-              var yy = yOfVal(yv);
-              if (yv > 0) {
-                ctx.strokeStyle = C.grid;
-                ctx.lineWidth = 1.0;
-                ctx.beginPath();
-                ctx.moveTo(pLeft, yy);
-                ctx.lineTo(pRight, yy);
-                ctx.stroke();
-              }
-              var is005 = Math.abs(yv - 0.05) < 1e-6;
-              root.drawMath(ctx, '$' + yv.toFixed(2) + '$', pLeft - 10, yy, {
-                size: is005 ? 12 : 11,
-                color: is005 ? C.goldBright : C.muted,
-                align: 'right',
-                baseline: 'middle'
-              });
-            }
-
-            // Axes
-            ctx.strokeStyle = C.axis;
-            ctx.lineWidth = 1.3;
+            ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+            ctx.lineWidth = 1.0;
             ctx.beginPath();
-            ctx.moveTo(pLeft, pTop - 12);
-            ctx.lineTo(pLeft, pBottom);
-            ctx.lineTo(pRight + 14, pBottom);
+            ctx.moveTo(42, 230);
+            ctx.lineTo(324, 230);
+            ctx.moveTo(200, 78);
+            ctx.lineTo(200, 342);
             ctx.stroke();
-
-            // Y-axis title
-            root.drawMath(ctx, '尾部等效平移', pLeft, 84, {
-              size: 12.5, color: C.text, align: 'left', baseline: 'middle'
-            });
-
-            // X-axis ticks (log scale decreasing right-to-left: 300 -> 1)
-            for (var xi = 0; xi < PLATEAU_PTS.length; xi++) {
-              var xm = xOfM(PLATEAU_PTS[xi].m);
-              ctx.strokeStyle = C.axis;
-              ctx.lineWidth = 1.1;
-              ctx.beginPath();
-              ctx.moveTo(xm, pBottom);
-              ctx.lineTo(xm, pBottom + 5);
-              ctx.stroke();
-
-              var is15 = PLATEAU_PTS[xi].m === 15;
-              root.drawMath(ctx, '$' + PLATEAU_PTS[xi].m + '$', xm, pBottom + 18, {
-                size: is15 ? 12 : 11,
-                color: is15 ? C.goldBright : C.muted,
-                align: 'center',
-                baseline: 'middle'
-              });
-            }
-
-            // X-axis caption + directional arrow pointing left (more concentrated)
-            root.drawMath(ctx, '被移动的情景数 $m$（越往左越集中）', 290, 396, {
-              size: 12.5, color: C.text, align: 'center', baseline: 'middle'
-            });
-            drawArrowHead(ctx, 165, 396, 112, 396, C.gold, 1.4, 6);
-
-            // Continuous theoretical curve revealed from right (m=300) to left (m=1)
-            var dropSpan = seg(p, 0.675, 0.785);
-            if (dropSpan > 0.005) {
-              var minDrawnX = lerp(pRight, pLeft, easeInOutCubic(dropSpan));
-
-              // Transport-limited ramp (m >= 15, x >= xM15) in VIOLET
-              if (minDrawnX < pRight) {
-                ctx.save();
-                ctx.strokeStyle = C.violet;
-                ctx.lineWidth = 2.0;
-                ctx.beginPath();
-                var rampStart = Math.max(minDrawnX, xM15);
-                var steps = 48;
-                for (var s = 0; s <= steps; s++) {
-                  var sx = lerp(pRight, rampStart, s / steps);
-                  var sm = Math.exp(((sx - pLeft) / (pRight - pLeft)) * logMax);
-                  var sv = Math.min(0.05, 0.0025 * 300 / sm);
-                  var sy = yOfVal(sv);
-                  if (s === 0) ctx.moveTo(sx, sy);
-                  else ctx.lineTo(sx, sy);
-                }
-                ctx.stroke();
-                ctx.restore();
-              }
-
-              // Horizontal GOLD plateau segment (m <= 15, x <= xM15)
-              if (minDrawnX < xM15) {
-                ctx.save();
-                ctx.strokeStyle = C.gold;
-                ctx.lineWidth = 2.8;
-                ctx.beginPath();
-                ctx.moveTo(xM15, ceilY);
-                ctx.lineTo(minDrawnX, ceilY);
-                ctx.stroke();
-                ctx.restore();
-              }
-            }
-
-            // Vertical reference hairline at m = 15 once reached
-            var m15Reach = easeOutCubic(seg(p, 0.730, 0.750));
-            if (m15Reach > 0.01) {
-              ctx.save();
-              ctx.globalAlpha = plotA * m15Reach * 0.55;
-              ctx.strokeStyle = C.gold;
-              ctx.lineWidth = 1.1;
-              ctx.setLineDash([4, 4]);
-              ctx.beginPath();
-              ctx.moveTo(xM15, ceilY);
-              ctx.lineTo(xM15, pBottom);
-              ctx.stroke();
-              ctx.setLineDash([]);
-              ctx.restore();
-            }
-
-            // 6 Points dropping onto the curve in sequence (m = 300 -> 60 -> 30 -> 15 -> 5 -> 1)
-            for (var pi = 0; pi < PLATEAU_PTS.length; pi++) {
-              var pt = PLATEAU_PTS[pi];
-              var t0 = 0.678 + pi * 0.018;
-              var ptProg = easeOutCubic(seg(p, t0, t0 + 0.020));
-              if (ptProg <= 0.005) continue;
-
-              var px = xOfM(pt.m);
-              var pyTarget = yOfVal(pt.val);
-              var py = lerp(pyTarget - 18, pyTarget, ptProg);
-              var onPlateau = pt.m <= 15;
-              var ptCol = onPlateau ? C.gold : C.violetBright;
-
-              ctx.save();
-              ctx.globalAlpha = plotA * ptProg;
-              drawGlowDot(ctx, px, py, onPlateau ? 5.2 : 4.4, ptCol, 0.42);
-
-              // Carefully staggered non-overlapping numeric labels
-              if (pt.valStr) {
-                var lx = px;
-                var ly = pyTarget - 17;
-                var lAlign = 'center';
-                if (pt.m === 60) { lx = px + 10; ly = pyTarget - 12; lAlign = 'left'; }
-                else if (pt.m === 30) { lx = px + 11; ly = pyTarget - 10; lAlign = 'left'; }
-                else if (pt.m === 300) { lx = px; ly = pyTarget - 17; lAlign = 'center'; }
-                else if (pt.m === 15) { lx = px; ly = pyTarget - 18; lAlign = 'center'; }
-                else if (pt.m === 5) { lx = px; ly = pyTarget - 18; lAlign = 'center'; }
-
-                root.drawMath(ctx, pt.valStr, lx, ly, {
-                  size: onPlateau ? 12 : 11,
-                  color: onPlateau ? C.goldBright : C.violetBright,
-                  align: lAlign,
-                  baseline: 'middle'
-                });
-              }
-              ctx.restore();
-            }
-
-            // GOLD Dashed Ceiling Line across whole plot (complete by p = 0.80)
-            var ceilProg = easeOutCubic(seg(p, 0.768, 0.802));
-            if (ceilProg > 0.01) {
-              ctx.save();
-              ctx.globalAlpha = plotA * ceilProg;
-              ctx.strokeStyle = C.gold;
-              ctx.lineWidth = 1.6;
-              ctx.setLineDash([7, 5]);
-              ctx.beginPath();
-              ctx.moveTo(pLeft, ceilY);
-              ctx.lineTo(lerp(pLeft, pRight, ceilProg), ceilY);
-              ctx.stroke();
-              ctx.setLineDash([]);
-
-              // Top Hero Formula (alpha = 1.0 by p = 0.80)
-              root.drawMath(ctx, '$\\rho = \\frac{\\tilde{\\rho}}{1-\\beta} = 20 \\times 0.0025 = 0.05$', 336, 48, {
-                size: 16, color: C.goldBright, align: 'left', baseline: 'middle'
-              });
-              ctx.restore();
-            }
-
-            // Right-half 20x Amplification & Plateau Bridge Block (p = 0.72..0.935, alpha >= 0.96 by p = 0.81)
-            var bridgeA1 = easeOutCubic(seg(p, 0.720, 0.752));
-            var bridgeA2 = easeOutCubic(seg(p, 0.755, 0.785));
-            var bridgeA3 = easeOutCubic(seg(p, 0.782, 0.812));
-
-            if (bridgeA1 > 0.01) {
-              ctx.save();
-              ctx.globalAlpha = plotA * bridgeA1;
-              root.drawMath(ctx, '最差 $15/300\\ (5\\%) \\Rightarrow 20\\times$ 放大', 526, 130, {
-                size: 12.5, color: C.crimsonBright, align: 'left', baseline: 'middle'
-              });
-              ctx.restore();
-            }
-
-            if (bridgeA2 > 0.01) {
-              ctx.save();
-              ctx.globalAlpha = plotA * bridgeA2;
-              root.drawMath(ctx, '$m = 5:\\ 0.15 \\times \\frac{5}{15} = 0.05$', 526, 168, {
-                size: 12.5, color: C.text, align: 'left', baseline: 'middle'
-              });
-              root.drawMath(ctx, '尾部均值封顶，再集中也不增', 526, 194, {
-                size: 11.5, color: C.muted, align: 'left', baseline: 'middle'
-              });
-              ctx.restore();
-            }
-
-            if (bridgeA3 > 0.01) {
-              ctx.save();
-              ctx.globalAlpha = plotA * bridgeA3;
-              // Clean gold hairline separator (no box)
-              ctx.strokeStyle = 'rgba(247,183,49,0.42)';
-              ctx.lineWidth = 1.0;
-              ctx.beginPath();
-              ctx.moveTo(526, 224);
-              ctx.lineTo(742, 224);
-              ctx.stroke();
-
-              root.drawMath(ctx, '$\\rho = 20 \\times \\tilde{\\rho}$', 526, 254, {
-                size: 14.5, color: C.goldBright, align: 'left', baseline: 'middle'
-              });
-              root.drawMath(ctx, '$= 20 \\times 0.0025 = 0.05$', 526, 286, {
-                size: 14.5, color: C.goldBright, align: 'left', baseline: 'middle'
-              });
-              ctx.restore();
-            }
-
-            // Subtle GOLD impact flash at m = 15 corner when ceiling locks
-            var flash3P = seg(p, 0.785, 0.818);
-            if (flash3P > 0.005 && flash3P < 0.995 && typeof root.drawImpactFlash === 'function') {
-              root.drawImpactFlash(ctx, xM15, ceilY, 34, flash3P, {
-                color: C.gold, sparks: 8
-              });
-            }
-
             ctx.restore();
           }
 
-          // --- Handoff to Scene 4 (p = 0.935..1.000) ---
-          // 110px GOLD segment carved from plateau ceiling glides pivot to (250, 225)
-          // and sweeps 360 degrees into GOLD disk r = 110px centered at (250, 225).
-          var handoffP = seg(p, 0.935, 1.000);
-          if (handoffP > 0.002) {
-            var moveP = easeInOutCubic(seg(p, 0.938, 0.964));
-            var sweepP = easeInOutCubic(seg(p, 0.952, 0.988));
-            var lbl4A = easeOutCubic(seg(p, 0.978, 0.994));
+          // Filled GOLD swept sector / full disk (matching s64 gradient & glow)
+          if (sweepAng > 0.01) {
+            var diskGrad = ctx.createRadialGradient(pivotX, pivotY, 4, pivotX, pivotY, diskR);
+            diskGrad.addColorStop(0, 'rgba(247,183,49,0.05)');
+            diskGrad.addColorStop(0.75, 'rgba(247,183,49,0.12)');
+            diskGrad.addColorStop(1, 'rgba(247,183,49,0.22)');
+            ctx.fillStyle = diskGrad;
 
-            var diskR = 110;
-            var pivotX = lerp(xM15 - diskR, 250, moveP); // starts at (189.4, 150) -> (250, 225)
-            var pivotY = lerp(ceilY, 225, moveP);
-            var sweepAng = sweepP * Math.PI * 2;
-
-            ctx.save();
-
-            // Filled GOLD swept sector / full disk
-            if (sweepAng > 0.01) {
-              var diskGrad = ctx.createRadialGradient(pivotX, pivotY, 4, pivotX, pivotY, diskR);
-              diskGrad.addColorStop(0, 'rgba(247,183,49,0.13)');
-              diskGrad.addColorStop(0.78, 'rgba(247,183,49,0.08)');
-              diskGrad.addColorStop(1, 'rgba(247,183,49,0.16)');
-              ctx.fillStyle = diskGrad;
-
-              ctx.beginPath();
-              if (sweepP >= 0.999) {
-                ctx.arc(pivotX, pivotY, diskR, 0, Math.PI * 2);
-              } else {
-                ctx.moveTo(pivotX, pivotY);
-                ctx.arc(pivotX, pivotY, diskR, 0, sweepAng, false);
-                ctx.closePath();
-              }
-              ctx.fill();
-
-              // Swept outer GOLD circumference arc
-              ctx.strokeStyle = C.gold;
-              ctx.lineWidth = 2.0;
-              ctx.beginPath();
+            ctx.beginPath();
+            if (sweepP >= 0.999) {
+              ctx.arc(pivotX, pivotY, diskR, 0, Math.PI * 2);
+            } else {
+              ctx.moveTo(pivotX, pivotY);
               ctx.arc(pivotX, pivotY, diskR, 0, sweepAng, false);
-              ctx.stroke();
+              ctx.closePath();
             }
+            ctx.fill();
 
-            // Rotating 110px radius arm (rests horizontally at angle 0 / 2pi at end)
-            var armX = pivotX + Math.cos(sweepAng) * diskR;
-            var armY = pivotY + Math.sin(sweepAng) * diskR;
-            ctx.strokeStyle = C.goldBright;
-            ctx.lineWidth = 2.2;
+            ctx.save();
+            ctx.strokeStyle = C.gold;
+            ctx.lineWidth = 2.0;
+            ctx.shadowColor = C.gold;
+            ctx.shadowBlur = 10;
             ctx.beginPath();
-            ctx.moveTo(pivotX, pivotY);
-            ctx.lineTo(armX, armY);
+            ctx.arc(pivotX, pivotY, diskR, 0, sweepAng, false);
             ctx.stroke();
-
-            // Center pivot dot
-            drawGlowDot(ctx, pivotX, pivotY, 3.8, C.gold, 0.45);
-
-            // Sweeping glowing tip while rotating
-            if (sweepP > 0.01 && sweepP < 0.995) {
-              drawGlowDot(ctx, armX, armY, 4.0, C.goldBright, 0.55);
-            }
-
-            // Final handoff label matching Scene 4 opening frame
-            if (lbl4A > 0.01) {
-              ctx.save();
-              ctx.globalAlpha = lbl4A;
-              drawSoftHalo(ctx, pivotX + diskR * 0.5, pivotY - 14, 38, 13, 0.65);
-              root.drawMath(ctx, '$\\rho = 0.05$', pivotX + diskR * 0.5, pivotY - 14, {
-                size: 14, color: C.goldBright, align: 'center', baseline: 'middle'
-              });
-              ctx.restore();
-            }
-
             ctx.restore();
           }
+
+          // Rotating 90px GOLD radius arm
+          var armX = pivotX + Math.cos(sweepAng) * diskR;
+          var armY = pivotY + Math.sin(sweepAng) * diskR;
+          ctx.save();
+          ctx.globalAlpha = lerp(1.0, 0.55, easeInOutCubic(seg(p, 0.976, 0.992)));
+          ctx.strokeStyle = C.goldBright;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(pivotX, pivotY);
+          ctx.lineTo(armX, armY);
+          ctx.stroke();
+          ctx.restore();
+
+          drawGlowDot(ctx, pivotX, pivotY, 3.4, C.gold, 0.42);
+          if (sweepP > 0.01 && sweepP < 0.995) {
+            drawGlowDot(ctx, armX, armY, 3.8, C.goldBright, 0.55);
+          }
+
+          // Locked EMERALD x_k & MAGENTA delta* matching s64 p=0.00 pixel-for-pixel
+          if (vecIn > 0.01) {
+            var xkLen = 200 * (diskR / 110) * vecIn;
+            var xkTipX = 200 - 0.8 * xkLen;
+            var xkTipY = 230 - 0.6 * xkLen;
+            var dLen = diskR * vecIn;
+            var dTipX = 200 - 0.8 * dLen;
+            var dTipY = 230 - 0.6 * dLen;
+
+            ctx.save();
+            ctx.globalAlpha = vecIn;
+            drawArrowHead(ctx, 200, 230, xkTipX, xkTipY, C.emerald, 2.4, 9);
+            drawArrowHead(ctx, 200, 230, dTipX, dTipY, C.magenta, 2.5, 9);
+            drawGlowDot(ctx, dTipX, dTipY, 3.6, C.magentaBright, 0.65);
+            ctx.restore();
+          }
+
+          // Final handoff labels matching s64 opening frame + readout at (308, 230)
+          if (lbl5A > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = lbl5A;
+            root.drawMath(ctx, '$x_k$', 65.1, 117.8, {
+              size: 13.5, color: C.emeraldBright, align: 'center', baseline: 'middle'
+            });
+            root.drawMath(ctx, '$\\delta^*$', 116, 190, {
+              size: 13.5, color: C.magentaBright, align: 'right', baseline: 'middle'
+            });
+            drawSoftHalo(ctx, 245, 214, 34, 12, 0.65);
+            root.drawMath(ctx, '$\\rho = 0.05$', 245, 214, {
+              size: 12.5, color: C.goldBright, align: 'center', baseline: 'middle'
+            });
+            root.drawMath(ctx, '$\\delta^{*\\top} x_k = \\rho\\|x_k\\|_2 = 0.025$', 308, 230, {
+              size: 14.5, color: C.goldBright, align: 'left', baseline: 'middle'
+            });
+            ctx.restore();
+          }
+
+          ctx.restore();
         }
 
         ctx.restore();

@@ -141,7 +141,7 @@
         v = lerp(1.135, 1.24, u5) + Math.sin(u5 * Math.PI * 5) * 0.04;
       } else {
         var u6 = (i - 387) / (n - 1 - 387);
-        v = lerp(1.24, 1.533, u6) + Math.sin(u6 * Math.PI * 4) * 0.03;
+        v = lerp(1.24, 1.556, u6) + Math.sin(u6 * Math.PI * 4) * 0.03;
       }
       navSpot.push(v);
       if (v > hwmS) hwmS = v;

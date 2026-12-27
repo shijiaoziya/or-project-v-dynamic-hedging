@@ -14,8 +14,8 @@
  *     淡出 + 呼吸帧) 对比一一对应方案 (勾股定理 0.0030 / 0.0020 / 0.0025 与右侧三段
  *     堆叠 VIOLET 成本柱)。
  *   - Act 3 (p = 0.66..1.00, 8.2 s): 取最便宜的方案 = W_1 — 逐项同步手算 0.0025，
- *     6 种配对横向条形对比取 min，一般线性规划定义，末段成本柱脱离旋转放大飞向
- *     (240, 220) 扫出半径 120 px 的 VIOLET 分布球，无缝交接第 3 幕。
+ *     6 种配对横向条形对比取 min，一般线性规划定义，末段平滑过渡为以 (250, 225)
+ *     为圆心、半径 110 px 的 GOLD 单点扰动圆 (d = 0.05)，无缝交接 §3.3.3 (s63)。
  *
  * Registers: window.SCENE_STUDIO['w-sec33-02-transport-plan']
  */
@@ -28,7 +28,7 @@
   var WORLD_H = 440;
   var DURATION = 24.0;
 
-  // Visual Bible Section 1.2 — Lifelong Color Semantics (strictly scoped to Scene 2 objects)
+  // Visual Bible Section 1.2 — Lifelong Color Semantics
   var C = {
     bg: '#060910',
     cyan: '#22d3ee',
@@ -37,6 +37,8 @@
     amberBright: '#fcd34d',
     violet: '#a78bfa',
     violetBright: '#c4b5fd',
+    gold: '#f7b731',
+    goldBright: '#fde68a',
     slate: '#94a3b8',
     text: '#e2e8f0',
     muted: '#64748b'
@@ -69,7 +71,7 @@
     },
     {
       p0: 0.92, p1: 1.01,
-      text: '直观含义：平均每份概率被移动了 $0.25$ 个百分点。把它当作预算，画一个球。'
+      text: '直观含义：平均每份概率移动了 $0.25$ 个百分点。接下来看单点沿不同方向移动步长 $d$ 的额外损失。'
     }
   ];
 
@@ -143,10 +145,10 @@
   var BAR_H = 100;
   var BAR_W = 14;
 
-  // Closing handoff circle target (exact match to Scene 3 opening)
-  var BALL_CX = 240;
-  var BALL_CY = 220;
-  var BALL_R = 120;
+  // Closing handoff circle target (exact 0px match to §3.3.3 s63 opening)
+  var BALL_CX = 250;
+  var BALL_CY = 225;
+  var BALL_R = 110;
 
   // ---------------------------------------------------------------------------
   // Pure Math & Easing Helpers
@@ -663,20 +665,21 @@
           }
         }
 
-        // CYAN points (exact opening at (80,130), (260,220), (440,310), radius 7; converge to (240,220))
+        // CYAN points (exact opening at (80,130), (260,220), (440,310), radius 7; converge gently into (250,225) & fade)
         var cyanLblPos = [
           { lx: 68,  ly: 122, mx: 68,  my: 146 },
           { lx: 248, ly: 212, mx: 248, my: 238 },
           { lx: 428, ly: 304, mx: 428, my: 330 }
         ];
-        if (handoffT < 0.98) {
+        if (handoffT < 0.96) {
           for (var i = 0; i < 3; i++) {
             var pi = XI[i];
             var cp = cyanLblPos[i];
             var cx = lerp(pi.x, BALL_CX, handoffT);
             var cy = lerp(pi.y, BALL_CY, handoffT);
-            var ptR = lerp(7.0, 5.8, handoffT);
-            drawGlowPoint(ctx, cx, cy, ptR, C.cyan, C.cyanBright, 1 - handoffT * 0.65, termPulse[i] * 0.6);
+            var ptR = lerp(7.0, 4.2, handoffT);
+            var cA = 1 - easeOutCubic(seg(handoffT, 0.25, 0.96));
+            drawGlowPoint(ctx, cx, cy, ptR, C.cyan, C.cyanBright, cA, termPulse[i] * 0.6);
 
             if (sceneFadeOut > 0.01) {
               ctx.save();
@@ -1105,71 +1108,76 @@
 
             ctx.restore();
           } else {
-            // Handoff morph (0.94..1.00):
-            // Bar detaches from center (740, 330), length 100 px, angle -pi/2
-            // -> flies to radius center (300, 220), length 120 px, angle 0 (horizontal)
-            // so left end = (240, 220) and right end = (360, 220)!
-            var curCx = lerp(BAR_X, BALL_CX + BALL_R * 0.5, handoffT);
-            var curCy = lerp(BAR_BASE_Y - BAR_H * 0.5, BALL_CY, handoffT);
-            var curLen = lerp(BAR_H, BALL_R, handoffT);
-            var curAng = lerp(-Math.PI * 0.5, 0, handoffT);
-            var curThick = lerp(BAR_W, 2.4, handoffT);
-
-            // VIOLET Wasserstein Ball sweeping around (240, 220), radius 120 px
-            if (ballReveal > 0.01) {
+            // Handoff morph (0.94..1.00) — Scheme B §3.3.2 -> §3.3.3 (s63):
+            // VIOLET cost bar fades cleanly while a single-point GOLD perturbation
+            // circle centered at (250, 225) with radius 110 px + dashed Q3 radius +
+            // "$d = 0.05$" sweeps into exact 0px alignment with s63 opening frame!
+            var barFade = 1 - easeOutCubic(seg(p, 0.94, 0.962));
+            if (barFade > 0.01) {
               ctx.save();
-              var sweep = Math.PI * 2 * ballReveal;
+              ctx.globalAlpha = barFade;
+              ctx.fillStyle = C.violetBright;
+              ctx.fillRect(BAR_X - BAR_W * 0.5, BAR_BASE_Y - BAR_H, BAR_W, BAR_H);
+              ctx.restore();
+            }
 
-              // Subtle interior fill
-              var ballGrad = ctx.createRadialGradient(BALL_CX, BALL_CY, 8, BALL_CX, BALL_CY, BALL_R);
-              ballGrad.addColorStop(0, 'rgba(167,139,250,' + (0.09 * ballReveal).toFixed(3) + ')');
-              ballGrad.addColorStop(1, 'rgba(167,139,250,' + (0.03 * ballReveal).toFixed(3) + ')');
-              ctx.fillStyle = ballGrad;
+            // GOLD single-point perturbation disk centered at (250, 225), r = 110 px
+            var diskAppear = easeOutCubic(seg(p, 0.945, 0.988));
+            if (diskAppear > 0.01) {
+              ctx.save();
+              var sweep = Math.PI * 2 * diskAppear;
+
+              // Subtle interior radial glow (exact match to s63 opening)
+              var diskGrad = ctx.createRadialGradient(BALL_CX, BALL_CY, 4, BALL_CX, BALL_CY, BALL_R);
+              diskGrad.addColorStop(0, 'rgba(247,183,49,' + (0.11 * diskAppear).toFixed(3) + ')');
+              diskGrad.addColorStop(0.75, 'rgba(247,183,49,' + (0.055 * diskAppear).toFixed(3) + ')');
+              diskGrad.addColorStop(1, 'rgba(247,183,49,' + (0.02 * diskAppear).toFixed(3) + ')');
+              ctx.fillStyle = diskGrad;
               ctx.beginPath();
               ctx.arc(BALL_CX, BALL_CY, BALL_R, 0, Math.PI * 2);
               ctx.fill();
 
-              // Circle boundary
-              ctx.strokeStyle = C.violet;
-              ctx.lineWidth = 2.2;
+              // Outer GOLD ring
+              ctx.strokeStyle = C.gold;
+              ctx.lineWidth = 1.9;
               ctx.beginPath();
               ctx.arc(BALL_CX, BALL_CY, BALL_R, 0, sweep);
               ctx.stroke();
-              ctx.restore();
-            }
 
-            // Flying/settling VIOLET bar -> radius segment
-            ctx.save();
-            ctx.translate(curCx, curCy);
-            ctx.rotate(curAng);
-            ctx.fillStyle = C.violetBright;
-            ctx.fillRect(-curLen * 0.5, -curThick * 0.5, curLen, curThick);
-            ctx.restore();
-
-            // Merged CYAN P_hat center point at exact (240, 220)
-            drawGlowPoint(ctx, BALL_CX, BALL_CY, 7.0, C.cyan, C.cyanBright, handoffT, 0.25 * ballReveal);
-
-            // Handoff labels matching Scene 3 opening
-            if (ballReveal > 0.35) {
-              var lblH = easeOutCubic(seg(ballReveal, 0.35, 1.0));
-              ctx.save();
-              ctx.globalAlpha = lblH;
-
-              drawSoftHalo(ctx, BALL_CX - 18, BALL_CY - 16, 20, lblH * 0.6);
-              root.drawMath(ctx, '$\\hat{P}$', BALL_CX - 12, BALL_CY - 12, {
-                size: 14, color: C.cyanBright, align: 'right'
-              });
-
-              drawSoftHalo(ctx, BALL_CX + BALL_R * 0.5, BALL_CY - 16, 36, lblH * 0.6);
-              root.drawMath(ctx, '$\\tilde{\\rho} = 0.0025$', BALL_CX + BALL_R * 0.5, BALL_CY - 14, {
-                size: 13.5, color: C.violetBright, align: 'center'
-              });
-
-              // Small endpoint dot on circle rim (360, 220)
-              ctx.fillStyle = C.violetBright;
+              // Dashed Q3 radius indicator at +135 deg (exact match to s63 opening)
+              var rRadAng = 0.75 * Math.PI;
+              var rGrow = easeOutCubic(seg(p, 0.952, 0.985));
+              var rEndX = BALL_CX + BALL_R * rGrow * Math.cos(rRadAng);
+              var rEndY = BALL_CY + BALL_R * rGrow * Math.sin(rRadAng);
+              setDashSafe(ctx, [4, 4]);
+              ctx.strokeStyle = 'rgba(247,183,49,' + (0.58 * diskAppear).toFixed(3) + ')';
+              ctx.lineWidth = 1.25;
               ctx.beginPath();
-              ctx.arc(BALL_CX + BALL_R, BALL_CY, 3.2, 0, Math.PI * 2);
+              ctx.moveTo(BALL_CX, BALL_CY);
+              ctx.lineTo(rEndX, rEndY);
+              ctx.stroke();
+              setDashSafe(ctx, []);
+
+              // Center origin dot
+              ctx.fillStyle = C.goldBright;
+              ctx.beginPath();
+              ctx.arc(BALL_CX, BALL_CY, 2.8, 0, Math.PI * 2);
               ctx.fill();
+
+              // Radius label d = 0.05 at exact s63 coordinates (cx - 0.76*R, cy + 0.88*R)
+              if (ballReveal > 0.25) {
+                var lblH = easeOutCubic(seg(ballReveal, 0.25, 1.0));
+                var dLblX = BALL_CX - 0.76 * BALL_R;
+                var dLblY = BALL_CY + 0.88 * BALL_R;
+                ctx.save();
+                ctx.globalAlpha = lblH;
+                drawSoftHalo(ctx, dLblX - 24, dLblY, 28, lblH * 0.75);
+                root.drawMath(ctx, '$d = 0.05$', dLblX, dLblY, {
+                  size: 13.5, color: C.goldBright, align: 'right', baseline: 'middle'
+                });
+                ctx.restore();
+              }
+
               ctx.restore();
             }
           }

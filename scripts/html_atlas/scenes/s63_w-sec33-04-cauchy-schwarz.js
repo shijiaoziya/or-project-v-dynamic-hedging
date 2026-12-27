@@ -1,16 +1,16 @@
 /**
- * Scene 63 (#w-sec33-04-cauchy-schwarz): 最坏扰动方向：δ 绕圆一周与 Cauchy–Schwarz 上界
- * Section 3.3.4 — 3-Act, 22.0s 3Blue1Brown OR Cinema
+ * Scene 63 (#w-sec33-04-cauchy-schwarz): 最坏扰动方向：单点扰动 δ 绕圆一周与 Cauchy–Schwarz 上界
+ * Section 3.3.3 — 3-Act, 22.0s 3Blue1Brown OR Cinema (Scheme B: precedes §3.3.4 Wasserstein ball)
  *
- * 本幕唯一使命：额外损失等于内积 δ^T x_k；在半径 0.05 的圆上转动 δ，与 x_k 同向时伤害最大，等于 ρ||x_k||_2 = 0.025。
+ * 本幕唯一使命：额外损失等于内积 δ^T x_k；在步长半径 d = 0.05 的圆上转动 δ，与 x_k 同向时伤害最大，等于 d||x_k||_2 = 0.025。
  *
  * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
- * Handoff In  (from s62): GOLD disk at (250, 225), r = 110 px, labeled ρ = 0.05.
- * Handoff Out (to   s64): GOLD disk at (200, 230), r = 90 px, with locked δ*, x_k, and GOLD readout 0.025.
+ * Handoff In  (from s61): GOLD circle at (250, 225), r = 110 px, labeled d = 0.05.
+ * Handoff Out (to   s62): VIOLET Wasserstein ball at (240, 220), r = 120 px, CYAN P_hat center, radius labeled rho_tilde = 0.0025.
  *
- * Act 1 (p = 0.00..0.30, 6.6 s): 额外损失 = 内积 (x_k = (-0.40, +0.30), 3-4-5 triangle, ΔL = δ^T x_k)
+ * Act 1 (p = 0.00..0.30, 6.6 s): 额外损失 = 内积 (x_k = (-0.40, +0.30), 3-4-5 triangle, ΔL = +δ^T x_k)
  * Act 2 (p = 0.30..0.70, 8.8 s): 转一圈，三次停顿 (θ = 180° -> 90° -> 0°, projection shadow + vertical gauge)
- * Act 3 (p = 0.70..1.00, 6.6 s): 结论一行 (0.025 cos θ curve, Cauchy-Schwarz bound, 0.8s handoff to Scene 5)
+ * Act 3 (p = 0.70..1.00, 6.6 s): 结论一行 (0.025 cos θ curve, Cauchy-Schwarz d||x_k||_2 bound, handoff to §3.3.4 s62)
  *
  * Registers: window.SCENE_STUDIO['w-sec33-04-cauchy-schwarz']
  */
@@ -26,6 +26,10 @@
   // Strict Section 1.2 Visual Bible Lifetime Color Mapping
   var C = {
     bg: '#060910',
+    cyan: '#22d3ee',
+    cyanBright: '#67e8f9',
+    violet: '#a78bfa',
+    violetBright: '#c4b5fd',
     gold: '#f7b731',
     goldBright: '#fde68a',
     emerald: '#34d399',
@@ -46,11 +50,11 @@
     },
     {
       p0: 0.14, p1: 0.30,
-      text: '把衍生品收益扣掉一个扰动 $\\delta$，额外损失恰好是内积 $\\delta^\\top x_k$。'
+      text: '把衍生品收益扣掉一个单点扰动 $\\delta$，额外损失恰好是内积 $\\delta^\\top x_k$。'
     },
     {
       p0: 0.30, p1: 0.44,
-      text: '让 $\\delta$ 在半径 $0.05$ 的圆上转动：方向相反时反而帮了我们（$-0.025$）。'
+      text: '假设单个情景点移动步长 $d = 0.05$，让 $\\delta$ 绕圆转动：方向相反时反而有利（$-0.025$）。'
     },
     {
       p0: 0.44, p1: 0.56,
@@ -62,11 +66,11 @@
     },
     {
       p0: 0.70, p1: 0.86,
-      text: '长度都一样，差别只在夹角：$\\delta^\\top x_k = 0.025\\cos\\theta$。'
+      text: '步长都一样，差别只在夹角：$\\delta^\\top x_k = 0.025\\cos\\theta$。'
     },
     {
       p0: 0.86, p1: 1.01,
-      text: 'Cauchy–Schwarz：最坏扰动与持仓同向、取满半径，最大额外损失 $= \\rho\\|x_k\\|_2 = 0.025$。'
+      text: 'Cauchy–Schwarz：最坏扰动与持仓同向、取满步长，最大额外损失 $= d\\|x_k\\|_2$（取 $d = 0.05$ 时为 $0.025$）。'
     }
   ];
 
@@ -74,8 +78,8 @@
   var XK_FUT = -0.40;
   var XK_PUT = 0.30;
   var XK_NORM = 0.50;
-  var RHO = 0.05;
-  var MAX_DOT = 0.025; // RHO * XK_NORM
+  var STEP_D = 0.05;
+  var MAX_DOT = 0.025; // STEP_D * XK_NORM
   var U_FUT = -0.80;   // XK_FUT / XK_NORM
   var U_PUT = 0.60;    // XK_PUT / XK_NORM
   var PHI0 = Math.atan2(U_PUT, U_FUT); // 143.1301 deg in math coords (+y up)
@@ -193,6 +197,17 @@
     return 0.0;
   }
 
+  function mixRgb(r0, g0, b0, r1, g1, b1, t, a) {
+    var u = clamp01(t);
+    var r = Math.round(lerp(r0, r1, u));
+    var g = Math.round(lerp(g0, g1, u));
+    var b = Math.round(lerp(b0, b1, u));
+    if (a !== undefined) {
+      return 'rgba(' + r + ',' + g + ',' + b + ',' + clamp01(a).toFixed(3) + ')';
+    }
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+
   function formatSigned3(val) {
     if (Math.abs(val) < 0.0005) return '0.000';
     return (val > 0 ? '+' : '-') + Math.abs(val).toFixed(3);
@@ -252,15 +267,18 @@
         }
 
         // -------------------------------------------------------------------
-        // Persistent Geometry Coordinates & Final 0.8s Handoff (p = 0.948..0.984)
+        // Persistent Geometry Coordinates & Outgoing Handoff to s62 (p = 0.92..1.00)
+        // Morphs GOLD d=0.05 circle (250, 225, r=110) -> VIOLET ball (240, 220, r=120)
         // -------------------------------------------------------------------
-        var handoffU = easeInOutCubic(seg(p, 0.948, 0.984));
-        var cx = lerp(250, 200, handoffU);
-        var cy = lerp(225, 230, handoffU);
-        var diskR = lerp(110, 90, handoffU);
+        var handoffU = easeInOutCubic(seg(p, 0.925, 0.980));
+        var vecFadeOut = 1 - easeInOutCubic(seg(p, 0.920, 0.948));
+        var ballInA = easeOutCubic(seg(p, 0.954, 0.982));
+
+        var cx = lerp(250, 240, handoffU);
+        var cy = lerp(225, 220, handoffU);
+        var diskR = lerp(110, 120, handoffU);
         var sRatio = diskR / 110;
-        var scaleDelta = 2200 * sRatio;
-        var scaleX = 400 * sRatio;
+        var scaleX = 400;
 
         // Endpoints of x_k = (-0.40, +0.30) in canvas coords (+y down)
         var xkGrow = easeOutCubic(seg(p, 0.015, 0.115));
@@ -269,8 +287,8 @@
         var xkTipX = lerp(cx, xkFullX, xkGrow);
         var xkTipY = lerp(cy, xkFullY, xkGrow);
 
-        // Delta state (active from Act 2 p >= 0.305 through end)
-        var deltaAlpha = easeOutCubic(seg(p, 0.305, 0.335));
+        // Delta state (active from Act 2 p >= 0.305 until handoff fade-out)
+        var deltaAlpha = easeOutCubic(seg(p, 0.305, 0.335)) * vecFadeOut;
         var thetaDeg = computeThetaDeg(p);
         var thetaRad = thetaDeg * Math.PI / 180;
         var alphaMath = PHI0 - thetaRad; // math angle (+y up): -36.87 -> +53.13 -> +143.13
@@ -285,20 +303,19 @@
         var projX = cx + projLen * U_FUT;
         var projY = cy - projLen * U_PUT;
 
-        // Right-panel Act fade envelopes (strict zero overlap between Acts)
+        // Right-panel Act fade envelopes (strict zero overlap between Acts & handoff)
         var act1RightA = easeOutCubic(seg(p, 0.035, 0.065)) * (1 - easeInOutCubic(seg(p, 0.292, 0.312)));
         var act2RightA = easeOutCubic(seg(p, 0.316, 0.342)) * (1 - easeInOutCubic(seg(p, 0.680, 0.700)));
-        var act3RightA = easeOutCubic(seg(p, 0.706, 0.732)) * (1 - easeInOutCubic(seg(p, 0.940, 0.958)));
-        var handoffReadoutA = easeOutCubic(seg(p, 0.962, 0.982));
+        var act3RightA = easeOutCubic(seg(p, 0.706, 0.732)) * (1 - easeInOutCubic(seg(p, 0.916, 0.938)));
 
         // -------------------------------------------------------------------
-        // 1. x-Plane Axes + Feasible Q2 Subtle Tint (fade gently on handoff)
+        // 1. x-Plane Axes + Feasible Q2 Subtle Tint (fade out cleanly before s62 ball)
         // -------------------------------------------------------------------
-        var axesA = easeOutCubic(seg(p, 0.00, 0.045)) * lerp(1.0, 0.38, handoffU);
-        var axisLeft = cx - 204 * sRatio;
-        var axisRight = cx + 176 * sRatio;
-        var axisTop = cy - 181 * sRatio;
-        var axisBot = cy + 166 * sRatio;
+        var axesA = easeOutCubic(seg(p, 0.00, 0.045)) * (1 - easeInOutCubic(seg(p, 0.920, 0.946)));
+        var axisLeft = cx - 204;
+        var axisRight = cx + 176;
+        var axisTop = cy - 181;
+        var axisBot = cy + 166;
 
         if (axesA > 0.01) {
           ctx.save();
@@ -312,61 +329,64 @@
           drawArrow(ctx, axisLeft, cy, axisRight, cy, C.axis, 1.25, 7);
           drawArrow(ctx, cx, axisBot, cx, axisTop, C.axis, 1.25, 7);
 
-          // Axis labels (fade out before handoff so Scene 5 opens ultra-clean)
-          var axisLblA = 1 - easeInOutCubic(seg(p, 0.942, 0.962));
-          if (axisLblA > 0.01) {
-            ctx.globalAlpha = axesA * axisLblA;
-            root.drawMath(ctx, '$x_{\\text{fut}}$', axisRight - 2, cy + 18, {
-              size: 12, color: C.muted, align: 'right', baseline: 'middle'
-            });
-            root.drawMath(ctx, '$x_{\\text{put}}$', cx + 10, axisTop + 4, {
-              size: 12, color: C.muted, align: 'left', baseline: 'middle'
-            });
-          }
+          // Axis labels
+          root.drawMath(ctx, '$x_{\\text{fut}}$', axisRight - 2, cy + 18, {
+            size: 12, color: C.muted, align: 'right', baseline: 'middle'
+          });
+          root.drawMath(ctx, '$x_{\\text{put}}$', cx + 10, axisTop + 4, {
+            size: 12, color: C.muted, align: 'left', baseline: 'middle'
+          });
 
           ctx.restore();
         }
 
         // -------------------------------------------------------------------
-        // 2. Persistent GOLD Disk (radius 0.05 -> 110 px at p=0 -> 90 px at p=1)
+        // 2. Persistent Circle: GOLD d = 0.05 (250,225,r=110) -> VIOLET ball (240,220,r=120)
         // -------------------------------------------------------------------
         ctx.save();
-        var diskGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, diskR);
-        diskGrad.addColorStop(0, 'rgba(247,183,49,0.11)');
-        diskGrad.addColorStop(0.75, 'rgba(247,183,49,0.055)');
-        diskGrad.addColorStop(1, 'rgba(247,183,49,0.02)');
+        var diskGrad = ctx.createRadialGradient(cx, cy, lerp(4, 6, handoffU), cx, cy, diskR);
+        diskGrad.addColorStop(0, mixRgb(247, 183, 49, 167, 139, 250, handoffU, lerp(0.11, 0.10, handoffU)));
+        diskGrad.addColorStop(0.75, mixRgb(247, 183, 49, 167, 139, 250, handoffU, 0.055));
+        diskGrad.addColorStop(1, mixRgb(247, 183, 49, 167, 139, 250, handoffU, lerp(0.02, 0.14, handoffU)));
         ctx.fillStyle = diskGrad;
         ctx.beginPath();
         ctx.arc(cx, cy, diskR, 0, Math.PI * 2);
         ctx.fill();
 
-        // Outer ring
-        ctx.strokeStyle = C.gold;
-        ctx.lineWidth = 1.9;
+        // Outer ring morphs cleanly GOLD (#f7b731) -> VIOLET (#a78bfa)
+        ctx.strokeStyle = handoffU <= 0.001
+          ? C.gold
+          : (handoffU >= 0.999 ? C.violet : mixRgb(247, 183, 49, 167, 139, 250, handoffU));
+        ctx.lineWidth = lerp(1.9, 2.0, handoffU);
         ctx.beginPath();
         ctx.arc(cx, cy, diskR, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Dashed radius indicator in Q3 (bottom-left, always clear of x_k and delta)
-        var rRadAng = 0.75 * Math.PI; // canvas +135 deg = bottom-left
-        var rEndX = cx + diskR * Math.cos(rRadAng);
-        var rEndY = cy + diskR * Math.sin(rRadAng);
-        setDashSafe(ctx, [4, 4]);
-        ctx.strokeStyle = 'rgba(247,183,49,0.58)';
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(rEndX, rEndY);
-        ctx.stroke();
-        setDashSafe(ctx, []);
+        // Dashed GOLD radius indicator & d = 0.05 label (fades out cleanly during handoff)
+        if (vecFadeOut > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = vecFadeOut;
+          var rRadAng = 0.75 * Math.PI; // canvas +135 deg = bottom-left
+          var rEndX = cx + diskR * Math.cos(rRadAng);
+          var rEndY = cy + diskR * Math.sin(rRadAng);
+          setDashSafe(ctx, [4, 4]);
+          ctx.strokeStyle = 'rgba(247,183,49,0.58)';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(rEndX, rEndY);
+          ctx.stroke();
+          setDashSafe(ctx, []);
 
-        // Radius label ρ = 0.05 (persistent from p = 0.00 through handoff)
-        var rhoLblX = cx - 0.76 * diskR;
-        var rhoLblY = cy + 0.88 * diskR;
-        drawSoftHalo(ctx, rhoLblX - 28, rhoLblY, 36, 14, 0.8);
-        root.drawMath(ctx, '$\\rho = 0.05$', rhoLblX, rhoLblY, {
-          size: 13.5, color: C.goldBright, align: 'right', baseline: 'middle'
-        });
+          // Radius label d = 0.05 (matches s61 closing handoff at p = 0.00)
+          var stepLblX = cx - 0.76 * diskR;
+          var stepLblY = cy + 0.88 * diskR;
+          drawSoftHalo(ctx, stepLblX - 28, stepLblY, 36, 14, 0.8 * vecFadeOut);
+          root.drawMath(ctx, '$d = 0.05$', stepLblX, stepLblY, {
+            size: 13.5, color: C.goldBright, align: 'right', baseline: 'middle'
+          });
+          ctx.restore();
+        }
         ctx.restore();
 
         // -------------------------------------------------------------------
@@ -526,20 +546,20 @@
         // -------------------------------------------------------------------
         // 5. EMERALD Position Vector x_k (drawn above guides, below delta*)
         // -------------------------------------------------------------------
-        if (xkGrow > 0.01) {
+        if (xkGrow > 0.01 && vecFadeOut > 0.01) {
           ctx.save();
+          ctx.globalAlpha = vecFadeOut;
           drawArrow(ctx, cx, cy, xkTipX, xkTipY, C.emerald, 2.7, 10);
           drawGlowingDot(ctx, xkTipX, xkTipY, 3.6, C.emeraldBright, 0.35);
 
-          // Compact x_k label in Act 2, Act 3 & Handoff (strictly after Act 1 triangle fades)
-          var compactXkA = easeOutCubic(seg(p, 0.312, 0.335));
+          // Compact x_k label in Act 2 & Act 3 (strictly after Act 1 triangle fades)
+          var compactXkA = easeOutCubic(seg(p, 0.312, 0.335)) * vecFadeOut;
           if (compactXkA > 0.01) {
             ctx.globalAlpha = compactXkA;
             var xkLblX = Math.max(54, xkTipX);
             var xkLblY = xkTipY - 16;
-            var xkLblText = handoffU > 0.5 ? '$x_k$' : '$x_k\\ (0.50)$';
             drawSoftHalo(ctx, xkLblX, xkLblY, 32, 12, compactXkA);
-            root.drawMath(ctx, xkLblText, xkLblX, xkLblY, {
+            root.drawMath(ctx, '$x_k\\ (0.50)$', xkLblX, xkLblY, {
               size: 12.5, color: C.emeraldBright, align: 'center', baseline: 'middle'
             });
           }
@@ -583,8 +603,14 @@
           ctx.restore();
         }
 
-        // Origin crisp pivot dot
-        drawGlowingDot(ctx, cx, cy, 3.0, C.text, 0.25);
+        // Origin crisp pivot dot (fades out before CYAN P_hat center appears)
+        var pivotA = 1 - easeInOutCubic(seg(p, 0.940, 0.958));
+        if (pivotA > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = pivotA;
+          drawGlowingDot(ctx, cx, cy, 3.0, C.text, 0.25);
+          ctx.restore();
+        }
 
         // Impact flash when δ locks onto δ* (Pause 3, p = 0.576..0.626)
         if (p >= 0.576 && p <= 0.626 && typeof root.drawImpactFlash === 'function') {
@@ -596,7 +622,7 @@
         }
 
         // Dual-scale note (Visual Bible Section 1.3), bottom-left, clear of all formulas
-        var scaleNoteA = easeOutCubic(seg(p, 0.09, 0.14)) * (1 - easeInOutCubic(seg(p, 0.940, 0.962)));
+        var scaleNoteA = easeOutCubic(seg(p, 0.09, 0.14)) * (1 - easeInOutCubic(seg(p, 0.916, 0.938)));
         if (scaleNoteA > 0.01) {
           ctx.save();
           ctx.globalAlpha = scaleNoteA;
@@ -926,7 +952,7 @@
 
             root.drawMath(
               ctx,
-              '$\\delta^\\top x_k = \\|\\delta\\|_2\\|x_k\\|_2\\cos\\theta \\le \\rho\\|x_k\\|_2 = 0.05 \\times 0.50 = 0.025$',
+              '$\\delta^\\top x_k = \\|\\delta\\|_2\\|x_k\\|_2\\cos\\theta \\le d\\|x_k\\|_2 = 0.05 \\times 0.50 = 0.025$',
               538,
               326,
               { size: 13.8, color: C.goldBright, align: 'center', baseline: 'middle' }
@@ -937,7 +963,7 @@
               ctx.globalAlpha = sub2A;
               root.drawMath(
                 ctx,
-                '$\\delta^* = \\rho\\,\\frac{x_k}{\\|x_k\\|_2} = (-0.04,\\ 0.03)$',
+                '$\\delta^* = d\\,\\frac{x_k}{\\|x_k\\|_2} = (-0.04,\\,0.03)$',
                 538,
                 372,
                 { size: 14.5, color: C.text, align: 'center', baseline: 'middle' }
@@ -951,17 +977,39 @@
         }
 
         // -------------------------------------------------------------------
-        // 10. Handoff Persistent GOLD Readout (p = 0.958..1.00, matches Scene 5 opening)
+        // 10. Handoff to §3.3.4 s62 (p = 0.954..1.00): VIOLET Ball (240, 220, r=120)
+        // Pixel-for-pixel match with s62_w-sec33-03-ball-tail-20x.js Act 1 opening
         // -------------------------------------------------------------------
-        if (handoffReadoutA > 0.01) {
+        if (ballInA > 0.01) {
           ctx.save();
-          ctx.globalAlpha = handoffReadoutA;
-          var hReadX = cx + diskR + 18;
-          var hReadY = cy;
-          drawSoftHalo(ctx, hReadX + 68, hReadY, 82, 18, handoffReadoutA);
-          root.drawMath(ctx, '$\\delta^{*\\top} x_k = \\rho\\|x_k\\|_2 = 0.025$', hReadX, hReadY, {
-            size: 14.5, color: C.goldBright, align: 'left', baseline: 'middle'
+          ctx.globalAlpha = ballInA;
+
+          // Horizontal VIOLET radius line from (cx, cy) to (cx + diskR, cy)
+          ctx.strokeStyle = C.violetBright;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + diskR, cy);
+          ctx.stroke();
+
+          // End tick at rim
+          ctx.beginPath();
+          ctx.moveTo(cx + diskR, cy - 4);
+          ctx.lineTo(cx + diskR, cy + 4);
+          ctx.stroke();
+
+          // Radius label rho_tilde = 0.0025 at (300, 206) when settled
+          drawSoftHalo(ctx, cx + diskR * 0.5, cy - 16, 46, 14, 0.65 * ballInA);
+          root.drawMath(ctx, '$\\tilde{\\rho} = 0.0025$', cx + diskR * 0.5, cy - 14, {
+            size: 13, color: C.violetBright, align: 'center', baseline: 'middle'
           });
+
+          // Center CYAN point P_hat at (240, 220)
+          drawGlowingDot(ctx, cx, cy, 6.5, C.cyan, 0.45);
+          root.drawMath(ctx, '$\\hat{P}$', cx - 14, cy - 12, {
+            size: 15, color: C.cyanBright, align: 'right', baseline: 'middle'
+          });
+
           ctx.restore();
         }
 
