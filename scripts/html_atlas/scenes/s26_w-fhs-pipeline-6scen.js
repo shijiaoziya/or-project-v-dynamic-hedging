@@ -527,10 +527,18 @@
     var sliderEl = null;
     var valEl = null;
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.245, text: '现在完整走一遍四站式滤波历史模拟（$\\text{FHS}$）流水线。第一站是有放回同日成对抽样：从 $500$ 日历史残差池抽取 $S = 300$ 组，#28 被抽中后只复制进托盘、原件留池，既锁死跨资产同日联动，也允许极端冲击被重复抽到。' },
+      { p0: 0.245, p1: 0.400, text: '第二站进入波动率尺度还原：先展开 #28 的历史结构，$510880$ 当年 $-4.99\\%$ 的跌幅对应 $z_{880} = -2.39\\sigma$，历史基准标尺仅为 $2.09\\%$。' },
+      { p0: 0.400, p1: 0.554, text: '按 $r = z \\cdot \\hat{\\sigma}_t$ 乘上 Chronos-2 预测的今日波动率标尺 $10.45\\%$（放大 $5$ 倍），#28 的第一期冲击立刻重塑为 $-24.99\\%$；同期配对的 $510050$ 同步下跌 $-29.04\\%$，从 $2.794$ 跌至 $2.090$。' },
+      { p0: 0.554, p1: 0.798, text: '第三站拼接第二期：用 $300$ 对 $300$ 的随机置换 $\\pi(s)$ 为每条路径独立配对第二期残差，这里给 #28 接上深 V 反弹情景 #333，在 $D_5 = 2.090$ 处无缝衔接，终点回升到 $D_{10} = 2.463$。' },
+      { p0: 0.798, p1: 1.010, text: '第四站拉远看全景：$300$ 条两期联合路径从 $D_0 = 2.794$ 扇形展开，涵盖慢牛、横盘、风格分化、冲高回落、深 V 反转与危机暴跌等 $6$ 类典型走势，直接送入下游重定价与 CVaR 优化。' }
+    ];
+
     global.createStudioStage(el, {
-      title: '四站式连续情景生成流水线',
       height: DH,
       duration: 14.0,
+      subtitles: SUBTITLES,
       buildControls: function (stage, st, renderNow) {
         var bar = document.createElement('div');
         bar.className = 's26-ctrl-bar';
@@ -593,19 +601,6 @@
         var u = calPct * K;
         var rNow = zH * calPct;
         var R2 = { x: 95, y: BASE2 - 5 * K, w: 160, h: 35 * K };
-
-        if (st && typeof st.setSubtitle === 'function') {
-          if (p < 0.28) {
-            st.setSubtitle('① 有放回成对抽样：从 $500$ 日历史池抽 $300$ 组，#28 抽中后原件放回，可被再次抽中');
-          } else if (p < 0.58) {
-            st.setSubtitle('② 乘今日尺 $r = z\\cdot\\hat{\\sigma}_t$：#28 的 $' + zH.toFixed(2) + '\\sigma$ 不变，$1\\sigma$ 从 $' +
-              sigExPct.toFixed(2) + '\\%$ 拉到 $' + calPct.toFixed(2) + '\\%$，跌幅变成 $' + rNow.toFixed(2) + '\\%$');
-          } else if (p < 0.80) {
-            st.setSubtitle('③ 随机置换 $\\pi(s)$ 独立抽中 #' + p2Idx + '，焊接在 D5 $=' + P5.toFixed(3) + '$ 之后，拼成 $10$ 日连续路径');
-          } else {
-            st.setSubtitle('④ $300$ 条 $10$ 日路径从 D0 $=' + s0.toFixed(3) + '$ 扇形展开，交给下游 BS 重定价与 CVaR');
-          }
-        }
 
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);

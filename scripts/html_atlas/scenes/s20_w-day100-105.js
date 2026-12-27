@@ -185,8 +185,31 @@
       }
     }
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.145,
+        text: '假设我们站在第 $100$ 天收盘这一刻，蓝色虚线左边都是模型能看到的历史信息 $\\mathcal{F}_{100}$，右侧第 $101$ 到 $105$ 天则是未知的未来。'
+      },
+      {
+        p0: 0.145, p1: 0.295,
+        text: '如果要预测未来 $5$ 天的波动率，只往前推 $1$ 步到 $[97..101]$ 是不行的——这个窗口里还有 $4$ 天落在历史区，重叠率高达 $80\\%$。'
+      },
+      {
+        p0: 0.295, p1: 0.605,
+        text: '继续把 $5$ 日窗口往右滑到第 $3$ 步 $[99..103]$，虽然跨进了未来区，但 $D99$ 和 $D100$ 依然占了 $40\\%$ 的历史重叠，模型很容易靠记住昨天来偷分。'
+      },
+      {
+        p0: 0.605, p1: 0.765,
+        text: '哪怕推到第 $4$ 步 $[100..104]$，右边条形表还亮着 $20\\%$ 的红色警示——只要还沾着第 $100$ 天这一根 K 线，目标就不算纯未来。'
+      },
+      {
+        p0: 0.765, p1: 1.010,
+        text: '直到第 $5$ 步，窗口 $[101..105]$ 彻底跨过因果边界，历史重叠清零；这 $5$ 天算出的 $\\text{RV}_{5,105}$，才是模型在 $D100$ 真正要预测的纯未来目标。'
+      }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '第 5 步才是纯未来',
+      subtitles: SUBTITLES,
       height: 410,
       duration: 10.0,
       buildControls: function (stage, st, renderNow) {
@@ -257,16 +280,6 @@
 
         var overlap = Math.max(0, 5 - kInt);
         var overlapPct = overlap * 20;
-
-        if (st && typeof st.setSubtitle === 'function') {
-          if (kInt === 0) {
-            st.setSubtitle('站在第 100 天因果墙 $\\mathcal{F}_{100}$：已知历史窗口 $[96..100]$ 全部发生在今天及以前');
-          } else if (kInt < 5) {
-            st.setSubtitle('前推第 $' + kInt + '$ 步 $[D' + (96 + kInt) + '..D' + (100 + kInt) + ']$：仍有 $' + overlap + '$ 天（$[D' + (96 + kInt) + '..D100]$，$' + overlapPct + '\\%$）与历史重叠');
-          } else {
-            st.setSubtitle('第 $5$ 步 $[101..105]$ 彻底跨过因果墙：重合 $0$ 天（$0\\%$ 泄漏），才是纯粹的未来目标 $\\text{RV}_{5,105}$');
-          }
-        }
 
         // Compact Left TV Pane (stepX <= 26px => tight shoulder-to-shoulder TV candles!)
         // Right side hosts live 5-day overlap & leakage gauge

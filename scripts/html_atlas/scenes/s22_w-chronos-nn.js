@@ -192,23 +192,34 @@
     var candles = ctxPack.candles;
     var barRv = ctxPack.barRv;
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.210,
+        text: '进入完整的 Chronos-2 加 LoRA 网络：左侧把过去 $252$ 个交易日的 K 线、$\\text{RV}_5$（末值 $' + endRv.toFixed(2) + '\\%$）切分为时序块 $P_1 \\ldots P_T$，并与 $11$ 路市场协变量一起汇入 $8$ 维嵌入层。'
+      },
+      {
+        p0: 0.210, p1: 0.460,
+        text: '来到自注意力层：下三角因果掩码确保模型绝不偷看未来，当前状态 $P_T$ 自动把主要权重分配给历史高波片段 $P_2\\,(0.42)$ 与 $P_5\\,(0.36)$，把过往危机记忆拉回当下。'
+      },
+      {
+        p0: 0.460, p1: 0.650,
+        text: '主干权重 $W_0$ 全程冻结锁定，只放行下方秩 $r = 8$ 的 LoRA 低秩旁路参与训练，两路特征在 $\\oplus$ 节点汇合，既保留大模型先验又防止小样本过拟合。'
+      },
+      {
+        p0: 0.650, p1: 0.830,
+        text: '随后特征进入 $8 \\to 14 \\to 8$ 的前馈网络，中间采用 $\\text{GELU}$ 平滑门控激活函数，让微小负信号平滑衰减而不是生硬截断，并由顶部的残差跳跃连接保底。'
+      },
+      {
+        p0: 0.830, p1: 1.010,
+        text: '最后由 $9$ 个分位头直接输出条件分布，上下越界的异常点被 $[0.5\\%,\\,25\\%]$ 虚线护栏挡回，中位数分位点精准锁定在 $q_{0.5} = ' + targetMedian.toFixed(2) + '\\%$。'
+      }
+    ];
+
     global.createStudioStage(el, {
-      title: 'Chronos-2 + LoRA 神经网络',
+      subtitles: SUBTITLES,
       height: WORLD_H,
       duration: 13.0,
       draw: function (ctx, w, h, t, p, st) {
-        if (p < 0.22) {
-          st.setSubtitle('输入嵌入：252 日 K 线与对齐 $\\text{RV}_5$（末值 $' + endRv.toFixed(2) + '\\%$）切分 $P_1\\dots P_T$，汇入 $8$ 维嵌入');
-        } else if (p < 0.49) {
-          st.setSubtitle('自注意力：历史高波片段 $P_2\\,(0.42)$ 与 $P_5\\,(0.36)$ 沿加权弧注入当前 $P_T$');
-        } else if (p < 0.68) {
-          st.setSubtitle('冻结主干 vs LoRA：上路 $W_0$ 霜冻锁定，仅下路 $r=8$ 沙漏瓶颈脉冲汇入 $\\oplus$');
-        } else if (p < 0.86) {
-          st.setSubtitle('前馈网络：$8\\to 14\\;(\\text{GELU})\\to 8$ 多层神经元脉冲激活，叠加顶部残差跳跃弧');
-        } else {
-          st.setSubtitle('九分位输出：$9$ 个分位头射出粒子重塑条件分布，锁定 $q_{50}=' + targetMedian.toFixed(2) + '\\%$（虚线护栏弹性弹回）');
-        }
-
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
@@ -903,9 +914,9 @@
           }
         }
 
-        // Only q50 tick on quantile axis
+        // Only q_{0.5} tick on quantile axis
         var medY = yVolPct(centerBell);
-        dm(ctx, 'q_{50}', distL - 10, medY, {
+        dm(ctx, 'q_{0.5}', distL - 10, medY, {
           size: 11, color: C.gold, weight: 'bold', align: 'right', baseline: 'middle', mathMode: true
         });
 

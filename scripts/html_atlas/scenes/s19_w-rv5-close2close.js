@@ -181,28 +181,27 @@
       { p: 1.00, cx: ww * 0.5, cy: wh * 0.5, zoom: 1.0 }
     ];
 
+    var r1Str = (rPct[0] >= 0 ? '+' : '') + rPct[0].toFixed(2);
+    var r1ShareStr = (r2[0] / sumR2 * 100).toFixed(1);
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.240, text: '在正式训练神经网络预测波动率之前，先明确它的预测目标是什么。以今天 $t$ 为界：左侧是过去 $5$ 天真实走出来的事后已实现波动率 $\\text{RV}_5$，右侧是期权价格反推的未来事前隐含波动率 $\\text{IV}$。' },
+      { p0: 0.240, p1: 0.383, text: '我们用 ' + ticker + ' 连续 $5$ 个真实交易日把 $\\text{RV}_5$ 一步步算出来。注意相邻两天之间的白色虚线隔夜跳空：如果只看日内涨跌，就会把跳空风险整个漏掉。' },
+      { p0: 0.383, p1: 0.541, text: '所以必须采用收盘到收盘的对数收益 $r_i = \\ln(C_i / C_{i-1})$，从基准收盘价 $C_0$ 逐日首尾衔接到 $C_5$，把隔夜与盘中波动全部纳入；这周首日一笔 $r_1 = ' + r1Str + '\\%$ 的大跌主导了全局。' },
+      { p0: 0.541, p1: 0.668, text: '把这 $5$ 根收益依次展开成面积成正比的平方块 $r_i^2$：平方运算会非线性放大单日大跌，第一天的跌势就占掉了整周方差和的 $' + r1ShareStr + '\\%$。' },
+      { p0: 0.668, p1: 0.794, text: '把五个平方块相加再开平方根，就得到精确的 $5$ 日已实现波动率 $\\text{RV}_5 = ' + rv5Pct.toFixed(4) + '\\%$——这正是后续神经网络模型要直接预测的未来 $5$ 日波动率目标。' },
+      { p0: 0.794, p1: 1.010, text: '最后乘以时间缩放因子 $\\sqrt{252/5}$，把 $5$ 日 $\\text{RV}_5 = ' + rv5Pct.toFixed(2) + '\\%$ 折算成年化 $' + rvAnnPct.toFixed(2) + '\\%$，这样就能和期权隐含波动率放在同一把年化标尺下直接对比。' }
+    ];
+
     return root.createStudioStage(el, {
-      title: '五日已实现波动率',
       height: wh,
       duration: 14.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
         var pMain = clamp((p - 0.24) / 0.76, 0, 1);
         var tMain = pMain * 9.6;
-
-        if (p < 0.24) {
-          st.setSubtitle('区分两种波动率：左侧事后 $\\text{RV}_5$（过去 5 天已发生震幅） vs 右侧事前 $\\text{IV}$（期权定价的未来预期）');
-        } else if (tMain < 1.8) {
-          st.setSubtitle(ticker + ' 连续 5 日 K 线与隔夜跳空：必须按昨日收盘 $C_{i-1}$ 到今日收盘 $C_i$ 衔接');
-        } else if (tMain < 3.8) {
-          st.setSubtitle('Close-to-Close 对数收益 $r_i = \\ln(C_i / C_{i-1})$：首日暴跌 $-4.53\\%$ 主导全周波动');
-        } else if (tMain < 7.0) {
-          st.setSubtitle('各日收益展开为等比例 $r_i^2$ 方块（首日占 $72.6\\%$），求和开方得 $\\text{RV}_5 = ' + rv5Pct.toFixed(4) + '\\%$');
-        } else {
-          st.setSubtitle('物理拉伸 $\\times\\sqrt{252/5}$：从 5 日 $\\text{RV}_5 = ' + rv5Pct.toFixed(2) + '\\%$ 折算年化 $' + rvAnnPct.toFixed(2) + '\\%$');
-        }
 
         var cam = root.applyTrackCamera(ctx, w, h, ww, wh, keyframes, p);
         cam.apply(ctx);

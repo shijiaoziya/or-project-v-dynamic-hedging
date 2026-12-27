@@ -422,21 +422,36 @@
     minP = Math.max(0.70, minP - pPad);
     maxP = maxP + pPad;
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.140,
+        text: '有了网络架构，怎么防止回测作弊？我们把 $2018$ 到 $2026$ 年共 $1{,}995$ 个交易日一刀切开：以 2024-01-02 为界，前面 $1{,}457$ 天做样本内滚动训练，后面 $538$ 天彻底封存为样本外大考。'
+      },
+      {
+        p0: 0.140, p1: 0.420,
+        text: '样本内采用 $9$ 折扩展窗滚动重训：每一折都严格按「训练集 $\\to$ 隔离带 $\\to$ 验证集」顺序推进，中间卡死 $5$ 天 $\\text{Purge}$ 加 $1$ 天 $\\text{Embargo}$ 缓冲，堵死相邻窗口重叠造成的未来泄漏。'
+      },
+      {
+        p0: 0.420, p1: 0.640,
+        text: '随着时间推进，训练集像阶梯一样逐年扩展，模型只用当时可见的历史数据微调 $\\text{LoRA}$ 参数，直到第 $9$ 折稳稳停在 $2023$ 年末，绝不越界一步。'
+      },
+      {
+        p0: 0.640, p1: 0.740,
+        text: '跨过 2024-01-02 这条分界线后，挂锁落下、$\\text{LoRA}$ 权重彻底冻结；接下来整整两年多的封存样本外期间，模型不再更新任何参数，完全按因果顺序逐日推理。'
+      },
+      {
+        p0: 0.740, p1: 1.010,
+        text: '在 $538$ 个样本外交易日里，冻结模型同步输出 $510880$ 与 $510050$ 的 $5$ 日波动率 $\\text{RV}_5$，再乘以 $\\sqrt{252/5}$ 换算为年化波动率 $\\text{RV}_{\\text{ann}}$，全程零未来信息泄漏。'
+      }
+    ];
+
     return root.createStudioStage(el, {
-      title: '9 折滚动微调与 538 日零泄漏样本外',
+      subtitles: SUBTITLES,
       height: WORLD_H,
       duration: 12.0,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.22) {
-          st.setSubtitle('全景时间轴（$2018\\text{–}2026$，$1{,}995$ 日）：以 $2024\\text{-}01\\text{-}02$ 激光墙严格切分 $1{,}457$ 日样本内与 $538$ 日样本外。');
-        } else if (p < 0.66) {
-          st.setSubtitle('中轨 $9$ 折扩展窗 LoRA（$r=8$）顺时序推进：每折必设 $\\text{Purge}(5\\text{d})+\\text{Embargo}(1\\text{d})$ 猩红隔离墙，严防未来数据穿越。');
-        } else {
-          st.setSubtitle('跨过 $2024\\text{-}01\\text{-}02$ 后 LoRA 权重彻底冻结：双标的因果输出 $\\text{RV}_5$（5日）与 $\\text{RV}_{\\text{ann}}=\\text{RV}_5\\times\\sqrt{252/5}$，完成 $538$ 日零泄漏推理验证。');
-        }
 
         var cam = (typeof root.applyTrackCamera === 'function')
           ? root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, KEYFRAMES, p)

@@ -169,21 +169,21 @@
     var wh = 435;
     var dur = 12.0;
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.280, text: '接下来处理 $5$ 日调仓周期里一个极易踩坑的数据陷阱。看左上角的日线图：相邻两天的 $5$ 日窗口 $t$ 与 $t+1$ 只错开 $1$ 天，中间足足重叠了 $4$ 根完全相同的 $\\mathrm{K}$ 线。' },
+      { p0: 0.280, p1: 0.520, text: '把这两段窗口展开成右侧的 $5 \\times 5$ 协方差矩阵：刚才共享的 $4$ 根 $\\mathrm{K}$ 线依次落进次对角线的 $4$ 个格子，各自贡献一份方差 $\\sigma_0^2$，其余不重合的格子全为 $0$。' },
+      { p0: 0.520, p1: 0.660, text: '哪怕每日收益本身完全独立，重叠的 $5$ 日窗口也会在数学上硬生生造出 $\\rho_1 = \\frac{4\\sigma_0^2}{5\\sigma_0^2} = 0.80$ 的一阶自相关——这种高序列相关性纯粹是窗口重叠导致的假象。' },
+      { p0: 0.660, p1: 0.780, text: '如果直接按常规方式切分训练集与测试集，看左下角这条红色样本框：训练集最后一个样本的 $5$ 日预测标签直接跨过切分边界伸进了测试集，把明后天的未来收益泄漏给了训练过程。' },
+      { p0: 0.780, p1: 1.010, text: '我们的做法是在切分边界左侧用 $\\text{Purge}$ 剔除所有跨界重叠样本，再在右侧留出 $\\text{Embargo}$ 隔离缓冲带，既对齐 $5$ 日持有期，又把未来信息泄漏彻底切干净。' }
+    ];
+
     return root.createStudioStage(el, {
-      title: '重叠窗口的假相关',
       height: wh,
       duration: dur,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.28) {
-          st.setSubtitle('相邻两日 5 日滑动窗口（$t$ 与 $t+1$）错开 1 日，共享 4 根相同 K 线');
-        } else if (p < 0.64) {
-          st.setSubtitle('4 根共享 K 线落入 $5\\times 5$ 协方差矩阵次对角线，贡献 $4\\sigma_0^2$，伪自相关 $\\rho_1 = 4/5 = 0.80$');
-        } else {
-          st.setSubtitle('训练/测试边界插入 Purge 剔除 + Embargo 隔离带，彻底切断 5 日重叠标签泄漏');
-        }
 
         var cam = (typeof root.applyTrackCamera === 'function')
           ? root.applyTrackCamera(ctx, w, h, ww, wh, [

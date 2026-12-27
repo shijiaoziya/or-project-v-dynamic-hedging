@@ -192,24 +192,23 @@
       { x: 1.4, y: -1.5 }
     ];
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.160, text: '交叉对冲到底靠不靠谱，关键看 $510880$ 和 $510050$ 的联动结构。把左侧两只 $\\mathrm{ETF}$ 的同步涨跌投射到右侧四象限：同涨同跌落进一、三象限红色正矩形，反向波动落进二、四象限青绿负矩形。' },
+      { p0: 0.160, p1: 0.340, text: '在系统性大跌期，两只 $\\mathrm{ETF}$ 往往泥沙俱下，第三象限拉出面积最大的红色正矩形，$\\rho = +0.76$ 且 $\\text{Cov} > 0$——正是这种同跌共振，让做空上证 50 期货在危机里能够有效对冲红利底仓。' },
+      { p0: 0.340, p1: 0.520, text: '但市场切回平静轮动期，两者的联动立刻变脸：高股息与大盘蓝筹各走各的，散点均匀分散到四个象限，相关系数滑落到 $\\rho \\approx 0$。' },
+      { p0: 0.520, p1: 0.670, text: '看左下角的协方差净值条：一、三象限的红色正面积和二、四象限的青绿负面积互相抵消，$\\text{Cov}(X,Y) \\approx 0$。在这种低相关环境下强行做交叉对冲，不仅降不了风险，反而会引入基差噪声。' },
+      { p0: 0.670, p1: 1.010, text: '再看反向分化状态：当两只 $\\mathrm{ETF}$ 一涨一跌、二四象限青绿矩形占主导时，$\\rho = -0.85$、$\\text{Cov} < 0$。正因为平静期与暴跌期的协同性剧烈切换，协方差绝不能静态写死，必须随行情动态估计。' }
+    ];
+
     return root.createStudioStage(el, {
-      title: '协方差四象限',
       height: 420,
       duration: 11.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
         var beat = p < 0.34 ? 1 : (p < 0.67 ? 2 : 3);
-        if (st && st.setSubtitle) {
-          if (beat === 1) {
-            st.setSubtitle('同跌正相关：两只 ETF 同步下跌，第三象限拉出最大红色正矩形（$\\rho = +0.76,\\ \\text{Cov} > 0$）');
-          } else if (beat === 2) {
-            st.setSubtitle('红绿抵消：相关性降至 $\\rho \\approx 0$ 时，四象限红绿矩形面积相互抵消，$\\text{Cov}(X,Y) \\approx 0$');
-          } else {
-            st.setSubtitle('理想对冲：两只 ETF 一跌一涨反向运动，第二、四象限青绿负矩形主导（$\\rho = -0.85,\\ \\text{Cov} < 0$）');
-          }
-        }
 
         var worldW = 800;
         var worldH = 420;

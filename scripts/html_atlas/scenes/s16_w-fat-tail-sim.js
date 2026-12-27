@@ -165,25 +165,22 @@
   root.SCENE_STUDIO['w-fat-tail-sim'] = function (el) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.220, text: '光有波动率还不够，还要看收益率分布的尾部形状。在线性密度坐标下，白色的正态钟形曲线和金色的 $t_4\\;(\\nu=4)$ 厚尾分布在中段几乎贴合，很多传统模型就顺手假设市场服从正态分布。' },
+      { p0: 0.220, p1: 0.410, text: '把纵轴切换成对数尾概率、镜头推向左端暴跌尾区，真相瞬间拉开差距：正态曲线像断崖一样垂直下坠，而 $t_4$ 厚尾曲线依然高高悬在上方。' },
+      { p0: 0.410, p1: 0.540, text: '先看 $z = -3$ 对应的 $3\\sigma$ 级别大跌：在普通投资者看来这已经不算稀奇，但正态分布对这段左尾概率的低估倍数已经达到 $14.8\\times$。' },
+      { p0: 0.540, p1: 0.800, text: '继续往极端危机推进到 $z = -4$ 和 $z = -5$（$5\\sigma$ 级别暴跌）：正态分布把尾部风险整整低估了 $254.6\\times$ 乃至 $13,065\\times$。如果拿正态假设算对冲仓位，真正遇到股灾一定会严重欠保。' },
+      { p0: 0.800, p1: 1.010, text: '看 $z = -5$ 处的实时模拟计数：正态认为要等 $348$ 万期才会撞见一次，计数始终为 $0$；而 $t_4$ 每 $267$ 期就真实爆发一次。所以我们放弃正态抽样，直接用标准化历史经验厚尾残差来刻画极端冲击。' }
+    ];
+
     var stage = root.createStudioStage(el, {
-      title: '厚尾里的黑天鹅',
       height: 410,
       duration: 10.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, W, H, t, p, st) {
         // Clear full canvas (zoom = 1.0 always)
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, W, H);
-
-        // Subtitle narrative
-        if (t < 2.3) {
-          st.setSubtitle('中间看似重合：正态钟形曲线与标准 $t_4\\;(\\nu=4)$ 厚尾分布几乎贴在一起');
-        } else if (t < 4.5) {
-          st.setSubtitle('切换对数刻度放大左尾：$z = -3$ 极端下跌时，$t_4$ 尾概率已是正态的 $14.8\\times$');
-        } else if (t < 7.8) {
-          st.setSubtitle('深入左尾 $z = -4$ 至 $-5$：黑天鹅风险被正态低估 $254.6\\times$ 与 $13,065\\times$');
-        } else {
-          st.setSubtitle('$z = -5$ 暴跌：正态认为 $348$ 万期一遇，真实市场 $t_4$ 每 $267$ 期就会出现');
-        }
 
         // Animation phase timelines (normalized p in [0, 1], duration = 10.5s)
         var pCurve = easeOutCubic(seg(p, 0.00, 0.21));

@@ -204,20 +204,18 @@
     var BASE_W = 920;
     var BASE_H = 440;
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.260, text: '情景生成的最后一公里，是把价格与波动率路径变成精确的损益数字。先看情景 #28 的两期三轨输入：$510880$ 现货先跌后弹，$510050$ 标的同步联动，恐慌指数 $\\text{IV}$ 在暴跌期由 $41.25\\%$ 跳升至 $48.10\\%$（$\\Delta\\ln\\text{IV} = +0.154$），反弹期回落至 $39.32\\%$。' },
+      { p0: 0.260, p1: 0.655, text: '将第一期末标的价 $S_{t+5} = 2.090$ 与比例外推后的隐波 $\\sigma_{\\text{IV}} = 48.10\\%$ 代入 Black–Scholes 公式重定价：标的大跌叠加波动率飙升，推动认沽期权单期大涨 $\\Sigma_{1,\\text{权}} = +19.59\\%$，正面托住现货 $h_1 = e^{-0.2499}-1 = -22.11\\%$ 的亏损。' },
+      { p0: 0.655, p1: 0.865, text: '把 #28 两期算出的 $6$ 个精确单利盈亏——现货 $h_1, h_2$、期货 $\\Sigma_{1,\\text{期}}, \\Sigma_{2,\\text{期}}$ 与期权 $\\Sigma_{1,\\text{权}}, \\Sigma_{2,\\text{权}}$——整行写入 $300 \\times 6$ 重定价矩阵的第 #28 行。' },
+      { p0: 0.865, p1: 1.010, text: '对全部 $300$ 条情景并行执行同样的 Black–Scholes 重定价，就得到完整的 $300 \\times 6$ 未来两期盈亏矩阵 $(\\mathbf{h},\\, \\boldsymbol{\\Sigma})$。现在我们已经拿到未来两期 $300$ 种可能世界的盈亏账本，接下来进入第三章：怎么在这 $300$ 个平行世界里，用运筹学算出今天的最优对冲仓位。' }
+    ];
+
     return root.createStudioStage(el, {
       height: 440,
       duration: 10.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, state) {
-        if (state && typeof state.setSubtitle === 'function') {
-          if (p < 0.28) {
-            state.setSubtitle('情景 $\\#28$：$510880$、$510050$ 与恐慌指数 $\\text{IV}\\,(+15.37\\%)$ 三轨成对 K 线输入');
-          } else if (p < 0.68) {
-            state.setSubtitle('将 $S_{t+5}=2.090$ 与 $\\sigma_{\\text{IV}}=48.10\\%$ 泵入 Black–Scholes 公式，重定价输出 $\\Sigma_{1,\\text{权}}=+19.59\\%$');
-          } else {
-            state.setSubtitle('精确单利 $h_1=-22.11\\%,\\; h_2=+17.01\\%$ 与衍生品损益填入 $300\\times 6$ 第 $\\#28$ 行并扫遍全库');
-          }
-        }
-
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 

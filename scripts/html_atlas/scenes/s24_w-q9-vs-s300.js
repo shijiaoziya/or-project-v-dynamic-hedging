@@ -364,10 +364,6 @@
     var pVar = easeOutCubic(seg(pAct0, 0.26, 0.56));
     var pCvar = easeOutCubic(seg(pAct0, 0.30, 0.56));
 
-    if (st && typeof st.setSubtitle === 'function') {
-      st.setSubtitle('先看懂两个尾部风险尺子：$\\text{VaR}_{95}$ 是第 95% 临界亏损线，$\\text{CVaR}_{95}$ 是最坏 5% 极端情景的平均亏损（严格 $\\ge \\text{VaR}_{95}$）。');
-    }
-
     ctx.save();
     ctx.globalAlpha *= fadeOut;
 
@@ -520,10 +516,18 @@
     var info = extractData(data);
     var losses = info.losses;
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.210, text: '先明确衡量尾部风险的两个指标：$\\text{VaR}_{95}$ 是第 $95\\%$ 临界亏损线，而 $\\text{CVaR}_{95}$ 是最坏 $5\\%$ 极端情景的平均亏损，严格满足 $\\text{CVaR}_{95} \\ge \\text{VaR}_{95}$。' },
+      { p0: 0.210, p1: 0.420, text: '如果只把边际分布压成 $9$ 个分位数，最差一档就占了 $1/9 = 11.11\\%$，颗粒太粗切不出 $5\\%$ 尾部，也完全丢掉了跨资产同日暴跌的联合相关性。' },
+      { p0: 0.420, p1: 0.725, text: '因此我们把情景库展开为 $S = 300$ 条联合历史路径：最差 $15$ 根恰好占 $15/300 = 5\\%$，精准切出 $\\text{VaR}_{95} = 17.30\\%$ 与 $\\text{CVaR}_{95} = 23.99\\%$。' },
+      { p0: 0.725, p1: 0.880, text: '放大看尾部情景 #28：红利 ETF（$510880$）暴跌 $-24.99\\%$，同期 $510050$ 联动下挫 $-29.04\\%$，期权隐含波动率同步跳升 $\\Delta\\ln\\text{IV} = +0.154$。' },
+      { p0: 0.880, p1: 1.010, text: '这里说明一个关键细节：#28 的 $-24.99\\%$ 是历史标准化残差按 $2024\\text{-}10\\text{-}11$ 高波动状态（$10.45\\%$）放缩后的结果；它当年的原始跌幅其实是 $-4.99\\%$，下一页我们拆解怎么从 $-4.99\\%$ 精确还原出它。' }
+    ];
+
     return root.createStudioStage(el, {
-      title: '九分位压缩 vs S=300 联合情景',
       height: 410,
       duration: 15.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, W, H, t, p, st) {
         // Background
         ctx.fillStyle = C.bg;
@@ -542,16 +546,6 @@
         var pTailAnnot = easeOutCubic(seg(pm, 0.32, 0.40));
         var pBeat3 = easeInOutCubic(seg(pm, 0.64, 0.84));
         var pTVReveal = easeOutCubic(seg(pm, 0.68, 0.94));
-
-        if (st && typeof st.setSubtitle === 'function') {
-          if (pm < 0.30) {
-            st.setSubtitle('9 个分位数里，最差 $5\\%$ 尾部只能抓到粗糙的 1 根柱子（$1/9 = 11.11\\%$ 颗粒太粗！）。');
-          } else if (pm < 0.64) {
-            st.setSubtitle('展开为 $S = 300$ 根排序情景柱：最差 15 根（$15/300 = 5\\%$）精确切出 $\\text{VaR}_{95} = 17.30\\%$ 与 $\\text{CVaR}_{95} = 23.99\\%$。');
-          } else {
-            st.setSubtitle('放大尾部情景 #28 并拆解：510880（$-24.99\\%$）、510050（$-29.04\\%$）与 IV（$\\Delta\\ln\\text{IV} = +0.154$）同日联动暴跌。');
-          }
-        }
 
         // zoom = 1.0: full axes & Y-ticks visible from t=0
         var pL = 52;

@@ -272,21 +272,18 @@
     var RECT_EVOL_ACT2 = { x: 274, y: 84, w: 594, h: 274 };
     var RECT_EVOL_ACT3 = { x: 274, y: 102, w: 594, h: 256 };
 
+    var SUBTITLES = [
+      { p0: 0.000, p1: 0.280, text: '对期权做情景重定价前，要先处理深实值合约的隐波偏度问题：当 $510050$ 暴跌至 $S_t = 2.60 \\ll K = 3.10$ 时，市场平值隐波是 $\\text{IV}_{\\text{atm}} = 88\\%$，但手持深实值认沽合约因为波动率微笑左偏，隐波高达 $\\sigma_{\\text{opt}} = 141\\%$，自带 $+53\\%$ 的偏度溢价。' },
+      { p0: 0.280, p1: 0.620, text: '如果直接拿市场平值隐波 $88\\% \\cdot e^{\\Delta\\ln\\sigma}$ 覆盖合约隐波，就会踩进严重陷阱：哪怕市场恐慌完全没变（$\\Delta\\ln\\sigma = 0$），合约隐波也会凭空摔到 $88\\%$，制造出 $-53\\%$ 的虚假骤降，大幅低估期权的对冲价值。' },
+      { p0: 0.620, p1: 0.770, text: '解法是乘性比例外推：$IV_{\\text{new}} = IV_t \\cdot (\\hat{\\sigma}/\\sigma)$。分子分母里的平值基准 $88\\%$ 恰好约掉，完整保住合约原本的 $141\\%$ 偏度起点——当 $\\Delta\\ln\\sigma = 0$ 时，合约隐波稳稳维持在 $141\\%$，零断层。' },
+      { p0: 0.770, p1: 1.010, text: '一旦遇到暴跌期的恐慌飙升（$\\Delta\\ln\\sigma = +15.37\\%$，即放大 $\\times 1.166$），市场平值隐波从 $88\\%$ 冲上 $102.6\\%$，深实值合约也按同比例从 $141\\%$ 抬升到 $164.4\\%$，落在 $[5\\%,\\, 200\\%]$ 合理区间内，真实还原危机时的波动率微笑上翘。' }
+    ];
+
     return root.createStudioStage(el, {
-      title: '深度实值合约隐含波动率乘性比例外推',
       height: 420,
       duration: 11.4,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, state) {
-        if (state && typeof state.setSubtitle === 'function') {
-          if (p < 0.30) {
-            state.setSubtitle('标的 $510050$ 暴跌至 $S_t = 2.60 \\ll K = 3.10$ 成深实值：市场平值 $\\text{IV}_{\\text{atm}} = 88\\%$，手持合约偏度溢价高达 $\\sigma_{\\text{opt}} = 141\\%$（$+53\\%$）。');
-          } else if (p < 0.64) {
-            state.setSubtitle('陷阱：市场恐慌不变（$\\Delta\\ln\\sigma = 0$），若用平值 $88\\%\\cdot e^{\\Delta\\ln\\sigma}$ 直接覆盖，合约隐波凭空悬崖式暴跌至 $88\\%$（$-53\\%$ 虚假骤降）。');
-          } else {
-            state.setSubtitle('修正：乘性比例外推消去分母 $88\\%$，保留 $141\\%$ 起点；$\\Delta\\ln\\sigma=0$ 零骤降，遇 $+15.37\\%$ 冲击按 $\\times 1.166$ 稳健升至 $164.4\\% \\in [5\\%, 200\\%]$。');
-          }
-        }
-
         // Background
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);

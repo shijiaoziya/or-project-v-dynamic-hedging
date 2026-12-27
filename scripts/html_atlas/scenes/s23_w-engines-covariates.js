@@ -212,21 +212,32 @@
       return pts[pts.length - 1][1];
     }
 
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.280,
+        text: '为什么一定要引入外部市场信号？如果只看历史价格，无论是轻量预训练时序底座 $\\text{Chronos Bolt-Tiny}$（误差 $0.648$），还是历史样本平均基线 $\\text{SAA}$（$0.594$），在 $t_0$ 突袭后都会严重滞后，撕开大片红色误差带。'
+      },
+      {
+        p0: 0.280, p1: 0.480,
+        text: '转到同步行情面板：除了 $510880$ 本身的 K 线，我们把隐含波动率（$\\text{IV}$）、偏度（$\\text{Skew}$）、期货贴水（$\\text{Basis}$）这三类外部协变量一共扩充为 $11$ 维实时市场信号。'
+      },
+      {
+        p0: 0.480, p1: 0.680,
+        text: '时间游标往前推进到 $t_0$ 暴跌之前，期权和期货盘面就已经先一步异动——隐波抬头、偏度飙升、贴水走阔，瞬间触发 $11$ 路彩色信号粒子向右发射。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '这 $11$ 路前瞻信号注入 $\\text{Chronos-2 LoRA}$ 后，金色预测线在 $t_0$ 之前就提前 $\\Delta t$ 抬升；最终 $\\text{QLIKE}$ 波动率预测损失压到全场最低的 $0.591$（越低越准），稳压 $\\text{SAA}$ 与 $\\text{Bolt-Tiny}$。'
+      }
+    ];
+
     var state = root.createStudioStage(el, {
-      title: '三引擎演进与 11 维真实市场信号',
+      subtitles: SUBTITLES,
       height: 420,
       duration: 10.0,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
-
-        if (p < 0.32) {
-          st.setSubtitle('第一站：只看历史价格的 Bolt-Tiny 与历史抽样 (SAA) 在 t0 后与真实波动率撕开红色误差带。');
-        } else if (p < 0.68) {
-          st.setSubtitle('第二站：同步时间游标扫过 510880 与 IV、Skew、Basis 子图，在 t0 前触发 11 路光粒子发射。');
-        } else {
-          st.setSubtitle('第三站：11 路信号注入 Chronos-2 LoRA，高波提前抬升，预测误差降至最低（0.591）。');
-        }
 
         var cam = root.applyTrackCamera(ctx, w, h, 2600, 420, keyframes, p);
         var crashPulseZ1 = seg(p, 0.08, 0.24);
