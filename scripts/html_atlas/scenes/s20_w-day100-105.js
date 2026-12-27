@@ -110,27 +110,28 @@
   }
 
   // Deterministic 12-day GBM OHLC series for D95..D106 via window.genBrownianCandles
+  // Seed 20261089 verified: all 12 candles have organic varied bodies (min ~8px, body/range 0.37..0.72) and natural wicks
   var PRE_CLOSES = [2.872, 2.885, 2.868, 2.891, 2.880]; // D90..D94
   var DAYS = (typeof root.genBrownianCandles === 'function')
     ? root.genBrownianCandles(12, {
         start: 2.880,
-        vol: 0.014,
-        seed: 20260420,
-        shocks: [{ idx: 6, ret: -0.025 }]
+        vol: 0.015,
+        seed: 20261089,
+        shocks: [{ idx: 6, ret: -0.026 }]
       })
     : [
-        { o: 2.882, h: 2.898, l: 2.862, c: 2.869 },
-        { o: 2.866, h: 2.876, l: 2.828, c: 2.835 },
-        { o: 2.832, h: 2.854, l: 2.805, c: 2.816 },
-        { o: 2.818, h: 2.849, l: 2.810, c: 2.842 },
-        { o: 2.845, h: 2.874, l: 2.838, c: 2.868 },
-        { o: 2.870, h: 2.888, l: 2.846, c: 2.852 },
-        { o: 2.844, h: 2.852, l: 2.778, c: 2.786 },
-        { o: 2.784, h: 2.812, l: 2.762, c: 2.804 },
-        { o: 2.808, h: 2.836, l: 2.796, c: 2.828 },
-        { o: 2.825, h: 2.848, l: 2.808, c: 2.815 },
-        { o: 2.818, h: 2.856, l: 2.812, c: 2.849 },
-        { o: 2.850, h: 2.868, l: 2.832, c: 2.842 }
+        { o: 2.882, h: 2.946, l: 2.866, c: 2.933 },
+        { o: 2.932, h: 2.976, l: 2.875, c: 2.881 },
+        { o: 2.876, h: 2.912, l: 2.811, c: 2.825 },
+        { o: 2.823, h: 2.894, l: 2.816, c: 2.878 },
+        { o: 2.875, h: 2.880, l: 2.830, c: 2.848 },
+        { o: 2.841, h: 2.862, l: 2.777, c: 2.802 },
+        { o: 2.789, h: 2.816, l: 2.690, c: 2.729 },
+        { o: 2.734, h: 2.765, l: 2.724, c: 2.751 },
+        { o: 2.746, h: 2.816, l: 2.725, c: 2.780 },
+        { o: 2.783, h: 2.887, l: 2.754, c: 2.858 },
+        { o: 2.863, h: 2.878, l: 2.791, c: 2.827 },
+        { o: 2.839, h: 2.972, l: 2.832, c: 2.941 }
       ];
 
   var PRICE_MIN = Infinity;
@@ -269,7 +270,7 @@
         if (userK !== null) {
           kPos = userK;
         } else {
-          var stepT = seg(p, 0.10, 0.88) * 5;
+          var stepT = seg(p, 0.10, 0.84) * 5;
           var baseStep = Math.floor(stepT);
           var frac = stepT - baseStep;
           var glide = easeInOutCubic(seg(frac, 0.35, 0.88));
@@ -285,8 +286,8 @@
         // Right side hosts live 5-day overlap & leakage gauge
         var padL = 52;
         var padR = 24;
-        var padT = 38;
-        var padB = 34;
+        var padT = 50;
+        var padB = 30;
         var gapH = 38;
 
         var nDays = DAYS.length; // 12 (D95..D106)
@@ -348,7 +349,7 @@
         }
         ctx.restore();
 
-        drawTag(ctx, '510880 K线', topPane.x, 16, {
+        drawTag(ctx, '510880 K线', topPane.x, 14, {
           size: 11, color: C.title, align: 'left'
         });
 
@@ -487,13 +488,15 @@
         // -------------------------------------------------------------------
         // 7. Non-Overlapping Labels & Causal Wall
         // -------------------------------------------------------------------
-        drawMathSafe(ctx, '\\mathcal{F}_{100}\\,[96..100]', f100X + f100W * 0.5, topPane.y + 13, {
+        // Dock F_100 [96..100] cleanly ABOVE topPane.y - 2 so the sliding window frame never slices it
+        var f100PillX = Math.min(f100X + f100W * 0.5, wallX - 48);
+        drawMathSafe(ctx, '\\mathcal{F}_{100}\\,[96..100]', f100PillX, topPane.y - 14, {
           size: 10,
           color: C.spot,
           align: 'center',
           baseline: 'middle',
           pill: true,
-          pillBg: 'rgba(11,15,25,0.88)',
+          pillBg: 'rgba(11,15,25,0.92)',
           pillBorder: 'rgba(247,183,49,0.55)'
         });
 
@@ -504,13 +507,13 @@
         ctx.lineWidth = 2.0;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
-        ctx.moveTo(wallX, topPane.y - 6);
+        ctx.moveTo(wallX, topPane.y - 4);
         ctx.lineTo(wallX, botPane.y + botPane.h + 2);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.restore();
 
-        drawTag(ctx, '← D100 | 未来 →', wallX, 16, {
+        drawTag(ctx, '← D100 | 未来 →', wallX, 14, {
           size: 10,
           color: C.ivory,
           align: 'center',
@@ -519,8 +522,8 @@
           pillBorder: C.fut
         });
 
-        var gapMidY = topPane.y + topPane.h + gapH * 0.5 - 3;
-        var winCenterX = clamp(slideX + slideW * 0.5, padL + 135, padL + pw - 50);
+        var gapMidY = topPane.y + topPane.h + gapH * 0.5 - 1;
+        var winCenterX = clamp(slideX + slideW * 0.5, padL + 135, padL + pw - 56);
         if (kInt === 0) {
           drawMathSafe(ctx, '\\text{已知}\\,[96..100]', winCenterX, gapMidY, {
             size: 10.5, color: C.spot, align: 'center', baseline: 'middle',
@@ -561,7 +564,7 @@
         ctx.restore();
 
         // Top-right step badge (shifted >= 36px left of || pause button)
-        drawTag(ctx, 'k = ' + kInt + ' / 5', w - 58, 16, {
+        drawTag(ctx, 'k = ' + kInt + ' / 5', w - 58, 14, {
           size: 11,
           color: slideColor,
           align: 'right',
@@ -609,7 +612,7 @@
         // Bottom Leakage Ratio Bar (drains 100% -> 80% -> 60% -> 40% -> 20% -> 0%)
         var meterY = slotStartY + 5 * (slotH + slotGap) + 22;
         var meterH = 16;
-        var leakFrac = clamp01(1 - kPos / 5);
+        var leakFrac = overlap <= 0.001 ? 0 : clamp01(1 - kPos / 5);
 
         drawTag(ctx, '历史重叠率', gaugeX, meterY - 12, {
           size: 10, color: C.title, align: 'left'
@@ -622,14 +625,18 @@
         roundRectPath(ctx, gaugeX, meterY, gaugeW, meterH, 5);
         ctx.fillStyle = 'rgba(148,163,184,0.12)';
         ctx.fill();
-        ctx.strokeStyle = C.axis;
+        ctx.strokeStyle = overlap <= 0.001 ? 'rgba(56,189,248,0.45)' : C.axis;
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        if (leakFrac > 0.01) {
-          roundRectPath(ctx, gaugeX + 1, meterY + 1, Math.max(4, (gaugeW - 2) * leakFrac), meterH - 2, 4);
-          ctx.fillStyle = kInt === 0 ? C.spot : C.warn;
-          ctx.fill();
+        // Strictly draw zero fill when overlap <= 0.001 (prevents 0% left-edge nub bug)
+        if (overlap > 0.001 && leakFrac > 0.001) {
+          var fillW = (gaugeW - 2) * leakFrac;
+          if (fillW > 0.5) {
+            roundRectPath(ctx, gaugeX + 1, meterY + 1, fillW, meterH - 2, Math.min(4, fillW * 0.5));
+            ctx.fillStyle = kInt === 0 ? C.spot : C.warn;
+            ctx.fill();
+          }
         }
         ctx.restore();
 

@@ -77,7 +77,7 @@ OBJECTIVE_STAGES_SPEC: list[tuple[str, str, str, str]] = [
 ]
 
 SCENE_TITLES: dict[str, str] = {
-    "w-sec00-insurer-story-hook": "开场情景：中国人寿 1 亿元与低利率红利息差",
+    "w-sec00-insurer-story-hook": "政策背景与机构长期锁仓：跨品种对冲的现实动因",
     "w-sfisf-fvoci-lockin": "政策与会计锁仓：为何现货不能卖",
     "w-dilemma-seesaw": "一亿元的两难",
     "w-etf-treemap": "两只篮子的成分",

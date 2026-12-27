@@ -148,6 +148,7 @@
     for (var j = 0; j < sorted.length; j++) {
       nodes.push({
         item: sorted[j],
+        rank: j,
         area: (Math.max(sorted[j].weight, 0.01) / totalW) * totalArea
       });
     }
@@ -173,7 +174,7 @@
         var cy = ry;
         for (var k2 = 0; k2 < row.length; k2++) {
           var ch = colW > 0 ? row[k2].area / colW : 0;
-          rects.push({ item: row[k2].item, x: rx, y: cy, w: colW, h: ch });
+          rects.push({ item: row[k2].item, rank: row[k2].rank, x: rx, y: cy, w: colW, h: ch });
           cy += ch;
         }
         return { x: rx + colW, y: ry, w: rw - colW, h: rh };
@@ -182,7 +183,7 @@
         var cx = rx;
         for (var k3 = 0; k3 < row.length; k3++) {
           var cw = rowH > 0 ? row[k3].area / rowH : 0;
-          rects.push({ item: row[k3].item, x: cx, y: ry, w: cw, h: rowH });
+          rects.push({ item: row[k3].item, rank: row[k3].rank, x: cx, y: ry, w: cw, h: rowH });
           cx += cw;
         }
         return { x: rx, y: ry + rowH, w: rw, h: rh - rowH };
@@ -208,91 +209,67 @@
   }
 
   /**
-   * Multi-mode stock name fitter strictly clipped inside tile bounds.
-   * Returns true if a stock label was rendered.
+   * Clean heavyweight stock labeler: ONLY labels Top 2-3 stocks per sector,
+   * strictly enforcing >= 10px font with generous padding. Smaller cells stay
+   * clean unlabeled color mosaic tiles (still inspectable on hover).
    */
-  function fitStockLabel(ctx, tr) {
+  function fitStockLabel(ctx, tr, maxSectorLabels) {
+    if (tr.rank >= maxSectorLabels) return false;
     var fullName = String(tr.item.name || '').slice(0, 4);
-    if (!fullName || tr.w < 8 || tr.h < 8) return false;
+    if (!fullName || tr.w < 30 || tr.h < 18) return false;
 
     var cx = tr.x + tr.w * 0.5;
     var cy = tr.y + tr.h * 0.5;
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(tr.x + 1, tr.y + 1, Math.max(0, tr.w - 2), Math.max(0, tr.h - 2));
+    ctx.rect(tr.x + 2, tr.y + 2, Math.max(0, tr.w - 4), Math.max(0, tr.h - 4));
     ctx.clip();
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0,0,0,0.80)';
-    ctx.shadowBlur = 2.5;
+    ctx.shadowColor = 'rgba(0,0,0,0.82)';
+    ctx.shadowBlur = 3;
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 1;
 
-    var sizes = [10.5, 9.5, 8.5, 7.5, 6.5];
-    // Mode 1: Normal horizontal fit for full name
+    // Pass 1: Full name at >= 10px with clean padding (>= 8px horiz, >= 8px vert)
+    var sizes = [11.5, 10.5, 10];
     for (var i = 0; i < sizes.length; i++) {
       var sz = sizes[i];
-      if (tr.h < sz + 3) continue;
-      ctx.font = '600 ' + sz + 'px ' + SANS;
-      if (ctx.measureText(fullName).width <= tr.w - 3) {
-        var showPct = (tr.h >= 26 && tr.w >= 28);
+      if (tr.h < sz + 8) continue;
+      ctx.font = '700 ' + sz + 'px ' + SANS;
+      if (ctx.measureText(fullName).width <= tr.w - 8) {
+        var showPct = (tr.h >= 34 && tr.w >= 44);
         ctx.fillStyle = '#f8fafc';
-        ctx.fillText(fullName, cx, showPct ? cy - 5.5 : cy);
+        ctx.fillText(fullName, cx, showPct ? cy - 6 : cy);
         if (showPct) {
-          var pctSz = Math.max(6.5, sz - 1.5);
-          ctx.font = '500 ' + pctSz + 'px ' + MONO;
+          var pctSz = sz >= 11 ? 10 : 9.5;
+          ctx.font = '600 ' + pctSz + 'px ' + MONO;
           ctx.fillStyle = 'rgba(226,232,240,0.88)';
-          ctx.fillText(tr.item.weight.toFixed(1) + '%', cx, cy + 6);
+          ctx.fillText(tr.item.weight.toFixed(1) + '%', cx, cy + 7.5);
         }
         ctx.restore();
         return true;
       }
     }
 
-    // Mode 2: Vertical Chinese stacking for tall narrow tiles
-    if (tr.h > tr.w * 1.35 && tr.w >= 11 && tr.h >= 22) {
-      var vsz = Math.min(8.5, Math.max(6.5, tr.w - 3));
-      var lineH = vsz + 1;
-      var maxChars = Math.floor((tr.h - 2) / lineH);
-      if (maxChars >= 2) {
-        var vstr = (maxChars >= fullName.length) ? fullName : shortenStockName(fullName).slice(0, maxChars);
-        var startY = cy - ((vstr.length - 1) * lineH) * 0.5;
-        ctx.font = '600 ' + vsz + 'px ' + SANS;
-        ctx.fillStyle = '#f8fafc';
-        for (var ci = 0; ci < vstr.length; ci++) {
-          ctx.fillText(vstr[ci], cx, startY + ci * lineH);
-        }
-        ctx.restore();
-        return true;
-      }
-    }
-
-    // Mode 3: Compact 2-char fallback for smallest tail tiles
+    // Pass 2: Crisp 2-char short name at 10px ONLY if comfortably padded
     var short2 = shortenStockName(fullName);
-    var smallSizes = [7.5, 6.5, 6.0];
-    for (var j = 0; j < smallSizes.length; j++) {
-      var ssz = smallSizes[j];
-      if (tr.h < ssz + 2) continue;
-      ctx.font = '600 ' + ssz + 'px ' + SANS;
-      if (ctx.measureText(short2).width <= tr.w - 2) {
+    if (short2 && tr.h >= 20) {
+      ctx.font = '700 10px ' + SANS;
+      if (ctx.measureText(short2).width <= tr.w - 10) {
+        var showPct2 = (tr.h >= 34 && tr.w >= 40);
         ctx.fillStyle = '#f8fafc';
-        ctx.fillText(short2, cx, cy);
+        ctx.fillText(short2, cx, showPct2 ? cy - 6 : cy);
+        if (showPct2) {
+          ctx.font = '600 9.5px ' + MONO;
+          ctx.fillStyle = 'rgba(226,232,240,0.86)';
+          ctx.fillText(tr.item.weight.toFixed(1) + '%', cx, cy + 7.5);
+        }
         ctx.restore();
         return true;
       }
-    }
-
-    // Last-resort vertical 2-char stack for micro-tall slivers
-    if (tr.h >= 15 && tr.w >= 8) {
-      var msz = 6.0;
-      ctx.font = '600 ' + msz + 'px ' + SANS;
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText(short2[0], cx, cy - 3.5);
-      if (short2.length > 1) ctx.fillText(short2[1], cx, cy + 3.5);
-      ctx.restore();
-      return true;
     }
 
     ctx.restore();
@@ -454,14 +431,14 @@
             if (SECTORS[m].key === sk) { meta = SECTORS[m]; break; }
           }
 
-          var hasHeader = (col.w >= 50 && sh >= 24);
-          var headerH = hasHeader ? 15 : 0;
+          var hasHeader = (col.w >= 40 && sh >= 24);
+          var headerH = hasHeader ? 16 : 0;
 
           if (hasHeader) {
-            ctx.fillStyle = 'rgba(' + meta.rgb + ',0.20)';
+            ctx.fillStyle = 'rgba(' + meta.rgb + ',0.24)';
             ctx.fillRect(col.x, curY, col.w, headerH);
-            ctx.strokeStyle = 'rgba(' + meta.rgb + ',0.45)';
-            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(' + meta.rgb + ',0.35)';
+            ctx.lineWidth = 0.8;
             ctx.beginPath();
             ctx.moveTo(col.x, curY + headerH);
             ctx.lineTo(col.x + col.w, curY + headerH);
@@ -470,19 +447,28 @@
 
           var stocks = snap.bySector[sk] || [];
           var tileRects = squarifyStocks(stocks, col.x, curY + headerH, col.w, Math.max(0, sh - headerH));
+          var maxSectorLabels = secPct >= 14 ? 3 : 2;
 
           for (var ti = 0; ti < tileRects.length; ti++) {
             var tr = tileRects[ti];
             totalCount++;
-            var alpha = clamp01(0.24 + Math.min(tr.item.weight / 8, 1) * 0.24);
+            var isHeavyweight = tr.rank < maxSectorLabels;
+            // Cohesive sector mass with subtle mosaic luminance variation
+            var mosaicJitter = ((ti % 3) - 1) * 0.025;
+            var alpha = isHeavyweight
+              ? clamp01(0.32 + Math.min(tr.item.weight / 8, 1) * 0.22)
+              : clamp01(0.18 + Math.min(tr.item.weight / 8, 1) * 0.18 + mosaicJitter);
             ctx.fillStyle = 'rgba(' + meta.rgb + ',' + alpha.toFixed(3) + ')';
             ctx.fillRect(tr.x, tr.y, tr.w, tr.h);
 
-            ctx.strokeStyle = 'rgba(11,15,25,0.75)';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(tr.x + 0.5, tr.y + 0.5, Math.max(0, tr.w - 1), Math.max(0, tr.h - 1));
+            // Whisper-soft mosaic inner hairline (eliminates harsh dark grid clutter)
+            if (tr.w >= 6 && tr.h >= 6) {
+              ctx.strokeStyle = 'rgba(11,15,25,0.22)';
+              ctx.lineWidth = 0.6;
+              ctx.strokeRect(tr.x + 0.3, tr.y + 0.3, Math.max(0, tr.w - 0.6), Math.max(0, tr.h - 0.6));
+            }
 
-            if (fitStockLabel(ctx, tr)) {
+            if (fitStockLabel(ctx, tr, maxSectorLabels)) {
               labeledCount++;
             }
 
@@ -497,18 +483,25 @@
             });
           }
 
-          ctx.strokeStyle = 'rgba(' + meta.rgb + ',0.80)';
+          ctx.strokeStyle = 'rgba(' + meta.rgb + ',0.72)';
           ctx.lineWidth = 1.4;
           ctx.strokeRect(col.x + 0.7, curY + 0.7, Math.max(0, col.w - 1.4), Math.max(0, sh - 1.4));
 
           if (hasHeader) {
-            var badgeTxt = meta.short + ' ' + secPct.toFixed(1) + '%';
-            drawText(ctx, badgeTxt, col.x + 5, curY + headerH * 0.5, {
-              size: 9.5,
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(col.x + 1, curY, Math.max(0, col.w - 2), headerH);
+            ctx.clip();
+            var badgeTxt = col.w >= 68
+              ? (meta.short + ' ' + secPct.toFixed(1) + '%')
+              : (meta.short + ' ' + Math.round(secPct) + '%');
+            drawText(ctx, badgeTxt, col.x + 4, curY + headerH * 0.5, {
+              size: col.w >= 68 ? 10 : 9.5,
               weight: '700',
               color: meta.color,
               align: 'left'
             });
+            ctx.restore();
           }
 
           curY += sh;
@@ -517,7 +510,7 @@
 
       // Smooth physical column-split breathing divider
       ctx.save();
-      ctx.strokeStyle = 'rgba(248,250,252,0.58)';
+      ctx.strokeStyle = 'rgba(248,250,252,0.68)';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
       ctx.moveTo(x + col0W, y);

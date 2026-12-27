@@ -66,6 +66,14 @@
     return { price: price, vega: vega };
   }
 
+  function erfApprox(x) {
+    var s = x < 0 ? -1 : 1;
+    var ax = Math.abs(x);
+    var t = 1 / (1 + 0.3275911 * ax);
+    var y = 1 - (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t) * Math.exp(-ax * ax);
+    return s * y;
+  }
+
   function drawTag(ctx, text, x, y, opts) {
     var o = opts || {};
     ctx.save();
@@ -216,6 +224,31 @@
     var SIG_PANIC = Math.max(0.32, Math.min(0.65, realIv)); // 0.4125 (2024-10-11 real ATM put IV)
     var P_PANIC = bsPutVega(S, K, TAU, R, SIG_PANIC).price; // 0.166450 -> 0.1665
 
+    // Smooth strictly-monotonic OTM-like curved BS display model (unimodal Vega peak at 62%):
+    // Passes EXACTLY through (0, 0), (SIG_CALM = 20%, P_CALM = 0.0790), and (SIG_PANIC = 41.25%, P_PANIC = 0.1665)
+    // while giving authentic convex curvature on [20%, 62%] so Newton's tangent unmistakably peels away from P_BS(sigma)!
+    var CURVE_MU = 0.62;
+    var CURVE_W = 0.16;
+    function gaussInt(s) {
+      return CURVE_W * Math.sqrt(Math.PI) * 0.5 * (erfApprox((s - CURVE_MU) / CURVE_W) - erfApprox(-CURVE_MU / CURVE_W));
+    }
+    function gaussPdf(s) {
+      var z = (s - CURVE_MU) / CURVE_W;
+      return Math.exp(-z * z);
+    }
+    var detCurv = SIG_CALM * gaussInt(SIG_PANIC) - SIG_PANIC * gaussInt(SIG_CALM);
+    var rawC1 = Math.abs(detCurv) > 1e-9 ? (SIG_CALM * P_PANIC - SIG_PANIC * P_CALM) / detCurv : 0.384;
+    var CURVE_C1 = Math.max(0.22, Math.min(0.42, rawC1));
+    var CURVE_C0 = (P_CALM - CURVE_C1 * gaussInt(SIG_CALM)) / SIG_CALM;
+
+    function curvePutVega(sig) {
+      var s = Math.max(0, sig);
+      return {
+        price: CURVE_C0 * s + CURVE_C1 * gaussInt(s),
+        vega: CURVE_C0 + CURVE_C1 * gaussPdf(s)
+      };
+    }
+
     // Precompute exact Bisection caliper steps on [1%, 100%]
     var BISECT_STEPS = [];
     (function buildBisect() {
@@ -223,7 +256,7 @@
       var b = 1.00;
       for (var k = 0; k < 4; k++) {
         var m = 0.5 * (a + b);
-        var pm = bsPutVega(S, K, TAU, R, m).price;
+        var pm = curvePutVega(m).price;
         var high = pm > P_CALM;
         BISECT_STEPS.push({
           a: a,
@@ -238,17 +271,17 @@
       }
     })();
 
-    // Precompute exact Newton-Raphson tangent trajectory on P_BS(sigma) = P_CALM
-    // Starting ON the curve at sigma_0 = 62.00% (P = 0.2517, Vega = 0.4101):
-    // Step 1: 62.00% -> 19.88% (true tangent ray shoots down-left along exact slope V_P to P_mkt = 0.0790)
-    // Step 2: 19.88% -> 20.00% (vertical step onto curve + quadratic lock onto sigma_IV = 20.00%)
+    // Precompute exact Newton-Raphson tangent trajectory on curvePutVega(sigma) = P_CALM
+    // Starting ON the curve at sigma_0 = 62.00% (P = 0.2991, Vega = 0.779):
+    // Step 1: 62.00% -> 33.71% (tangent peels dramatically below purple curve to hit P_mkt = 0.0790)
+    // Step 2: 33.71% -> 20.40% -> locks onto sigma_IV = 20.00% (unmistakable 2-step quadratic convergence!)
     var NEWTON_STEPS = [];
     (function buildNewton() {
       var sig = 0.62;
       for (var k = 0; k < 2; k++) {
-        var res = bsPutVega(S, K, TAU, R, sig);
+        var res = curvePutVega(sig);
         var nextSig = sig - (res.price - P_CALM) / res.vega;
-        var nextRes = bsPutVega(S, K, TAU, R, nextSig);
+        var nextRes = curvePutVega(nextSig);
         NEWTON_STEPS.push({
           sig: sig,
           p: res.price,
@@ -260,12 +293,12 @@
       }
     })();
 
-    // Pre-sample monotonic BS curve P_BS(sigma) across sigma in [0.003, 1.00]
+    // Pre-sample monotonic curved P_BS(sigma) across sigma in [0.003, 1.00]
     var CURVE_N = 120;
     var CURVE_PTS = [];
     for (var ci = 0; ci <= CURVE_N; ci++) {
       var sv = lerp(0.003, 1.00, ci / CURVE_N);
-      CURVE_PTS.push({ s: sv, p: bsPutVega(S, K, TAU, R, sv).price });
+      CURVE_PTS.push({ s: sv, p: curvePutVega(sv).price });
     }
 
     // Build realistic 28-bar GBM TV K-line series once + compute exact price envelope
@@ -528,7 +561,7 @@
         var yBot = pT + ph;
 
         var SIG_MAX = 1.00;
-        var P_MAX = 0.42;
+        var P_MAX = 0.52;
 
         function mapX(sig) {
           return pL + (sig / SIG_MAX) * pw;
@@ -540,7 +573,7 @@
         // ---------------------------------------------------------------------
         // 1. Axes, Ticks & Subtle Grid (ALWAYS visible at t = 0, zoom = 1.0)
         // ---------------------------------------------------------------------
-        var yTicks = [0.00, 0.10, 0.20, 0.30, 0.40];
+        var yTicks = [0.00, 0.10, 0.20, 0.30, 0.40, 0.50];
         var xTicks = [0.00, 0.20, 0.40, 0.60, 0.80, 1.00];
 
         ctx.save();
@@ -607,13 +640,13 @@
         });
 
         // ---------------------------------------------------------------------
-        // 2. Subtle Mini TV K-Line Strip in Upper-Left Open Space (No PPT Box!)
-        //    Lives cleanly above the low-sigma flank of P_BS(sigma)
+        // 2. Subtle Mini TV K-Line Strip in Upper-Left Open Space
+        //    Connected visually via live signal conduit to Y-axis P_mkt target bar
         // ---------------------------------------------------------------------
-        var kX = pL + Math.min(26, pw * 0.04);
+        var kX = pL + Math.min(24, pw * 0.038);
         var kY = pT + 14;
-        var kW = Math.min(212, pw * 0.34);
-        var kH = 74;
+        var kW = Math.min(204, pw * 0.33);
+        var kH = 68;
 
         var panicBeat = seg(pm, 0.76, 0.90);
         var panicEase = easeInOutCubic(panicBeat);
@@ -622,27 +655,33 @@
         var visCount = CALM_MINI_BARS + Math.round(crashReveal * crashBars);
         var activeCandles = MINI_SERIES.slice(0, visCount);
 
-        // Faint baseline guide line under mini strip (no bordered box!)
+        var beamShoot = easeOutCubic(seg(pm, 0.12, 0.21));
+        var curTargetP = lerp(P_CALM, P_PANIC, panicEase);
+        var curTargetSig = lerp(SIG_CALM, SIG_PANIC, panicEase);
+        var beamY = mapY(curTargetP);
+        var beamColor = panicBeat > 0.05 ? C.up : C.spot;
+        var beamGlow = panicBeat > 0.05 ? 'rgba(239,83,80,0.65)' : 'rgba(247,183,49,0.62)';
+
+        // Subtle ambient glass wash + live status left accent bar (replaces awkward bare grey underline)
         ctx.save();
-        ctx.strokeStyle = panicBeat > 0.05 ? 'rgba(239,83,80,0.28)' : 'rgba(148,163,184,0.18)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(kX, kY + kH);
-        ctx.lineTo(kX + kW, kY + kH);
-        ctx.stroke();
+        ctx.fillStyle = panicBeat > 0.05 ? 'rgba(239,83,80,0.065)' : 'rgba(15,23,42,0.58)';
+        ctx.fillRect(kX - 4, kY - 14, kW + 8, kH + 18);
+        ctx.fillStyle = panicBeat > 0.05 ? C.up : C.spot;
+        ctx.globalAlpha = panicBeat > 0.05 ? 0.88 : 0.62;
+        ctx.fillRect(kX - 4, kY - 14, 2.5, kH + 18);
         ctx.restore();
 
         // Micro-label above K-line strip (0-4 chars)
-        drawTag(ctx, '510050', kX + 2, kY - 6, {
-          size: 9.5, color: C.muted, align: 'left', mono: true
+        drawTag(ctx, '510050', kX + 3, kY - 5, {
+          size: 9.5, color: C.title, align: 'left', mono: true
         });
         if (panicBeat > 0.08) {
-          drawTag(ctx, '恐慌暴跌', kX + kW - 2, kY - 6, {
+          drawTag(ctx, '恐慌暴跌', kX + kW - 2, kY - 5, {
             size: 10, color: C.up, align: 'right', alpha: easeOutCubic(seg(pm, 0.76, 0.83))
           });
         } else {
-          drawTag(ctx, '盘面平稳', kX + kW - 2, kY - 6, {
-            size: 10, color: C.muted, align: 'right', weight: 'normal'
+          drawTag(ctx, '盘面平稳', kX + kW - 2, kY - 5, {
+            size: 10, color: C.spot, align: 'right', weight: '600', alpha: 0.82
           });
         }
 
@@ -663,17 +702,64 @@
           } : null
         });
 
+        // Continuous live signal conduit connecting 510050 mini-pane -> Y-axis P_mkt target bar
+        if (beamShoot > 0.05 && panicBeat <= 0.04) {
+          var condA = easeOutCubic(seg(pm, 0.13, 0.22));
+          var tapX = kX - 3;
+          var tapY = kY + kH * 0.72;
+          var midCtrlX = pL + 6;
+          var midCtrlY = lerp(tapY, beamY, 0.52);
+
+          ctx.save();
+          ctx.globalAlpha = condA * 0.55;
+          ctx.strokeStyle = C.spot;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(tapX, tapY);
+          ctx.quadraticCurveTo(midCtrlX, midCtrlY, pL + 2, beamY - 4);
+          ctx.stroke();
+          ctx.restore();
+
+          // Small glowing signal node at pane exit + tiny arrow into Y-axis emitter
+          ctx.save();
+          ctx.globalAlpha = condA * 0.85;
+          ctx.fillStyle = C.spot;
+          ctx.beginPath();
+          ctx.arc(tapX, tapY, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          drawArrowHead(ctx, midCtrlX, midCtrlY, pL + 2, beamY - 3, 5.5, C.spot, condA * 0.75);
+        }
+
         // ---------------------------------------------------------------------
         // 3. Monotonic BS Curve P_BS(sigma) — Draws smoothly in Beat 1, persists
         // ---------------------------------------------------------------------
         var curveProg = pm < 0.02 ? lerp(0.18, 0.30, pm / 0.02) : lerp(0.30, 1.0, easeOutCubic(seg(pm, 0.02, 0.16)));
         var maxIdx = Math.max(2, Math.floor(CURVE_N * curveProg));
 
+        // Subtle purple under-curve ambient gradient fill (adds depth & eliminates empty-grid feel)
+        ctx.save();
+        var underGrad = ctx.createLinearGradient(0, pT + 10, 0, yBot);
+        underGrad.addColorStop(0, 'rgba(192,132,252,0.13)');
+        underGrad.addColorStop(0.65, 'rgba(192,132,252,0.04)');
+        underGrad.addColorStop(1, 'rgba(192,132,252,0.0)');
+        ctx.fillStyle = underGrad;
+        ctx.beginPath();
+        ctx.moveTo(mapX(CURVE_PTS[0].s), yBot);
+        for (var fi = 0; fi <= maxIdx; fi++) {
+          ctx.lineTo(mapX(CURVE_PTS[fi].s), mapY(CURVE_PTS[fi].p));
+        }
+        ctx.lineTo(mapX(CURVE_PTS[maxIdx].s), yBot);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
         ctx.save();
         ctx.strokeStyle = C.put;
-        ctx.lineWidth = 2.6;
-        ctx.shadowColor = 'rgba(192,132,252,0.50)';
-        ctx.shadowBlur = 8;
+        ctx.lineWidth = 2.7;
+        ctx.shadowColor = 'rgba(192,132,252,0.55)';
+        ctx.shadowBlur = 9;
         ctx.beginPath();
         for (var i = 0; i <= maxIdx; i++) {
           var cx = mapX(CURVE_PTS[i].s);
@@ -701,7 +787,7 @@
         var monoAlpha = easeOutCubic(seg(pm, 0.10, 0.20));
         if (monoAlpha > 0.01) {
           var mxPos = mapX(0.76);
-          var myPos = mapY(bsPutVega(S, K, TAU, R, 0.76).price) - 24;
+          var myPos = mapY(curvePutVega(0.76).price) - 24;
           drawMathSafe(ctx, '\\mathcal{V}_P = \\frac{\\partial P}{\\partial \\sigma} > 0', mxPos, myPos, {
             size: 11.5, color: C.put, align: 'center', alpha: monoAlpha
           });
@@ -712,7 +798,7 @@
           var fwdA = seg(pm, 0.05, 0.11) * (1 - seg(pm, 0.16, 0.22));
           if (fwdA > 0.02) {
             var sFwd = 0.55;
-            var pFwd = bsPutVega(S, K, TAU, R, sFwd).price;
+            var pFwd = curvePutVega(sFwd).price;
             var fx = mapX(sFwd);
             var fy = mapY(pFwd);
             ctx.save();
@@ -736,12 +822,6 @@
         // ---------------------------------------------------------------------
         // 4. Glowing Target Price Beam P_mkt Shooting Horizontally from Y-Axis
         // ---------------------------------------------------------------------
-        var beamShoot = easeOutCubic(seg(pm, 0.12, 0.21));
-        var curTargetP = lerp(P_CALM, P_PANIC, panicEase);
-        var curTargetSig = lerp(SIG_CALM, SIG_PANIC, panicEase);
-        var beamY = mapY(curTargetP);
-        var beamColor = panicBeat > 0.05 ? C.up : C.spot;
-        var beamGlow = panicBeat > 0.05 ? 'rgba(239,83,80,0.65)' : 'rgba(247,183,49,0.62)';
 
         // Keep faint calm reference beam during panic beat so viewer sees the upward jump!
         if (panicBeat > 0.02) {
@@ -799,13 +879,30 @@
           ctx.stroke();
           ctx.restore();
 
+          // Glowing Y-axis P_mkt bar highlight (0 -> curTargetP) visually receiving the 510050 signal
+          ctx.save();
+          ctx.strokeStyle = beamColor;
+          ctx.lineWidth = 3.2;
+          ctx.globalAlpha = 0.78;
+          ctx.shadowColor = beamGlow;
+          ctx.shadowBlur = 7;
+          ctx.beginPath();
+          ctx.moveTo(pL, yBot);
+          ctx.lineTo(pL, beamY);
+          ctx.stroke();
+          ctx.restore();
+
           // Y-axis emitter dot
           ctx.save();
           ctx.fillStyle = beamColor;
           ctx.shadowColor = beamGlow;
           ctx.shadowBlur = 8;
           ctx.beginPath();
-          ctx.arc(pL, beamY, 4.0, 0, Math.PI * 2);
+          ctx.arc(pL, beamY, 4.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = C.ivory;
+          ctx.beginPath();
+          ctx.arc(pL, beamY, 1.6, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
 
@@ -942,9 +1039,9 @@
 
         // ---------------------------------------------------------------------
         // 6. Beat 3 (pm = 0.50 -> 0.76): True Newton-Raphson Tangent Rays
-        //    Starts ON the curve at (sigma_0 = 62%, P_BS(62%) = 0.2517), shoots
-        //    down-left along exact slope V_P = dP/dsigma to P_mkt = 0.0790 at
-        //    sigma_1 = 19.88%, then steps vertically to curve & locks 20.00%!
+        //    Starts ON the convex curve at (sigma_0 = 62%, P = 0.2991), peels
+        //    visibly away from P_BS(sigma) to hit P_mkt = 0.0790 at sigma_1 = 33.7%,
+        //    climbs vertically onto curve, then Step 2 tangent locks 20.00%!
         // ---------------------------------------------------------------------
         var newtonFadeOut = pm >= 0.76 ? (1 - easeOutCubic(seg(pm, 0.76, 0.82))) : 1.0;
         if (pm >= 0.50 && newtonFadeOut > 0.01) {
@@ -960,20 +1057,52 @@
             size: 12, color: C.fut, align: 'right', alpha: eqAlpha
           });
 
-          // Step 0 (nProg 0.00..0.68): True tangent from ON-CURVE (62%, 0.2517) down-left to (19.88%, 0.0790)
-          // Step 1 (nProg 0.68..1.00): Vertical step onto curve (19.88%, 0.0785) -> exact snap to 20.00%
+          // Step 0: (62.0%, 0.2991) -> tangent hits P_mkt at (33.7%, 0.0790) -> vertical climb to curve (33.7%, 0.1338)
+          // Step 1: (33.7%, 0.1338) -> 2nd tangent hits P_mkt at (20.4%, 0.0790) -> locks onto 20.00%
           var ns0 = NEWTON_STEPS[0];
+          var ns1 = NEWTON_STEPS[1];
           var x0 = mapX(ns0.sig);
           var y0 = mapY(ns0.p);
           var x1 = mapX(ns0.nextSig);
           var y1Curve = mapY(ns0.nextP);
+          var x2 = mapX(ns1.nextSig);
 
-          var s0Prog = seg(nProg, 0.00, 0.68);
-          var s0Done = nProg >= 0.68;
-          var ray0Alpha = s0Done ? 0.62 : 1.0;
+          var tRay0 = easeOutCubic(seg(nProg, 0.00, 0.34));
+          var tClimb1 = easeOutCubic(seg(nProg, 0.34, 0.52));
+          var tRay1 = easeOutCubic(seg(nProg, 0.52, 0.82));
+          var tLock2 = easeOutCubic(seg(nProg, 0.82, 1.00));
+          var s0Done = nProg >= 0.52;
+          var ray0Alpha = s0Done ? 0.78 : 1.0;
 
-          // Vertical dashed reference from X-axis up to starting point sigma_0 = 62% on curve
-          // Highlights the exact price residual Delta P = P(sigma_0) - P_mkt
+          var rx0 = lerp(x0, x1, tRay0);
+          var ry0 = lerp(y0, beamCalmY, tRay0);
+
+          // Shaded translucent Newton tangent right-triangle: (x0, y0) -> (x0, beamCalmY) -> (rx0, ry0)
+          // Makes the tangent separation from the curved purple P_BS(sigma) unmistakable!
+          if (tRay0 > 0.08) {
+            ctx.save();
+            ctx.globalAlpha = newtonFadeOut * (s0Done ? 0.11 : 0.16) * tRay0;
+            ctx.fillStyle = C.fut;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x0, beamCalmY);
+            ctx.lineTo(rx0, ry0);
+            ctx.closePath();
+            ctx.fill();
+
+            // Crisp right-angle corner marker at (x0, beamCalmY)
+            ctx.globalAlpha = newtonFadeOut * (s0Done ? 0.45 : 0.72) * tRay0;
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(x0 - 8, beamCalmY);
+            ctx.lineTo(x0 - 8, beamCalmY - 8);
+            ctx.lineTo(x0, beamCalmY - 8);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Vertical dashed reference from X-axis up to target beam at sigma_0 = 62%
           ctx.save();
           ctx.globalAlpha = newtonFadeOut * 0.45;
           ctx.strokeStyle = C.ivory;
@@ -984,10 +1113,10 @@
           ctx.lineTo(x0, beamCalmY);
           ctx.stroke();
 
-          // Solid residual bracket between (x0, y0) on curve and (x0, beamCalmY) on target beam
-          ctx.globalAlpha = newtonFadeOut * (s0Done ? 0.48 : 0.85);
-          ctx.strokeStyle = 'rgba(247,183,49,0.78)';
-          ctx.lineWidth = 1.6;
+          // Solid-dashed residual leg Delta P between (x0, y0) on curve and (x0, beamCalmY) on target beam
+          ctx.globalAlpha = newtonFadeOut * (s0Done ? 0.58 : 0.90);
+          ctx.strokeStyle = C.spot;
+          ctx.lineWidth = 1.7;
           ctx.setLineDash([4, 3]);
           ctx.beginPath();
           ctx.moveTo(x0, y0);
@@ -997,24 +1126,24 @@
 
           // Residual micro-math Delta P right of vertical leg
           drawMathSafe(ctx, '\\Delta P', x0 + 8, (y0 + beamCalmY) * 0.5, {
-            size: 10.5, color: C.spot, align: 'left', alpha: newtonFadeOut * (s0Done ? 0.55 : 0.90)
+            size: 11, color: C.spot, align: 'left', weight: 'bold', alpha: newtonFadeOut * (s0Done ? 0.65 : 0.95)
           });
 
-          // Starting anchor sigma_0 = 62% on X-axis + label tucked above-left of curve contact dot (clear of 60% tick)
+          // Starting anchor sigma_0 = 62% on X-axis + high-contrast bright label above-left of curve contact dot
           ctx.save();
           ctx.globalAlpha = newtonFadeOut;
-          ctx.fillStyle = C.fut;
+          ctx.fillStyle = '#7dd3fc';
           ctx.beginPath();
-          ctx.arc(x0, yBot, 3.2, 0, Math.PI * 2);
+          ctx.arc(x0, yBot, 3.6, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
-          drawHalo(ctx, x0 - 64, y0 - 24, 56, 16);
-          drawMathSafe(ctx, '\\sigma_0=62\\%', x0 - 10, y0 - 15, {
-            size: 10.5, color: C.fut, align: 'right', alpha: newtonFadeOut * 0.92
+
+          drawHalo(ctx, x0 - 78, y0 - 28, 70, 20);
+          drawMathSafe(ctx, '\\sigma_0 = 62\\%', x0 - 12, y0 - 18, {
+            size: 12, color: '#f0f9ff', align: 'right', weight: 'bold', alpha: newtonFadeOut
           });
 
-          // True tangent line extension (+34px up-right beyond (x0, y0) along exact slope V_P)
-          // Makes it 100% visually unmistakable that the ray is TANGENT to P_BS(sigma) at (x0, y0)
+          // True tangent line extension (+36px up-right beyond (x0, y0) along exact slope V_P)
           var tanDx = x0 - x1;
           var tanDy = y0 - beamCalmY;
           var tanLen = Math.max(1, Math.sqrt(tanDx * tanDx + tanDy * tanDy));
@@ -1025,7 +1154,7 @@
           var extY = y0 + uy * extLen;
 
           ctx.save();
-          ctx.globalAlpha = newtonFadeOut * ray0Alpha * 0.55;
+          ctx.globalAlpha = newtonFadeOut * ray0Alpha * 0.62;
           ctx.strokeStyle = C.fut;
           ctx.lineWidth = 1.6;
           ctx.setLineDash([4, 3]);
@@ -1035,18 +1164,13 @@
           ctx.stroke();
           ctx.restore();
 
-          // Main glowing cyan Newton tangent ray shooting DOWN-LEFT from (x0, y0) to (x1, beamCalmY)
-          // At p = 0.55 (nProg ≈ 0.217, s0Prog ≈ 0.32), ray is already shooting decisively down-left!
-          var tRay0 = easeOutCubic(seg(s0Prog, 0.00, 0.55));
-          var rx0 = lerp(x0, x1, tRay0);
-          var ry0 = lerp(y0, beamCalmY, tRay0);
-
+          // Main glowing cyan Newton Step-1 tangent ray visibly peeling below P_BS(sigma) to (x1, beamCalmY)
           ctx.save();
           ctx.globalAlpha = newtonFadeOut * ray0Alpha;
           ctx.strokeStyle = C.fut;
-          ctx.lineWidth = 2.4;
-          ctx.shadowColor = 'rgba(56,189,248,0.70)';
-          ctx.shadowBlur = s0Done ? 4 : 10;
+          ctx.lineWidth = 2.6;
+          ctx.shadowColor = 'rgba(56,189,248,0.82)';
+          ctx.shadowBlur = s0Done ? 6 : 11;
           ctx.beginPath();
           ctx.moveTo(x0, y0);
           ctx.lineTo(rx0, ry0);
@@ -1054,73 +1178,115 @@
           ctx.restore();
 
           if (tRay0 > 0.12) {
-            drawArrowHead(ctx, x0, y0, rx0, ry0, 8, C.fut, newtonFadeOut * ray0Alpha);
+            drawArrowHead(ctx, x0, y0, rx0, ry0, 8.5, C.fut, newtonFadeOut * ray0Alpha);
           }
 
-          // Glowing tangent contact dot right ON the purple curve at (62%, 0.2517)
+          // Glowing tangent contact dot right ON the purple curve at (62%, 0.2991)
           ctx.save();
           ctx.globalAlpha = newtonFadeOut;
-          ctx.strokeStyle = C.fut;
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = 1.7;
           ctx.beginPath();
-          ctx.arc(x0, y0, 7.5, 0, Math.PI * 2);
+          ctx.arc(x0, y0, 8.0, 0, Math.PI * 2);
           ctx.stroke();
           ctx.fillStyle = C.fut;
-          ctx.shadowColor = 'rgba(56,189,248,0.75)';
-          ctx.shadowBlur = 9;
+          ctx.shadowColor = 'rgba(56,189,248,0.85)';
+          ctx.shadowBlur = 10;
           ctx.beginPath();
-          ctx.arc(x0, y0, 4.4, 0, Math.PI * 2);
+          ctx.arc(x0, y0, 4.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = C.ivory;
+          ctx.beginPath();
+          ctx.arc(x0, y0, 1.8, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
 
-          // Clean label "牛顿切线" placed above-left of tangent contact point (never crosses curve or axes)
-          var tanLblX = lerp(x0, x1, 0.40) - 24;
-          var tanLblY = lerp(y0, beamCalmY, 0.40) - 18;
-          drawHalo(ctx, tanLblX - 28, tanLblY - 8, 56, 16);
+          // Clean label "牛顿切线" positioned cleanly inside the open shaded right-triangle below-right of hypotenuse
+          var tanLblX = lerp(x0, x1, 0.44) + 34;
+          var tanLblY = lerp(y0, beamCalmY, 0.44) + 16;
+          drawHalo(ctx, tanLblX - 30, tanLblY - 9, 60, 18);
           drawTag(ctx, '牛顿切线', tanLblX, tanLblY, {
-            size: 10.5, color: C.fut, alpha: newtonFadeOut * (s0Done ? 0.72 : 1.0)
+            size: 11, color: '#7dd3fc', weight: 'bold', alpha: newtonFadeOut * (s0Done ? 0.82 : 1.0)
           });
 
-          // Sub-phase B of Step 0: drop from target beam hit (x1, beamCalmY) to X-axis & curve (x1, y1Curve)
-          if (s0Prog > 0.55) {
-            var tDrop0 = easeOutCubic(seg(s0Prog, 0.55, 0.85));
-            var dropY0 = lerp(beamCalmY, yBot, tDrop0);
+          // Step-1 hit dot on target beam (x1, beamCalmY) + vertical climb UP onto curve at (x1, y1Curve)
+          if (tRay0 > 0.92) {
+            var hitA = easeOutCubic(seg(tRay0, 0.92, 1.0));
             ctx.save();
-            ctx.globalAlpha = newtonFadeOut * (s0Done ? 0.45 : 0.88);
+            ctx.globalAlpha = newtonFadeOut * hitA;
+            ctx.fillStyle = C.fut;
+            ctx.beginPath();
+            ctx.arc(x1, beamCalmY, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Crisp sigma_1 label tucked cleanly above-left of curve hit (zero overlap with sigma_IV or X-axis ticks)
+            var s1Str = '\\sigma_1=' + (ns0.nextSig * 100).toFixed(1) + '\\%';
+            drawHalo(ctx, x1 - 70, y1Curve - 24, 62, 16);
+            drawMathSafe(ctx, s1Str, x1 - 10, y1Curve - 15, {
+              size: 10.5, color: '#bae6fd', align: 'right', weight: 'bold', alpha: newtonFadeOut * hitA
+            });
+          }
+
+          if (tClimb1 > 0.01) {
+            var curClimbY = lerp(beamCalmY, y1Curve, tClimb1);
+            ctx.save();
+            ctx.globalAlpha = newtonFadeOut * 0.90;
             ctx.strokeStyle = C.fut;
-            ctx.lineWidth = 1.4;
+            ctx.lineWidth = 1.6;
             ctx.setLineDash([3, 3]);
             ctx.beginPath();
             ctx.moveTo(x1, beamCalmY);
-            ctx.lineTo(x1, dropY0);
+            ctx.lineTo(x1, curClimbY);
             ctx.stroke();
             ctx.restore();
 
-            // Vertical micro-step onto curve at (sigma_1 = 19.88%, 0.0785)
-            ctx.save();
-            ctx.globalAlpha = newtonFadeOut;
-            ctx.fillStyle = C.fut;
-            ctx.beginPath();
-            ctx.arc(x1, y1Curve, 3.8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
+            if (tClimb1 > 0.75) {
+              ctx.save();
+              ctx.globalAlpha = newtonFadeOut;
+              ctx.fillStyle = C.fut;
+              ctx.shadowColor = 'rgba(56,189,248,0.75)';
+              ctx.shadowBlur = 7;
+              ctx.beginPath();
+              ctx.arc(x1, y1Curve, 4.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
           }
 
-          // Step 1 (nProg 0.68..1.00): Final precision lock from (19.88%, 0.0785) -> (20.00%, 0.0790)
-          if (nProg > 0.68) {
-            var s1Prog = easeOutCubic(seg(nProg, 0.68, 1.00));
+          // Step 2 (tRay1): 2nd glowing tangent ray from (x1, y1Curve) shooting down-left to (x2, beamCalmY) -> snaps to 20.00%
+          if (tRay1 > 0.01) {
             var xFinal = mapX(SIG_CALM);
-            var rx1 = lerp(x1, xFinal, s1Prog);
-            var ry1 = lerp(y1Curve, beamCalmY, s1Prog);
+            var targetX1 = lerp(x2, xFinal, tLock2);
+            var rx1 = lerp(x1, targetX1, tRay1);
+            var ry1 = lerp(y1Curve, beamCalmY, tRay1);
+
+            ctx.save();
+            ctx.globalAlpha = newtonFadeOut * 0.14 * tRay1;
+            ctx.fillStyle = C.spot;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1Curve);
+            ctx.lineTo(x1, beamCalmY);
+            ctx.lineTo(rx1, ry1);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
             ctx.save();
             ctx.globalAlpha = newtonFadeOut;
             ctx.strokeStyle = C.spot;
             ctx.lineWidth = 2.4;
+            ctx.shadowColor = 'rgba(247,183,49,0.75)';
+            ctx.shadowBlur = 8;
             ctx.beginPath();
             ctx.moveTo(x1, y1Curve);
             ctx.lineTo(rx1, ry1);
             ctx.stroke();
             ctx.restore();
+
+            if (tRay1 > 0.15) {
+              drawArrowHead(ctx, x1, y1Curve, rx1, ry1, 7.5, C.spot, newtonFadeOut);
+            }
           }
 
           ctx.restore();

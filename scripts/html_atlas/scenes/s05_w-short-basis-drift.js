@@ -327,9 +327,10 @@
         var pDrain = easeInOutCubic(seg(p, 0.42, 0.68));
         var pBeat3 = easeOutCubic(seg(p, 0.68, 0.88));
 
-        // Impact FX timing: Margin breach at 追保红线 (0.66..0.76)
-        var breachFlashP = seg(p, 0.66, 0.76);
-        var breachImpulse = (breachFlashP > 0 && breachFlashP < 1) ? Math.sin(breachFlashP * Math.PI) : 0;
+        // Impact FX timing: Margin breach at 追保红线 (0.66..0.84)
+        var breachFlashP = seg(p, 0.66, 0.84);
+        var breachShakeP = seg(p, 0.66, 0.76);
+        var breachImpulse = (breachShakeP > 0 && breachShakeP < 1) ? Math.sin(breachShakeP * Math.PI) : 0;
         var shake = (typeof root.applyImpactShake === 'function')
           ? root.applyImpactShake(ctx, breachImpulse, t, { maxAmp: 4.0 })
           : null;
@@ -409,27 +410,43 @@
           ctx.restore();
         }
 
-        // Draw authentic TV K-lines via window.drawTVCandles
+        // Subtle full-width horizontal gridlines (always spanning full T0..T27 chartW)
+        ctx.save();
+        ctx.strokeStyle = C.grid;
+        ctx.lineWidth = 1;
+        for (var gi = 0; gi <= 3; gi++) {
+          var gy = paneY + (paneH * gi) / 3;
+          ctx.beginPath();
+          ctx.moveTo(chartX, gy);
+          ctx.lineTo(chartX + chartW, gy);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Draw authentic TV K-lines via window.drawTVCandles aligned 1:1 with T0..T27 X-axis
+        var visChartW = (nVis / nTotal) * chartW;
         if (typeof root.drawTVCandles === 'function') {
-          root.drawTVCandles(ctx, C50_SERIES.slice(0, nVis), chartX, paneY, chartW, paneH, {
-            minPrice: minRet,
-            maxPrice: maxRet,
-            gridLines: 3,
-            upColor: C.up,
-            downColor: C.down
-          });
-          root.drawTVCandles(ctx, C880_SERIES.slice(0, nVis), chartX, paneY, chartW, paneH, {
+          root.drawTVCandles(ctx, C50_SERIES.slice(0, nVis), chartX, paneY, visChartW, paneH, {
             minPrice: minRet,
             maxPrice: maxRet,
             gridLines: 0,
+            compactWhenSparse: false,
+            upColor: C.up,
+            downColor: C.down
+          });
+          root.drawTVCandles(ctx, C880_SERIES.slice(0, nVis), chartX, paneY, visChartW, paneH, {
+            minPrice: minRet,
+            maxPrice: maxRet,
+            gridLines: 0,
+            compactWhenSparse: false,
             upColor: C.up,
             downColor: C.down
           });
         }
 
-        // Beat 1 micro-tag: 510880 ⇄ 510050
-        if (p < 0.42) {
-          var aCross = p < 0.34 ? 1 : 1 - seg(p, 0.34, 0.42);
+        // Beat 1 micro-tag: 510880 ⇄ 510050 (fades completely before Beat 2 labels appear — zero collision)
+        if (p < 0.34) {
+          var aCross = p < 0.29 ? 1 : 1 - seg(p, 0.29, 0.34);
           ctx.save();
           ctx.globalAlpha *= aCross;
           drawPill(ctx, chartX + 8, paneY + 10, 128, 22, 'rgba(15,23,42,0.85)', 'rgba(247,183,49,0.45)', 4);
@@ -439,9 +456,9 @@
           ctx.restore();
         }
 
-        // Diverging asset labels (Beat 2+)
-        if (p >= 0.34) {
-          var aLbl = clamp01(pDiv * 1.4);
+        // Diverging asset labels (Beat 2+, fades in strictly after Beat 1 pill clears)
+        if (p >= 0.35) {
+          var aLbl = easeOutCubic(seg(p, 0.35, 0.43));
           ctx.save();
           ctx.globalAlpha *= aLbl;
           drawMathSafe(ctx, '510050\\;+10\\%', chartX + 10, paneY + 14, { size: 11.5, color: C.up, align: 'left' });
@@ -606,12 +623,60 @@
           ctx.restore();
         }
 
-        // Crimson flash when Margin Tank breaches 追保红线
-        if (typeof root.drawImpactFlash === 'function' && breachFlashP > 0 && breachFlashP < 1) {
-          root.drawImpactFlash(ctx, curTankRect.x + curTankRect.w * 0.5, curTankRect.y + curTankRect.h * 0.75, 42, breachFlashP, {
-            color: '#ef5350',
-            sparks: 8
-          });
+        // Crimson radial impact flash + crisp concentric shockwave rings on 追保红线 breach
+        if (p >= 0.66) {
+          var breachCx = curTankRect.x + curTankRect.w * 0.5;
+          var breachCy = curTankRect.y + curTankRect.h * 0.75;
+          var breachAppear = easeOutCubic(seg(p, 0.66, 0.72));
+
+          ctx.save();
+          // Radial crimson bloom centered on redline break
+          var bloomGrad = ctx.createRadialGradient(breachCx, breachCy, 2, breachCx, breachCy, 34);
+          bloomGrad.addColorStop(0, 'rgba(252,165,165,' + (0.34 * breachAppear).toFixed(3) + ')');
+          bloomGrad.addColorStop(0.45, 'rgba(239,83,80,' + (0.18 * breachAppear).toFixed(3) + ')');
+          bloomGrad.addColorStop(1, 'rgba(239,83,80,0)');
+          ctx.fillStyle = bloomGrad;
+          ctx.beginPath();
+          ctx.arc(breachCx, breachCy, 34, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Crisp inner & outer concentric shockwave rings (always sharp throughout breach state)
+          var ringBreath = 0.5 + 0.5 * Math.sin((p - 0.66) * Math.PI * 10);
+          var rInner = 15 + 3.5 * ringBreath;
+          var rOuter = 26 + 6.5 * (1 - ringBreath);
+          ctx.strokeStyle = 'rgba(252,165,165,' + (0.85 * breachAppear).toFixed(3) + ')';
+          ctx.lineWidth = 1.9;
+          ctx.beginPath();
+          ctx.arc(breachCx, breachCy, rInner, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(239,83,80,' + (0.62 * breachAppear).toFixed(3) + ')';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(breachCx, breachCy, rOuter, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // 8 crisp radial impact ticks bursting outward from the redline break
+          ctx.strokeStyle = 'rgba(252,165,165,' + (0.78 * breachAppear).toFixed(3) + ')';
+          ctx.lineWidth = 1.5;
+          ctx.lineCap = 'round';
+          for (var si = 0; si < 8; si++) {
+            var sang = (si / 8) * Math.PI * 2 + 0.22;
+            var sr0 = rInner + 3;
+            var sr1 = sr0 + 7.5;
+            ctx.beginPath();
+            ctx.moveTo(breachCx + Math.cos(sang) * sr0, breachCy + Math.sin(sang) * sr0);
+            ctx.lineTo(breachCx + Math.cos(sang) * sr1, breachCy + Math.sin(sang) * sr1);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          if (typeof root.drawImpactFlash === 'function' && breachFlashP > 0 && breachFlashP < 1) {
+            root.drawImpactFlash(ctx, breachCx, breachCy, 46, breachFlashP, {
+              color: '#ef5350',
+              sparks: 10
+            });
+          }
         }
 
         if (shake) shake.restore(ctx);

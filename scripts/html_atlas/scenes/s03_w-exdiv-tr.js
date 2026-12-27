@@ -250,7 +250,8 @@
         var cam = root.applyTrackCamera(ctx, w, h, 720, 420, keyframes, p);
         cam.apply(ctx);
 
-        var dropProgress = seg(p, 0.22, 0.32);
+        var dropProgress = seg(p, 0.22, 0.36);
+        var dropFlashP = seg(p, 0.22, 0.40);
         var shakeImpulse = (dropProgress > 0 && dropProgress < 1) ? Math.sin(dropProgress * Math.PI) : 0;
         var shake = (shakeImpulse > 0.001 && typeof root.applyImpactShake === 'function')
           ? root.applyImpactShake(ctx, shakeImpulse, t, { maxAmp: 2.5 })
@@ -435,6 +436,59 @@
           drawSingleCandle(ctx, unitCandles[i], cx - 1.0, bodyW * 0.96, yTop, uUpCol, uDownCol, uAlpha);
         }
 
+        // Crisp radial impact ring & burst on 2021-01-18 -4.57% (假) ex-div gap-down candle
+        if (p > 0.22 && p < 0.46) {
+          var impIn = easeOutCubic(seg(p, 0.22, 0.27));
+          var impOut = 1 - easeOutCubic(seg(p, 0.38, 0.46));
+          var impAlpha = clamp01(impIn * impOut);
+          var impCx = exX - 1.0;
+          var impCy = yTop(unitNav[exIdx]);
+
+          if (impAlpha > 0.01) {
+            ctx.save();
+            // Soft radial teal glow around the gap-down candle
+            var impGrad = ctx.createRadialGradient(impCx, impCy, 2, impCx, impCy, 32);
+            impGrad.addColorStop(0, 'rgba(94,234,212,' + (0.34 * impAlpha).toFixed(3) + ')');
+            impGrad.addColorStop(0.5, 'rgba(38,166,154,' + (0.16 * impAlpha).toFixed(3) + ')');
+            impGrad.addColorStop(1, 'rgba(38,166,154,0)');
+            ctx.fillStyle = impGrad;
+            ctx.beginPath();
+            ctx.arc(impCx, impCy, 32, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Crisp concentric shockwave rings
+            var impPulse = 0.5 + 0.5 * Math.sin((p - 0.22) * Math.PI * 12);
+            var ring1R = 13 + 3.0 * impPulse;
+            var ring2R = 23 + 5.0 * (1 - impPulse);
+            ctx.strokeStyle = 'rgba(94,234,212,' + (0.90 * impAlpha).toFixed(3) + ')';
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.arc(impCx, impCy, ring1R, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(38,166,154,' + (0.62 * impAlpha).toFixed(3) + ')';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(impCx, impCy, ring2R, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 8 crisp radial impact ticks
+            ctx.strokeStyle = 'rgba(94,234,212,' + (0.78 * impAlpha).toFixed(3) + ')';
+            ctx.lineWidth = 1.4;
+            ctx.lineCap = 'round';
+            for (var sp = 0; sp < 8; sp++) {
+              var sAng = (sp / 8) * Math.PI * 2 + 0.25;
+              var rA = ring1R + 3.0;
+              var rB = rA + 6.5;
+              ctx.beginPath();
+              ctx.moveTo(impCx + Math.cos(sAng) * rA, impCy + Math.sin(sAng) * rA);
+              ctx.lineTo(impCx + Math.cos(sAng) * rB, impCy + Math.sin(sAng) * rB);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+
         // Ex-div gap-down callout on 价格净值 (-4.57% 假)
         if (p > 0.23) {
           var dropAlpha = easeOutCubic(seg(p, 0.23, 0.32));
@@ -454,9 +508,9 @@
 
           var pillW = 86;
           var pillH = 20;
-          var pillX = exX - pillW - 10;
+          var pillX = exX - pillW - 18;
           var pillY = uDropY + 6;
-          drawPill(ctx, pillX, pillY, pillW, pillH, 'rgba(11,15,25,0.88)', 'rgba(38,166,154,0.65)', 5);
+          drawPill(ctx, pillX, pillY, pillW, pillH, 'rgba(11,15,25,0.92)', 'rgba(38,166,154,0.72)', 5);
           drawMathSafe(ctx, '-4.57\\%\\;(\\text{假})', pillX + pillW * 0.5, pillY + pillH * 0.5, {
             size: 11,
             color: C.down,
@@ -510,7 +564,7 @@
         // End-of-window +5.16% Gap Caliper Bracket between TR and Price-Only
         if (p > 0.64) {
           var brA = easeOutCubic(seg(p, 0.64, 0.78));
-          var endX = xOf(N - 1) + 8;
+          var endX = xOf(N - 1) + 7;
           var yUend = yTop(unitNav[N - 1]);
           var yTend = yTop(trNav[N - 1]);
           ctx.save();
@@ -524,12 +578,31 @@
           ctx.lineTo(endX - 5, yUend);
           ctx.stroke();
 
+          // Place +5.16% 缺口 pill in empty top-right sky (clear of all candles, wicks & 1.00 line)
           var gpW = 104;
           var gpH = 21;
-          var gpX = endX - gpW - 10;
-          var gpY = (yTend + yUend) * 0.5 - gpH * 0.5;
-          drawPill(ctx, gpX, gpY, gpW, gpH, 'rgba(11,15,25,0.90)', 'rgba(247,183,49,0.65)', 5);
-          drawMathSafe(ctx, '+5.16\\%\\;\\text{缺口}', gpX + gpW * 0.5, gpY + gpH * 0.5, {
+          var gpX = endX - gpW - 16;
+          var gpY = topPane.y + 6; // y=52..73: above 1.00 line (77.4) and 44px clear above right-side candles
+          var gpMidY = gpY + gpH * 0.5;
+
+          // Clean dashed elbow leader running outside the last candle to the top caliper jaw
+          ctx.strokeStyle = 'rgba(247,183,49,0.72)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([3, 2]);
+          ctx.beginPath();
+          ctx.moveTo(gpX + gpW, gpMidY);
+          ctx.lineTo(endX, gpMidY);
+          ctx.lineTo(endX, yTend);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = C.spot;
+          ctx.beginPath();
+          ctx.arc(endX, yTend, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawPill(ctx, gpX, gpY, gpW, gpH, 'rgba(11,15,25,0.92)', 'rgba(247,183,49,0.70)', 5);
+          drawMathSafe(ctx, '+5.16\\%\\;\\text{缺口}', gpX + gpW * 0.5, gpMidY, {
             size: 11,
             color: C.spot,
             align: 'center'
@@ -564,21 +637,41 @@
           var subA = easeOutCubic(seg(p, 0.72, 0.85));
           ctx.save();
           ctx.globalAlpha *= subA;
-          var tagX = xOf(Math.floor((exIdx + N - 1) * 0.5));
-          var tagY = botPane.y + 15;
-          drawPill(ctx, tagX - 58, tagY - 10, 116, 20, 'rgba(11,15,25,0.88)', 'rgba(247,183,49,0.55)', 5);
+          // Place 累积除息 +5.16% pill in bar-free left half of bottom pane, pointing cleanly to tall bars
+          var tagW = 116;
+          var tagH = 21;
+          var tagRightX = exX - stepX * 0.5 - 10;
+          var tagX = tagRightX - tagW * 0.5;
+          var tagY = yBot(3.0);
+          drawPill(ctx, tagX - tagW * 0.5, tagY - tagH * 0.5, tagW, tagH, 'rgba(11,15,25,0.92)', 'rgba(247,183,49,0.65)', 5);
           drawMathSafe(ctx, '\\text{累积除息}\\;+5.16\\%', tagX, tagY, {
             size: 10.5,
             color: C.spot,
             align: 'center'
           });
+
+          // Short gold pointer from pill right edge to the first tall dividend bar
+          var barEdgeX = xOf(exIdx) - bodyW * 0.48 - 2;
+          ctx.strokeStyle = C.spot;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(tagRightX + 1, tagY);
+          ctx.lineTo(barEdgeX - 3, tagY);
+          ctx.stroke();
+          ctx.fillStyle = C.spot;
+          ctx.beginPath();
+          ctx.moveTo(barEdgeX, tagY);
+          ctx.lineTo(barEdgeX - 5, tagY - 3.2);
+          ctx.lineTo(barEdgeX - 5, tagY + 3.2);
+          ctx.closePath();
+          ctx.fill();
           ctx.restore();
         }
 
-        if (dropProgress > 0 && dropProgress < 1 && typeof root.drawImpactFlash === 'function') {
-          root.drawImpactFlash(ctx, exX - 1.0, yTop(unitNav[exIdx]), 30, dropProgress, {
-            color: C.down,
-            sparks: 7
+        if (dropFlashP > 0 && dropFlashP < 1 && typeof root.drawImpactFlash === 'function') {
+          root.drawImpactFlash(ctx, exX - 1.0, yTop(unitNav[exIdx]), 36, dropFlashP, {
+            color: '#2dd4bf',
+            sparks: 8
           });
         }
 
