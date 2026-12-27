@@ -409,7 +409,7 @@
         ctx.save();
         ctx.globalAlpha = aZ2;
 
-        drawTag(ctx, 'Attention', qkvX, 42, { size: 11, color: C.fut, weight: '700', align: 'left', mono: true });
+        drawTag(ctx, '因果自注意力 · Attention', qkvX - 18, 38, { size: 11.5, color: C.fut, weight: '700', align: 'left' });
 
         for (var qk3 = 0; qk3 < 6; qk3++) {
           ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(qkvX, qNodes[qk3].y, 4.3, 0, Math.PI * 2); ctx.fill();
@@ -420,10 +420,33 @@
         dm(ctx, 'K', qkvX - 18, 210, { size: 12, color: C.fut,  weight: 'bold', align: 'right', baseline: 'middle', mathMode: true });
         dm(ctx, 'V', qkvX - 18, 314, { size: 12, color: C.put,  weight: 'bold', align: 'right', baseline: 'middle', mathMode: true });
 
-        // Causal Attention Matrix (6x6) — NO "Q·K^T" header, NO duplicate numbers in cells
-        var matX = 856, matY = 74, cellS = 28;
+        // Causal Attention Matrix (6x6) with crisp P_1..P_T row & column axis labels
+        var matX = 860, matY = 78, cellS = 28;
         var attnRow = [0.06, 0.42, 0.03, 0.13, 0.36, 0.00];
+        var pLabs = ['P_1', 'P_2', 'P_3', 'P_4', 'P_5', 'P_T'];
         var pulseSync = 0.5 + 0.5 * Math.sin(t * 4.5);
+
+        for (var axIdx = 0; axIdx < 6; axIdx++) {
+          var isKeyPatch = axIdx === 1 || axIdx === 4 || axIdx === 5;
+          // Top column axis labels P_1..P_T
+          dm(ctx, pLabs[axIdx], matX + (axIdx + 0.5) * cellS - 1, matY - 12, {
+            size: 9.5,
+            color: isKeyPatch ? C.gold : C.muted,
+            weight: isKeyPatch ? 'bold' : 'normal',
+            align: 'center',
+            baseline: 'middle',
+            mathMode: true
+          });
+          // Left row axis labels P_1..P_T
+          dm(ctx, pLabs[axIdx], matX - 8, matY + (axIdx + 0.5) * cellS - 1, {
+            size: 9.5,
+            color: axIdx === 5 ? C.gold : C.muted,
+            weight: axIdx === 5 ? 'bold' : 'normal',
+            align: 'right',
+            baseline: 'middle',
+            mathMode: true
+          });
+        }
 
         for (var mr = 0; mr < 6; mr++) {
           for (var mc = 0; mc < 6; mc++) {
@@ -442,9 +465,11 @@
           }
         }
 
+        drawTag(ctx, '屏蔽未来', matX + 6 * cellS + 10, matY + 34, { size: 9.5, color: C.muted, align: 'left' });
+        drawTag(ctx, '危机记忆加权', matX + 6 * cellS + 10, matY + 5.5 * cellS, { size: 9.5, color: C.gold, align: 'left' });
+
         // Token flow arcs: P_2 / P_5 -> P_T, arc width & particle count scaled by weight
-        var arcY = 316, arcW = 246, arcX0 = 818;
-        var pLabs = ['P_1', 'P_2', 'P_3', 'P_4', 'P_5', 'P_T'];
+        var arcY = 318, arcW = 246, arcX0 = 818;
         function aSlot(idx) { return arcX0 + (idx + 0.5) * (arcW / 6); }
 
         for (var as = 0; as < 6; as++) {
@@ -498,8 +523,8 @@
         var attOutX = 1200, attOutNodes = [];
         for (var ao = 0; ao < 8; ao++) attOutNodes.push({ x: attOutX, y: nY(ao, 8, 74, 346) });
         ctx.save();
-        ctx.lineWidth = 0.7;
-        ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+        ctx.lineWidth = 0.85;
+        ctx.strokeStyle = 'rgba(192,132,252,0.15)';
         for (var vv = 0; vv < 6; vv++) {
           for (var ao2 = 0; ao2 < 8; ao2++) {
             ctx.beginPath(); ctx.moveTo(qkvX, vNodes[vv].y); ctx.lineTo(attOutX, attOutNodes[ao2].y); ctx.stroke();
@@ -510,6 +535,7 @@
           ctx.fillStyle = C.put;
           ctx.beginPath(); ctx.arc(attOutX, attOutNodes[ao3].y, 5.2, 0, Math.PI * 2); ctx.fill();
         }
+        drawTag(ctx, '注意力表征 (8)', attOutX, 372, { size: 10, color: C.put, align: 'center' });
         ctx.restore(); // end Zone 2 alpha
 
         // =====================================================================
@@ -703,9 +729,9 @@
         // =====================================================================
         var mlpInX = 2000, mlpHidX = 2220, mlpOutX = 2440;
         var mlpIn = [], mlpHid = [], mlpOut = [];
-        for (var mi = 0; mi < 8; mi++)  mlpIn.push({ x: mlpInX,  y: nY(mi, 8, 74, 346) });
-        for (var mh = 0; mh < 14; mh++) mlpHid.push({ x: mlpHidX, y: nY(mh, 14, 68, 350) });
-        for (var mo = 0; mo < 8; mo++)  mlpOut.push({ x: mlpOutX, y: nY(mo, 8, 74, 346) });
+        for (var mi = 0; mi < 8; mi++)  mlpIn.push({ x: mlpInX,  y: nY(mi, 8, 96, 352) });
+        for (var mh = 0; mh < 14; mh++) mlpHid.push({ x: mlpHidX, y: nY(mh, 14, 92, 356) });
+        for (var mo = 0; mo < 8; mo++)  mlpOut.push({ x: mlpOutX, y: nY(mo, 8, 96, 352) });
 
         // Faint 8% inter-zone bridge
         ctx.save();
@@ -721,8 +747,8 @@
         ctx.globalAlpha = aZ4;
 
         ctx.save();
-        ctx.lineWidth = 0.7;
-        ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+        ctx.lineWidth = 0.75;
+        ctx.strokeStyle = 'rgba(148,163,184,0.12)';
         for (var m1 = 0; m1 < 8; m1++) {
           for (var m2 = 0; m2 < 14; m2++) {
             ctx.beginPath(); ctx.moveTo(mlpInX, mlpIn[m1].y); ctx.lineTo(mlpHidX, mlpHid[m2].y); ctx.stroke();
@@ -792,18 +818,45 @@
           ctx.fillStyle = activeOut[mo2] ? C.gold : C.put;
           ctx.beginPath(); ctx.arc(mlpOutX, mlpOut[mo2].y, 5.2, 0, Math.PI * 2); ctx.fill();
         }
-        dm(ctx, '\\text{GELU}(14)', mlpHidX, 370, { size: 10, color: C.fut, align: 'center', baseline: 'middle', mathMode: true });
+        // Concise Chinese column headers: 历史波动特征 -> 隐藏层 GELU -> 未来分位表征
+        drawTag(ctx, '历史波动特征', mlpInX, 382, { size: 10.5, color: C.gold, weight: '700', align: 'center' });
+        drawTag(ctx, '→', (mlpInX + mlpHidX) * 0.5, 382, { size: 11, color: C.title, align: 'center' });
+        drawTag(ctx, '隐藏层 GELU', mlpHidX, 382, { size: 10.5, color: C.fut, weight: '700', align: 'center' });
+        drawTag(ctx, '→', (mlpHidX + mlpOutX) * 0.5, 382, { size: 11, color: C.title, align: 'center' });
+        drawTag(ctx, '未来分位表征', mlpOutX, 382, { size: 10.5, color: C.put, weight: '700', align: 'center' });
 
+        // Dashed residual skip arc (apex at y=60, clear above top hidden node y=92)
         ctx.save();
         ctx.strokeStyle = C.whiteDash;
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.6;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
-        ctx.moveTo(mlpInX, 68);
-        ctx.quadraticCurveTo(mlpHidX, 38, mlpOutX, 68);
+        ctx.moveTo(mlpInX, 88);
+        ctx.quadraticCurveTo(mlpHidX, 32, mlpOutX, 88);
         ctx.stroke();
+        ctx.setLineDash([]);
+        // Small directional arrowhead landing at mlpOut top
+        ctx.fillStyle = C.ivory;
+        ctx.beginPath();
+        ctx.moveTo(mlpOutX, 88);
+        ctx.lineTo(mlpOutX - 7, 81);
+        ctx.lineTo(mlpOutX - 3, 89);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
-        drawTag(ctx, '残差跳跃', mlpHidX, 58, { size: 9.5, color: C.ivory, align: 'center' });
+
+        // '残差跳跃' lifted >=14px clear above the dashed arc apex (y=60 -> y=44) with dark halo
+        ctx.save();
+        ctx.font = '700 10.5px ' + FONT_UI;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = C.bg;
+        ctx.strokeText('残差跳跃', mlpHidX, 44);
+        ctx.fillStyle = C.ivory;
+        ctx.fillText('残差跳跃', mlpHidX, 44);
+        ctx.restore();
         ctx.restore(); // end Zone 4 alpha
 
         // =====================================================================

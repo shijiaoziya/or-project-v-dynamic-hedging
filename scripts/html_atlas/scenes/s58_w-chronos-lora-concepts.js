@@ -76,7 +76,7 @@
     },
     {
       p0: 0.37, p1: 0.50,
-      text: '你看，当前波动一抬头，模型就会给历史上高波动的危机块 $K_2$ 分出高达 $0.62$ 的权重（远超平静块的 $0.11, 0.08, 0.07$），按 $\\text{Attn}(Q,K,V)=\\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V$ 加权汇总，把危机记忆召回当下。'
+      text: '可以看到，当近期波动抬升时，模型会向历史上高波动的危机块 $K_2$ 分配高达 $0.62$ 的注意力权重（远高于平静块的 $0.11, 0.08, 0.07$），按 $\\text{Attn}(Q,K,V)=\\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V$ 加权汇总，迅速召回历史危机特征。'
     },
     {
       p0: 0.50, p1: 0.63,
@@ -92,7 +92,7 @@
     },
     {
       p0: 0.88, p1: 1.01,
-      text: '每个分位点都满足 $P(\\ln \\text{RV}_{5,t+5} \\le q_\\alpha \\mid \\mathcal{F}_t) = \\alpha$，比如 $q_{0.5}$ 是 $50\\%$ 中位数、$q_{0.9}$ 是 $90\\%$ 高波上尾；下一幕我们就把这四个零件装成完整的 Chronos-2 LoRA 网络。'
+      text: '每个分位点均满足 $P(\\ln \\text{RV}_{5,t+5} \\le q_\\alpha \\mid \\mathcal{F}_t) = \\alpha$，例如 $q_{0.5}$ 为 $50\\%$ 中位数、$q_{0.9}$ 为 $90\\%$ 高波上尾；接下来我们将这四个核心模块组装为完整的 Chronos-2 LoRA 网络。'
     }
   ];
 
@@ -1603,7 +1603,7 @@
             drawMathBare(ctx, '四大组件就绪：分块 $\\cdot$ 自注意力 $\\cdot$ 低秩 LoRA $\\cdot$ 分位数头', pillMidX, pillY + 18, {
               size: 11.2, color: C.ivory, align: 'center'
             });
-            drawMathBare(ctx, '下一步：装配完整 Chronos-2 LoRA 网络 $\\rightarrow$ 见下一幕', pillMidX, pillY + 38, {
+            drawMathBare(ctx, '下一步：装配完整 Chronos-2 LoRA 预测网络 $\\rightarrow$', pillMidX, pillY + 38, {
               size: 11.8, color: C.goldPure, align: 'center', weight: 'bold'
             });
             ctx.restore();

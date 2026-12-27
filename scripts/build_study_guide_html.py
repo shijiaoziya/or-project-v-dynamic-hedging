@@ -140,7 +140,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-two-asset-synergy-ih-if": "双工具分工与 IH 胜过 IF 的实证",
     "w-plateau-capacity": "参数高原与容量",
     "w-vrp-cost-stress": "VRP 溢价自适应替代与双倍成本压测",
-    "w-sec54-five-stage-finale": "全片总结：五阶段研究框架与核心成绩单",
+    "w-sec54-five-stage-finale": "研究总结：五阶段框架与核心实证成绩单",
 }
 
 
@@ -595,6 +595,7 @@ __KATEX_INLINED_CSS__
       background: var(--bg-sidebar);
       border-right: 1px solid var(--border);
       overflow-y: auto;
+      overflow-x: hidden;
       padding: 18px 14px 36px;
       min-width: 0;
       transition: opacity 0.2s ease, padding 0.2s ease;
@@ -653,6 +654,28 @@ __KATEX_INLINED_CSS__
       color: var(--accent);
       border-left-color: var(--accent);
       font-weight: 700;
+    }
+
+    @keyframes tocJumpPulse {
+      0% {
+        transform: translateX(0);
+        box-shadow: 0 0 0 0 rgba(247, 183, 49, 0);
+        background: rgba(247, 183, 49, 0.26);
+      }
+      35% {
+        transform: translateX(4px);
+        box-shadow: 0 0 0 2px rgba(247, 183, 49, 0.45), 0 0 14px rgba(247, 183, 49, 0.32);
+        background: rgba(247, 183, 49, 0.24);
+      }
+      100% {
+        transform: translateX(0);
+        box-shadow: 0 0 0 0 rgba(247, 183, 49, 0);
+        background: rgba(247, 183, 49, 0.14);
+      }
+    }
+
+    .toc-link.toc-jump-pulse {
+      animation: tocJumpPulse 650ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .main-wrap {
@@ -992,6 +1015,7 @@ __KATEX_INLINED_CSS__
 
     .hud-scroll-body {
       overflow-y: auto;
+      overflow-x: hidden;
       flex: 1;
       min-height: 0;
     }
@@ -1102,6 +1126,52 @@ __KATEX_INLINED_CSS__
     @keyframes hudPulse {
       0%, 100% { box-shadow: 0 0 0 1px var(--accent), 0 0 10px rgba(247, 183, 49, 0.25); }
       50% { box-shadow: 0 0 0 2px var(--accent), 0 0 18px rgba(247, 183, 49, 0.45); }
+    }
+
+    @keyframes hudJumpPulse {
+      0% {
+        transform: scale(1);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent), 0 0 0 rgba(34, 211, 238, 0);
+      }
+      32% {
+        transform: scale(1.03);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent), 0 0 18px rgba(247, 183, 49, 0.48), 0 0 26px rgba(34, 211, 238, 0.28);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    @keyframes hudObjJumpPulse {
+      0% {
+        transform: scale(1);
+        border-color: #22d3ee;
+        box-shadow: 0 0 0 1px #22d3ee, 0 0 0 rgba(247, 183, 49, 0);
+      }
+      32% {
+        transform: scale(1.03);
+        border-color: #22d3ee;
+        box-shadow: 0 0 0 2px #22d3ee, 0 0 18px rgba(34, 211, 238, 0.50), 0 0 24px rgba(247, 183, 49, 0.28);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    .hud-item.hud-jump-pulse,
+    .hud-item.active.hud-jump-pulse {
+      animation: hudJumpPulse 700ms cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      z-index: 2;
+    }
+
+    .hud-item.obj-item.hud-jump-pulse,
+    .hud-item.obj-item.active.hud-jump-pulse {
+      animation: hudObjJumpPulse 700ms cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      z-index: 2;
     }
 
     .hud-item-top {
@@ -1611,6 +1681,7 @@ __SCENE_STUDIO_SCRIPTS__
 
       // 3. Non-Overlapping Objective Evolution (0/7) + 12-Constraint Progressive Unlock HUD
       var hudEl = document.getElementById('constraint-hud');
+      var hudScrollEl = hudEl ? hudEl.querySelector('.hud-scroll-body') : null;
       var hudHeaderBar = document.getElementById('hud-header-bar');
       var hudToggleBtn = document.getElementById('btn-toggle-hud');
       var hudTopBtn = document.getElementById('btn-toggle-hud-top');
@@ -1627,6 +1698,38 @@ __SCENE_STUDIO_SCRIPTS__
       var userCollapsedHud = false;
       var lastUnlockedCount = 0;
       var lastUnlockedObjCount = 0;
+      var lastHudFocusId = '';
+
+      function smoothCenterInContainer(container, el) {
+        if (!container || !el) return;
+        if (container.clientHeight <= 0 || container.scrollHeight <= container.clientHeight + 2) return;
+        var cRect = container.getBoundingClientRect();
+        var eRect = el.getBoundingClientRect();
+        var relTop = (eRect.top - cRect.top) + container.scrollTop;
+        var targetTop = relTop - (container.clientHeight - eRect.height) * 0.5;
+        var maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
+        targetTop = Math.max(0, Math.min(maxTop, targetTop));
+        if (typeof container.scrollTo === 'function') {
+          container.scrollTo({ top: targetTop, behavior: 'smooth' });
+        } else {
+          container.scrollTop = targetTop;
+        }
+      }
+
+      function triggerJumpPulse(el, cls, durationMs) {
+        if (!el) return;
+        if (el.__pulseTimer) {
+          window.clearTimeout(el.__pulseTimer);
+          el.__pulseTimer = 0;
+        }
+        el.classList.remove(cls);
+        void el.offsetWidth;
+        el.classList.add(cls);
+        el.__pulseTimer = window.setTimeout(function () {
+          el.classList.remove(cls);
+          el.__pulseTimer = 0;
+        }, durationMs);
+      }
 
       function syncHudVisibility() {
         var isNarrow = window.innerWidth < 1380;
@@ -1694,6 +1797,8 @@ __SCENE_STUDIO_SCRIPTS__
         var bottomLine = viewTop + viewH * 0.85;
         var unlockedCount = 0;
         var unlockedObjCount = 0;
+        var bestActive = null;
+        var bestUnlocked = null;
 
         objAnchors.forEach(function (anchor) {
           var oid = anchor.getAttribute('data-obj');
@@ -1706,9 +1811,15 @@ __SCENE_STUDIO_SCRIPTS__
           if (absTop < activeLine) {
             item.classList.add('unlocked');
             unlockedObjCount++;
+            if (!bestUnlocked || absTop >= bestUnlocked.top) {
+              bestUnlocked = { id: 'obj:' + oid, el: item, top: absTop };
+            }
           } else if (absTop <= bottomLine) {
             item.classList.add('active');
             unlockedObjCount++;
+            if (!bestActive || absTop >= bestActive.top) {
+              bestActive = { id: 'obj:' + oid, el: item, top: absTop };
+            }
           } else {
             item.classList.add('locked');
           }
@@ -1726,9 +1837,15 @@ __SCENE_STUDIO_SCRIPTS__
           if (absTop < activeLine) {
             item.classList.add('unlocked');
             unlockedCount++;
+            if (!bestUnlocked || absTop >= bestUnlocked.top) {
+              bestUnlocked = { id: 'cons:' + cid, el: item, top: absTop };
+            }
           } else if (absTop <= bottomLine) {
             item.classList.add('active');
             unlockedCount++;
+            if (!bestActive || absTop >= bestActive.top) {
+              bestActive = { id: 'cons:' + cid, el: item, top: absTop };
+            }
           } else {
             item.classList.add('locked');
           }
@@ -1743,6 +1860,16 @@ __SCENE_STUDIO_SCRIPTS__
         if (hudConsSubCount) hudConsSubCount.textContent = String(unlockedCount);
         if (hudTopCount) hudTopCount.textContent = unlockedCount + '/12';
         syncHudVisibility();
+
+        var focusCandidate = bestActive || bestUnlocked;
+        var focusId = focusCandidate ? focusCandidate.id : '';
+        if (!focusId) {
+          lastHudFocusId = '';
+        } else if (focusId !== lastHudFocusId) {
+          lastHudFocusId = focusId;
+          smoothCenterInContainer(hudScrollEl, focusCandidate.el);
+          triggerJumpPulse(focusCandidate.el, 'hud-jump-pulse', 700);
+        }
       }
 
       // 4. Playback Speed Toggle + Discrete Mini-Slide Step Toggle + Stealth Smooth Navigator
@@ -1798,6 +1925,7 @@ __SCENE_STUDIO_SCRIPTS__
       var currentNavScene = 1;
       var navMenuBuilt = false;
       var scrollStartTimer = 0;
+      var sidebarSyncTimer = 0;
 
       function pad2(n) {
         return n < 10 ? '0' + n : String(n);
@@ -1907,6 +2035,9 @@ __SCENE_STUDIO_SCRIPTS__
           targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
         window.STORY_BUS.emit('active_scene', targetNum);
+        if (typeof updateScrollUI === 'function') {
+          updateScrollUI();
+        }
 
         if (scrollStartTimer) {
           window.clearTimeout(scrollStartTimer);
@@ -1919,6 +2050,17 @@ __SCENE_STUDIO_SCRIPTS__
             ctrl.startFirstBeat();
           }
         }, 420);
+
+        if (sidebarSyncTimer) {
+          window.clearTimeout(sidebarSyncTimer);
+          sidebarSyncTimer = 0;
+        }
+        sidebarSyncTimer = window.setTimeout(function () {
+          sidebarSyncTimer = 0;
+          if (typeof updateScrollUI === 'function') {
+            updateScrollUI();
+          }
+        }, 450);
       }
 
       window.smoothScrollToScene = smoothScrollToScene;
@@ -2032,16 +2174,20 @@ __SCENE_STUDIO_SCRIPTS__
 
       // 6. Reading Progress Bar, Live Scrollspy & HUD Sync
       var progressBar = document.getElementById('reading-progress');
+      var sidebarEl = document.getElementById('toc-sidebar');
       var tocLinks = Array.prototype.slice.call(document.querySelectorAll('.toc-link'));
       var headings = tocLinks.map(function (a) {
         return document.getElementById(a.getAttribute('data-target'));
       }).filter(Boolean);
+      var lastActiveTocId = '';
 
       function updateScrollUI() {
         var docEl = document.documentElement;
         var scrollTop = window.scrollY || docEl.scrollTop || 0;
         var maxScroll = Math.max(1, docEl.scrollHeight - window.innerHeight);
-        progressBar.style.width = Math.min(100, (scrollTop / maxScroll) * 100).toFixed(2) + '%';
+        if (progressBar) {
+          progressBar.style.width = Math.min(100, (scrollTop / maxScroll) * 100).toFixed(2) + '%';
+        }
 
         var currentId = headings.length ? headings[0].id : '';
         var offset = scrollTop + 140;
@@ -2052,9 +2198,20 @@ __SCENE_STUDIO_SCRIPTS__
             break;
           }
         }
+        var activeTocLink = null;
         tocLinks.forEach(function (link) {
-          link.classList.toggle('active', link.getAttribute('data-target') === currentId);
+          var isMatch = link.getAttribute('data-target') === currentId;
+          link.classList.toggle('active', isMatch);
+          if (isMatch) activeTocLink = link;
         });
+
+        if (currentId && currentId !== lastActiveTocId) {
+          lastActiveTocId = currentId;
+          if (activeTocLink) {
+            smoothCenterInContainer(sidebarEl, activeTocLink);
+            triggerJumpPulse(activeTocLink, 'toc-jump-pulse', 650);
+          }
+        }
 
         updateConstraintHUD();
         syncNavPill(findNearestSceneInViewport());

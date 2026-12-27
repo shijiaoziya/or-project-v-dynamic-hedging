@@ -66,7 +66,7 @@
     },
     {
       p0: 0.88, p1: 1.01,
-      text: '检验框架先从预测端起步：下一幕我们用非对称拟似然损失 QLIKE 与 DM 检验，核查波动率预测是否精准捕捉危机信号。'
+      text: '实证检验从预测端起步：接下来采用非对称拟似然损失 QLIKE 与 DM 检验，评估波动率预测对危机信号的捕捉精度。'
     }
   ];
 
@@ -713,7 +713,7 @@
             drawM(ctx, '第一道防线：检验波动率预测是否漏报极端危机', 390, 338, {
               size: 11.8, color: C.slate, align: 'center', alpha: brA
             });
-            drawM(ctx, '下一幕：拟似然损失 $\\text{QLIKE}(r) = r - \\ln r - 1$ 与 DM 检验 $\\rightarrow$', 390, 374, {
+            drawM(ctx, '进一步：拟似然损失 $\\text{QLIKE}(r) = r - \\ln r - 1$ 与 DM 检验 $\\rightarrow$', 390, 374, {
               size: 14.0, color: C.violetBright, align: 'center', weight: 'bold', alpha: brA
             });
           }

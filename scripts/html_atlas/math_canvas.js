@@ -1130,6 +1130,9 @@
     var countEl = document.createElement('span');
     countEl.className = 'cinema-seg-count';
     countEl.textContent = '1/' + beats.length;
+    if (beats.length === 1) {
+      countEl.style.display = 'none';
+    }
     progEl.appendChild(countEl);
 
     // Ensure DOM order inside .cinema-stage: <canvas> -> .cinema-subtitle -> .cinema-progress
@@ -1484,6 +1487,81 @@
     };
   }
 
+  var SCENE_PACING_MAP = {
+    // 1-Slide continuous scenes (slides: 1) — 54 single-idea / single-mechanism scenes
+    // Ch.1 Foundations (10 scenes, 4.2..4.8s -> 44.5s)
+    'w-exdiv-tr': { slides: 1, targetSec: 4.2 },
+    'w-logret-add': { slides: 1, targetSec: 4.2 },
+    'w-short-basis-drift': { slides: 1, targetSec: 4.6 },
+    'w-cont-compound': { slides: 1, targetSec: 4.2 },
+    'w-backwardation-bleed': { slides: 1, targetSec: 4.5 },
+    'w-mtm-put-lab': { slides: 1, targetSec: 4.6 },
+    'w-bs-iv-solver': { slides: 1, targetSec: 4.5 },
+    'w-put-convexity-lab': { slides: 1, targetSec: 4.5 },
+    'w-orderbook-impact': { slides: 1, targetSec: 4.6 },
+    'w-t5-rollover-reset': { slides: 1, targetSec: 4.6 },
+
+    // Ch.2 Basics (9 scenes, 4.8..5.5s -> 46.0s)
+    'w-vol-cluster-causal': { slides: 1, targetSec: 5.2 },
+    'w-cov-quadrants': { slides: 1, targetSec: 5.0 },
+    'w-fat-tail-sim': { slides: 1, targetSec: 5.0 },
+    'w-ewma-ghost': { slides: 1, targetSec: 5.2 },
+    'w-overlap-5x5': { slides: 1, targetSec: 4.8 },
+    'w-rv5-close2close': { slides: 1, targetSec: 5.0 },
+    'w-day100-105': { slides: 1, targetSec: 5.0 },
+    'w-median-jensen-clamp': { slides: 1, targetSec: 5.4 },
+    'w-deep-itm-iv': { slides: 1, targetSec: 5.4 },
+
+    // Remaining 35 single-slide scenes (6.2..7.8s -> 242.9s)
+    'w-sfisf-fvoci-lockin': { slides: 1, targetSec: 6.6 },
+    'w-dilemma-seesaw': { slides: 1, targetSec: 6.2 },
+    'w-etf-treemap': { slides: 1, targetSec: 6.2 },
+    'w-crash-rescue-waterfall': { slides: 1, targetSec: 6.8 },
+    'w-engines-covariates': { slides: 1, targetSec: 6.8 },
+    'w-chronos-nn': { slides: 1, targetSec: 7.5 },
+    'w-walkforward-timeline-oos': { slides: 1, targetSec: 6.8 },
+    'w-q9-vs-s300': { slides: 1, targetSec: 7.2 },
+    'w-t5-norm-wash': { slides: 1, targetSec: 6.8 },
+    'w-bs-repricing-matrix': { slides: 1, targetSec: 6.8 },
+    'w-cvar-laser': { slides: 1, targetSec: 7.4 },
+    'w-constraint-sculptor': { slides: 1, targetSec: 6.4 },
+    'w-margin-l1-poly': { slides: 1, targetSec: 6.4 },
+    'w-sec32-00-decision-horizon': { slides: 1, targetSec: 7.4 },
+    'w-t6-roll-coupling': { slides: 1, targetSec: 6.8 },
+    'w-vss-umbrella': { slides: 1, targetSec: 6.6 },
+    'w-two-stage-receding-horizon': { slides: 1, targetSec: 7.0 },
+    'w-sec33-01-empirical-cloud': { slides: 1, targetSec: 6.6 },
+    'w-sec33-02-transport-plan': { slides: 1, targetSec: 7.2 },
+    'w-sec33-04-cauchy-schwarz': { slides: 1, targetSec: 7.2 },
+    'w-sec33-06-kink-vs-parabola': { slides: 1, targetSec: 7.6 },
+    'w-sec33-07-kkt-disk-gate': { slides: 1, targetSec: 7.4 },
+    'w-sec33-08-epigraph-cone': { slides: 1, targetSec: 6.6 },
+    'w-master-socp-objective': { slides: 1, targetSec: 7.4 },
+    'w-socp-616-blueprint': { slides: 1, targetSec: 7.8 },
+    'w-qlike-cliff': { slides: 1, targetSec: 6.4 },
+    'w-sec51-regimes-oos': { slides: 1, targetSec: 7.2 },
+    'w-pbo-dsr-concepts': { slides: 1, targetSec: 7.2 },
+    'w-cscv-pbo-shuffle': { slides: 1, targetSec: 6.8 },
+    'w-backtest-replay': { slides: 1, targetSec: 7.4 },
+    'w-ablation-vss-regimes': { slides: 1, targetSec: 6.8 },
+    'w-plateau-capacity': { slides: 1, targetSec: 6.4 },
+    'w-vrp-cost-stress': { slides: 1, targetSec: 6.4 },
+    'w-two-asset-synergy-ih-if': { slides: 1, targetSec: 7.2 },
+    'w-sec54-five-stage-finale': { slides: 1, targetSec: 7.6 },
+
+    // 10 Multi-Act Centerpieces (code-verified settled act boundaries, 137.0s total)
+    'w-sec00-insurer-story-hook': { slides: [0, 0.478, 0.74], targetSec: 15.0 },
+    'w-daily-1500-pipeline': { slides: [0, 0.44], targetSec: 10.0 },
+    'w-chronos-lora-concepts': { slides: [0, 0.214, 0.474, 0.734], targetSec: 14.0 },
+    'w-fhs-pipeline-6scen': { slides: [0, 0.245, 0.555, 0.80], targetSec: 14.0 },
+    'w-sec33-03-ball-tail-20x': { slides: [0, 0.202, 0.71, 0.90], targetSec: 14.0 },
+    'w-sec33-05-duality-collapse': { slides: [0, 0.18, 0.366, 0.644], targetSec: 13.0 },
+    'w-sec33-05b-two-period-dro': { slides: [0, 0.364, 0.664], targetSec: 12.0 },
+    'w-sec33-09-socp-pipeline': { slides: [0, 0.29, 0.44, 0.59, 0.886], targetSec: 18.0 },
+    'w-kkt-hysteresis': { slides: [0, 0.15, 0.55, 0.70], targetSec: 13.0 },
+    'w-second-half-gating': { slides: [0, 0.37, 0.68], targetSec: 14.0 }
+  };
+
   function createStudioStage(el, opts) {
     if (!el || typeof document === 'undefined') return null;
     ensureCinemaSubStyles();
@@ -1532,16 +1610,16 @@
     var reduced = typeof root.matchMedia === 'function' &&
       root.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Parse subtitle cue boundaries into discrete mini-slides; fallback to 4 equal slides
-    var beats = [];
+    // Always parse o.subtitles into subCues (sorted by p0)
+    var subCues = [];
     if (Array.isArray(o.subtitles) && o.subtitles.length) {
       for (var bi = 0; bi < o.subtitles.length; bi++) {
         var sb = o.subtitles[bi];
         if (!sb) continue;
         var bp0 = (typeof sb.p0 === 'number' && isFinite(sb.p0)) ? Math.max(0, Math.min(1, sb.p0)) : 0;
         var bp1 = (typeof sb.p1 === 'number' && isFinite(sb.p1)) ? Math.max(bp0, Math.min(1, sb.p1)) : 1;
-        beats.push({
-          idx: beats.length,
+        subCues.push({
+          idx: subCues.length,
           p0: bp0,
           p1: bp1,
           t0: bp0 * duration,
@@ -1549,9 +1627,73 @@
           text: sb.text == null ? '' : String(sb.text)
         });
       }
-      beats.sort(function (a, b) { return a.p0 - b.p0; });
-      for (var bj = 0; bj < beats.length; bj++) {
-        beats[bj].idx = bj;
+      subCues.sort(function (a, b) { return a.p0 - b.p0; });
+      for (var bj = 0; bj < subCues.length; bj++) {
+        subCues[bj].idx = bj;
+      }
+    }
+
+    function findActiveSubCue(pVal) {
+      if (!subCues.length) return null;
+      var active = subCues[0];
+      for (var ci = 0; ci < subCues.length; ci++) {
+        if (pVal >= subCues[ci].p0 - 1e-6) {
+          active = subCues[ci];
+        }
+      }
+      return active;
+    }
+
+    // Build discrete slide beats from SCENE_PACING_MAP (fallback to subCues, then 4 equal slides)
+    var pacingCfg = (el.id && SCENE_PACING_MAP[el.id]) ? SCENE_PACING_MAP[el.id] : null;
+    var targetSec = (pacingCfg && typeof pacingCfg.targetSec === 'number' && isFinite(pacingCfg.targetSec) && pacingCfg.targetSec > 0)
+      ? pacingCfg.targetSec
+      : 7.0;
+    var paceMul = (duration / targetSec) / 0.48;
+
+    var beats = [];
+    if (pacingCfg && pacingCfg.slides === 1) {
+      var firstCue = subCues.length ? subCues[0] : null;
+      beats.push({
+        idx: 0,
+        p0: 0,
+        p1: 1,
+        t0: 0,
+        t1: duration,
+        text: firstCue ? firstCue.text : ''
+      });
+    } else if (pacingCfg && Array.isArray(pacingCfg.slides) && pacingCfg.slides.length) {
+      var starts = [];
+      for (var si = 0; si < pacingCfg.slides.length; si++) {
+        var sp = Number(pacingCfg.slides[si]);
+        if (isFinite(sp)) starts.push(Math.max(0, Math.min(1, sp)));
+      }
+      if (!starts.length) starts = [0];
+      starts.sort(function (a, b) { return a - b; });
+      for (var sj = 0; sj < starts.length; sj++) {
+        var sp0 = starts[sj];
+        var sp1 = (sj + 1 < starts.length) ? Math.max(sp0, starts[sj + 1]) : 1.0;
+        var cueAtStart = findActiveSubCue(sp0);
+        beats.push({
+          idx: sj,
+          p0: sp0,
+          p1: sp1,
+          t0: sp0 * duration,
+          t1: sp1 * duration,
+          text: cueAtStart ? cueAtStart.text : ''
+        });
+      }
+    } else if (subCues.length) {
+      for (var sk = 0; sk < subCues.length; sk++) {
+        var sc = subCues[sk];
+        beats.push({
+          idx: sk,
+          p0: sc.p0,
+          p1: sc.p1,
+          t0: sc.t0,
+          t1: sc.t1,
+          text: sc.text
+        });
       }
     }
     if (!beats.length) {
@@ -1569,6 +1711,7 @@
       }
     }
 
+    var drawSetSub = false;
     var state = {
       id: el.id || '',
       t: reduced ? duration : 0,
@@ -1580,13 +1723,17 @@
       width: 720,
       height: heightPx,
       dpr: 1,
+      subCues: subCues,
       beats: beats,
+      targetSec: targetSec,
+      paceMul: paceMul,
       beatIndex: 0,
       waitingForClick: false,
       _beatStopT: null,
       _lastSubPauseT: 0,
       _ignoreSubPause: false,
       setSubtitle: function (txt) {
+        drawSetSub = true;
         return setCinemaSubtitle(stage, txt);
       },
       render: null
@@ -1663,8 +1810,15 @@
       ctx.save();
       ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
       var p = Math.max(0, Math.min(1, state.t / duration));
+      drawSetSub = false;
       drawFn(ctx, state.width, state.height, state.t, p, state);
       ctx.restore();
+      if (!drawSetSub && subCues.length > 0) {
+        var activeCue = findActiveSubCue(p);
+        if (activeCue) {
+          setCinemaSubtitle(stage, activeCue.text);
+        }
+      }
       if (subCtrl) subCtrl.setProgress(state.t);
       updateBtn();
     }
@@ -1703,7 +1857,7 @@
       lastTs = ts;
 
       if (!state.paused) {
-        state.t += dt * (root.CINEMA_PACE || 0.48);
+        state.t += dt * (root.CINEMA_PACE || 0.48) * (state.paceMul || 1.0);
 
         if (isStepMode() && beats.length > 0) {
           if (state._beatStopT == null) {
@@ -2337,6 +2491,7 @@
 
   // Export onto window (or global root)
   root.CINEMA_PACE = 0.48;
+  root.SCENE_PACING_MAP = SCENE_PACING_MAP;
   root.applyCamera = applyCamera;
   root.applyTrackCamera = applyTrackCamera;
   root.createCamera = createCamera;

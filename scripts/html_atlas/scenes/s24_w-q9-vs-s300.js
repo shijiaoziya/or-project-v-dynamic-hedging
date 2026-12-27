@@ -207,44 +207,73 @@
     };
   }
 
-  function drawTVZone(ctx, x, y, w, h, revealP, info) {
+  function drawTVZone(ctx, cardX, cardY, cardW, cardH, revealP, info) {
     ctx.save();
     ctx.globalAlpha *= clamp(revealP, 0, 1);
 
-    var gap = 10;
-    var pane1H = Math.round((h - gap * 2 - 18) * 0.40);
-    var pane2H = Math.round((h - gap * 2 - 18) * 0.40);
-    var pane3H = (h - gap * 2 - 18) - pane1H - pane2H;
+    // Padded golden card frame strictly enclosing pills, candles, IV pane, D1..D5 ticks, and right Y-ticks
+    roundRectPath(ctx, cardX, cardY, cardW, cardH, 6);
+    ctx.fillStyle = 'rgba(11, 15, 25, 0.82)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(247, 183, 49, 0.58)';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    var padL = 8;
+    var padR = 7;
+    var padT = 7;
+    var padB = 6;
+    var x = cardX + padL;
+    var y = cardY + padT;
+    var w = Math.max(80, cardW - padL - padR);
+    var h = Math.max(120, cardH - padT - padB);
+
+    var gap = 8;
+    var xAxisH = 16;
+    var availH = h - gap * 2 - xAxisH;
+    var pane1H = Math.round(availH * 0.37);
+    var pane2H = Math.round(availH * 0.37);
+    var pane3H = availH - pane1H - pane2H;
+    var hdrH = 21; // dedicated header band above candles/bars so pills NEVER overlap D1 candle
 
     var y1 = y;
     var y2 = y1 + pane1H + gap;
     var y3 = y2 + pane2H + gap;
-    var chartW = Math.max(40, w - 44);
+    var tickColW = 39; // strictly inside card right border for "3.50", "2.80", "+0.15"
+    var chartW = Math.max(40, w - tickColW);
+
+    // Lock 5-day candle pitch so bodyW/stepX ≈ 0.72 and every candle aligns 1:1 with D1..D5
+    var plotW = Math.min(chartW, 155);
+    var plotX = x + (chartW - plotW) * 0.5;
+    var stepX = plotW / 5;
 
     var visCount = Math.max(1, Math.min(5, Math.ceil(revealP * 5)));
     var spotVis = info.spotCandles.slice(0, visCount);
     var c50Vis = info.c50Candles.slice(0, visCount);
 
     // Pane 1: 510880 (-24.99%) TV K-lines
+    var cy1 = y1 + hdrH;
+    var ch1 = Math.max(30, pane1H - hdrH);
+    drawPillText(ctx, '510880', x + 2, y1 + 9.5, { size: 10, color: C.gold, mono: true, padX: 5, padY: 2 });
+    drawPillMath(ctx, '$-24.99\\%$', x + chartW - 2, y1 + 9.5, {
+      size: 10.5, color: C.up, align: 'right', padX: 5, padY: 2
+    });
     if (typeof root.drawTVCandles === 'function') {
-      root.drawTVCandles(ctx, spotVis, x, y1, chartW, pane1H, {
+      root.drawTVCandles(ctx, spotVis, plotX, cy1, stepX * visCount, ch1, {
         minPrice: 2.60,
         maxPrice: 3.62,
         gridLines: 3,
+        compactWhenSparse: false,
         upColor: C.up,
         downColor: C.down,
         highlightIdx: visCount - 1,
         highlightColor: 'rgba(247, 183, 49, 0.14)'
       });
     }
-    // Right Y-ticks for 510880
+    // Right Y-ticks for 510880 (strictly inside golden card border)
     [3.50, 3.10, 2.70].forEach(function (pv) {
-      var py = y1 + pane1H - ((pv - 2.60) / (3.62 - 2.60)) * pane1H;
-      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 9, color: C.dim, mono: true, align: 'left' });
-    });
-    drawPillText(ctx, '510880', x + 4, y1 + 12, { size: 10.5, color: C.gold, mono: true, padX: 5, padY: 2.5 });
-    drawPillMath(ctx, '$-24.99\\%$', x + chartW - 4, y1 + 12, {
-      size: 11, color: C.up, align: 'right', padX: 6, padY: 2.5
+      var py = cy1 + ch1 - ((pv - 2.60) / (3.62 - 2.60)) * ch1;
+      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 8.8, color: C.muted, mono: true, align: 'left' });
     });
 
     // Subtle pane separator
@@ -252,15 +281,22 @@
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x, y2 - gap * 0.5);
-    ctx.lineTo(x + chartW, y2 - gap * 0.5);
+    ctx.lineTo(x + w, y2 - gap * 0.5);
     ctx.stroke();
 
     // Pane 2: 510050 (-29.04%) TV K-lines
+    var cy2 = y2 + hdrH;
+    var ch2 = Math.max(30, pane2H - hdrH);
+    drawPillText(ctx, '510050', x + 2, y2 + 9.5, { size: 10, color: C.cyan, mono: true, padX: 5, padY: 2 });
+    drawPillMath(ctx, '$-29.04\\%$', x + chartW - 2, y2 + 9.5, {
+      size: 10.5, color: C.up, align: 'right', padX: 5, padY: 2
+    });
     if (typeof root.drawTVCandles === 'function') {
-      root.drawTVCandles(ctx, c50Vis, x, y2, chartW, pane2H, {
+      root.drawTVCandles(ctx, c50Vis, plotX, cy2, stepX * visCount, ch2, {
         minPrice: 2.00,
         maxPrice: 2.86,
         gridLines: 3,
+        compactWhenSparse: false,
         upColor: C.up,
         downColor: C.down,
         highlightIdx: visCount - 1,
@@ -268,50 +304,50 @@
       });
     }
     [2.80, 2.40, 2.05].forEach(function (pv) {
-      var py = y2 + pane2H - ((pv - 2.00) / (2.86 - 2.00)) * pane2H;
-      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 9, color: C.dim, mono: true, align: 'left' });
-    });
-    drawPillText(ctx, '510050', x + 4, y2 + 12, { size: 10.5, color: C.cyan, mono: true, padX: 5, padY: 2.5 });
-    drawPillMath(ctx, '$-29.04\\%$', x + chartW - 4, y2 + 12, {
-      size: 11, color: C.up, align: 'right', padX: 6, padY: 2.5
+      var py = cy2 + ch2 - ((pv - 2.00) / (2.86 - 2.00)) * ch2;
+      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 8.8, color: C.muted, mono: true, align: 'left' });
     });
 
     // Subtle pane separator
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
     ctx.beginPath();
     ctx.moveTo(x, y3 - gap * 0.5);
-    ctx.lineTo(x + chartW, y3 - gap * 0.5);
+    ctx.lineTo(x + w, y3 - gap * 0.5);
     ctx.stroke();
 
     // Pane 3: Aligned TV IV (+15.37%) Sub-pane
+    drawPillText(ctx, 'IV', x + 2, y3 + 9.5, { size: 10, color: C.put, mono: true, padX: 5, padY: 2 });
+    drawPillMath(ctx, '$\\Delta\\ln\\text{IV}=+0.154$', x + chartW - 2, y3 + 9.5, {
+      size: 10, color: C.put, align: 'right', padX: 5, padY: 2
+    });
+
     var ivBaseY = y3 + pane3H;
-    var ivTopY = y3 + 4;
+    var ivTopY = y3 + hdrH + 2;
     var ivMax = 18;
     ctx.strokeStyle = C.grid;
     ctx.beginPath();
-    ctx.moveTo(x, ivBaseY);
-    ctx.lineTo(x + chartW, ivBaseY);
-    ctx.moveTo(x, ivTopY);
-    ctx.lineTo(x + chartW, ivTopY);
+    ctx.moveTo(plotX, ivBaseY);
+    ctx.lineTo(plotX + plotW, ivBaseY);
+    ctx.moveTo(plotX, ivTopY);
+    ctx.lineTo(plotX + plotW, ivTopY);
     ctx.stroke();
 
-    drawTag(ctx, '+0.15', x + chartW + 5, ivTopY + 4, { size: 8.5, color: C.dim, mono: true, align: 'left' });
-    drawTag(ctx, '0', x + chartW + 5, ivBaseY - 2, { size: 8.5, color: C.dim, mono: true, align: 'left' });
+    drawTag(ctx, '+0.15', x + chartW + 5, ivTopY + 2, { size: 8.5, color: C.muted, mono: true, align: 'left' });
+    drawTag(ctx, '0', x + chartW + 5, ivBaseY - 2, { size: 8.5, color: C.muted, mono: true, align: 'left' });
 
-    var stepX = chartW / 5;
-    var barW = Math.max(8, stepX * 0.46);
+    var barW = Math.max(8, stepX * 0.48);
     var prevPt = null;
     for (var i = 0; i < visCount; i++) {
       var val = SCEN28_IV_STEPS[i];
-      var bh = (val / ivMax) * (ivBaseY - ivTopY);
-      var bx = x + (i + 0.5) * stepX - barW * 0.5;
+      var bh = (val / ivMax) * Math.max(12, ivBaseY - ivTopY);
+      var bx = plotX + (i + 0.5) * stepX - barW * 0.5;
       var by = ivBaseY - bh;
 
       ctx.fillStyle = i === visCount - 1 ? 'rgba(192, 132, 252, 0.72)' : 'rgba(192, 132, 252, 0.40)';
       roundRectPath(ctx, bx, by, barW, bh, 2);
       ctx.fill();
 
-      var pt = { x: x + (i + 0.5) * stepX, y: by };
+      var pt = { x: plotX + (i + 0.5) * stepX, y: by };
       if (prevPt) {
         ctx.strokeStyle = C.put;
         ctx.lineWidth = 1.6;
@@ -327,23 +363,18 @@
       prevPt = pt;
     }
 
-    drawPillText(ctx, 'IV', x + 4, y3 + 11, { size: 10.5, color: C.put, mono: true, padX: 5, padY: 2.5 });
-    drawPillMath(ctx, '$\\Delta\\ln\\text{IV}=+0.154$', x + chartW - 4, y3 + 11, {
-      size: 10.5, color: C.put, align: 'right', padX: 6, padY: 2.5
-    });
-
-    // Shared 5-day X-axis ticks (D1..D5)
+    // Shared 5-day X-axis ticks (D1..D5) strictly inside golden card bottom
     for (var d = 0; d < 5; d++) {
-      drawTag(ctx, 'D' + (d + 1), x + (d + 0.5) * stepX, ivBaseY + 11, {
-        size: 9, color: C.dim, align: 'center', mono: true
+      drawTag(ctx, 'D' + (d + 1), plotX + (d + 0.5) * stepX, ivBaseY + 10, {
+        size: 8.8, color: C.muted, align: 'center', mono: true
       });
     }
 
     // Subtle guarded impact flash on Day-5 (visCount === 5)
     if (visCount === 5 && revealP > 0.80 && typeof root.drawImpactFlash === 'function') {
       var flashT = seg(revealP, 0.80, 1.00);
-      var flashX = x + 4.5 * stepX;
-      var flashY = y1 + pane1H * 0.72;
+      var flashX = plotX + 4.5 * stepX;
+      var flashY = cy1 + ch1 * 0.72;
       ctx.save();
       root.drawImpactFlash(ctx, flashX, flashY, flashT, {
         color: C.gold,
@@ -518,10 +549,10 @@
 
     var SUBTITLES = [
       { p0: 0.000, p1: 0.210, text: '先明确衡量尾部风险的两个指标：$\\text{VaR}_{95}$ 是第 $95\\%$ 临界亏损线，而 $\\text{CVaR}_{95}$ 是最坏 $5\\%$ 极端情景的平均亏损，严格满足 $\\text{CVaR}_{95} \\ge \\text{VaR}_{95}$。' },
-      { p0: 0.210, p1: 0.420, text: '如果只把边际分布压成 $9$ 个分位数，最差一档就占了 $1/9 = 11.11\\%$，颗粒太粗切不出 $5\\%$ 尾部，也完全丢掉了跨资产同日暴跌的联合相关性。' },
-      { p0: 0.420, p1: 0.725, text: '因此我们把情景库展开为 $S = 300$ 条联合历史路径：最差 $15$ 根恰好占 $15/300 = 5\\%$，精准切出 $\\text{VaR}_{95} = 17.30\\%$ 与 $\\text{CVaR}_{95} = 23.99\\%$。' },
-      { p0: 0.725, p1: 0.880, text: '放大看尾部情景 #28：红利 ETF（$510880$）暴跌 $-24.99\\%$，同期 $510050$ 联动下挫 $-29.04\\%$，期权隐含波动率同步跳升 $\\Delta\\ln\\text{IV} = +0.154$。' },
-      { p0: 0.880, p1: 1.010, text: '这里说明一个关键细节：#28 的 $-24.99\\%$ 是历史标准化残差按 $2024\\text{-}10\\text{-}11$ 高波动状态（$10.45\\%$）放缩后的结果；它当年的原始跌幅其实是 $-4.99\\%$，下一页我们拆解怎么从 $-4.99\\%$ 精确还原出它。' }
+      { p0: 0.210, p1: 0.420, text: '如果仅将边际分布压缩为 $9$ 个分位数，最差一档即占 $1/9 = 11.11\\%$，颗粒过粗无法切分 $5\\%$ 尾部，也完全丧失了跨资产同日暴跌的联合相关性。' },
+      { p0: 0.420, p1: 0.725, text: '因此我们将情景库展开为 $S = 300$ 条联合历史路径：最差 $15$ 条恰好占 $15/300 = 5\\%$，精准刻画 $\\text{VaR}_{95} = 17.30\\%$ 与 $\\text{CVaR}_{95} = 23.99\\%$。' },
+      { p0: 0.725, p1: 0.880, text: '聚焦尾部情景 #28：红利 ETF（$510880$）暴跌 $-24.99\\%$，同期 $510050$ 联动下挫 $-29.04\\%$，期权隐含波动率同步跳升 $\\Delta\\ln\\text{IV} = +0.154$。' },
+      { p0: 0.880, p1: 1.010, text: '这里说明一个关键细节：#28 的 $-24.99\\%$ 是历史标准化残差按 $2024\\text{-}10\\text{-}11$ 高波动状态（$10.45\\%$）放缩后的结果；其当年原始跌幅为 $-4.99\\%$，后续将拆解如何由 $-4.99\\%$ 精确还原。' }
     ];
 
     return root.createStudioStage(el, {
@@ -544,13 +575,13 @@
         var pBeat1 = easeOutCubic(seg(pm, 0.00, 0.14));
         var pExpand = easeInOutCubic(seg(pm, 0.26, 0.39));
         var pTailAnnot = easeOutCubic(seg(pm, 0.32, 0.40));
-        var pBeat3 = easeInOutCubic(seg(pm, 0.64, 0.84));
-        var pTVReveal = easeOutCubic(seg(pm, 0.68, 0.94));
+        var pBeat3 = easeInOutCubic(seg(pm, 0.61, 0.72));
+        var pTVReveal = easeOutCubic(seg(pm, 0.66, 0.90));
 
         // zoom = 1.0: full axes & Y-ticks visible from t=0
         var pL = 52;
-        var tvW = Math.min(274, Math.max(220, W * 0.36));
-        var pR = lerp(24, tvW + 28, pBeat3);
+        var tvW = Math.min(286, Math.max(226, W * 0.37));
+        var pR = lerp(24, tvW + 26, pBeat3);
         var pT = 34;
         var pB = 46;
         var pw = Math.max(200, W - pL - pR);
@@ -750,43 +781,42 @@
           }
         }
 
-        // Beat 3: Scenario #28 emerges from tail bar into paired TV K-lines + IV sub-pane
+        // Beat 3: Scenario #28 emerges from tail bar into padded golden card with paired TV K-lines + IV sub-pane
         if (pBeat3 > 0.01) {
           var s28X = pL + (scen28Idx / n) * pw + 2;
           var s28Y = mapLossY(losses[scen28Idx]);
-          var tvX = pL + pw + 22;
-          var tvY = pT;
-          var tvWActual = W - tvX - 14;
+          var cardX = pL + pw + 18;
+          var cardY = Math.max(12, pT - 14);
+          var cardW = Math.max(120, W - cardX - 8);
+          var cardH = Math.min(H - cardY - 10, ph + 32);
 
-          // Physical zoom beam / tweenTransform emerging from #28 tail bar
-          if (typeof root.tweenTransform === 'function') {
+          // Physical zoom beam / tweenTransform emerging from #28 tail bar into exact card bounds
+          if (typeof root.tweenTransform === 'function' && pBeat3 < 0.95) {
             var fromRect = { x: s28X - 2, y: yZero, w: 6, h: Math.max(8, s28Y - yZero) };
-            var toRect = { x: tvX, y: tvY, w: tvWActual, h: ph };
+            var toRect = { x: cardX, y: cardY, w: cardW, h: cardH };
             root.tweenTransform(ctx, pBeat3, fromRect, toRect, function (c2, r) {
-              if (pBeat3 < 0.98) {
-                c2.save();
-                c2.globalAlpha = (1 - pBeat3) * 0.55;
-                c2.strokeStyle = C.gold;
-                c2.lineWidth = 1.4;
-                roundRectPath(c2, r.x, r.y, r.w, r.h, 4);
-                c2.stroke();
-                c2.restore();
-              }
+              c2.save();
+              c2.globalAlpha = (1 - pBeat3) * 0.55;
+              c2.strokeStyle = C.gold;
+              c2.lineWidth = 1.4;
+              roundRectPath(c2, r.x, r.y, r.w, r.h, 6);
+              c2.stroke();
+              c2.restore();
             });
           }
 
           ctx.save();
           ctx.globalAlpha = pBeat3;
 
-          // Connector lines from #28 tail bar to TV panes
+          // Connector lines from #28 tail bar to padded golden card
           ctx.setLineDash([4, 3]);
           ctx.strokeStyle = C.gold;
           ctx.lineWidth = 1.3;
           ctx.beginPath();
           ctx.moveTo(s28X, yZero + 6);
-          ctx.lineTo(tvX - 4, tvY + 12);
+          ctx.lineTo(cardX - 2, cardY + 14);
           ctx.moveTo(s28X, s28Y);
-          ctx.lineTo(tvX - 4, tvY + ph - 18);
+          ctx.lineTo(cardX - 2, cardY + cardH - 14);
           ctx.stroke();
           ctx.setLineDash([]);
 
@@ -795,8 +825,8 @@
             border: 'rgba(247, 183, 49, 0.5)'
           });
 
-          if (tvWActual >= 80) {
-            drawTVZone(ctx, tvX, tvY, tvWActual, ph, pTVReveal, info);
+          if (cardW >= 120 && pTVReveal > 0.01) {
+            drawTVZone(ctx, cardX, cardY, cardW, cardH, pTVReveal, info);
           }
           ctx.restore();
         }

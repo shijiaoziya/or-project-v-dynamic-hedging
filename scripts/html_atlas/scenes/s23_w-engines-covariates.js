@@ -342,6 +342,11 @@
         ctx.lineTo(z1X(0.96), z1Y(17.5));
         ctx.stroke();
         ctx.setLineDash([]);
+
+        // Concise inline curve labels on Zone 1 chart
+        drawTag(ctx, '真实波动 RV', z1X(0.84), z1Y(43.8), { size: 9.5, color: C.ivory, align: 'center' });
+        drawTag(ctx, 'Bolt-Tiny 滞后', z1X(0.32), z1Y(16.0), { size: 9.5, color: C.up, align: 'center' });
+        drawTag(ctx, '历史抽样 (SAA)', z1X(0.32), z1Y(7.0), { size: 9.5, color: C.fut, align: 'center' });
         ctx.restore();
 
         // Right-side QLIKE bars pumped by error particles (x = 476..664, exact same bw1=188 scale as Frame 3!)
@@ -701,27 +706,72 @@
           });
         }
 
-        // Far-right 3-engine QLIKE bars: 1 true linear scale (0..0.70) + top-to-bottom sort:
-        // Chronos-2 LoRA (0.591) -> 历史抽样 (SAA) (0.594) -> Bolt-Tiny (0.648)
+        // Concise inline curve labels on Zone 3 left chart (dark-haloed, clear of Δt & particle fan)
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.35, pZ3);
+        ctx.font = '700 10px ' + SANS;
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = C.bg;
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        var lblGoldX = z3X(0.56);
+        var lblGoldY = z3Y(34.5);
+        ctx.strokeText('Chronos-2+协变量', lblGoldX, lblGoldY);
+        ctx.fillStyle = C.spot;
+        ctx.fillText('Chronos-2+协变量', lblGoldX, lblGoldY);
+
+        ctx.textAlign = 'center';
+        var lblLagX = z3X(0.34);
+        var lblLagY = z3Y(6.9);
+        ctx.strokeText('历史抽样/滞后', lblLagX, lblLagY);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText('历史抽样/滞后', lblLagX, lblLagY);
+        ctx.restore();
+
+        // Far-right 3-engine QLIKE bars: 1 true linear scale (0..0.70), strictly spaced rows
+        // (rowStep = 52px, zero Y-collision at any progress p) with crisp right-aligned values:
+        // Chronos-2 + LoRA (0.591) -> 历史抽样 (SAA) (0.594) -> Bolt-Tiny (0.648)
         var fx = 2354, fw = 188;
         drawTag(ctx, '预测误差最低 ↓', fx, 66, { size: 10.5, color: C.spot, align: 'left' });
-        var pReorder = easeInOutCubic(seg(p, 0.78, 0.90));
-        var slotY = [98, 158, 218];
 
+        var baseY = 104;
+        var rowStep = 52;
         var bars = [
-          { name: 'Chronos-2 LoRA', val: '0.591', w: qlikeBarW(0.591, fw), col: C.spot, mono: true,  y: lerp(slotY[2], slotY[0], pReorder) },
-          { name: '历史抽样 (SAA)', val: '0.594', w: qlikeBarW(0.594, fw), col: C.fut,  mono: false, y: slotY[1] },
-          { name: 'Bolt-Tiny',     val: '0.648', w: qlikeBarW(0.648, fw), col: C.up,   mono: true,  y: lerp(slotY[0], slotY[2], pReorder) }
+          { name: 'Chronos-2 + LoRA', val: '0.591', w: qlikeBarW(0.591, fw), col: C.spot, mono: true,  isWinner: true  },
+          { name: '历史抽样 (SAA)',    val: '0.594', w: qlikeBarW(0.594, fw), col: C.fut,  mono: false, isWinner: false },
+          { name: 'Bolt-Tiny',        val: '0.648', w: qlikeBarW(0.648, fw), col: C.up,   mono: true,  isWinner: false }
         ];
 
-        bars.forEach(function (b) {
-          drawTag(ctx, b.name, fx, b.y, { size: 10, color: b.col, align: 'left', mono: b.mono });
-          ctx.fillStyle = b.col === C.spot ? C.spot : (b.col === C.up ? 'rgba(239,83,80,0.45)' : 'rgba(56,189,248,0.45)');
-          roundRectPath(ctx, fx, b.y + 12, b.w, b.col === C.spot ? 18 : 14, 4);
-          ctx.fill();
-          drawMathSafe(ctx, b.val, fx + b.w, b.y, {
-            size: b.col === C.spot ? 11 : 9.5, color: b.col, align: 'right', baseline: 'middle', mathMode: true
+        bars.forEach(function (b, idx) {
+          var rowY = baseY + idx * rowStep;
+          var barGrow = easeOutCubic(seg(p, 0.70 + idx * 0.03, 0.80 + idx * 0.03));
+          var drawW = Math.max(4, b.w * (0.30 + 0.70 * barGrow));
+          var barH = b.isWinner ? 17 : 14;
+
+          drawTag(ctx, b.name, fx, rowY, {
+            size: b.isWinner ? 10 : 9.8,
+            color: b.col,
+            align: 'left',
+            mono: b.mono
           });
+          drawMathSafe(ctx, b.val, fx + fw, rowY, {
+            size: b.isWinner ? 11 : 10,
+            color: b.col,
+            align: 'right',
+            baseline: 'middle',
+            mathMode: true
+          });
+
+          // Subtle full-width track behind each bar for clean alignment
+          ctx.fillStyle = 'rgba(148,163,184,0.10)';
+          roundRectPath(ctx, fx, rowY + 12, fw, barH, 4);
+          ctx.fill();
+
+          ctx.fillStyle = b.isWinner ? C.spot : (b.col === C.up ? 'rgba(239,83,80,0.52)' : 'rgba(56,189,248,0.52)');
+          roundRectPath(ctx, fx, rowY + 12, drawW, barH, 4);
+          ctx.fill();
         });
 
         ctx.restore();

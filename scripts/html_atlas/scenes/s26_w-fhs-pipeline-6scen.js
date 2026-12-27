@@ -516,6 +516,32 @@
       return global.drawTVCandles(ctx, set, x, y, w, h, o);
     }
 
+    // Subdivide each daily OHLC into 3 intraday bars (exact daily O/H/L/C preserved) so the
+    // 10-day D0 -> D5 -> D10 welded TV K-lines render with strict TV pitch (bodyW / stepX = 0.74).
+    function subdivideIntraday(dailyBars) {
+      var out = [];
+      for (var d = 0; d < dailyBars.length; d++) {
+        var b = dailyBars[d];
+        var isUp = b.c >= b.o;
+        var m1 = lerp(b.o, b.c, 0.34) + (isUp ? -0.10 : 0.10) * Math.abs(b.c - b.o);
+        var m2 = lerp(b.o, b.c, 0.70) + (isUp ? 0.08 : -0.08) * Math.abs(b.c - b.o);
+        m1 = clamp(m1, b.l, b.h);
+        m2 = clamp(m2, b.l, b.h);
+        var pts = [b.o, m1, m2, b.c];
+        var span = Math.max(1e-4, (b.h - b.l) * 0.22);
+        for (var s = 0; s < 3; s++) {
+          var bo = pts[s];
+          var bc = pts[s + 1];
+          var bh = Math.min(b.h, Math.max(bo, bc) + span * (s === 1 ? 0.85 : 0.45));
+          var bl = Math.max(b.l, Math.min(bo, bc) - span * (s === 1 ? 0.85 : 0.45));
+          if (s === (isUp ? 2 : 0)) bh = b.h;
+          if (s === (isUp ? 0 : 2)) bl = b.l;
+          out.push({ o: bo, h: bh, l: bl, c: bc });
+        }
+      }
+      return out;
+    }
+
     // ------------------------------------------------------------------------
     // Slider / story bus (today's σ̂ ruler)
     // ------------------------------------------------------------------------
@@ -526,13 +552,14 @@
     var sigmaPct = clamp(initSigma * 100, 1.0, 22.0);
     var sliderEl = null;
     var valEl = null;
+    var lblEl = null;
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 0.245, text: '现在完整走一遍四站式滤波历史模拟（$\\text{FHS}$）流水线。第一站是有放回同日成对抽样：从 $500$ 日历史残差池抽取 $S = 300$ 组，#28 被抽中后将副本记入样本集、原件留在池中，既锁死跨资产同日联动，也允许极端冲击被重复抽到。' },
+      { p0: 0.000, p1: 0.245, text: '系统演示四站式滤波历史模拟（$\\text{FHS}$）流水线。第一站是有放回同日成对抽样：从 $500$ 日历史残差池抽取 $S = 300$ 组，#28 被抽中后将副本记入样本集、原件留在池中，既锁定跨资产同日联动，也允许极端冲击被重复抽取。' },
       { p0: 0.245, p1: 0.400, text: '第二站进入波动率尺度还原：先展开 #28 的历史结构，$510880$ 当年 $-4.99\\%$ 的跌幅对应 $z_{880} = -2.39\\sigma$，历史基准标尺仅为 $2.09\\%$。' },
-      { p0: 0.400, p1: 0.554, text: '按 $r = z \\cdot \\hat{\\sigma}_t$ 乘上 Chronos-2 预测的今日波动率标尺 $10.45\\%$（放大 $5$ 倍），#28 的第一期冲击立刻重塑为 $-24.99\\%$；同期配对的 $510050$ 同步下跌 $-29.04\\%$，从 $2.794$ 跌至 $2.090$。' },
-      { p0: 0.554, p1: 0.798, text: '第三站拼接第二期（$D_5 \\to D_{10}$）：因为两阶段动态对冲需要向前规划两期共 $10$ 天，我们用随机置换 $\\pi(s)$ 把 $300$ 组样本打乱重排、独立配给第二期，打破前后期绑定；这里给 #28 接上深 V 反弹 #333，从 $D_5 = 2.090$ 衔接回升至 $D_{10} = 2.463$。' },
-      { p0: 0.798, p1: 1.010, text: '第四站拉远看全景：$300$ 条两期联合路径从 $D_0 = 2.794$ 扇形展开，涵盖慢牛、横盘、风格分化、冲高回落、深 V 反转与危机暴跌等 $6$ 类典型走势，直接送入下游重定价与 CVaR 优化。' }
+      { p0: 0.400, p1: 0.554, text: '按 $r = z \\cdot \\hat{\\sigma}_t$ 乘以 Chronos-2 预测的今日波动率标尺 $10.45\\%$（放大 $5$ 倍），#28 的第一期冲击即重塑为 $-24.99\\%$；同期配对的 $510050$ 同步下跌 $-29.04\\%$，从 $2.794$ 跌至 $2.090$。' },
+      { p0: 0.554, p1: 0.798, text: '第三站拼接第二期（$D_5 \\to D_{10}$）：因为两阶段动态对冲需要向前规划两期共 $10$ 天，我们用随机置换 $\\pi(s)$ 将 $300$ 组样本随机重排、独立配给第二期，打破前后期绑定；此处为 #28 拼接深 V 反弹 #333，从 $D_5 = 2.090$ 衔接回升至 $D_{10} = 2.463$。' },
+      { p0: 0.798, p1: 1.010, text: '第四站呈现全景分布：$300$ 条两期联合路径从 $D_0 = 2.794$ 扇形展开，涵盖慢牛、横盘、风格分化、冲高回落、深 V 反转与危机暴跌等 $6$ 类典型走势，直接送入下游重定价与 CVaR 优化。' }
     ];
 
     global.createStudioStage(el, {
@@ -543,10 +570,10 @@
         var bar = document.createElement('div');
         bar.className = 's26-ctrl-bar';
 
-        var lbl = document.createElement('span');
-        lbl.textContent = '今日波动率尺 σ̂';
-        lbl.style.color = '#94a3b8';
-        lbl.style.fontWeight = '600';
+        lblEl = document.createElement('span');
+        lblEl.textContent = '今日波动率尺 σ̂';
+        lblEl.style.color = '#94a3b8';
+        lblEl.style.fontWeight = '600';
 
         sliderEl = document.createElement('input');
         sliderEl.type = 'range';
@@ -559,7 +586,7 @@
         valEl.className = 's26-ctrl-val';
         valEl.textContent = sigmaPct.toFixed(2) + '%';
 
-        bar.appendChild(lbl);
+        bar.appendChild(lblEl);
         bar.appendChild(sliderEl);
         bar.appendChild(valEl);
         stage.appendChild(bar);
@@ -601,6 +628,20 @@
         var u = calPct * K;
         var rNow = zH * calPct;
         var R2 = { x: 95, y: BASE2 - 5 * K, w: 160, h: 35 * K };
+
+        // Keep bottom slider strictly synchronized with the live canvas scale during Station ②
+        if (sliderEl && valEl) {
+          var inStation2 = (p >= 0.285 && p < 0.58);
+          var dispPct = inStation2 ? calPct : sigmaPct;
+          var dispStr = dispPct.toFixed(2);
+          if (sliderEl.value !== dispStr) sliderEl.value = dispStr;
+          var txtStr = dispStr + '%';
+          if (valEl.textContent !== txtStr) valEl.textContent = txtStr;
+          if (lblEl) {
+            var nextLbl = (inStation2 && stretchT < 0.01) ? '当前标尺 σ (历史基准)' : '今日波动率尺 σ̂';
+            if (lblEl.textContent !== nextLbl) lblEl.textContent = nextLbl;
+          }
+        }
 
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
@@ -781,14 +822,89 @@
           ctx.save();
           ctx.globalAlpha = a2;
 
-          // zero baseline
-          ctx.strokeStyle = 'rgba(248,250,252,0.35)';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(90, BASE2);
-          ctx.lineTo(660, BASE2);
-          ctx.stroke();
-          drawTag(ctx, '0%', 86, BASE2, { size: 10, mono: true, align: 'right', color: C.muted });
+          // Full vertical % gridlines (0% .. -30%) so lower canvas area is structured & balanced before inflation
+          var gridPcts = [0, -5, -10, -15, -20, -25, -30];
+          for (var gpi = 0; gpi < gridPcts.length; gpi++) {
+            var gp = gridPcts[gpi];
+            var gy2 = BASE2 + Math.abs(gp) * K;
+            if (gy2 > DH - 22) continue;
+            ctx.strokeStyle = gp === 0 ? 'rgba(248,250,252,0.38)' : 'rgba(148,163,184,0.10)';
+            ctx.lineWidth = gp === 0 ? 1.4 : 1;
+            ctx.beginPath();
+            ctx.moveTo(90, gy2);
+            ctx.lineTo(660, gy2);
+            ctx.stroke();
+            drawTag(ctx, gp === 0 ? '0%' : ('−' + Math.abs(gp) + '%'), 84, gy2, {
+              size: 10, mono: true, align: 'right', color: gp === 0 ? C.title : C.muted
+            });
+          }
+
+          // Pre-inflation target expansion blueprint (balances lower canvas at Beat 2 p=0.35, fades as live stretch fills it)
+          var preGhostA = sstep(0.30, 0.33, p) * (1 - sstep(0.40, 0.46, p));
+          if (preGhostA > 0.01) {
+            var targetDrop880 = Math.abs(zH * sigmaPct) * K;
+            var targetDrop50 = Math.abs(z50 * sig50Pct) * K;
+            ctx.save();
+            ctx.globalAlpha *= preGhostA;
+
+            // Dashed golden target outline for 510880 inflated drop (-24.99%)
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = 'rgba(247,183,49,0.42)';
+            ctx.fillStyle = 'rgba(247,183,49,0.04)';
+            ctx.lineWidth = 1.3;
+            ctx.fillRect(BAR_X - BAR_W * 0.5, BASE2, BAR_W, targetDrop880);
+            ctx.strokeRect(BAR_X - BAR_W * 0.5, BASE2, BAR_W, targetDrop880);
+
+            // Dashed golden expansion arrow from historical -4.99% down to target -24.99%
+            var arrY0 = BASE2 + Math.abs(zH * sigExPct) * K + 30;
+            var arrY1 = BASE2 + targetDrop880 - 10;
+            if (arrY1 > arrY0 + 24) {
+              ctx.setLineDash([4, 3]);
+              ctx.strokeStyle = 'rgba(247,183,49,0.58)';
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              ctx.moveTo(BAR_X, arrY0);
+              ctx.lineTo(BAR_X, arrY1);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.fillStyle = C.gold;
+              ctx.beginPath();
+              ctx.moveTo(BAR_X, arrY1 + 5);
+              ctx.lineTo(BAR_X - 4.5, arrY1 - 3);
+              ctx.lineTo(BAR_X + 4.5, arrY1 - 3);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // Formula preview annotation in lower center-left
+            var targetY880 = BASE2 + targetDrop880;
+            drawTag(ctx, '待放缩目标 · Chronos-2 σ̂ = ' + sigmaPct.toFixed(2) + '%', BAR_X - 18, targetY880 + 18, {
+              size: 11, weight: '700', align: 'center', color: 'rgba(247,183,49,0.86)'
+            });
+            drawTag(ctx, 'r = z₈₈₀ · σ̂ = −' + Math.abs(zH).toFixed(2) + ' × ' + sigmaPct.toFixed(2) + '% → ' + fmtPct(zH * sigmaPct), BAR_X - 18, targetY880 + 36, {
+              size: 10.5, mono: true, weight: '600', align: 'center', color: C.title
+            });
+
+            // Subtle paired 510050 standby lane on right
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(56,189,248,0.34)';
+            ctx.fillStyle = 'rgba(56,189,248,0.035)';
+            ctx.lineWidth = 1.2;
+            ctx.fillRect(TWIN_X - TWIN_W * 0.5, BASE2, TWIN_W, targetDrop50);
+            ctx.strokeRect(TWIN_X - TWIN_W * 0.5, BASE2, TWIN_W, targetDrop50);
+            ctx.setLineDash([]);
+            drawTag(ctx, '510050', TWIN_X, BASE2 - 12, { size: 10.5, mono: true, weight: '700', align: 'center', color: 'rgba(56,189,248,0.72)' });
+            drawTag(ctx, '配对映射', TWIN_X + TWIN_W * 0.5 + 10, BASE2 + targetDrop50 * 0.42, {
+              size: 10.5, weight: '600', align: 'left', color: 'rgba(56,189,248,0.75)'
+            });
+            drawTag(ctx, 'z₅₀ = −' + Math.abs(z50).toFixed(2) + 'σ', TWIN_X + TWIN_W * 0.5 + 10, BASE2 + targetDrop50 * 0.42 + 16, {
+              size: 10.5, mono: true, weight: '600', align: 'left', color: C.title
+            });
+            drawTag(ctx, '→ ' + fmtPct(z50 * sig50Pct), TWIN_X, BASE2 + targetDrop50 + 16, {
+              size: 11, mono: true, weight: '700', align: 'center', color: 'rgba(56,189,248,0.72)'
+            });
+            ctx.restore();
+          }
 
           // #28 K-line (the drop being measured)
           var kSet = [];
@@ -858,8 +974,8 @@
             }
           }
 
-          // z badge: anchored strictly to 510880
-          var zt = sstep(0.38, 0.395, p);
+          // z badge: anchored strictly to 510880 (bright & legible right after blocks stack at p=0.34)
+          var zt = sstep(0.325, 0.348, p);
           drawTag(ctx, 'z₈₈₀ = ' + (zH < 0 ? '−' : '') + zAbs.toFixed(2) + 'σ', BAR_X + BAR_W * 0.5 + 12, BASE2 + zAbs * u * 0.5 - (frac * u < 14 ? 8 : 0), {
             size: 13.5, mono: true, weight: '800', color: C.gold, alpha: zt, glow: 'rgba(247,183,49,0.6)'
           });
@@ -1007,8 +1123,9 @@
 
           var dimCandles = 1 - 0.8 * sstep(0.81, 0.86, p);
 
-          // Period 1 — #28 (inflated by today's ruler)
-          candles(ctx, c1, XD0, TOP3, 5 * DAY_W, H3, {
+          // Period 1 — #28 (15 crisp intraday bars across D0..D5, bodyW/stepX = 0.74 TV standard)
+          var c1Tight = subdivideIntraday(c1);
+          candles(ctx, c1Tight, XD0, TOP3, 5 * DAY_W, H3, {
             minPrice: loP, maxPrice: hiP, gridLines: 0, compactWhenSparse: false,
             alpha: sstep(0.585, 0.60, p) * dimCandles
           });
@@ -1058,7 +1175,7 @@
             }
           }
 
-          // Period 2 — #333 flies in, hovers, then magnetically welds onto D5
+          // Period 2 — #333 flies in, hovers, then magnetically welds onto D5 (15 crisp intraday bars, bodyW/stepX = 0.74)
           var P2R = { x: XD5, y: TOP3, w: 5 * DAY_W, h: H3 };
           var wt = clamp((p - 0.73) / 0.03, 0, 1);
           var off = 0.40 * (1 - easeOutBack(wt)) * (hiP - loP) / 1.45;
@@ -1066,6 +1183,7 @@
           for (var cs = 0; cs < 5; cs++) {
             c2s.push({ o: c2[cs].o + off, h: c2[cs].h + off, l: c2[cs].l + off, c: c2[cs].c + off });
           }
+          var c2sTight = subdivideIntraday(c2s);
           var flyIn = sstep(0.68, 0.73, p);
           if (flyIn > 0 && flyIn < 1) {
             var cpos = { x: deckX(CHOSEN_SLOT), y: DECK_Y - 14 };
@@ -1073,12 +1191,12 @@
               drawEnvelope(c2d, r.x + r.w * 0.5, r.y + r.h * 0.5, Math.min(r.w, 28), Math.min(r.h, 38), p2Vals, {
                 hero: true, glow: 1, alpha: 1 - sstep(0, 0.4, flyIn)
               });
-              candles(c2d, c2s, r.x, r.y, r.w, r.h, {
+              candles(c2d, c2sTight, r.x, r.y, r.w, r.h, {
                 minPrice: loP, maxPrice: hiP, gridLines: 0, compactWhenSparse: false, alpha: sstep(0.2, 0.8, flyIn)
               });
             });
           } else if (flyIn >= 1) {
-            candles(ctx, c2s, P2R.x, P2R.y, P2R.w, P2R.h, {
+            candles(ctx, c2sTight, P2R.x, P2R.y, P2R.w, P2R.h, {
               minPrice: loP, maxPrice: hiP, gridLines: 0, compactWhenSparse: false, alpha: dimCandles
             });
           }

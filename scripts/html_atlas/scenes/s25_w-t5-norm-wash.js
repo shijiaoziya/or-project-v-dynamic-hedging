@@ -10,7 +10,7 @@
  *                       金尺一块块叠出 1,2,3,4,5 → −5.0σ。
  *   Beat 3 (0.58–1.00)：真实情景 #28（510880 2022-10-24..28，ln 收益 −4.99%）用事前锁定的 2.09% 金尺
  *                       叠出 2.39 块 → z=−2.39σ；封装成三带信封（510880 z / 510050 z / ΔlnIV），
- *                       滑入 500 历史池的 #28 槽位，磁铁预告下一幕抽样。
+ *                       滑入 500 历史池的 #28 槽位，磁铁衔接后续抽样。
  * 数据：data.fhs_6scenarios_real.scenarios[idx_in_pool=28]（r5_spot=-0.049865, sigma_ex_spot=0.020855,
  *       z_spot=-2.3911, z_50=-2.6873, dlog_iv=0.1537）；缺数据时回退到同值常量。
  * Beat 1/2 的 2.0% / 8.0% / −10.0% 是教学用示意数字（−10/8=−1.25，−10/2=−5）。
@@ -395,11 +395,11 @@
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 0.240, text: '不同年份的市场波动水平差异很大，入池前必须先用波动率做标准化：如果在暴跌前锁定事前波动率 $\\hat{\\sigma}_{t-5} = 2.0\\%$，它反映的是冲击前的常态基准；若事后再测，暴跌本身会把事后波动率 $\\sigma_t$ 撑大到 $8.0\\%$。' },
-      { p0: 0.240, p1: 0.415, text: '同样是一根 $-10.0\\%$ 的急跌，如果拿事后被撑大的 $8.0\\%$ 去标准化，只得到 $-1.25\\sigma$——一场真正的尾部冲击就这样被事后波动率严重稀释了。' },
-      { p0: 0.415, p1: 0.580, text: '换成暴跌前锁定的事前标尺 $\\hat{\\sigma}_{t-5} = 2.0\\%$，同一个 $-10.0\\%$ 恰好叠出 $5$ 块，即 $-10.0\\% \\div 2.0\\% = -5.0\\sigma$，极端黑天鹅的量级被原样保留。' },
-      { p0: 0.580, p1: 0.770, text: '回到刚才的情景 #28（$2022\\text{-}10\\text{-}24$ 至 $28$）：它原始 $5$ 日对数跌幅是 $-4.99\\%$，除以事前标尺 $2.09\\%$ 得到 $z = -2.39\\sigma$；等乘上 $2024\\text{-}10\\text{-}11$ 当日 $10.45\\%$ 的高波尺度，就恰好对应上一页的 $-24.99\\%$。' },
-      { p0: 0.770, p1: 1.010, text: '我们把 #28 当日同步发生的三个分量打包为三维标准化向量 $(z_\\tau^{\\text{spot}},\\, z_\\tau^{50},\\, \\Delta\\ln\\text{IV}_\\tau)$，存入 $500$ 日历史残差池，供下一页按当下波动率抽样重构。' }
+      { p0: 0.000, p1: 0.240, text: '不同年份的市场波动水平差异显著，入池前必须先用波动率做标准化：如果在暴跌前锁定事前波动率 $\\hat{\\sigma}_{t-5} = 2.0\\%$，它反映的是冲击前的常态基准；若事后再测，暴跌本身会将事后波动率 $\\sigma_t$ 推高至 $8.0\\%$。' },
+      { p0: 0.240, p1: 0.415, text: '面对同样的 $-10.0\\%$ 急跌，若采用事后被推高的 $8.0\\%$ 标准化，仅得到 $-1.25\\sigma$——一场真正的尾部冲击因此被事后波动率严重稀释。' },
+      { p0: 0.415, p1: 0.580, text: '改用暴跌前锁定的事前标尺 $\\hat{\\sigma}_{t-5} = 2.0\\%$，同一个 $-10.0\\%$ 恰好叠出 $5$ 块，即 $-10.0\\% \\div 2.0\\% = -5.0\\sigma$，极端黑天鹅的量级得以完整保留。' },
+      { p0: 0.580, p1: 0.770, text: '回到情景 #28（$2022\\text{-}10\\text{-}24$ 至 $28$）：其原始 $5$ 日对数跌幅为 $-4.99\\%$，除以事前标尺 $2.09\\%$ 得到 $z = -2.39\\sigma$；再乘以 $2024\\text{-}10\\text{-}11$ 当日 $10.45\\%$ 的高波动尺度，恰好对应 $-24.99\\%$ 的放大冲击。' },
+      { p0: 0.770, p1: 1.010, text: '我们将 #28 当日同步发生的三个分量封装为三维标准化向量 $(z_\\tau^{\\text{spot}},\\, z_\\tau^{50},\\, \\Delta\\ln\\text{IV}_\\tau)$，存入 $500$ 日历史残差池，供后续按当下波动率抽样重构。' }
     ];
 
     var state = root.createStudioStage(el, {
@@ -437,6 +437,29 @@
           var nShow = 25 + Math.round(5 * easeOutCubic(seg(p, 0.11, 0.15)));
           var hl = [];
           for (var hi = 0; hi < 25; hi++) hl.push(hi);
+
+          // Full-width subtle horizontal gridlines across CH so the 5-day shock slot is structured even before p=0.11
+          var candleH1 = CH.h * (1 - 0.22);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148,163,184,0.10)';
+          ctx.lineWidth = 1;
+          for (var gi = 0; gi <= 3; gi++) {
+            var gy1 = CH.y + (candleH1 * gi) / 3;
+            ctx.beginPath();
+            ctx.moveTo(CH.x, gy1);
+            ctx.lineTo(CH.x + CH.w, gy1);
+            ctx.stroke();
+          }
+          // Subtle dashed vertical split at t-5 separating calm window from upcoming 5-day shock slot
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = rgba(C.gold, 0.42);
+          ctx.beginPath();
+          ctx.moveTo(G1.ix(iT5) + G1.step * 0.5, CH.y);
+          ctx.lineTo(G1.ix(iT5) + G1.step * 0.5, CH.y + CH.h);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
           root.drawTVCandles(ctx, allC.slice(0, nShow), CH.x, CH.y, CH.w * nShow / NC, CH.h, {
             rvBars: rv,
             rvColor: 'rgba(148,163,184,0.35)',
@@ -444,12 +467,12 @@
             highlightColor: 'rgba(56,189,248,0.045)',
             minPrice: MINP,
             maxPrice: MAXP,
-            gridLines: 3,
+            gridLines: 0,
             crashBracket: nShow >= NC ? { startIdx: 25, endIdx: NC - 1, label: '-10.0%', color: C.red } : null
           });
 
           // RV_5 柱：D95 金、D100 红（尺子从这里"量"出来）
-          var goldGlow = seg(p, 0.05, 0.08) * (1 - 0.5 * seg(p, 0.12, 0.16));
+          var goldGlow = seg(p, 0.015, 0.045) * (1 - 0.35 * seg(p, 0.12, 0.16));
           var rvBar = function (i, col, a) {
             var bh = rv[i] / rvMax * G1.rvMaxH;
             ctx.save();
@@ -463,21 +486,27 @@
           if (goldGlow > 0) rvBar(iT5, C.gold, goldGlow);
           if (nShow >= NC) rvBar(iT, C.red, seg(p, 0.16, 0.19));
 
-          // 时间刻度：只有 t−5 和 t
-          drawMathSafe(ctx, 't-5', G1.ix(iT5), CH.y + CH.h + 13, { size: 12, color: C.gold, align: 'center', baseline: 'middle', alpha: seg(p, 0.04, 0.08) });
-          drawMathSafe(ctx, 't', G1.ix(iT), CH.y + CH.h + 13, { size: 12, color: C.red, align: 'center', baseline: 'middle', alpha: seg(p, 0.15, 0.18) });
+          // 时间刻度：t-5 自 Beat 1 起即高对比度点亮，避免低透明度发灰
+          drawMathSafe(ctx, 't-5', G1.ix(iT5), CH.y + CH.h + 15, {
+            size: 13, color: C.gold, weight: 'bold', align: 'center', baseline: 'middle',
+            alpha: Math.max(0.95, seg(p, 0.00, 0.02))
+          });
+          drawMathSafe(ctx, 't', G1.ix(iT), CH.y + CH.h + 15, {
+            size: 13, color: C.red, weight: 'bold', align: 'center', baseline: 'middle',
+            alpha: seg(p, 0.14, 0.17)
+          });
           ctx.restore();
         }
 
-        // 平静带 ±1σ（青色）→ 收缩成金尺
-        var pBand = easeOutCubic(seg(p, 0.03, 0.06));
-        var pMorph = easeInOutCubic(seg(p, 0.06, 0.10));
+        // 平静带 ±1σ（青色）→ 向右侧双标尺区延伸投影并凝成金尺
+        var pBand = easeOutCubic(seg(p, 0.005, 0.03));
+        var pMorph = easeInOutCubic(seg(p, 0.035, 0.075));
         if (pBand > 0 && pMorph < 1) {
           var bx0 = lerp(CH.x, GOLD1.x - 2, pMorph);
           var bx1 = lerp(G1.ix(iT5) + G1.step * 0.5, GOLD1.x + 2, pMorph);
           ctx.save();
-          ctx.globalAlpha *= pBand * (1 - pMorph * 0.6);
-          ctx.fillStyle = rgba(C.cyan, lerp(0.10, 0.35, pMorph));
+          ctx.globalAlpha *= pBand * (1 - pMorph * 0.55);
+          ctx.fillStyle = rgba(C.cyan, lerp(0.10, 0.32, pMorph));
           ctx.fillRect(bx0, GOLD1.top, bx1 - bx0, GOLD1.bot - GOLD1.top);
           ctx.setLineDash([4, 3]);
           ctx.strokeStyle = rgba(C.cyan, 0.7);
@@ -490,21 +519,65 @@
           ctx.restore();
         }
 
-        // 金尺（Beat 1 位置 → Beat 2 金列第 1 块）
+        // Beat 1 右侧标尺对比基线（避免右侧 ~42% 留白黑空）
         var pFly = easeInOutCubic(seg(p, 0.24, 0.31));
-        var goldA = seg(p, 0.09, 0.11) * (1 - seg(p, 0.29, 0.32));
+        var rZoneA = easeOutCubic(seg(p, 0.00, 0.03)) * (1 - pFly) * (1 - seg(p, 0.24, 0.28));
+        if (rZoneA > 0.005) {
+          ctx.save();
+          ctx.globalAlpha *= rZoneA;
+          // Subtle horizontal projection from calm band to right ruler bay
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(247,183,49,0.28)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(G1.ix(iT5) + G1.step * 0.5, GOLD1.top);
+          ctx.lineTo(GOLD1.x - 6, GOLD1.top);
+          ctx.moveTo(G1.ix(iT5) + G1.step * 0.5, GOLD1.bot);
+          ctx.lineTo(GOLD1.x - 6, GOLD1.bot);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          drawTag(ctx, '标尺对比', (GOLD1.x + RED1.x) * 0.5 + 4, CH.y - 16, {
+            size: 11.5, color: '#94a3b8', weight: 'bold'
+          });
+          drawTag(ctx, '事前锁定', GOLD1.x + 6, GOLD1.bot + 18, {
+            size: 10.5, color: C.gold, weight: '600'
+          });
+          // Standby dashed post-shock ruler slot before crash hits (p < 0.155)
+          var standbyA = 1 - seg(p, 0.15, 0.17);
+          if (standbyA > 0.01) {
+            ctx.save();
+            ctx.globalAlpha *= standbyA;
+            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = 'rgba(239,83,80,0.42)';
+            ctx.lineWidth = 1.4;
+            ctx.strokeRect(RED1.x - 5, RED1.top, 10, 8.0 * PX_PER_PCT_1);
+            ctx.setLineDash([]);
+            drawMathSafe(ctx, '\\sigma_t', RED1.x + 4, RED1.top - 14, {
+              size: 12.5, color: 'rgba(239,83,80,0.75)', align: 'center', baseline: 'middle', weight: 'bold'
+            });
+            drawTag(ctx, '冲击后待测', RED1.x + 4, RED1.top + 8.0 * PX_PER_PCT_1 + 16, {
+              size: 10, color: '#94a3b8', weight: '600'
+            });
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        // 金尺（Beat 1 自 p=0.02 起即呈现于右侧 → Beat 2 金列第 1 块）
+        var goldA = seg(p, 0.015, 0.04) * (1 - seg(p, 0.29, 0.32));
         if (goldA > 0.003) {
           var gx = lerp(GOLD1.x, GOLDC.x, pFly);
           var gTop = lerp(GOLD1.top, Y0, pFly);
           var gBot = lerp(GOLD1.bot, Y0 + 2.0 * U2, pFly);
           drawCaliper(ctx, gx, gTop, gBot, C.gold, goldA);
-          var lockA = seg(p, 0.10, 0.115);
+          var lockA = seg(p, 0.035, 0.06);
           // 飞行中挂锁移到金列右侧（与 Beat 2 的挂锁位置衔接），不压住第 1 块编号
           drawPadlock(ctx, gx + lerp(22, GOLDC.w + 16, pFly), lerp((gTop + gBot) / 2, Y0 + 1.0 * U2, pFly), C.gold, goldA * lockA);
           drawMathSafe(ctx, '\\sigma_{t-5}=2.0\\%', gx + 4, gTop - 14, {
             size: 13, color: C.gold, align: 'center', baseline: 'middle', weight: 'bold', alpha: goldA * (1 - pFly)
           });
-          flash(ctx, gx + 22, (gTop + gBot) / 2, 26, seg(p, 0.10, 0.15), C.gold, 6);
+          flash(ctx, gx + 22, (gTop + gBot) / 2, 26, seg(p, 0.06, 0.11), C.gold, 6);
         }
 
         // 暴跌冲击
@@ -705,27 +778,22 @@
           }
           ctx.restore();
 
-          // z 标签：原件一直留在测量旁；0.79–0.82 复制一枚小印章盖到信封上，随信封落槽
+          // z 标签：单实例丝滑迁移（0.74–0.78 居于测量旁；0.78–0.81 移至信封正上方；0.83–0.89 随信封落槽，绝不重复叠字）
           var zA = seg(p, 0.74, 0.76);
           if (zA > 0) {
-            var zx0 = 466, zy0 = top28 + span28 / 2;
-            drawMathSafe(ctx, 'z=' + S28.z.toFixed(2) + '\\sigma', zx0, zy0, {
-              size: 22, color: C.gold, align: 'center', baseline: 'middle', weight: 'bold', alpha: zA
+            var zx0 = 452, zy0 = top28 + span28 / 2;
+            var pStamp = easeInOutCubic(seg(p, 0.78, 0.81));
+            var pFlyEnv = easeInOutCubic(seg(p, 0.83, 0.89));
+            var ex = lerp(ENV.x, slot28X, pFlyEnv);
+            var ey = lerp(ENV.y, SLOT_Y + SLOT_H / 2, pFlyEnv) - Math.sin(Math.PI * pFlyEnv) * 18;
+            var envScale = lerp(1, SLOT_W / ENV.w, pFlyEnv);
+            var zx = pStamp < 1 ? lerp(zx0, ENV.x, pStamp) : ex;
+            var zy = pStamp < 1 ? lerp(zy0, ENV.y - ENV.h / 2 - 15, pStamp) : (ey - ENV.h * envScale / 2 - lerp(15, 10, pFlyEnv));
+            var zSize = lerp(lerp(18, 13.5, pStamp), 10, pFlyEnv);
+            drawMathSafe(ctx, 'z=' + S28.z.toFixed(2) + '\\sigma', zx, zy, {
+              size: zSize, color: C.gold, align: 'center', baseline: 'middle', weight: 'bold',
+              alpha: zA * (1 - seg(p, 0.872, 0.888))
             });
-            var pStamp = easeInOutCubic(seg(p, 0.79, 0.82));
-            if (pStamp > 0) {
-              var pFlyEnv = easeInOutCubic(seg(p, 0.83, 0.89));
-              var ex = lerp(ENV.x, slot28X, pFlyEnv);
-              var ey = lerp(ENV.y, SLOT_Y + SLOT_H / 2, pFlyEnv) - Math.sin(Math.PI * pFlyEnv) * 18;
-              var envScale = lerp(1, SLOT_W / ENV.w, pFlyEnv);
-              var zx = lerp(zx0, ex, pStamp);
-              var zy = lerp(zy0, ENV.y - ENV.h / 2 - 14, pStamp);
-              if (pStamp >= 1) { zx = ex; zy = ey - ENV.h * envScale / 2 - lerp(14, 10, pFlyEnv); }
-              var zSize = lerp(lerp(22, 13, pStamp), 10, pFlyEnv);
-              drawMathSafe(ctx, 'z=' + S28.z.toFixed(2) + '\\sigma', zx, zy, {
-                size: zSize, color: C.gold, align: 'center', baseline: 'middle', weight: 'bold', alpha: 1 - seg(p, 0.872, 0.888)
-              });
-            }
           }
 
           // 500 历史池丝带
@@ -792,7 +860,7 @@
           // 落槽闪光
           flash(ctx, slot28X, SLOT_Y + SLOT_H / 2, 28, seg(p, 0.885, 0.94), C.gold, 8);
 
-          // 磁铁预告：下一幕从池中抽取 #28
+          // 磁铁衔接：后续从池中抽取 #28
           var magA = seg(p, 0.89, 0.92);
           if (magA > 0) {
             var bob = Math.sin(t * 5.2) * 3;

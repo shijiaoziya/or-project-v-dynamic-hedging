@@ -213,9 +213,9 @@
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // Clean non-overlapping Act envelopes (zero ghosting across Acts)
-        var act1A = easeOutCubic(seg(p, 0.00, 0.032)) * (1 - easeOutCubic(seg(p, 0.318, 0.338)));
-        var act2A = easeOutCubic(seg(p, 0.342, 0.372)) * (1 - easeOutCubic(seg(p, 0.638, 0.658)));
+        // Clean non-overlapping Act envelopes (zero ghosting across Acts; brisk Act 2 entry so p=0.35 is fully lit)
+        var act1A = easeOutCubic(seg(p, 0.00, 0.025)) * (1 - easeOutCubic(seg(p, 0.315, 0.334)));
+        var act2A = easeOutCubic(seg(p, 0.334, 0.348)) * (1 - easeOutCubic(seg(p, 0.638, 0.658)));
         var act3A = easeOutCubic(seg(p, 0.662, 0.692));
 
         // =====================================================================
@@ -516,9 +516,9 @@
             return cBot - ((pr - 95.0) / 6.0) * (cBot - cTop);
           }
 
-          // Subtle shaded period backdrops behind candles (no borders!)
-          var seg1In = easeOutCubic(seg(p, 0.35, 0.435));
-          var seg2In = easeOutCubic(seg(p, 0.435, 0.515));
+          // Subtle shaded period backdrops behind candles (fast reveal so Beat 3 at p=0.35 is richly populated)
+          var seg1In = easeOutCubic(seg(p, 0.334, 0.346));
+          var seg2In = easeOutCubic(seg(p, 0.337, 0.350));
 
           ctx.fillStyle = 'rgba(52,211,153,' + (0.045 * seg1In).toFixed(3) + ')';
           ctx.fillRect(cLeft, cTop - 4, cMid - cLeft, cBot - cTop + 10);
@@ -567,13 +567,13 @@
             ctx.restore();
           }
 
-          // 10 TradingView Candlesticks (Day 1..5 solid, Day 6..10 translucent continuation)
+          // 10 TradingView Candlesticks (fast crisp cascade so D1..D10 are populated right at Beat 3 p=0.35)
           var pitch = (cRight - cLeft) / 10; // 62.4 px
           for (var ci = 0; ci < CANDLES_10D.length; ci++) {
             var cd = CANDLES_10D[ci];
             var isP2 = ci >= 5;
-            var cStart = isP2 ? (0.435 + (ci - 5) * 0.015) : (0.352 + ci * 0.015);
-            var cProg = easeOutCubic(seg(p, cStart, cStart + 0.025));
+            var cStart = 0.334 + ci * 0.0012;
+            var cProg = easeOutCubic(seg(p, cStart, cStart + 0.006));
             if (cProg <= 0.01) continue;
 
             var cx = cLeft + (ci + 0.5) * pitch;
@@ -617,9 +617,9 @@
             ctx.restore();
           }
 
-          // Pairing callouts directly beneath each 5-day candle window
-          var pair1A = easeOutCubic(seg(p, 0.40, 0.44));
-          var pair2A = easeOutCubic(seg(p, 0.485, 0.525));
+          // Pairing callouts directly beneath each 5-day candle window (visible right at Beat 3 p=0.35)
+          var pair1A = easeOutCubic(seg(p, 0.337, 0.349));
+          var pair2A = easeOutCubic(seg(p, 0.340, 0.352));
 
           if (pair1A > 0.01) {
             ctx.save();
@@ -646,9 +646,9 @@
           var bMid = 390;
           var bRight = 682;
 
-          var w1Grow = easeOutCubic(seg(p, 0.43, 0.49));
-          var w2Grow = easeOutCubic(seg(p, 0.505, 0.56));
-          var braceIn = easeOutCubic(seg(p, 0.555, 0.605));
+          var w1Grow = easeOutCubic(seg(p, 0.339, 0.356));
+          var w2Grow = easeOutCubic(seg(p, 0.343, 0.362));
+          var braceIn = easeOutCubic(seg(p, 0.495, 0.555));
 
           // Vertical connector arrows from candle pairing down to return bars
           if (w1Grow > 0.05) {

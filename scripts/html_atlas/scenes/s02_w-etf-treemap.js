@@ -530,21 +530,21 @@
       var barW = Math.max(120, w - padL - padR);
       var barH = 20;
 
-      drawText(ctx, '行业占比对比 · ' + curYr, x + 12, y + 13, {
+      drawText(ctx, '行业对比 · ' + curYr, x + 12, y + 13, {
         size: 10.5,
         weight: '700',
         color: C.muted,
         align: 'left'
       });
 
-      var ticks = [0, 25, 50, 75, 100];
+      var ticks = [25, 50, 75, 100];
       for (var ti = 0; ti < ticks.length; ti++) {
         var tx = x + padL + (ticks[ti] / 100) * barW;
         drawText(ctx, ticks[ti] + '%', tx, y + 13, {
           size: 9,
           weight: '500',
           color: C.dim,
-          align: ti === 0 ? 'left' : (ti === ticks.length - 1 ? 'right' : 'center'),
+          align: ti === ticks.length - 1 ? 'right' : 'center',
           mono: true
         });
       }

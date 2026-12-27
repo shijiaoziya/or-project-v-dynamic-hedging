@@ -977,7 +977,7 @@
           // Closing synthesis banner
           var hookA = easeOutCubic(seg(p, 0.915, 0.965));
           if (hookA > 0.01) {
-            drawM(ctx, '跨品种动态对冲（Cross-Asset Dynamic Hedging） $\\to$ 下一幕：制度双锁机制详解', 390, 388, {
+            drawM(ctx, '跨品种动态对冲（Cross-Asset Dynamic Hedging） $\\to$ 进一步：制度双锁机制详解', 390, 388, {
               size: 12.6, color: C.goldBright, align: 'center', alpha: hookA, weight: 'bold'
             });
           }

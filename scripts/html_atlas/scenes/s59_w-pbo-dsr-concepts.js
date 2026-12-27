@@ -93,7 +93,7 @@
     },
     {
       p0: 0.87, p1: 1.01,
-      text: '经过标准正态分布 $\\Phi(\\cdot)$ 换算成胜出概率后，我们的策略池实测 $\\text{DSR} = 0.6959 > 0.50$；下一幕就带大家看完整的 $4$ 块与 $16$ 块洗牌实测。'
+      text: '经标准正态分布 $\\Phi(\\cdot)$ 换算为胜出概率后，本研究策略池实测 $\\text{DSR} = 0.6959 > 0.50$；接下来展示完整的 $4$ 块与 $16$ 块组合对称交叉验证实测结果。'
     }
   ];
 
@@ -1427,7 +1427,7 @@
 
             drawMathBare(
               ctx,
-              '下一步：观察 $4$ 块 $C(4,2)=6$ 与 $16$ 块全样本 CSCV-PBO 实测 $\\rightarrow$ 见下一幕',
+              '下一步：检验 $4$ 块 $C(4,2)=6$ 与 $16$ 块全样本 CSCV-PBO 实测 $\\rightarrow$',
               pillX + pillW * 0.5, pillY + pillH * 0.5,
               { size: 12.2, color: C.goldPure, align: 'center', weight: 'bold' }
             );

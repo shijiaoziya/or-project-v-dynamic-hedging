@@ -207,11 +207,14 @@
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalAlpha *= clamp01(alpha);
+    ctx.font = 'bold 10px ' + MONO;
+    var tw = ctx.measureText(label).width;
+    var pillW = Math.max(72, tw + 16);
     ctx.fillStyle = fill;
     ctx.strokeStyle = stroke;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(cx - 32, cy - 11, 64, 22, 11);
+    ctx.roundRect(cx - pillW * 0.5, cy - 11, pillW, 22, 11);
     ctx.fill();
     ctx.stroke();
     drawTag(ctx, label, cx, cy, {
@@ -368,12 +371,12 @@
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 0.160, text: '先看短视单期模型的陷阱：今天是 $T\\text{-}6$，也就是强制展期前一天。单期模型只看眼前，仓促按 $0.25\\times$ 名义仓位（即底仓的 $25\\%$）建起旧合约，先付出 $1.15\\text{ bps}$ 成本——这里 $\\text{bps}$ 是基点，$1\\text{ bps} = 0.01\\%$。' },
-      { p0: 0.160, p1: 0.340, text: '结果第二天就撞上 $T\\text{-}5$ 强制展期日（$r = 1$）：旧合约被迫清零、再重新买入新合约，又交一次 $1.15\\text{ bps}$，短短两天白白付出双倍摩擦 $2.30\\text{ bps}$。' },
-      { p0: 0.340, p1: 0.510, text: '怎样把换月规则写进优化模型？看中央这条跨期耦合方程 $x_{t+1} = (1 - r) \\odot x_t + u_{t+1}^+ - u_{t+1}^-$。平时不展期时 $r = 0$，$(1 - 0) \\cdot x_t = x_t$，当期旧仓无缝继承到下一期，零换月费。' },
-      { p0: 0.510, p1: 0.660, text: '一旦遇到 $T\\text{-}5$ 强制展期日，开关拨到 $r = 1$，$(1 - 1) \\cdot x_t = 0$，当期旧仓 $x_t$ 瞬间被切断归零，下一期 $x_{t+1}$ 只能靠 $u_{t+1}^+, u_{t+1}^-$ 从头花钱建仓。' },
-      { p0: 0.660, p1: 0.840, text: '现在切入两期前瞻优化：模型给覆盖两期的 $10$ 日联合风险赋予了 $w_{10\\text{d}} = 0.75$ 的两期串联权重，把今明两笔交易放在同一目标里算总账——在 $T\\text{-}6$ 自动选择跳过旧约（$x_t = 0$）。' },
-      { p0: 0.840, p1: 1.010, text: '等到 $T\\text{-}5$ 强制展期日，策略再一步到位按 $0.25\\times$ 名义仓位直接买入 $25\\%$ 新合约：右侧对比非常直接，累计成本从 $2.30\\text{ bps}$ 压回 $1.15\\text{ bps}$，直接省下了整整一半。' }
+      { p0: 0.000, p1: 0.160, text: '先考察短视单期模型的局限：当前处于 $T\\text{-}6$，即强制展期前一日。单期模型仅优化当期风险，按 $0.25\\times$ 名义仓位（即底仓的 $25\\%$）买入旧合约，先支付 $1.15\\text{ bps}$ 交易成本（$1\\text{ bps} = 0.01\\%$）。' },
+      { p0: 0.160, p1: 0.340, text: '次日即迎来 $T\\text{-}5$ 强制展期日（$r = 1$）：旧合约被迫清零并重新买入新合约，再次支付 $1.15\\text{ bps}$，连续两日额外付出双倍摩擦成本 $2.30\\text{ bps}$。' },
+      { p0: 0.340, p1: 0.510, text: '如何将展期规则嵌入优化模型？核心在于跨期耦合方程 $x_{t+1} = (1 - r) \\odot x_t + u_{t+1}^+ - u_{t+1}^-$。常规非展期日 $r = 0$，$(1 - 0) \\cdot x_t = x_t$，当期持仓无缝延续至下一期，无展期成本。' },
+      { p0: 0.510, p1: 0.660, text: '当到达 $T\\text{-}5$ 强制展期日时，指标切换为 $r = 1$，$(1 - 1) \\cdot x_t = 0$，当期旧仓 $x_t$ 即被切断归零，下一期 $x_{t+1}$ 必须通过 $u_{t+1}^+, u_{t+1}^-$ 重新支付成本建仓。' },
+      { p0: 0.660, p1: 0.840, text: '引入两期前瞻优化后，模型为覆盖两期的 $10$ 日联合风险赋予 $w_{10\\text{d}} = 0.75$ 的串联权重，将两期交易成本纳入统一目标函数统筹权衡，从而在 $T\\text{-}6$ 自动跳过旧合约（$x_t = 0$）。' },
+      { p0: 0.840, p1: 1.010, text: '待至 $T\\text{-}5$ 强制展期日，策略按 $0.25\\times$ 名义仓位一步建仓 $25\\%$ 新合约：右侧对比清晰显示，累计摩擦成本由 $2.30\\text{ bps}$ 降至 $1.15\\text{ bps}$，直接节省 $50\\%$。' }
     ];
 
     var state = root.createStudioStage(el, {
@@ -512,9 +515,9 @@
         ctx.fill();
         ctx.restore();
 
-        // Top-right compact status badge (Act indicator, zero clutter)
+        // Top-right compact status badge (stage indicator, zero clutter)
         ctx.save();
-        var actLabel = p < 0.34 ? '第1幕 · 短视陷阱' : (p < 0.66 ? '第2幕 · 开关方程' : '第3幕 · 前瞻破局');
+        var actLabel = p < 0.34 ? '阶段 1 · 短视陷阱' : (p < 0.66 ? '阶段 2 · 开关方程' : '阶段 3 · 前瞻破局');
         var actColor = p < 0.34 ? C.up : (p < 0.66 ? C.ivory : C.spot);
         drawTag(ctx, actLabel, 612, 58, {
           size: 12,
@@ -770,7 +773,7 @@
             drawTag(ctx, '第2期仓位', 198, 232, { size: 10.5, color: C.title });
             drawTag(ctx, '换月开关', 298, 232, { size: 10.5, color: isRoll ? C.spot : C.down });
             drawTag(ctx, '当期旧仓', 382, 232, { size: 10.5, color: C.fut });
-            drawTag(ctx, '新花钱买卖', 484, 232, { size: 10.5, color: C.upSoft });
+            drawTag(ctx, '新增买卖', 484, 232, { size: 10.5, color: C.upSoft });
 
             // Physical Toggle Switch Pill (r = 0 平时  <-->  r = 1 换月) at y = 272
             var swX = 360;
@@ -932,8 +935,8 @@
 
             // Live algebraic evaluation right below gate (y = 388)
             var evalExpr = isRoll
-              ? '$(1 - 1) \\cdot x_t = 0 \\;\\Rightarrow\\; \\text{当期买的全作废}$'
-              : '$(1 - 0) \\cdot x_t = x_t \\;\\Rightarrow\\; \\text{原封不动带到下期}$';
+              ? '$(1 - 1) \\cdot x_t = 0 \\;\\Rightarrow\\; \\text{当期旧仓归零}$'
+              : '$(1 - 0) \\cdot x_t = x_t \\;\\Rightarrow\\; \\text{旧仓无缝延续}$';
             drawMathSafe(ctx, evalExpr, 360, 388, {
               size: 13.5,
               color: isRoll ? C.spot : C.down,
@@ -950,10 +953,10 @@
         // =====================================================================
         if (p >= 0.66) {
           var a3Alpha = easeOutCubic(act3EnterP);
-          var pVault = easeInOutCubic(seg(p, 0.70, 0.84));
-          var pNewBar = easeOutBack(seg(p, 0.78, 0.88));
-          var pDuel = easeOutCubic(seg(p, 0.80, 0.90));
-          var pSave = easeOutCubic(seg(p, 0.84, 0.94));
+          var pVault = easeInOutCubic(seg(p, 0.70, 0.82));
+          var pNewBar = easeOutBack(seg(p, 0.76, 0.86));
+          var pDuel = easeOutCubic(seg(p, 0.815, 0.905));
+          var pSave = easeOutCubic(seg(p, 0.86, 0.95));
 
           ctx.save();
           ctx.globalAlpha = a3Alpha;
@@ -1092,11 +1095,11 @@
             }
           }
 
-          // Single golden Fee Coin (-1.15 bps) flying into Lookahead column
-          var gCoinFly = seg(p, 0.77, 0.85);
+          // Single golden Fee Coin (-1.15 bps) arcs high over and settles cleanly BEFORE Lookahead column rises (ZERO collision with bar top!)
+          var gCoinFly = seg(p, 0.74, 0.815);
           if (gCoinFly > 0 && gCoinFly < 0.98) {
-            var gcPt = quadPoint(xNew1, trBase3 - fullBarH3 * 0.55, 465, trY3 + 22, twoX, bpsToY(0.65), easeInOutCubic(gCoinFly));
-            drawFeeCoin(ctx, gcPt.x, gcPt.y, '-1.15 仅1次', 'rgba(247,183,49,0.88)', C.ivory, Math.sin(gCoinFly * Math.PI) * 1.4);
+            var gcPt = quadPoint(xNew1, trBase3 - fullBarH3 * 0.65, 455, trY3 - 6, twoX, bpsToY(1.55), easeInOutCubic(gCoinFly));
+            drawFeeCoin(ctx, gcPt.x, gcPt.y, '-1.15 仅1次', 'rgba(247,183,49,0.92)', C.ivory, Math.sin(gCoinFly * Math.PI) * 1.35);
           }
 
           // ===================================================================

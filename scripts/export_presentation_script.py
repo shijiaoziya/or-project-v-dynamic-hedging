@@ -33,9 +33,13 @@ def main() -> None:
             const ctrl = (window.STUDIO_STAGES && window.STUDIO_STAGES[id]) || (stage && stage.__studioCtrl) || null;
             let beats = [];
             let hasDeclarative = false;
-            if (ctrl && Array.isArray(ctrl.beats) && ctrl.beats.length > 0) {
+            const rawCues = ctrl && ((Array.isArray(ctrl.subCues) && ctrl.subCues.length > 0) ? ctrl.subCues : ctrl.beats);
+            const parsedCues = Array.isArray(rawCues)
+                ? rawCues.map(b => ({ p0: b.p0, p1: b.p1, text: (b.text || '').trim() })).filter(b => b.text)
+                : [];
+            if (parsedCues.length > 0) {
                 hasDeclarative = true;
-                beats = ctrl.beats.map(b => ({ p0: b.p0, p1: b.p1, text: (b.text || '').trim() })).filter(b => b.text);
+                beats = parsedCues;
             } else {
                 const subEl = card.querySelector('.cinema-subtitle');
                 const bar = card.querySelector('.cinema-progress');
@@ -58,22 +62,34 @@ def main() -> None:
                 }
                 beats = seen;
             }
-            out.push({ num, id, title, hasDeclarative, beats });
+            const slides = (ctrl && Array.isArray(ctrl.beats) && ctrl.beats.length > 0) ? ctrl.beats.length : 1;
+            const targetSec = (ctrl && typeof ctrl.targetSec === 'number' && isFinite(ctrl.targetSec) && ctrl.targetSec > 0) ? ctrl.targetSec : 7.0;
+            const pace = (ctrl && typeof ctrl.paceMul === 'number' && isFinite(ctrl.paceMul)) ? ctrl.paceMul : 1.0;
+            out.push({ num, id, title, hasDeclarative, beats, slides, targetSec, pace });
         }
         return out;
     }""")
 
     total = len(data)
     decl_cnt = sum(1 for item in data if item["hasDeclarative"])
+    total_sec = sum(float(item["targetSec"]) for item in data)
+    mm = int(total_sec // 60)
+    ss = int(round(total_sec - mm * 60))
+    if ss == 60:
+        mm += 1
+        ss = 0
     lines = [
         "# Project V 全片汇报口述字幕总稿（自动提取）",
         "",
+        f"> 总计累计播放时长：{mm} 分 {ss:02d} 秒（{total_sec:.1f}s / 480s 上限）",
         f"> 总幕数：**{total}** 幕 | 已接入声明式 `opts.subtitles`：**{decl_cnt}/{total}** 幕 | 采样回退：**{total - decl_cnt}** 幕",
         "",
     ]
     for item in data:
         badge = "`opts.subtitles`" if item["hasDeclarative"] else "`legacy-sampled`"
-        lines.append(f"## {item['num']:02d}. {item['title']}（`{item['id']}` · {badge}）")
+        lines.append(
+            f"## {item['num']:02d}. {item['title']}（`{item['id']}` · {badge}） ({item['slides']} slide · {item['targetSec']:.1f}s)"
+        )
         lines.append("")
         for bi, b in enumerate(item["beats"], 1):
             lines.append(f"{bi}. [{b['p0']:.2f}–{b['p1']:.2f}] {b['text']}")

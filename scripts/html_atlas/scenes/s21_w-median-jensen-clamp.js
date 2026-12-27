@@ -142,12 +142,19 @@
 
   function drawMathPill(ctx, expr, x, y, opts) {
     var o = opts || {};
-    var padX = o.padX != null ? o.padX : 6;
-    var padY = o.padY != null ? o.padY : 3;
+    var padX = o.padX != null ? Math.max(8, o.padX) : 9;
+    var padY = o.padY != null ? Math.max(4, o.padY) : 5;
     var align = o.align || 'left';
-    var box = measureMathSafe(ctx, expr, o);
+    var sz = o.size || 11.5;
+    var wt = o.weight || 'bold';
+    var measureOpts = {
+      size: sz,
+      weight: wt,
+      mathMode: o.mathMode
+    };
+    var box = measureMathSafe(ctx, expr, measureOpts);
     var pw = box.width + padX * 2;
-    var ph = box.height + padY * 2;
+    var ph = Math.max(box.height, sz * 1.25) + padY * 2;
     var px = x;
     if (align === 'center') px = x - pw * 0.5;
     else if (align === 'right') px = x - pw;
@@ -160,8 +167,8 @@
       pw,
       ph,
       o.pillFill || C.panel,
-      o.pillStroke || 'rgba(148,163,184,0.22)',
-      o.radius || 4
+      o.pillStroke || 'rgba(148,163,184,0.26)',
+      o.radius || 5
     );
     drawMathSafe(
       ctx,
@@ -169,14 +176,35 @@
       x + (align === 'left' ? padX : (align === 'right' ? -padX : 0)),
       y,
       {
-        size: o.size || 11.5,
+        size: sz,
         color: o.color || C.text,
-        weight: o.weight || 'bold',
+        weight: wt,
         align: align,
-        baseline: 'middle'
+        baseline: 'middle',
+        mathMode: o.mathMode
       }
     );
     return { x: px, y: py, width: pw, height: ph };
+  }
+
+  function drawHaloCallout(ctx, expr, x, y, opts) {
+    var o = opts || {};
+    var align = o.align || 'left';
+    var sz = o.size || 11.5;
+    var wt = o.weight || 'bold';
+    var box = measureMathSafe(ctx, expr, { size: sz, weight: wt, mathMode: o.mathMode });
+    var px = align === 'center' ? x - box.width * 0.5 : (align === 'right' ? x - box.width : x);
+    var py = y - box.height * 0.5;
+    drawPill(ctx, px - 6, py - 3, box.width + 12, box.height + 6, 'rgba(11,15,25,0.82)', null, 4);
+    drawMathSafe(ctx, expr, x, y, {
+      size: sz,
+      color: o.color || C.text,
+      weight: wt,
+      align: align,
+      baseline: 'middle',
+      mathMode: o.mathMode
+    });
+    return { x: px - 6, y: py - 3, width: box.width + 12, height: box.height + 6 };
   }
 
   function drawArrowHead(ctx, x, y, angle, size, color) {
@@ -218,7 +246,8 @@
     var baseSamples = [2.0, 2.1, 2.2, 2.3, 2.4];
 
     function drawAct1(ctx, rect, gp, p) {
-      var actAlpha = lerp(1.0, 0.14, gp);
+      var actAlpha = lerp(1.0, 0.0, gp);
+      if (actAlpha <= 0.01) return;
       var axL = rect.x + 28;
       var axR = rect.x + rect.w - 28;
       var lineY = rect.y + rect.h * 0.44;
@@ -230,6 +259,24 @@
 
       ctx.save();
       ctx.globalAlpha = actAlpha;
+
+      // Subtle vertical reference hairlines for visual structure on wide canvas
+      if (gp < 0.35) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148,163,184,0.08)';
+        ctx.lineWidth = 1;
+        [0, 5, 10, 15, 20].forEach(function (gv) {
+          var gvx = xVal(gv);
+          ctx.beginPath();
+          ctx.moveTo(gvx, lineY - 56);
+          ctx.lineTo(gvx, lineY + 86);
+          ctx.stroke();
+        });
+        // Subtle calm normal-cluster zone highlight around [1.6%, 2.8%]
+        ctx.fillStyle = 'rgba(56,189,248,0.06)';
+        ctx.fillRect(xVal(1.5), lineY - 14, xVal(2.9) - xVal(1.5), 28);
+        ctx.restore();
+      }
 
       // Number line axis (visible from t=0)
       ctx.strokeStyle = C.axis;
@@ -342,6 +389,25 @@
         ctx.closePath();
         ctx.fill();
 
+        // Crisp captions beneath lever ground line so Act 1 reads effortlessly from frame 1
+        if (gp < 0.25) {
+          ctx.save();
+          ctx.font = '600 10px ' + SANS;
+          ctx.textBaseline = 'top';
+          ctx.textAlign = 'right';
+          ctx.fillStyle = C.spot;
+          ctx.fillText('中位锚栓（抗干扰）', xMed - 8, fulcrumY + 25);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = C.up;
+          ctx.fillText('均值支点（易被拉偏）', Math.max(fulcrumX + 10, xMed + 12), fulcrumY + 25);
+          if (pSlide < 0.08) {
+            ctx.textAlign = 'center';
+            ctx.fillStyle = C.dim;
+            ctx.fillText('正常样本 [2.0% ~ 2.4%]', xVal(10.5), lineY - 34);
+          }
+          ctx.restore();
+        }
+
         // Heavy 20.0% weight block pulling down right end
         if (pSlide > 0.03) {
           ctx.strokeStyle = 'rgba(239,83,80,0.55)';
@@ -394,18 +460,18 @@
         ctx.fill();
 
         if (gp < 0.70) {
-          drawMathPill(ctx, outVal.toFixed(1) + '\\%', xOut, lineY - 24 * scale, {
+          drawMathPill(ctx, outVal.toFixed(1) + '\\%', xOut, lineY - 28 * scale, {
             size: lerp(11.5, 9.5, gp),
             color: C.up,
             align: 'center',
-            pillStroke: 'rgba(239,83,80,0.45)',
-            padX: 5,
-            padY: 2
+            pillStroke: 'rgba(239,83,80,0.48)',
+            padX: 9,
+            padY: 4
           });
         }
       }
 
-      // Median marker (anchored at 2.25%) — ABOVE-LEFT
+      // Median marker (anchored at 2.20% -> 2.25%) — clean borderless haloed callout angled UP-LEFT
       var triH = lerp(8, 5.5, gp);
       ctx.fillStyle = C.spot;
       ctx.beginPath();
@@ -415,23 +481,23 @@
       ctx.closePath();
       ctx.fill();
 
-      var medLabelY = lineY - lerp(26, 15, gp);
-      if (gp < 0.65) {
-        drawMathPill(ctx, '\\text{中位 } ' + medVal.toFixed(2) + '\\%', xMed - 4, medLabelY, {
-          size: lerp(11.5, 9.5, gp),
-          color: C.spot,
-          align: 'right',
-          pillStroke: 'rgba(247,183,49,0.45)',
-          padX: 5,
-          padY: 2
-        });
-      } else {
-        drawMathSafe(ctx, '\\text{中位 } 2.25\\%', xMed - 4, medLabelY, {
-          size: 9, color: C.spot, align: 'right'
-        });
-      }
+      var medLabelY = lineY - lerp(32, 16, gp);
+      var medStemEndX = xMed - lerp(12, 4, gp);
+      ctx.strokeStyle = 'rgba(247,183,49,0.72)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(xMed, lineY - 4 - triH);
+      ctx.lineTo(medStemEndX, medLabelY);
+      ctx.stroke();
 
-      // Mean marker (pulled past 5% tick to 5.17%) — ABOVE-RIGHT
+      drawHaloCallout(ctx, '\\text{中位 } ' + medVal.toFixed(2) + '\\%', medStemEndX - 4, medLabelY, {
+        size: lerp(11.5, 9.5, gp),
+        color: C.spot,
+        align: 'right'
+      });
+
+      // Mean marker (2.20% -> pulled past 5% tick to 5.17%) — clean borderless haloed callout angled UP-RIGHT
+      // Separates cleanly right even at t=0 when xMean === xMed so stems NEVER stack!
       ctx.fillStyle = C.up;
       ctx.beginPath();
       ctx.arc(xMean, lineY, dotR * 1.05, 0, Math.PI * 2);
@@ -440,34 +506,27 @@
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      var meanStemTop = lineY - lerp(26, 15, gp);
-      ctx.strokeStyle = 'rgba(239,83,80,0.75)';
+      var meanStemTop = lineY - lerp(32, 16, gp);
+      var meanSpread = Math.max(0, 18 - (xMean - xMed));
+      var meanStemEndX = xMean + Math.max(8, meanSpread);
+      ctx.strokeStyle = 'rgba(239,83,80,0.78)';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.moveTo(xMean, lineY - dotR - 1);
-      ctx.lineTo(xMean, meanStemTop);
+      ctx.moveTo(xMean + (meanSpread > 4 ? 3 : 0), lineY - dotR - 1);
+      ctx.lineTo(meanStemEndX, meanStemTop);
       ctx.stroke();
 
-      if (gp < 0.65) {
-        drawMathPill(ctx, '\\text{均值 } ' + meanVal.toFixed(2) + '\\%', xMean + 6, meanStemTop, {
-          size: lerp(11.5, 9.5, gp),
-          color: C.up,
-          align: 'left',
-          pillStroke: 'rgba(239,83,80,0.45)',
-          padX: 5,
-          padY: 2
-        });
-      } else {
-        drawMathSafe(ctx, '\\text{均值 } 5.17\\%', xMean + 6, meanStemTop, {
-          size: 9, color: C.up, align: 'left'
-        });
-      }
+      drawHaloCallout(ctx, '\\text{均值 } ' + meanVal.toFixed(2) + '\\%', meanStemEndX + 5, meanStemTop, {
+        size: lerp(11.5, 9.5, gp),
+        color: C.up,
+        align: 'left'
+      });
 
       ctx.restore();
     }
 
     function drawAct2(ctx, rect, gp, p, enterAlpha) {
-      var dockAlpha = lerp(1.0, 0.14, gp);
+      var dockAlpha = lerp(1.0, 0.0, gp);
       var alpha = enterAlpha * dockAlpha;
       if (alpha <= 0.01) return null;
 
@@ -740,14 +799,15 @@
     }
 
     function drawAct3(ctx, p, act2Anchor) {
-      var pEnter = easeOutCubic(seg(p, 0.67, 0.75));
+      var pEnter = easeOutCubic(seg(p, 0.67, 0.74));
       if (pEnter <= 0.01) return;
 
       ctx.save();
       ctx.globalAlpha = pEnter;
 
-      var gx = 196;
-      var gw = 492;
+      // Full-stage centered corridor (clean left margin for 0.1%->0.5% callout, zero ghost clutter)
+      var gx = 136;
+      var gw = 532;
       var baseY = 344;
       var pdfH = 196;
       var sigMin = 0.0;
@@ -820,8 +880,8 @@
       [0, 10, 20, 30, 40].forEach(function (tv) {
         var tx = xSig(tv);
         ctx.strokeStyle = 'rgba(148,163,184,0.4)';
-        ctx.beginPath(); ctx.moveTo(tx, baseY - 3); ctx.lineTo(tx, baseY + 4); ctx.stroke();
-        ctx.fillText(tv + '%', tx, baseY + 7);
+        ctx.beginPath(); ctx.moveTo(tx, baseY); ctx.lineTo(tx, baseY + 5); ctx.stroke();
+        ctx.fillText(tv + '%', tv === 0 ? tx - 2 : tx, baseY + 8);
       });
 
       // Steel bumper walls at 0.5% and 25.0%
@@ -832,14 +892,42 @@
       ctx.moveTo(xHi, baseY - pdfH - 18); ctx.lineTo(xHi, baseY + 4);
       ctx.stroke();
 
-      drawMathSafe(ctx, '\\text{安全截断 } \\mathcal{T}_{[0.5\\%,\\,25.0\\%]}', (xLo + xHi) * 0.5, 96, {
-        size: 12, color: C.ivory, align: 'center'
-      });
+      // Cleanly aligned title: 安全截断 \mathcal{T}_{[0.5%, 25.0%]} with tight crisp subscript
+      (function () {
+        var cxTitle = (xLo + xHi) * 0.5;
+        var cyTitle = 76;
+        var mLead = measureMathSafe(ctx, '\\text{安全截断 }', { size: 13, weight: 'bold' });
+        var mCal = measureMathSafe(ctx, '\\mathcal{T}', { size: 14, weight: 'bold', mathMode: true });
+        ctx.save();
+        ctx.font = '700 10px ' + MONO;
+        var wSub = ctx.measureText('[0.5%, 25.0%]').width;
+        ctx.restore();
+        var totW = mLead.width + mCal.width + 2 + wSub;
+        var xCur = cxTitle - totW * 0.5;
+
+        drawMathSafe(ctx, '\\text{安全截断 }', xCur, cyTitle, {
+          size: 13, weight: 'bold', color: C.ivory, align: 'left', baseline: 'middle'
+        });
+        xCur += mLead.width;
+        drawMathSafe(ctx, '\\mathcal{T}', xCur, cyTitle, {
+          size: 14, weight: 'bold', color: C.ivory, align: 'left', baseline: 'middle', mathMode: true
+        });
+        xCur += mCal.width + 2;
+        ctx.save();
+        ctx.font = '700 10px ' + MONO;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('[0.5%, 25.0%]', xCur, cyTitle + 3.5);
+        ctx.restore();
+      })();
+
       ctx.font = '600 10.5px ' + MONO;
       ctx.fillStyle = C.ivory;
       ctx.textAlign = 'center';
-      ctx.fillText('0.5%', xLo + 10, baseY - pdfH - 34);
-      ctx.fillText('25.0%', xHi, baseY - pdfH - 34);
+      ctx.textBaseline = 'middle';
+      ctx.fillText('0.5%', xLo + 10, baseY - pdfH - 30);
+      ctx.fillText('25.0%', xHi, baseY - pdfH - 30);
 
       // Rogue 38.0% & 0.1% wall bounce with Impact FX
       var pRogue = easeOutCubic(seg(p, 0.72, 0.79));
@@ -877,64 +965,73 @@
           }
         }
 
-        // Low rogue 0.1% -> 0.5%
+        // Low rogue 0.1% -> 0.5% lifted 11px above axis (100% clear of 0% tick & cyan curve!)
         var xLow = xSig(lerp(0.4, 0.1, pRogue));
+        var lowDotY = baseY - 11;
         ctx.fillStyle = C.up;
-        ctx.beginPath(); ctx.arc(xLow, baseY, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(xLow, lowDotY, 4.2, 0, Math.PI * 2); ctx.fill();
         if (pBounce > 0.2) {
           var xLowBounced = lerp(xLow, xLo, clamp01((pBounce - 0.2) / 0.8));
           ctx.strokeStyle = C.spot;
           ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.moveTo(xLow, baseY - 5); ctx.lineTo(xLowBounced, baseY - 5); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(xLow, lowDotY); ctx.lineTo(xLowBounced, lowDotY); ctx.stroke();
           ctx.fillStyle = C.spot;
-          ctx.beginPath(); ctx.arc(xLowBounced, baseY, 4.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(xLowBounced, lowDotY, 4.5, 0, Math.PI * 2); ctx.fill();
         }
 
         if (labelFade > 0.01) {
           ctx.save();
           ctx.globalAlpha = pEnter * labelFade;
-          ctx.font = '600 10px ' + MONO;
+          ctx.font = '700 10.5px ' + MONO;
           ctx.fillStyle = C.up;
+          ctx.textBaseline = 'middle';
           ctx.textAlign = 'center';
           ctx.fillText('38.0%→25.0%', (x38 + xHi) * 0.5, baseY - 56);
-          ctx.textAlign = 'left';
-          ctx.fillText('0.1%→0.5%', xLo + 6, baseY - 22);
+
+          // Red 0.1%->0.5% placed cleanly LEFT & ABOVE the 0.5% wall / cyan curve with short leader arrow
+          var lowLblX = xLo - 18;
+          var lowLblY = baseY - 54;
+          ctx.textAlign = 'right';
+          ctx.fillText('0.1%→0.5%', lowLblX, lowLblY);
+
+          var lStartX = lowLblX + 4;
+          var lStartY = lowLblY + 7;
+          var lEndX = xLow - 3;
+          var lEndY = lowDotY - 6;
+          ctx.strokeStyle = 'rgba(239,83,80,0.85)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(lStartX, lStartY);
+          ctx.lineTo(lEndX, lEndY);
+          ctx.stroke();
+          drawArrowHead(ctx, lEndX, lEndY, Math.atan2(lEndY - lStartY, lEndX - lStartX), 5, C.up);
           ctx.restore();
         }
 
         ctx.restore();
       }
 
-      // Glowing projection wire from Act 2 e^{q_{0.5}} into 10.45% median, fading out cleanly by p=0.90
+      // Smooth descending emerald median marker onto 10.45% (replaces ghost-dock wire)
       var pWire = easeOutCubic(seg(p, 0.78, 0.87));
       var wireFade = 1 - easeOutCubic(seg(p, 0.85, 0.90));
-      if (act2Anchor && pWire > 0.01 && wireFade > 0.01) {
-        var p0 = { x: act2Anchor.x, y: act2Anchor.y };
-        var p3 = { x: x1045, y: baseY };
-        var p1 = { x: act2Anchor.x + 80, y: act2Anchor.y - 30 };
-        var p2 = { x: x1045 - 60, y: baseY - 80 };
-
+      if (pWire > 0.01 && wireFade > 0.01) {
+        var yPeakW = baseY - (logNormPdf(MED_SIGMA, MU_U, S_U) / maxLN) * pdfH;
+        var yStartW = yPeakW - 24;
+        var yCurW = lerp(yStartW, baseY, pWire);
         ctx.save();
         ctx.globalAlpha = pEnter * wireFade;
-        ctx.strokeStyle = 'rgba(38,166,154,0.28)';
-        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(38,166,154,0.32)';
+        ctx.lineWidth = 4;
         ctx.beginPath();
-        for (var wi = 0; wi <= 32; wi++) {
-          var wt = (wi / 32) * pWire;
-          var wp = cubicPt(p0, p1, p2, p3, wt);
-          if (wi === 0) ctx.moveTo(wp.x, wp.y);
-          else ctx.lineTo(wp.x, wp.y);
-        }
+        ctx.moveTo(x1045, yStartW);
+        ctx.lineTo(x1045, yCurW);
         ctx.stroke();
-
         ctx.strokeStyle = C.down;
-        ctx.lineWidth = 1.8;
+        ctx.lineWidth = 1.6;
         ctx.stroke();
-
         if (pWire < 0.99) {
-          var bead = cubicPt(p0, p1, p2, p3, pWire);
           ctx.fillStyle = C.spot;
-          ctx.beginPath(); ctx.arc(bead.x, bead.y, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x1045, yCurW, 5.2, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = C.ivory;
           ctx.lineWidth = 1.2;
           ctx.stroke();
@@ -988,7 +1085,7 @@
       },
       {
         p0: 0.045, p1: 0.295,
-        text: '为什么取中位数 $q_{0.5}$ 而不是均值？只要混进一个 $20.0\\%$ 的极端离群值，均值就会被硬生生拖到 $5.17\\%$，而中位数依然稳稳守在 $2.25\\%$。'
+        text: '为何采用中位数 $q_{0.5}$ 而非均值？一旦样本混入 $20.0\\%$ 的极端离群值，均值便会被显著拉偏至 $5.17\\%$，而中位数依然稳健保持在 $2.25\\%$。'
       },
       {
         p0: 0.295, p1: 0.515,
