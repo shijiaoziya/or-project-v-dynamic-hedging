@@ -6,9 +6,9 @@
  * Three-Act Structure:
  *   - Act 1 (p = 0.000-0.250, 6.5 s): 第 0 步：Scene 8 交接淡出 -> 原始极小极大问题与四个障碍 ①②③（④ 预留虚影），账本 4 / 2
  *   - Act 2 (p = 0.250-0.750, 13.0 s): 第 1-4 步逐个消除障碍
- *       Step 1 (0.250-0.375): 强对偶（逐期套用 + 折扣）-> sup_Q 缩为金色圆盘并展开为 +rho(||x_t||_2 + 0.80||x_{t+1}||_2)，④ 亮起（4 / 2）
- *       Step 2 (0.375-0.500): RU 上镜图 -> CVaR 展开为 eta + (1/15) sum z_s，600 条 SLATE 瀑布落入账本（4->606 / 2->602）
- *       Step 3 (0.500-0.625): 非负拆分 -> |·| 拆为 LIME u^+ + u^- 与等式 x_t = x_{t-1} + u^+ - u^-（606->614 / 602->606）
+ *       Step 1 (0.250-0.375): 强对偶 + 两期保守上界 -> sup_Q 缩为金色圆盘并展开为 +rho(||x_t||_2 + 0.80||x_{t+1}||_2)，④ 亮起（4 / 2）
+ *       Step 2 (0.375-0.500): CVaR 线性化（RU 改写）-> CVaR 展开为 eta + (1/15) sum z_s，600 条 SLATE 瀑布落入账本（4->606 / 2->602）
+ *       Step 3 (0.500-0.625): 非负拆分 -> |·| 拆为 LIME u_t^+ + u_t^- 与等式 x_t = x_{t-1}^{eff} + u_t^+ - u_t^-（606->614 / 602->606）
  *       Step 4 (0.625-0.750): 上镜图 -> 二阶锥 -> ||x_k||_2 抬起为 IVORY t_k，微型金色圆锥与 (x_k, t_k) in Q^3（614->616 / 606->608）
  *   - Act 3 (p = 0.750-1.000, 6.5 s): 第 5 步：收拢为标准 SOCP min c^T y，616 / 608 金色脉冲，内点法毫秒级全局最优 -> 交接 s53
  *
@@ -53,7 +53,7 @@
     },
     {
       p0: 0.250, p1: 0.375,
-      text: '第 1 步，强对偶（逐期套用 + 折扣）：$\\sup_Q$ 变成 $\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$，同时出现障碍 ④ 平方根。'
+      text: '第 1 步，强对偶 + 两期保守上界：$\\sup_Q$ 变成 $\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$，同时出现障碍 ④ 平方根。'
     },
     {
       p0: 0.375, p1: 0.500,
@@ -727,7 +727,7 @@
       color = C.text;
       a = easeOutCubic(seg(p, 0.040, 0.068)) * (1 - easeInOutCubic(seg(p, 0.232, 0.245)));
     } else if (p >= 0.254 && p < 0.371) {
-      caption = '第 1 步 · 强对偶（逐期套用 + 折扣）';
+      caption = '第 1 步 · 强对偶 + 两期保守上界';
       color = C.goldBright;
       a = easeOutCubic(seg(p, 0.255, 0.275)) * (1 - easeInOutCubic(seg(p, 0.358, 0.370)));
     } else if (p >= 0.379 && p < 0.496) {
@@ -1024,7 +1024,7 @@
           if (!useU) {
             line2Items.push({
               id: 'abs1',
-              expr: '$|x_t - x_{t-1}|$',
+              expr: '$|x_t - x_{t-1}^{\\text{eff}}|$',
               color: absCol,
               alpha: absOut,
               gap: 6
@@ -1032,7 +1032,7 @@
           } else {
             line2Items.push({
               id: 'u1',
-              expr: '$(u_1^+ + u_1^-)$',
+              expr: '$(u_t^+ + u_t^-)$',
               color: C.limeBright,
               alpha: uIn,
               scale: uSplitScale,
@@ -1051,7 +1051,7 @@
           } else {
             line2Items.push({
               id: 'u2',
-              expr: '$(u_2^+ + u_2^-)$',
+              expr: '$(u_{t+1}^+ + u_{t+1}^-)$',
               color: C.limeBright,
               alpha: uIn,
               scale: uSplitScale,
@@ -1205,7 +1205,7 @@
             if (aux3A > 0.01) {
               ctx.save();
               ctx.globalAlpha *= aux3A * pipeA;
-              root.drawMath(ctx, '$x_t = x_{t-1} + u^+ - u^-,\\quad u^+, u^- \\ge 0$', 390, 230, {
+              root.drawMath(ctx, '$x_t = x_{t-1}^{\\text{eff}} + u_t^+ - u_t^-,\\quad u_t^+, u_t^- \\ge 0$', 390, 230, {
                 size: 13.0, color: C.limeBright, align: 'center', baseline: 'middle'
               });
               ctx.restore();

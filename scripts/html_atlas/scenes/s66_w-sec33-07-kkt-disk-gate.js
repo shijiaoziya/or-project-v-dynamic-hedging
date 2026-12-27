@@ -66,7 +66,7 @@
     },
     {
       p0: 0.12, p1: 0.30,
-      text: '支撑平面只要倾斜量落在圆盘内，就托在圆锥尖下方。这个圆盘正是第 4 幕的 $\\delta$ 圆盘。'
+      text: '支撑平面只要倾斜量落在圆盘内，就托在圆锥尖下方。这个圆盘正是 §3.3.3 的 $\\delta$ 圆盘。'
     },
     {
       p0: 0.30, p1: 0.38,
@@ -678,13 +678,13 @@
             ctx.restore();
           }
 
-          // Continuity note referencing Scene 4 delta disk
+          // Continuity note referencing §3.3.3 delta disk
           var pNote1 = easeOutCubic(seg(p, 0.145, 0.178)) * act1FadeOut;
           if (pNote1 > 0.01) {
             ctx.save();
             ctx.globalAlpha = pNote1;
             drawDarkHalo(ctx, 565, 290, 140, 18, pNote1);
-            drawMath(ctx, '与第 4 幕的 $\\delta$ 圆盘是同一个圆盘', 440, 290, {
+            drawMath(ctx, '与 §3.3.3 的 $\\delta$ 圆盘是同一个圆盘', 440, 290, {
               size: 12.2, color: C.text, align: 'left', baseline: 'middle'
             });
             ctx.restore();
