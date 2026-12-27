@@ -906,7 +906,15 @@ $$\sup_{Q \in \mathcal{B}_{\tilde{\rho}}(\hat{P})} \text{CVaR}_{0.95}^{Q}\big(L(
 2. **四维联合长度为什么是 $\sqrt{a^2 + b^2}$？** 记当期仓位长度为 $a = \|x_t\|_2$、次期影子仓位长度为 $b = \|x_{t+1}\|_2$，按定义展开四维欧氏范数：
    $$\|(x_t, x_{t+1})\|_2 = \sqrt{x_{t,\text{fut}}^2 + x_{t,\text{put}}^2 + x_{t+1,\text{fut}}^2 + x_{t+1,\text{put}}^2} = \sqrt{a^2 + b^2}$$
    几何上，这恰好是以 $a, b$ 为两条直角边的**直角三角形斜边**。
-3. **三步放大成保守上界与 $3\text{–}4\text{–}5$ 手算对照**（设当期 $a = 0.40$、次期 $b = 0.30$，则斜边 $\sqrt{0.40^2 + 0.30^2} = 0.50$，取 $\rho = 0.05$）：
+3. **连续放缩不等式链与 $3\text{–}4\text{–}5$ 手算对照**（设当期 $a = 0.40$、次期 $b = 0.30$，则斜边 $\sqrt{0.40^2 + 0.30^2} = 0.50$，取 $\rho = 0.05$）：
+   $$\begin{aligned}
+   \sup_{Q \in \mathcal{B}_{\tilde{\rho}}(\hat{P})}\!\Big[0.25\,\text{CVaR}_{5\text{d}}^{Q} + 0.75\,\text{CVaR}_{10\text{d}}^{Q}\Big]
+   &\;\overset{\text{①}}{\le}\; 0.25\,\text{CVaR}_{5\text{d}}^{\hat{P}} + 0.75\,\text{CVaR}_{10\text{d}}^{\hat{P}} + \rho\big[0.25\,a + 0.75\sqrt{a^2 + b^2}\big] \\
+   &\;\overset{\text{②}}{\le}\; 0.25\,\text{CVaR}_{5\text{d}}^{\hat{P}} + 0.75\,\text{CVaR}_{10\text{d}}^{\hat{P}} + \rho\big[0.25\,a + 0.75\,(a + b)\big] \\
+   &\;=\; 0.25\,\text{CVaR}_{5\text{d}}^{\hat{P}} + 0.75\,\text{CVaR}_{10\text{d}}^{\hat{P}} + \rho\,(a + 0.75\,b) \\
+   &\;\overset{\text{③}}{\le}\; 0.25\,\text{CVaR}_{5\text{d}}^{\hat{P}} + 0.75\,\text{CVaR}_{10\text{d}}^{\hat{P}} + \rho\big(\|x_t\|_2 + 0.80\,\|x_{t+1}\|_2\big)
+   \end{aligned}$$
+   三处放缩的依据一目了然：
    - **第 ① 步（两项分别取最坏）**：允许 5 日与 10 日风险各自挑选最坏分布，比要求两者共用同一分布更严苛，因此联合最坏增量不超过分别套用单期强对偶定理的加权和：$\rho\big[0.25\,a + 0.75\sqrt{a^2 + b^2}\big]$；
    - **第 ② 步（三角不等式拆耦：斜边 $\le$ 两直角边之和）**：利用 $\sqrt{a^2 + b^2} \le a + b$（本例中 $0.50 \le 0.70$）消去跨期耦合平方根，化简得 $\rho\big[0.25\,a + 0.75\,(a + b)\big] = \rho\,(a + 0.75\,b)$；
    - **第 ③ 步（统一次期折扣 $\beta_{\text{cost2}} = 0.80$）**：由于 $0.75 < 0.80$，微幅放宽至 $\rho\,(a + 0.80\,b) = \rho\big(\|x_t\|_2 + 0.80\,\|x_{t+1}\|_2\big)$，既保持保守上界方向不变，又与 §3.2 的次期换手成本折扣系数完全统一。
