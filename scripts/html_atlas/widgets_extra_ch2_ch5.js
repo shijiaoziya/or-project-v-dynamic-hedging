@@ -5,7 +5,6 @@
  * Scenes (by documentary_screenplay.md):
  *   25. #w-t5-norm-wash     : 事前标尺防洗白
  *   32. #w-margin-l1-poly   : 换手不对倒
- *   34. #w-wasserstein-socp : 搬土距离与蛋筒
  *   39. #w-hwm-drawdown-ann : 水位线与回撤
  *   41. #w-qlike-cliff      : QLIKE 不对称悬崖
  *   45. #w-plateau-capacity : 参数高原与容量 (缺口替代画法：平台剖面 + 真实保证金曲线)
@@ -926,153 +925,6 @@
   }
 
   // =========================================================================
-  // Scene 34 (#w-wasserstein-socp): 搬土距离与蛋筒
-  // =========================================================================
-  function initWassersteinSocp(el) {
-    function roundRect34(ctx, x, y, w, h, r) {
-      r = Math.min(r, w / 2, h / 2);
-      ctx.beginPath();
-      ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
-      ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
-    }
-
-    createCinemaScene(el, '搬土距离与蛋筒', 9.0, 400, function (ctx, viewW, viewH, t, dur, st) {
-      var u = clamp01(t / dur);
-      var p1 = easeOutCubic(seg(u, 0.02, 0.20));
-      var pAlign = easeInOutCubic(seg(u, 0.10, 0.28));
-      var pBridge = easeOutCubic(seg(u, 0.34, 0.52));
-      var pCone = easeOutCubic(seg(u, 0.56, 0.84));
-
-      if (u < 0.32) {
-        st.setSubtitle('任意方向搬土偏移 $\\delta$（$\\|\\delta\\|_2 \\le \\rho$）：当 $\\delta$ 对齐仓位 $x$ 时，最坏风险达到 $\\rho\\|x\\|_2$');
-      } else if (u < 0.68) {
-        st.setSubtitle('引入辅助变量 $t$：令 $t \\ge \\rho\\|x\\|_2$，等价于二阶锥 $\\sqrt{x_1^2 + x_2^2} \\le t/\\rho$');
-      } else {
-        st.setSubtitle('二阶锥约束（蛋筒）：$\\sqrt{x_1^2 + x_2^2} \\le t/\\rho$，凸优化内点法可在毫秒级全局求解');
-      }
-
-      var kfs34 = [
-        { p: 0.00, cx: 360, cy: 200, zoom: 1.00 },
-        { p: 0.28, cx: 360, cy: 200, zoom: 1.00 },
-        { p: 0.45, cx: 745, cy: 200, zoom: 1.00 },
-        { p: 0.62, cx: 745, cy: 200, zoom: 1.00 },
-        { p: 0.78, cx: 1140, cy: 200, zoom: 1.00 },
-        { p: 1.00, cx: 1140, cy: 200, zoom: 1.00 }
-      ];
-
-      runTrackCam(ctx, viewW, viewH, 1500, 400, kfs34, u, function (W, H) {
-      // Left Panel (Beat 1, always visible): Uncertainty Circle ||delta||_2 <= rho
-      var cx1 = 270, cy1 = 195, R1 = 88;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0.25, p1);
-      dm(ctx, '① 偏移球 $\\|\\delta\\|_2 \\le \\rho$', cx1, 32, { size: 14, color: C.spot, weight: 'bold', align: 'center' });
-
-      ctx.strokeStyle = 'rgba(226,232,240,0.55)';
-      ctx.setLineDash([4, 4]);
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(cx1, cy1, R1, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-
-      // Position vector x (blue)
-      var xAng = -0.55;
-      var xEndX = cx1 + Math.cos(xAng) * (R1 * 1.25);
-      var xEndY = cy1 + Math.sin(xAng) * (R1 * 1.25);
-      ctx.strokeStyle = C.fut;
-      ctx.lineWidth = 3.2;
-      ctx.beginPath(); ctx.moveTo(cx1, cy1); ctx.lineTo(xEndX, xEndY); ctx.stroke();
-      ctx.fillStyle = C.fut;
-      ctx.beginPath(); ctx.arc(xEndX, xEndY, 4.5, 0, Math.PI * 2); ctx.fill();
-      dm(ctx, '$x$ 仓位', xEndX + 8, xEndY - 6, { size: 13, color: C.fut, weight: 'bold', align: 'left' });
-
-      // Perturbation vector delta (gold) sweeping to align with x
-      var dAng = lerp(xAng + Math.PI * 1.15, xAng, pAlign);
-      var dEndX = cx1 + Math.cos(dAng) * R1;
-      var dEndY = cy1 + Math.sin(dAng) * R1;
-      ctx.strokeStyle = C.spot;
-      ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.moveTo(cx1, cy1); ctx.lineTo(dEndX, dEndY); ctx.stroke();
-      ctx.fillStyle = C.spot;
-      ctx.beginPath(); ctx.arc(dEndX, dEndY, 4.5, 0, Math.PI * 2); ctx.fill();
-      dm(ctx, '$\\delta$ 偏移', dEndX - 6, dEndY + 18, { size: 12.5, color: C.spot, weight: 'bold', align: 'center' });
-
-      dm(ctx, '$\\delta^\\top x \\le \\rho\\|x\\|_2$', cx1, cy1 + R1 + 30, { size: 15, color: C.text, weight: 'bold', align: 'center' });
-      dm(ctx, '最坏同向', cx1, cy1 + R1 + 52, { size: 12, color: C.muted, align: 'center' });
-      ctx.restore();
-
-      // Middle Bridge (Beat 2, 32..68%, visible at 55%): Auxiliary variable t
-      if (pBridge > 0) {
-        ctx.save();
-        ctx.globalAlpha = pBridge;
-        var bx = 580, bw = 310, by = 112, bh = 166;
-        roundRect34(ctx, bx, by, bw, bh, 10);
-        ctx.fillStyle = 'rgba(247,183,49,0.08)';
-        ctx.fill();
-        ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        dm(ctx, '② 辅助变量 $t$', bx + bw / 2, by + 28, { size: 14, color: C.spot, weight: 'bold', align: 'center' });
-        dm(ctx, '$t \\ge \\rho\\|x\\|_2$', bx + bw / 2, by + 68, { size: 16, color: C.text, weight: 'bold', align: 'center' });
-        dm(ctx, '等价二阶锥', bx + bw / 2, by + 104, { size: 12.5, color: C.muted, align: 'center' });
-        dm(ctx, '$\\sqrt{x_1^2 + x_2^2} \\le t/\\rho$', bx + bw / 2, by + 134, { size: 14.5, color: C.put, weight: 'bold', align: 'center' });
-
-        // Arrow from Left Circle -> Bridge
-        ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(cx1 + R1 + 24, cy1); ctx.lineTo(bx - 16, cy1); ctx.stroke();
-        ctx.restore();
-      }
-
-      // Right Panel (Beat 2->3, visible at 90%): 3D Second-Order Cone
-      if (pCone > 0) {
-        ctx.save();
-        ctx.globalAlpha = pCone;
-        var cx3 = 1210, cy3 = 310;
-        var coneH = 190 * pCone;
-        var topY = cy3 - coneH;
-        var topR = 102;
-
-        dm(ctx, '③ 二阶锥蛋筒', cx3, 32, { size: 14, color: C.put, weight: 'bold', align: 'center' });
-
-        // Arrow from Bridge -> Cone
-        ctx.strokeStyle = C.put;
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(905, 195); ctx.lineTo(cx3 - topR - 22, 195); ctx.stroke();
-
-        ctx.fillStyle = 'rgba(192,132,252,0.12)';
-        ctx.strokeStyle = C.put;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(cx3, cy3);
-        ctx.lineTo(cx3 - topR, topY);
-        ctx.ellipse(cx3, topY, topR, topR * 0.34, 0, Math.PI, 0, true);
-        ctx.lineTo(cx3, cy3);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.strokeStyle = C.thresh;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath(); ctx.ellipse(cx3, topY, topR, topR * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Vertical axis t
-        ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(cx3, cy3); ctx.lineTo(cx3, topY - 12); ctx.stroke();
-        dm(ctx, '$t/\\rho$', cx3 + 10, (cy3 + topY) / 2, { size: 13, color: C.spot, weight: 'bold', align: 'left' });
-        dm(ctx, '$\\sqrt{x_1^2 + x_2^2} \\le t/\\rho$', cx3, topY - topR * 0.34 - 20, { size: 14.5, color: C.text, weight: 'bold', align: 'center' });
-        dm(ctx, '$x_{\\text{fut}}$', cx3 + topR + 12, cy3 - 8, { size: 13, color: C.fut, align: 'left' });
-        dm(ctx, '$x_{\\text{put}}$', cx3 - topR - 12, cy3 - 8, { size: 13, color: C.put, align: 'right' });
-        ctx.restore();
-      }
-      });
-    });
-  }
-
-  // =========================================================================
   // Scene 39 (#w-hwm-drawdown-ann): 水位线与回撤
   // =========================================================================
   function initHwmDrawdownAnn(el, data) {
@@ -1454,7 +1306,6 @@
     var d = data || global.ATLAS_DATA || {};
     initT5NormWash(document.getElementById('w-t5-norm-wash'));
     initMarginL1Poly(document.getElementById('w-margin-l1-poly'));
-    initWassersteinSocp(document.getElementById('w-wasserstein-socp'));
     initHwmDrawdownAnn(document.getElementById('w-hwm-drawdown-ann'), d);
     initQlikeCliff(document.getElementById('w-qlike-cliff'));
     initPlateauCapacity(document.getElementById('w-plateau-capacity'), d);

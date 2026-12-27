@@ -10,8 +10,8 @@
  *     ③ 强制展期平旧成本        [β_{roll} · 展期项]
  *     ④ Wasserstein-1 鲁棒惩罚  [ρ(t_1 + β t_2)]
  *   Act 2 (0.38 -> 0.62): First-Order KKT Origin Gating Condition at x_t = 0:
- *     Top lane (平静期): ||g||_2 = 0.018 < ρ + αc = 0.062 => x_t^* = 0 (满足 KKT 原点最优性).
- *     Bottom lane (危机期): ||g||_2 = 0.072 > 0.062 => x_t^* != 0 (突破 KKT 门控边界激活对冲),
+ *     Top lane (平静期): ||g||_2 = 0.018 < ρ + αc ≈ 0.0516 => x_t^* = 0 (满足 KKT 原点最优性).
+ *     Bottom lane (危机期): ||g||_2 = 0.072 > 0.0516 => x_t^* != 0 (突破 KKT 门控边界激活对冲),
  *       with applyImpactShake + drawImpactFlash + drawVignettePulse on boundary breakthrough.
  *   Act 3 (0.62 -> 1.00): Standard SOCP Constraint Set (s.t.) & Unique Global Optimum:
  *     ① 30% 保证金线性约束  [0.12|x_k^{fut}| + (P_t/S_t)x_k^{put} <= 0.30] -> both vertical boundary walls
@@ -55,8 +55,8 @@
     { p0: 0.00, p1: 0.14, text: '总装配第 1 项「两期尾部风险」：对 5 日与 10 日 $95\\%$ $\\text{CVaR}$ 按权重 $w_{10\\text{d}}=0.75$ 加权求和。' },
     { p0: 0.14, p1: 0.27, text: '依次叠加第 2 项「两期线性换手成本」$\\alpha c(u^++u^-)$ 与第 3 项「强制展期平旧成本」$\\beta_{\\text{roll}}\\cdot\\text{展期项}$。' },
     { p0: 0.27, p1: 0.38, text: '加入第 4 项「Wasserstein-1 鲁棒范数惩罚」$\\rho(t_1+\\beta t_2)$：四项严格凸函数线性加总构成唯一主目标。' },
-    { p0: 0.38, p1: 0.44, text: '一阶 KKT 门控（平静期）：尾部梯度范数 $\\|g\\|_2=0.018 < \\rho+\\alpha c=0.062$，原点 $x_t^*=0$ 满足次微分最优性条件。' },
-    { p0: 0.44, p1: 0.62, text: '一阶 KKT 门控（危机期）：尾部梯度放大至 $\\|g\\|_2=0.072 > 0.062$，突破次微分边界，解移离原点 $x_t^*\\neq 0$ 激活对冲。' },
+    { p0: 0.38, p1: 0.44, text: '一阶 KKT 门控（平静期）：尾部梯度范数 $\\|g\\|_2=0.018 < \\rho+\\alpha c\\approx 0.0516$，原点 $x_t^*=0$ 满足次微分最优性条件。' },
+    { p0: 0.44, p1: 0.62, text: '一阶 KKT 门控（危机期）：尾部梯度放大至 $\\|g\\|_2=0.072 > 0.0516$，突破次微分边界，解移离原点 $x_t^*\\neq 0$ 激活对冲。' },
     { p0: 0.62, p1: 0.82, text: '联立标准 SOCP 约束集合（$\\text{s.t.}$）：$30\\%$ 保证金线性半空间、二阶锥 $\\|x_k\\|_2\\le t_k$ 与 CVaR 线性松弛 $z_{k,s}\\ge L_{k,s}-\\eta_k$。' },
     { p0: 0.82, p1: 1.01, text: '在闭凸可行域内最小化凸目标，内点法毫秒级收敛至唯一全局最优解 $x_t^{\\text{raw}}$（$616$ 连续变量 · $608$ 约束）。' }
   ];
@@ -558,7 +558,7 @@
     }
     ctx.stroke();
 
-    // Right threshold post (+0.062)
+    // Right threshold post (+0.0516)
     ctx.strokeStyle = C.gold;
     ctx.lineWidth = 2.2;
     ctx.beginPath();
@@ -566,7 +566,7 @@
     ctx.lineTo(originX + halfW, y + 18);
     ctx.stroke();
 
-    // Left threshold post (-0.062): intact when locked, splits apart when breached by ||g||_2!
+    // Left threshold post (-0.0516): intact when locked, splits apart when breached by ||g||_2!
     var splitGap = breachFrac * 24;
     var splitTilt = breachFrac * 0.38;
     ctx.strokeStyle = breachFrac > 0.15 ? C.crimsonBright : C.gold;
@@ -610,12 +610,13 @@
     var originX = 376;
     var axisL = 112;
     var axisR = 640;
-    // Scale: 0.062 maps to 124px half-width -> 2000 px per unit
-    var pxPerUnit = 2000;
-    var threshHalfW = 0.062 * pxPerUnit; // 124px
+    // Scale: 0.0516 maps to ~113.5px half-width -> 2200 px per unit (α=10, c≈1.15e-4 => αc≈0.0012)
+    var threshVal = 0.0516;
+    var pxPerUnit = 2200;
+    var threshHalfW = threshVal * pxPerUnit; // ~113.5px
 
     // -------------------------------------------------------------------------
-    // UPPER LANE: 平静期 (||g||_2 = 0.018 < 0.062 => x_t^* = 0)
+    // UPPER LANE: 平静期 (||g||_2 = 0.018 < 0.0516 => x_t^* = 0)
     // -------------------------------------------------------------------------
     var calmIn = easeOutCubic(seg(p, 0.38, 0.415));
     var calmY = 166;
@@ -637,7 +638,7 @@
 
       drawSubdiffDeadzone(ctx, originX, calmY, threshHalfW, 0, 1.0);
 
-      // Short crimson negative-gradient vector g (0.018 * 2000 = 36px, strictly inside 124px band!)
+      // Short crimson negative-gradient vector g (0.018 * 2200 = 39.6px, strictly inside 113.5px band!)
       var gCalmPx = 0.018 * pxPerUnit;
       var microOsc = Math.sin(t * 7.0) * 1.5;
       drawArrow(ctx, originX - 13, calmY, originX - 13 - gCalmPx + microOsc, calmY, C.crimsonBright, 2.8, 8);
@@ -654,8 +655,8 @@
       drawMathSafe(ctx, '$x_t$', originX, calmY, { size: 11.2, color: C.ivory, align: 'center' });
 
       // Crisp mathematical labels strictly clear of axis & thresholds
-      drawMathSafe(ctx, '$\\|g\\|_2 = 0.018$', 320, calmY - 34, { size: 11.2, color: C.crimsonBright, align: 'center' });
-      drawMathSafe(ctx, '$\\rho + \\alpha c = 0.062$', 510, calmY - 34, { size: 11.2, color: C.goldBright, align: 'center' });
+      drawMathSafe(ctx, '$\\|g\\|_2 = 0.018$', 318, calmY - 34, { size: 11.2, color: C.crimsonBright, align: 'center' });
+      drawMathSafe(ctx, '$\\rho + \\alpha c \\approx 0.0516$', 510, calmY - 34, { size: 11.2, color: C.goldBright, align: 'center' });
 
       var calmVerdictA = easeOutCubic(seg(p, 0.40, 0.435));
       drawMathSafe(ctx, '$\\|g\\|_2 < \\rho + \\alpha c \\Rightarrow x_t^* = 0$', 312, calmY + 40, {
@@ -679,7 +680,7 @@
     setDashSafe(ctx, []);
 
     // -------------------------------------------------------------------------
-    // LOWER LANE: 危机期 (||g||_2 grows 0.018 -> 0.072, pierces 0.062 by p=0.455!)
+    // LOWER LANE: 危机期 (||g||_2 grows 0.018 -> 0.072, pierces 0.0516 by p=0.440!)
     // Readout strictly synced with live arrow length -> ZERO visual contradiction!
     // -------------------------------------------------------------------------
     var crisisIn = easeOutCubic(seg(p, 0.41, 0.435));
@@ -688,13 +689,13 @@
     if (crisisIn > 0.01) {
       var growU = easeInOutCubic(seg(p, 0.415, 0.456));
       var gCur = lerp(0.018, 0.072, growU);
-      var gPx = gCur * pxPerUnit; // grows 36px -> 144px (pierces 124px wall strictly when gCur > 0.062!)
-      var breached = gCur > 0.062;
-      var snapU = seg(p, 0.442, 0.505);
+      var gPx = gCur * pxPerUnit; // grows 39.6px -> 158.4px (pierces 113.5px wall strictly when gCur > 0.0516!)
+      var breached = gCur > threshVal;
+      var snapU = seg(p, 0.440, 0.505);
       var breakout = easeOutCubic(snapU);
-      var flashU = seg(p, 0.444, 0.505);
+      var flashU = seg(p, 0.442, 0.505);
 
-      var threshLeftX = originX - threshHalfW; // 252
+      var threshLeftX = originX - threshHalfW; // ~262.5
       var puckX = originX - Math.pow(breakout, 1.05) * 144;
 
       ctx.save();
@@ -711,7 +712,7 @@
 
       drawSubdiffDeadzone(ctx, originX, crisisY, threshHalfW, breakout, 1.0);
 
-      // Growing crimson gradient vector g piercing cleanly past the -0.062 threshold!
+      // Growing crimson gradient vector g piercing cleanly past the -0.0516 threshold!
       var tipX = Math.max(axisL + 10, originX - 13 - gPx);
       drawGlowAura(ctx, tipX, crisisY, 22, C.crimson, 0.35 + 0.25 * breakout);
       drawArrow(ctx, originX - 13, crisisY, tipX, crisisY, C.crimsonBright, 3.4, 10);
@@ -736,7 +737,7 @@
         ctx.restore();
       }
 
-      // One-shot boundary-breach shockwave + drawImpactFlash right at the -0.062 threshold!
+      // One-shot boundary-breach shockwave + drawImpactFlash right at the -0.0516 threshold!
       if (flashU > 0.005 && flashU < 0.995) {
         var sEase = easeOutCubic(flashU);
         var fade = Math.sin(flashU * Math.PI);
@@ -776,8 +777,8 @@
       ctx.stroke();
       drawMathSafe(ctx, '$x_t$', puckX, crisisY, { size: 11.5, color: C.ivory, align: 'center' });
 
-      // Live readout strictly synced with arrow length — '> 0.062' & 'x_t^* != 0' appear ONLY after piercing!
-      var gStr = breached ? ('$\\|g\\|_2 = ' + gCur.toFixed(3) + ' > 0.062$') : ('$\\|g\\|_2 = ' + gCur.toFixed(3) + '$');
+      // Live readout strictly synced with arrow length — '> 0.0516' & 'x_t^* != 0' appear ONLY after piercing!
+      var gStr = breached ? ('$\\|g\\|_2 = ' + gCur.toFixed(3) + ' > 0.0516$') : ('$\\|g\\|_2 = ' + gCur.toFixed(3) + '$');
       drawMathSafe(ctx, gStr, 212, 268, { size: 11.5, color: C.crimsonBright, align: 'center' });
       if (breached && snapU > 0.05) {
         var bA = clamp01((snapU - 0.05) * 4.5);
