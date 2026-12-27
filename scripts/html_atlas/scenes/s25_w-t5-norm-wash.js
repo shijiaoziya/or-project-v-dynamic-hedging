@@ -411,7 +411,7 @@
         } else if (p < 0.77) {
           st.setSubtitle('真实情景 #28（2022-10-24 至 28）：$-4.99\\% \\div 2.09\\%$，叠出 $2.39$ 块，$z=-2.39\\sigma$。');
         } else {
-          st.setSubtitle('把 #28 的三条 $z$（510880、510050、$\\Delta\\ln IV$）封进信封，放回 500 历史池，等下一幕抽样。');
+          st.setSubtitle('把 #28 的三条 $z$ 打包为同日三维标准化向量 $(z_\\tau^{\\text{spot}}, z_\\tau^{50}, \\Delta\\ln IV_\\tau)$，存回 500 历史池供下一幕抽样。');
         }
 
         var cam = root.applyTrackCamera(ctx, w, h, 720, 420, keyframes, p);

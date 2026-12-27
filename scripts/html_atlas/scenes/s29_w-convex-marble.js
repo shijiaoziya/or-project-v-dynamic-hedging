@@ -173,7 +173,7 @@
     var washTargets = [-0.926, -0.926, -0.926, -0.926, 0, 0, 0.926, 0.926, 0.926, 0.926];
 
     return root.createStudioStage(el, {
-      title: '凸碗 vs 非凸搓衣板',
+      title: '严格凸函数全局最优 vs 非凸局部极小',
       height: H,
       duration: 10.0,
       draw: function (ctx, w, h, t, p) {
