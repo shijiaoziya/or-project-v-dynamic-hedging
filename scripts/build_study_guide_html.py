@@ -104,8 +104,10 @@ SCENE_TITLES: dict[str, str] = {
     "w-margin-l1-poly": "L1 绝对换手拆分与非负互补性",
     "w-t6-roll-coupling": "T-6 短视的双倍费",
     "w-two-stage-receding-horizon": "两期滚动规划：当期执行与次期影子",
-    "w-wasserstein-duality": "Wasserstein 分布球与最坏扰动对偶",
-    "w-wasserstein-socp": "欧氏对偶范数、次微分门控与二阶锥 (SOCP)",
+    "w-wasserstein-concepts": "Wasserstein 分布球与核心数学量定义",
+    "w-wasserstein-duality": "Esfahani–Kuhn 强对偶与 Cauchy–Schwarz 上界证明",
+    "w-subdiff-cone-concepts": "次微分集合、对偶范数球与三维二阶锥 (Q³) 定义",
+    "w-wasserstein-socp": "KKT 次微分零点门控与 SOCP 内点法求解",
     "w-master-socp-objective": "完整两期 DRO-CVaR 目标函数总装配",
     "w-socp-616-blueprint": "608×616 块稀疏 SOCP 矩阵与 Schur 补",
     "w-kkt-hysteresis": "不对称滞回执行带与高频换手抑制",
@@ -1128,7 +1130,7 @@ __KATEX_INLINED_CSS__
         }
       },
       scrollToScene: function (n) {
-        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 54;
+        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 56;
         var idx = Math.max(1, Math.min(totalScenes, Number(n) || 1));
         var pad = idx < 10 ? '0' + idx : String(idx);
         var target = document.getElementById('scene-' + pad) ||

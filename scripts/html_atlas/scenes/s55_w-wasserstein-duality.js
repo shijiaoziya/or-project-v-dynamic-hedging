@@ -1,23 +1,23 @@
 /**
- * Scene 55 (#w-wasserstein-duality): 搬土距离与最坏方向对偶
- * Part 1 of the split Section 3.3.1 — 2x Deep-Dive 5-Act 3Blue1Brown Cinema
+ * Scene 55 (#w-wasserstein-duality): Esfahani–Kuhn 强对偶与 Cauchy–Schwarz 上界证明
+ * Part 2 of the split Section 3.3.1 (immediately after #38 w-wasserstein-concepts)
  * Stage: 760x420, duration: 32.0s, 10 Chinese subtitles, ZERO PPT boxes, ZERO top title bar.
  *
- * Act 1 (p = 0.00..0.18): Epistemic Risk Pain Point
- *   - 300-scenario empirical histogram P_hat (-15%..+10%, 16 blocks = 1 ton) + left-tail crash
- *     TV K-line silhouette; pulsing translucent Q? shift poses the core physical question:
- *     how to measure the gap between two 1-ton sandpiles?
- * Act 2 (p = 0.18..0.42): Slow-Motion Earth-Mover W_1 = sum(m_i * d_i)
- *   - 5 slow-motion sand shovels arc from P_hat into crimson left tail Q. Moves 1-3 extend a
- *     glowing horizontal distance caliper ruler d_i and bright plateau callout "重量 m_i × 距离 d_i".
- *   - Right golden budget bar stacks 5 distinct work layers: 0.000 -> 0.014 -> 0.026 -> 0.035 ->
- *     0.044 -> 0.050 = rho, locking with drawImpactFlash + cap plate; a 6th block bounces back!
+ * Act 1 (p = 0.00..0.18): Bridge from #38 w-wasserstein-concepts & Epistemic Risk Recap
+ *   - Recaps defined quantities (B_{\tilde{\rho}}(\hat{P}), \rho = 0.05, \delta^\top x_k),
+ *     shows empirical 300-scenario distribution \hat{P} + left-tail crash TV K-line silhouette
+ *     and pulsing worst-case shift Q?.
+ * Act 2 (p = 0.18..0.42): Slow-Motion Optimal Transport W_1 = sum(m_i * d_i)
+ *   - 5 slow-motion probability-mass transfers arc from \hat{P} into left tail Q. Transfers 1-3
+ *     extend a glowing horizontal distance caliper d_i and bright plateau callout
+ *     "概率质量 m_i × 距离 d_i". Right budget bar stacks 5 transport-cost layers up to rho = 0.050,
+ *     locking with drawImpactFlash + cap plate; a 6th transfer rebounds off the budget barrier.
  * Act 3 (p = 0.42..0.64): Infinite-Dimensional Dilemma -> Esfahani & Kuhn Finite Duality
  *   - 6 ghost distributions Q_1..Q_infty orbit with dilemma warning ("无穷多个分布 -> 无法穷举 ✕");
  *     tweenTransform docks Act 1 histogram to upper-left (alpha -> 0.18); the exact 108px golden
  *     rho = 0.05 budget bar detaches, rotates 90 deg, and sweeps the 2D Euclidean disk
  *     ||delta||_2 <= 0.05 in (delta_fut, delta_put) as all Q_1..Q_infty collapse into points delta.
- * Act 4 (p = 0.64..0.84): Cauchy-Schwarz 3-Stop Slow-Motion Angle Comparison
+ * Act 4 (p = 0.64..0.84): Cauchy-Schwarz 3-Stop Slow-Motion Angle Proof
  *   - Disk slides center-left; cyan x_k = (-0.40, +0.30) (||x_k||_2 = 0.50) enters Quadrant II.
  *   - Red-gold delta sweeps with 3 crisp pauses synced to live orthogonal projection + loss gauge:
  *     Stop 1 (135 deg obtuse, -0.0177 helps us -> adversary rejects),
@@ -26,7 +26,7 @@
  * Act 5 (p = 0.84..1.00): Two-Step Climax Derivation & Handoff
  *   - Left retains locked collinear disk (alpha = 0.88); right presents clean 2-step derivation
  *     (delta^T x_k <= ||delta||_2 ||x_k||_2 <= rho ||x_k||_2 -> max delta^T x_k = rho ||x_k||_2)
- *     and handoff pill into Scene 39 (静摩擦圆盘与二阶锥蛋筒).
+ *     and handoff pill into #40 w-subdiff-cone-concepts (次微分集合与三维二阶锥 Q^3).
  *
  * Registers: window.SCENE_STUDIO['w-wasserstein-duality']
  */
@@ -71,47 +71,47 @@
   var SUBTITLES = [
     {
       p0: 0.00, p1: 0.09,
-      text: '经验沙堆 $\\hat{P}$ 仅来自 $300$ 个有限历史情景，左侧暴跌 K 线提示真实尾部风险往往更极端。'
+      text: '承接上幕已定义的分布球 $\\mathcal{B}_{\\tilde{\\rho}}(\\hat{P})$、$\\rho = 0.05$ 与 $\\delta^\\top x_k$：经验分布 $\\hat{P}$ 仅含 $300$ 个有限样本。'
     },
     {
       p0: 0.09, p1: 0.18,
-      text: '若真实未来分布 $Q$ 比历史抽样更左偏，如何度量两堆总重同为 $1$ 吨的沙土之间的距离？'
+      text: '若真实未来分布 $Q$ 比经验抽样更左偏，我们用 $1$-阶 Wasserstein 最优传输距离 $W_1(\\hat{P}, Q)$ 度量两者的最小传输代价。'
     },
     {
       p0: 0.18, p1: 0.28,
-      text: '搬土距离 $W_1(\\hat{P}, Q)$：每搬一铲沙块消耗功 $=$ 重量 $m_i \\times$ 距离 $d_i$，右侧预算柱逐层累加。'
+      text: '最优传输距离 $W_1(\\hat{P}, Q)$：每次概率质量传输代价 $=$ 质量 $m_i \\times$ 距离 $d_i$，右侧预算柱逐层累加。'
     },
     {
       p0: 0.28, p1: 0.36,
-      text: '累计搬土总功从 $0.000$ 逐层堆到 $0.050$，五铲正好耗尽全部 Wasserstein 预算上限 $\\rho = 0.05$。'
+      text: '累计传输总代价从 $0.000$ 逐层累加至 $0.050$，五次传输恰好耗尽分布球半径预算上限 $\\rho = 0.05$。'
     },
     {
       p0: 0.36, p1: 0.42,
-      text: '预算触顶 $\\rho = 0.050$ 后金色封顶板锁死，第 $6$ 块沙土撞障弹回——对手无法无限恶化分布！'
+      text: '预算触顶 $\\rho = 0.050$ 后金色上限锁死，第 $6$ 次质量传输撞障弹回——分布球半径严格约束了最坏偏离幅度！'
     },
     {
       p0: 0.42, p1: 0.52,
-      text: '原始困境：预算球内存在无穷多个候选分布 $Q_1, Q_2, \\dots, Q_\\infty$，计算机根本无法直接穷举。'
+      text: '原始困境：分布球内存在无穷多个候选分布 $Q_1, Q_2, \\dots, Q_\\infty$，优化器无法直接穷举无穷维概率空间。'
     },
     {
       p0: 0.52, p1: 0.64,
-      text: 'Esfahani & Kuhn 强对偶定理：$\\rho = 0.05$ 预算杆旋转 $90°$ 扫出二维圆盘，无穷分布一一塌缩为盘内点 $\\delta$。'
+      text: 'Esfahani & Kuhn 强对偶定理：$\\rho = 0.05$ 预算杆旋转 $90°$ 扫出二维欧氏球，无穷分布一一归约为盘内扰动点 $\\delta$。'
     },
     {
       p0: 0.64, p1: 0.78,
-      text: 'Cauchy–Schwarz 慢放对照：钝角 $135°$ 反而帮我们赚钱，正交 $90°$（$\\cos 90° = 0$）投影为零、毫无杀伤。'
+      text: 'Cauchy–Schwarz 三角度慢放证明：钝角 $135°$ 呈负投影（降损），正交 $90°$（$\\cos 90° = 0$）投影为零。'
     },
     {
       p0: 0.78, p1: 0.86,
-      text: '对手唯一最狠角度是同向 $0°$（$\\delta \\parallel x_k$）：投影拉满至 $+0.0250$，触发最坏额外损失上界！'
+      text: '唯一最坏方向为同向 $0°$（$\\delta \\parallel x_k$）：投影取满 $+0.0250$，精确触达最坏额外损失上界！'
     },
     {
       p0: 0.86, p1: 1.01,
-      text: '两步收官：$\\max_{\\|\\delta\\|_2 \\le \\rho} \\delta^\\top x_k = \\rho\\|x_k\\|_2$——下一幕揭秘为何一次范数能实现静摩擦锁零！'
+      text: '强对偶收官：$\\max_{\\|\\delta\\|_2 \\le \\rho} \\delta^\\top x_k = \\rho\\|x_k\\|_2$——下一幕建立次微分集合、对偶范数球与三维二阶锥 $\\mathcal{Q}^3$ 定义！'
     }
   ];
 
-  // 7 uniform return bins at [-14%, -10%, -6%, -2%, +2%, +6%, +10%] (16 blocks = 1 ton total)
+  // 7 uniform return bins at [-14%, -10%, -6%, -2%, +2%, +6%, +10%] (16 conserved probability-mass quanta = 1.0)
   var BASE_BINS = [0, 1, 2, 4, 5, 3, 1];
 
   // 5 layered transfers summing EXACTLY: 0.014 + 0.012 + 0.009 + 0.009 + 0.006 = 0.050 = rho!
@@ -120,7 +120,7 @@
       fromBin: 6, fromRow: 0, toBin: 0, toRow: 0,
       t0: 0.185, t1: 0.233, work: 0.014, cumAfter: 0.014,
       distLabel: '$d_1 = 24\\%$',
-      workFormula: '重量 $m_1 \\times$ 距离 $d_1 = 0.014$',
+      workFormula: '质量 $m_1 \\times$ 距离 $d_1 = 0.014$',
       win: [0.188, 0.232],
       layerColor: '#f59e0b'
     },
@@ -128,7 +128,7 @@
       fromBin: 5, fromRow: 2, toBin: 0, toRow: 1,
       t0: 0.232, t1: 0.278, work: 0.012, cumAfter: 0.026,
       distLabel: '$d_2 = 20\\%$',
-      workFormula: '重量 $m_2 \\times$ 距离 $d_2 = 0.012$',
+      workFormula: '质量 $m_2 \\times$ 距离 $d_2 = 0.012$',
       win: [0.236, 0.277],
       layerColor: '#f7b731'
     },
@@ -136,7 +136,7 @@
       fromBin: 4, fromRow: 4, toBin: 0, toRow: 2,
       t0: 0.276, t1: 0.314, work: 0.009, cumAfter: 0.035,
       distLabel: '$d_3 = 16\\%$',
-      workFormula: '重量 $m_3 \\times$ 距离 $d_3 = 0.009$',
+      workFormula: '质量 $m_3 \\times$ 距离 $d_3 = 0.009$',
       win: [0.281, 0.314],
       layerColor: '#fbbf24'
     },
@@ -810,7 +810,7 @@
 
     // 9. Clean bare distribution anchors (hidden once docked small)
     if (!isDocked && scaleRatio > 0.72) {
-      drawMathBare(ctx, '经验沙堆 $\\hat{P}$ (300 情景)', binX(5) + blockW * 0.5, 146, {
+      drawMathBare(ctx, '经验分布 $\\hat{P}$ (300 情景)', binX(5) + blockW * 0.5, 146, {
         size: 12.0, color: C.blueBright, align: 'center', alpha: 0.94
       });
       var qLblAlpha = easeOutCubic(seg(p, 0.21, 0.26));
@@ -895,7 +895,7 @@
     var crashCandles = buildCrashCandles();
 
     return factory(el, {
-      title: '搬土距离与最坏方向对偶',
+      title: 'Esfahani–Kuhn 强对偶与 Cauchy–Schwarz 上界证明',
       height: WORLD_H,
       duration: DURATION,
       subtitles: SUBTITLES,
@@ -974,22 +974,25 @@
         }
 
         // -------------------------------------------------------------------
-        // ACT 1 RIGHT: Core Physical Question (clean floating typography, ZERO box!)
+        // ACT 1 RIGHT: Seamless Recap from #38 w-wasserstein-concepts (ZERO box!)
         // -------------------------------------------------------------------
-        var qPromptAlpha = plateauEnv(p, 0.085, 0.180, 0.16);
+        var qPromptAlpha = plateauEnv(p, 0.005, 0.180, 0.08);
         if (qPromptAlpha > 0.01) {
           ctx.save();
           ctx.globalAlpha = qPromptAlpha;
-          drawLabel(ctx, '总重同为 1 吨的两堆沙', 644, 176, {
-            size: 12.2, color: C.slate, align: 'center', weight: '600'
+          drawLabel(ctx, '已定义 · 承接上幕核心量', 642, 152, {
+            size: 11.2, color: C.slate, align: 'center', weight: '600'
           });
-          drawMathBare(ctx, '如何衡量 $\\hat{P}$ 与 $Q$ 的差距？', 644, 206, {
-            size: 13.0, color: C.ivory, align: 'center', weight: 'bold'
+          drawMathBare(ctx, '分布球 $\\mathcal{B}_{\\tilde{\\rho}}(\\hat{P}),\\; \\rho = 0.05$', 642, 180, {
+            size: 12.0, color: C.goldBright, align: 'center', weight: 'bold'
           });
-          var hintA = easeOutCubic(seg(p, 0.125, 0.155));
+          drawMathBare(ctx, '扰动损失 $\\delta^\\top x_k$', 642, 206, {
+            size: 12.0, color: C.cyanBright, align: 'center', weight: 'bold'
+          });
+          var hintA = easeOutCubic(seg(p, 0.085, 0.125));
           if (hintA > 0.01) {
-            drawMathBare(ctx, '$\\Rightarrow$ 搬土总功 $W_1(\\hat{P}, Q)$', 644, 240, {
-              size: 12.6, color: C.goldBright, align: 'center', alpha: hintA, weight: 'bold'
+            drawMathBare(ctx, '$\\Rightarrow$ 最优传输 $W_1(\\hat{P}, Q)$', 642, 240, {
+              size: 12.2, color: C.ivory, align: 'center', alpha: hintA, weight: 'bold'
             });
           }
           ctx.restore();
@@ -1053,7 +1056,7 @@
           });
           var curWStr = histInfo.workSum.toFixed(3);
           var atCap = histInfo.usedRatio >= 0.995;
-          drawMathBare(ctx, '$W_1 = ' + curWStr + '$', barX + 12, barTopY - 20, {
+          drawMathBare(ctx, '$W_1^{\\text{eff}} = ' + curWStr + '$', barX + 12, barTopY - 20, {
             size: 13.0, color: atCap ? C.gold : C.text, align: 'center', weight: 'bold'
           });
 
@@ -1362,7 +1365,7 @@
             });
             drawMathBare(
               ctx,
-              '无穷分布球 $W_1(\\hat{P}, Q) \\le 0.05 \\;\\equiv\\;$ 有限维圆盘 $\\|\\delta\\|_2 \\le 0.05$',
+              '无穷分布球 $W_1^{\\text{eff}}(\\hat{P}, Q) \\le 0.05 \\;\\equiv\\;$ 有限维圆盘 $\\|\\delta\\|_2 \\le 0.05$',
               diskCx,
               384,
               {
@@ -1803,8 +1806,8 @@
             drawMathBare(ctx, '名义 $\\text{CVaR} + \\rho \\|x_k\\|_2$', panelMidX, pillY + 18, {
               size: 12.6, color: C.ivory, align: 'center', weight: 'bold'
             });
-            drawMathBare(ctx, '$\\rightarrow$ 下一幕：一次范数如何静摩擦锁零？', panelMidX, pillY + 38, {
-              size: 11.4, color: C.goldBright, align: 'center'
+            drawMathBare(ctx, '$\\rightarrow$ 下一幕：次微分集合与三维二阶锥 $\\mathcal{Q}^3$', panelMidX, pillY + 38, {
+              size: 11.0, color: C.goldBright, align: 'center'
             });
             ctx.restore();
           }

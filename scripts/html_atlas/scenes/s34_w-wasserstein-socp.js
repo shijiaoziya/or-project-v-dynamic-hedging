@@ -1,24 +1,23 @@
 /**
- * Scene 34 (#w-wasserstein-socp): 静摩擦圆盘与二阶锥蛋筒
- * Section 3.3 Part 2 — 32s (2x Length) 5-Act Deep-Dive 3Blue1Brown Masterclass
+ * Scene 34 (#w-wasserstein-socp): KKT 次微分零点门控与 SOCP 内点法求解
+ * Section 3.3 Part 4 (#41, immediately after #40 w-subdiff-cone-concepts) — 32s 5-Act Rigorous 3Blue1Brown Choreography
  * (zoom = 1.0, ZERO PPT boxes, ZERO canvas title bar, clean KaTeX only)
  *
- * Act 1 (0.00 -> 0.22): 1D Anti-Example — Full-screen spotlight on smooth parabola y = (rho/2)x^2;
- *                       horizontal tangent (slope = 0) lets calm g = 0.018 roll marble off zero,
- *                       dropping red wear coins (micro-positions & basis bleed)
- * Act 2 (0.22 -> 0.44): 1D Hero — Smooth parabola docks top-left via tweenTransform (alpha=0.16);
- *                       center spotlights sharp golden V-tip y = rho|x| with slopes -0.05 / +0.05,
- *                       opening static-friction fan [-0.05, +0.05] + rough-surface friction teeth;
- *                       calm g = 0.018 < 0.05 jitters locked at x* = 0 vs crisis g = 0.072 > 0.05 catapults up right wall
- * Act 3 (0.44 -> 0.68): 2D Lift — 1D interval [-0.05, +0.05] sweeps 360 deg into golden KKT disk ||g||_2 <= 0.05
- *                       (with subtle Period-2 inner ring beta_cost2*rho = 0.04); slow-motion Pythagorean verification
- *                       of calm (-0.0144, +0.0108) -> 0.0180 < 0.05 vs crisis (-0.0576, +0.0432) -> 0.0720 > 0.05
- * Act 4 (0.68 -> 0.86): 3D Lift — Continuous 2D -> 3D camera tilt (elev: 90 deg -> 26 deg), rising t_1 >= 0 axis,
- *                       linearization bridge rho*sqrt(x1^2+x2^2) => rho*t_1, layer-by-layer horizontal disk lofting
- *                       at t_1 = 0.2, 0.4, 0.6, 0.8, 1.0 weaving the crystalline 3D Ice-Cream Cone
- * Act 5 (0.86 -> 1.00): 3D Grand Unification — Golden vertical light blade slices cone (vertical slice = Act 2 V-tip),
- *                       cyan horizontal disk lights up (horizontal section = Act 3 disk), crimson marble climbs outer
- *                       wall to t_1 = ||x_t*||_2 -> SOCP interior-point millisecond global optimum
+ * Act 1 (0.00 -> 0.22): 1D Counterexample — Full-screen spotlight on smooth quadratic penalty y = (rho/2)x^2;
+ *                       unique derivative = 0 at origin causes calm gradient g = 0.018 to immediately shift x* != 0
+ * Act 2 (0.22 -> 0.44): 1D Subdifferential — Smooth quadratic docks top-left via tweenTransform (alpha=0.16);
+ *                       center spotlights nonsmooth y = rho|x| with left/right derivatives -0.05 / +0.05 and
+ *                       subdifferential fan partial(rho|0|) = [-0.05, +0.05]; calm g = 0.018 < 0.05 satisfies KKT
+ *                       0 in g + partial(rho|0|) (x* = 0), while crisis g = 0.072 > 0.05 breaches threshold
+ * Act 3 (0.44 -> 0.68): 2D KKT Dual Norm Ball — 1D interval [-0.05, +0.05] sweeps 360 deg into 2D subdifferential disk
+ *                       ||g||_2 <= 0.05 (with subtle Period-2 inner ring beta_cost2*rho = 0.04); slow-motion Pythagorean
+ *                       verification of calm (-0.0144, +0.0108) -> 0.0180 < 0.05 vs crisis (-0.0576, +0.0432) -> 0.0720 > 0.05
+ * Act 4 (0.68 -> 0.86): 3D Epigraph & Lorentz Cone Q^3 — Continuous 2D -> 3D tilt (elev: 90 deg -> 26 deg), rising t_1 >= 0,
+ *                       epigraph linearization rho*sqrt(x1^2+x2^2) => rho*t_1, layer-by-layer circular cross-sections
+ *                       at t_1 = 0.2, 0.4, 0.6, 0.8, 1.0 weaving the translucent 3D Second-Order Cone Q^3
+ * Act 5 (0.86 -> 1.00): 3D Geometric Unification — Golden vertical slice (= Act 2 nonsmooth V-profile),
+ *                       cyan horizontal section (= Act 3 dual norm ball), crisis optimum ascends outer cone boundary
+ *                       to t_1 = ||x_t*||_2 -> SOCP interior-point millisecond unique global optimum
  *
  * Registers: window.SCENE_STUDIO['w-wasserstein-socp']
  */
@@ -49,7 +48,7 @@
     {
       p0: 0.00,
       p1: 0.10,
-      text: '接续上一幕的 $+\\rho\\|x_t\\|_2$：为什么必须用一次范数，而不能用常见的平方惩罚 $y = \\frac{\\rho}{2}x^2$？先看一维光滑抛物线——它在原点 $x=0$ 处切线完全水平，斜率为 $0$。'
+      text: '承接已定义的次微分与对偶范数球：先看反例——若采用光滑二次惩罚 $y = \\frac{\\rho}{2}x^2$，原点 $x=0$ 处唯一切线水平、导数恒为 $0$，不存在零点门控区间。'
     },
     {
       p0: 0.10,
@@ -59,12 +58,12 @@
     {
       p0: 0.22,
       p1: 0.30,
-      text: '将失败的抛物线收至左上，换上一次范数尖角 $y = \\rho|x|$：左壁斜率 $-0.05$、右壁斜率 $+0.05$，在尖底撑开一片完整的「静摩擦扇区」$[-0.05, +0.05]$。'
+      text: '将光滑二次反例收至左上，切换至一次范数惩罚 $y = \\rho|x|$：左右单侧导数为 $-0.05$ 与 $+0.05$，在不可微尖点展开完整的支撑次微分集合 $\\partial(\\rho|0|) = [-0.05, +0.05]$。'
     },
     {
       p0: 0.30,
       p1: 0.37,
-      text: '施加同样的平静期梯度扰动 $g = 0.018 < 0.05$：因 $g$ 严格落入次梯度死区 $[-0.05, +0.05]$，一阶 KKT 条件将最优驻点严格锁定在 $x^* = 0$！'
+      text: '施加同样的平静期梯度扰动 $g = 0.018 < 0.05$：因 $g$ 严格落入次梯度死区 $[-0.05, +0.05]$，一阶 KKT 条件 $0 \\in g + \\partial(\\rho|0|)$ 将最优驻点严格锁定在 $x^* = 0$！'
     },
     {
       p0: 0.37,
@@ -74,27 +73,27 @@
     {
       p0: 0.44,
       p1: 0.58,
-      text: '升维到二维 $(g_{\\text{fut}}, g_{\\text{put}})$：把一维线段 $[-0.05, +0.05]$ 旋转 $360°$，扫出金色 KKT 静摩擦圆盘 $\\|g\\|_2 \\le 0.05$。平静期 $g=(-0.0144,+0.0108)$ 经勾股定理算得模长 $0.0180 < 0.05$，稳稳关在圆内、逾八成交易日零对冲！'
+      text: '推广至二维 $(g_{\\text{fut}}, g_{\\text{put}})$：一维区间 $[-0.05, +0.05]$ 旋转 $360°$ 构成欧氏次微分圆盘（二维对偶范数球）$\\|g\\|_2 \\le 0.05$。平静期 $g=(-0.0144,+0.0108)$ 模长 $0.0180 < 0.05$ 落在球内，逾八成交易日严格零对冲！'
     },
     {
       p0: 0.58,
       p1: 0.68,
-      text: '危机期梯度放大至 $g=(-0.0576,+0.0432)$，模长飙升至 $0.0720 > 0.05$，一举刺穿圆盘边界、瞬间激活期货空头与看跌期权联合防御（次期门控半径 $\\beta_{\\text{cost2}}\\rho = 0.04$）。'
+      text: '危机期尾部梯度跃升至 $g=(-0.0576,+0.0432)$，欧氏模长 $0.0720 > 0.05$ 刺穿对偶范数球边界，同步触发期货空头与看跌期权联合防御（次期门控半径 $\\beta_{\\text{cost2}}\\rho = 0.04$）。'
     },
     {
       p0: 0.68,
       p1: 0.77,
-      text: '如何把带根号的非线性惩罚 $\\rho\\sqrt{x_1^2+x_2^2}$ 交给凸优化求解器？只需引入标量上界轴 $t_1 \\ge 0$，将目标线性化为 $\\rho t_1$，同时加上锥约束 $\\sqrt{x_{\\text{fut}}^2+x_{\\text{put}}^2} \\le t_1$！'
+      text: '为在标准凸优化求解器中处理 $\\rho\\sqrt{x_1^2+x_2^2}$，引入上镜图标量轴 $t_1 \\ge 0$，将目标线性化为 $\\rho t_1$，并附加三维二阶锥约束 $(x_{\\text{fut}}, x_{\\text{put}}, t_1) \\in \\mathcal{Q}^3$！'
     },
     {
       p0: 0.77,
       p1: 0.86,
-      text: '随着高度 $t_1$ 从 $0.2$ 逐层升至 $1.0$，每一层都是半径等于 $t_1$ 的水平圆盘——层层托举，丝滑编织出一只尖端朝下的三维二阶锥「冰激凌蛋筒」！'
+      text: '随上界高度 $t_1$ 从 $0.2$ 逐层抬升至 $1.0$，每一水平截圆半径严格等于 $t_1$，层层叠加织出标准三维二阶锥（Lorentz 锥 $\\mathcal{Q}^3$）！'
     },
     {
       p0: 0.86,
       p1: 1.01,
-      text: '三维大统一顿悟：金色光刃纵切蛋筒，剖面正是 Act 2 的 1D 尖角 V 字；青色水平横截面正是 Act 3 的 2D 静摩擦圆盘！危机红球沿外壁锁定 $t_1 = \\|x_t^*\\|_2$，SOCP 内点法毫秒级求得唯一全局最优。'
+      text: '三维几何大统一：金色纵切面对应 Act 2 的一维不可微折线，青色水平截面对应 Act 3 的二维对偶范数球；危机最优解沿锥面升至 $t_1 = \\|x_t^*\\|_2$，SOCP 内点法毫秒级求得唯一全局最优。'
     }
   ];
 
@@ -433,12 +432,12 @@
         size: 14, color: C.purple, align: 'center', alpha: alpha, backdrop: true
       });
       if (pTan > 0.4) {
-        drawTextClean(ctx, '原点斜率 = 0 · 无阻力', cx, baseY + 30, {
+        drawTextClean(ctx, '原点导数 = 0 · 无门控阈值', cx, baseY + 30, {
           size: 12, color: C.cyan, align: 'center', alpha: alpha * seg(pTan, 0.4, 1.0), backdrop: true
         });
       }
       if (pRoll > 0.35) {
-        drawTextClean(ctx, '平静期天天持微仓 · 贴水磨损 ✕', cx, baseY + 62, {
+        drawTextClean(ctx, '低波期残留微仓 · 贴水磨损 ✕', cx, baseY + 62, {
           size: 12.5, color: C.red, align: 'center', alpha: alpha * seg(pRoll, 0.35, 0.85), backdrop: true
         });
       }
@@ -462,7 +461,7 @@
     ];
 
     return root.createStudioStage(el, {
-      title: '静摩擦圆盘与二阶锥蛋筒',
+      title: 'KKT 次微分零点门控与 SOCP 内点法求解',
       height: H,
       duration: 32.0,
       subtitles: SUBTITLES,
@@ -510,10 +509,10 @@
         var parExit = 1 - easeInOutCubic(seg(p, 0.425, 0.465));
         var parAlpha = lerp(1.0, 0.16, easeInOutCubic(pParDock)) * parExit;
 
-        // Top minimal stage anchor: Act 1 = "反例：光滑抛物线" (purple), Act 2 = "+ rho||x_t||_2" (gold V-tip only!)
+        // Top minimal stage anchor: Act 1 = "反例：光滑二次惩罚" (purple), Act 2 = KKT 1D condition (gold V-tip only!)
         var act1TopA = 1 - easeInOutCubic(seg(p, 0.205, 0.245));
         if (act1TopA > 0.01) {
-          drawTextClean(ctx, '反例：光滑抛物线', 360, 24, {
+          drawTextClean(ctx, '反例：光滑二次惩罚', 360, 24, {
             size: 13.5, color: C.purple, align: 'center', alpha: act1TopA
           });
         }
@@ -538,8 +537,8 @@
         var act2Alpha = act2Enter * act2Exit;
 
         if (act2Alpha > 0.01) {
-          drawMathClean(ctx, '$+\\,\\rho\\|x_t\\|_2$', 360, 24, {
-            size: 14.5, color: C.gold, align: 'center', alpha: act2Alpha
+          drawMathClean(ctx, '$0 \\in g + \\partial(\\rho|x|)$', 360, 24, {
+            size: 14, color: C.gold, align: 'center', alpha: act2Alpha
           });
           var cxV = 398;
           var baseYV = 324;
@@ -594,17 +593,16 @@
             }
             ctx.setLineDash([]);
 
-            // Rough-surface static-friction micro-teeth right underneath the V-tip (wooden-block metaphor!)
-            ctx.strokeStyle = 'rgba(247,183,49,0.62)';
-            ctx.lineWidth = 1.3;
+            // Subtle subdifferential interval hatching directly under origin
+            ctx.strokeStyle = 'rgba(247,183,49,0.58)';
+            ctx.lineWidth = 1.2;
             ctx.beginPath();
-            var teethSpan = barHalfV * pFan;
-            var nTeeth = 14;
-            for (var ti = 0; ti <= nTeeth; ti++) {
-              var tx = cxV - teethSpan + (2 * teethSpan * ti) / nTeeth;
-              var ty = baseYV + (ti % 2 === 0 ? 2 : 7);
-              if (ti === 0) ctx.moveTo(tx, ty);
-              else ctx.lineTo(tx, ty);
+            var tickSpan = barHalfV * pFan;
+            var nTicks = 12;
+            for (var ti = 0; ti <= nTicks; ti++) {
+              var tx = cxV - tickSpan + (2 * tickSpan * ti) / nTicks;
+              ctx.moveTo(tx, baseYV + 2);
+              ctx.lineTo(tx - 3, baseYV + 7);
             }
             ctx.stroke();
             ctx.restore();
@@ -654,7 +652,7 @@
               ctx.restore();
             }
 
-            drawMathClean(ctx, '$[-\\rho, +\\rho] = [-0.05, +0.05]$', cxV, baseYV + 30, {
+            drawMathClean(ctx, '$\\partial(\\rho|0|) = [-0.05, +0.05]$', cxV, baseYV + 30, {
               size: 11.8, color: C.gold, align: 'center', alpha: slA, backdrop: true
             });
           }
@@ -700,12 +698,12 @@
               drawGlowOrb(ctx, cxV + jX, baseYV - jY, 7.2, C.gold, 1.15);
 
               if (pCalm1D > 0.45) {
-                drawTextClean(ctx, '静摩擦锁零 ✓', cxV, baseYV + 60, {
+                drawTextClean(ctx, 'KKT 次微分锁零 ✓', cxV, baseYV + 60, {
                   size: 12.5, color: C.emerald, align: 'center', alpha: act2Alpha * seg(pCalm1D, 0.45, 0.9), backdrop: true
                 });
               }
             } else {
-              // Crisis breakout! Marble catapults up the RIGHT V-slope with crimson wake + ImpactFlash!
+              // Crisis breakout! Optimum moves onto right branch with crimson wake + ImpactFlash!
               var bU = 0.78 * pLaunch1D;
               var bX = cxV + bU * spanXV;
               var bY = baseYV - (vSlope * bU) * maxHV;
@@ -723,8 +721,8 @@
               fireFlash(ctx, cxV, baseYV, 40, pAct2Break, '#ef4444', 10);
               drawGlowOrb(ctx, bX, bY, 7.5, C.red, 1.25);
 
-              drawTextClean(ctx, '冲破锁零！', cxV, baseYV + 60, {
-                size: 12.8, color: C.red, align: 'center', alpha: act2Alpha * seg(pLaunch1D, 0.12, 0.60), backdrop: true
+              drawTextClean(ctx, '突破次微分阈值！', cxV, baseYV + 60, {
+                size: 12.6, color: C.red, align: 'center', alpha: act2Alpha * seg(pLaunch1D, 0.12, 0.60), backdrop: true
               });
             }
           } else {
@@ -938,8 +936,8 @@
             var pCalm2D = easeInOutCubic(seg(p, 0.50, 0.55));
             var pCrisis2D = easeInOutCubic(seg(p, 0.58, 0.64));
 
-            drawMathClean(ctx, '$\\|g\\|_2 \\le \\rho = 0.05$', 360, 22, {
-              size: 13.5, color: C.gold, align: 'center', alpha: act3OnlyA
+            drawMathClean(ctx, '$0 \\in g + \\partial(\\rho\\|x\\|_2) \\;\\leftrightarrow\\; \\|g\\|_2 \\le 0.05$', 360, 22, {
+              size: 13.0, color: C.gold, align: 'center', alpha: act3OnlyA
             });
 
             var p2NoteA = act3OnlyA * easeOutCubic(seg(p, 0.53, 0.58));
@@ -1359,27 +1357,27 @@
           // Act 4: Linearization Bridge -> Act 5: Grand Unification + SOCP End-Game Formula
           // -----------------------------------------------------------------
           if (pLinearBridge > 0.02) {
-            drawTextClean(ctx, '线性化桥梁', 432, 92, {
+            drawTextClean(ctx, '上镜图线性化（Lorentz 锥）', 432, 92, {
               size: 12, color: C.gold, align: 'left', alpha: pLinearBridge
             });
             drawMathClean(ctx, '$\\rho\\sqrt{x_1^2 + x_2^2} \\;\\Rightarrow\\; \\rho\\,t_1$', 432, 126, {
               size: 13.2, color: C.cyan, align: 'left', alpha: pLinearBridge
             });
-            drawMathClean(ctx, '$\\sqrt{x_{\\text{fut}}^2 + x_{\\text{put}}^2} \\le t_1$', 432, 166, {
-              size: 13.2, color: C.text, align: 'left', alpha: pLinearBridge
+            drawMathClean(ctx, '$(x_{\\text{fut}}, x_{\\text{put}}, t_1) \\in \\mathcal{Q}^3$', 432, 166, {
+              size: 13.0, color: C.text, align: 'left', alpha: pLinearBridge
             });
-            drawMathClean(ctx, '半径 $r = t_1$ 逐层托举成锥', 432, 206, {
+            drawMathClean(ctx, '水平截面半径 $r = t_1$', 432, 206, {
               size: 11.5, color: C.muted, align: 'left', alpha: pLinearBridge * seg(pConeLoft, 0.15, 0.55)
             });
           }
 
           if (pVSlice > 0.30) {
-            drawTextClean(ctx, '纵切面 = Act 2 一维尖角 V 字', 432, 114, {
+            drawTextClean(ctx, '纵切面 = Act 2 一维不可微折线', 432, 114, {
               size: 12.2, color: C.gold, align: 'left', alpha: seg(pVSlice, 0.30, 0.85)
             });
           }
           if (pHorizAha > 0.25) {
-            drawTextClean(ctx, '横截面 = Act 3 二维静摩擦圆盘', 432, 146, {
+            drawTextClean(ctx, '横截面 = Act 3 二维对偶范数球', 432, 146, {
               size: 12.2, color: C.cyan, align: 'left', alpha: seg(pHorizAha, 0.25, 0.85)
             });
           }
