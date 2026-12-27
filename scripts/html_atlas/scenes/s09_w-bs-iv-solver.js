@@ -283,28 +283,241 @@
     var state = root.createStudioStage(el, {
       title: '反解隐含波动率',
       height: 430,
-      duration: 12.0,
+      duration: 16.0,
       draw: function (ctx, W, H, t, p, stage) {
         // Dark slate background
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, W, H);
 
+        // =====================================================================
+        // ACT 0 (p = 0.00..0.24): Crisp Forward vs Inverse Concept Definition
+        // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.24
+        // =====================================================================
+        if (p < 0.24) {
+          if (p < 0.08) {
+            stage.setSubtitle('正向 BS 定价：已知波动率 $\\sigma$ 与合约参数 $(S,K,\\tau,r_f)$，代入公式直接算出理论价 $P_{\\text{BS}}$。');
+          } else if (p < 0.15) {
+            stage.setSubtitle('反解隐含波动率：市场先给出真实报价 $P_{\\text{mkt}}$，需要反向求解市场隐含的波动率 $\\sigma_{\\text{IV}}$。');
+          } else {
+            stage.setSubtitle('因 Vega 恒正 $\\mathcal{V} = \\partial P_{\\text{BS}}/\\partial \\sigma > 0$，定价曲线严格单调递增，保证反解 $\\sigma_{\\text{IV}}$ 唯一存在。');
+          }
+
+          var act0Exit = 1 - easeOutCubic(seg(p, 0.212, 0.239));
+          if (act0Exit <= 0.005) return;
+
+          var boxW = Math.min(640, Math.max(300, W - 44));
+          var xL = Math.max(22, (W - boxW) * 0.5);
+          var xR = xL + boxW;
+
+          ctx.save();
+          ctx.globalAlpha = act0Exit;
+
+          // --- Row 1: Forward BS Pricing (visible from p = 0.00, settles by 0.05) ---
+          var r1In = lerp(0.55, 1.0, easeOutCubic(seg(p, 0.00, 0.045)));
+          var r1Arr = lerp(0.25, 1.0, easeOutCubic(seg(p, 0.00, 0.065)));
+          var y1 = 104;
+          if (r1In > 0.01) {
+            var a1 = act0Exit * r1In;
+            drawTag(ctx, '正向定价', xL, y1 - 28, {
+              size: 11, color: C.put, align: 'left', alpha: r1In
+            });
+            drawMathSafe(ctx, '(S,\\;K,\\;\\tau,\\;r_f,\\;\\sigma)', xL, y1, {
+              size: 14.5, color: C.text, align: 'left', baseline: 'middle', alpha: r1In
+            });
+
+            var arr1Start = xL + 178;
+            var arr1End = xL + 318;
+            var arr1Cur = lerp(arr1Start, arr1End, r1Arr);
+            ctx.save();
+            ctx.globalAlpha = a1;
+            ctx.strokeStyle = C.put;
+            ctx.lineWidth = 2.0;
+            ctx.shadowColor = 'rgba(192,132,252,0.55)';
+            ctx.shadowBlur = 7;
+            ctx.beginPath();
+            ctx.moveTo(arr1Start, y1);
+            ctx.lineTo(arr1Cur, y1);
+            ctx.stroke();
+            ctx.restore();
+            if (arr1Cur - arr1Start > 10) {
+              drawArrowHead(ctx, arr1Start, y1, arr1Cur, y1, 7.5, C.put, r1In);
+            }
+            drawTag(ctx, 'BS 公式', (arr1Start + arr1End) * 0.5, y1 - 15, {
+              size: 11, color: C.put, align: 'center', alpha: r1Arr
+            });
+
+            var res1A = easeOutCubic(seg(p, 0.045, 0.09));
+            if (res1A > 0.01) {
+              drawMathSafe(ctx, 'P_{\\text{BS}}', xL + 334, y1, {
+                size: 15.5, color: C.put, align: 'left', baseline: 'middle', weight: 'bold', alpha: res1A
+              });
+              drawTag(ctx, '已知波动率求理论价', xL + 388, y1, {
+                size: 12, color: C.title, align: 'left', weight: 'normal', alpha: res1A
+              });
+            }
+          }
+
+          // Subtle horizontal hairline divider 1
+          var div1A = easeOutCubic(seg(p, 0.055, 0.10));
+          if (div1A > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act0Exit * div1A * 0.16;
+            ctx.strokeStyle = C.text;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(xL, 162);
+            ctx.lineTo(xR, 162);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // --- Row 2: Inverse IV Problem (p = 0.07..0.15) ---
+          var r2In = easeOutCubic(seg(p, 0.07, 0.12));
+          var r2Arr = easeOutCubic(seg(p, 0.085, 0.145));
+          var y2 = 222;
+          if (r2In > 0.01) {
+            var a2 = act0Exit * r2In;
+            drawTag(ctx, '反解隐含波动率', xL, y2 - 28, {
+              size: 11, color: C.spot, align: 'left', alpha: r2In
+            });
+            drawMathSafe(ctx, '(S,\\;K,\\;\\tau,\\;r_f,\\;P_{\\text{mkt}})', xL, y2, {
+              size: 14.5, color: C.text, align: 'left', baseline: 'middle', alpha: r2In
+            });
+
+            var arr2Start = xL + 206;
+            var arr2End = xL + 318;
+            var arr2Cur = lerp(arr2Start, arr2End, r2Arr);
+            ctx.save();
+            ctx.globalAlpha = a2;
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 2.0;
+            ctx.shadowColor = 'rgba(247,183,49,0.55)';
+            ctx.shadowBlur = 7;
+            ctx.beginPath();
+            ctx.moveTo(arr2Start, y2);
+            ctx.lineTo(arr2Cur, y2);
+            ctx.stroke();
+            ctx.restore();
+            if (arr2Cur - arr2Start > 10) {
+              drawArrowHead(ctx, arr2Start, y2, arr2Cur, y2, 7.5, C.spot, r2In);
+            }
+            drawTag(ctx, '单调反解', (arr2Start + arr2End) * 0.5, y2 - 15, {
+              size: 11, color: C.spot, align: 'center', alpha: r2Arr
+            });
+
+            var res2A = easeOutCubic(seg(p, 0.115, 0.16));
+            if (res2A > 0.01) {
+              drawMathSafe(ctx, '\\sigma_{\\text{IV}}', xL + 334, y2, {
+                size: 15.5, color: C.spot, align: 'left', baseline: 'middle', weight: 'bold', alpha: res2A
+              });
+              drawTag(ctx, '由市场价反推隐含波动率', xL + 388, y2, {
+                size: 12, color: C.title, align: 'left', weight: 'normal', alpha: res2A
+              });
+            }
+          }
+
+          // Subtle horizontal hairline divider 2
+          var div2A = easeOutCubic(seg(p, 0.13, 0.17));
+          if (div2A > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act0Exit * div2A * 0.16;
+            ctx.strokeStyle = C.text;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(xL, 280);
+            ctx.lineTo(xR, 280);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // --- Row 3: Monotonicity Guarantee + Mini Rising Curve (p = 0.14..0.21) ---
+          var r3In = easeOutCubic(seg(p, 0.135, 0.195));
+          var y3 = 342;
+          if (r3In > 0.01) {
+            // Tiny open-axis rising curve glyph (no card/box!)
+            var gX0 = xL + 4;
+            var gW = 74;
+            var gBot = y3 + 22;
+            var gTop = y3 - 26;
+            ctx.save();
+            ctx.globalAlpha = act0Exit * r3In;
+            ctx.strokeStyle = C.axis;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(gX0, gTop);
+            ctx.lineTo(gX0, gBot);
+            ctx.lineTo(gX0 + gW, gBot);
+            ctx.stroke();
+
+            // Monotonic rising curve inside mini axes
+            ctx.strokeStyle = C.put;
+            ctx.lineWidth = 2.2;
+            ctx.shadowColor = 'rgba(192,132,252,0.50)';
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            var gSteps = 24;
+            var gLim = Math.max(2, Math.floor(gSteps * r3In));
+            for (var gi = 0; gi <= gLim; gi++) {
+              var u = gi / gSteps;
+              var gxM = gX0 + u * gW;
+              var gyM = gBot - (0.06 + 0.88 * Math.pow(u, 0.92)) * (gBot - gTop);
+              if (gi === 0) ctx.moveTo(gxM, gyM); else ctx.lineTo(gxM, gyM);
+            }
+            ctx.stroke();
+
+            // Upward slope arrow accent at midpoint
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = C.fut;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(gX0 + gW * 0.34, gBot - (gBot - gTop) * 0.36);
+            ctx.lineTo(gX0 + gW * 0.68, gBot - (gBot - gTop) * 0.68);
+            ctx.stroke();
+            ctx.restore();
+
+            drawMathSafe(ctx, '\\mathcal{V} = \\frac{\\partial P_{\\text{BS}}}{\\partial \\sigma} > 0', xL + 104, y3, {
+              size: 14.5, color: C.fut, align: 'left', baseline: 'middle', weight: 'bold', alpha: r3In
+            });
+            drawTag(ctx, '严格单调递增', xL + 278, y3, {
+              size: 12.5, color: C.text, align: 'left', alpha: r3In
+            });
+            drawMathSafe(ctx, '\\Rightarrow', xL + 366, y3, {
+              size: 13.5, color: C.muted, align: 'left', baseline: 'middle', alpha: r3In
+            });
+            drawTag(ctx, '解唯一存在 ✓', xL + 392, y3, {
+              size: 12.5, color: C.down, align: 'left', weight: 'bold', alpha: r3In
+            });
+          }
+
+          ctx.restore();
+          return;
+        }
+
+        // =====================================================================
+        // MAIN ANIMATION (remapped cleanly to p = 0.24..1.00 -> pm = 0.00..1.00)
+        // =====================================================================
+        var pm = seg(p, 0.24, 1.00);
+        var mainIn = easeOutCubic(seg(p, 0.24, 0.268));
+
         // Narrative subtitles synchronized with physical beats
-        if (p < 0.22) {
+        if (pm < 0.22) {
           stage.setSubtitle('因 $\\mathcal{V}_P = \\partial P/\\partial\\sigma > 0$，$P_{\\text{BS}}(\\sigma)$ 严格单调递增；市场报价 $P_{\\text{mkt}} = 0.0790$ 从纵轴水平射向曲线。');
-        } else if (p < 0.50) {
+        } else if (pm < 0.50) {
           stage.setSubtitle('第一步「二分卡尺」：$[a,b]$ 从 $[1\\%, 100\\%]$ 逐次折半夹逼，稳健锁死解区间但线性收敛较慢。');
-        } else if (p < 0.76) {
+        } else if (pm < 0.76) {
           stage.setSubtitle('第二步「牛顿切线」：从 $\\sigma_0 = 62\\%$ 沿斜率 $\\mathcal{V}_P(\\sigma_0)$ 向左下发射切线直击 $P_{\\text{mkt}}$，极速二次收敛至 $\\sigma_{\\text{IV}} = 20.00\\%$。');
         } else {
           stage.setSubtitle('左上暴跌冲击引爆买保需求：期权报价跃升至 $' + P_PANIC.toFixed(4) + '$，将 $\\sigma_{\\text{IV}}$ 瞬间推向右方恐慌高位 $' + (SIG_PANIC * 100).toFixed(2) + '\\%$！');
         }
 
-        // Fixed zoom = 1.0 coordinate frame: full axes ALWAYS visible from t = 0
+        ctx.save();
+        ctx.globalAlpha = mainIn;
+
+        // Fixed zoom = 1.0 coordinate frame: full axes ALWAYS visible inside [14, W-14] x [14, H-14]
         var pL = 62;
-        var pR = 30;
-        var pT = 32;
-        var pB = 48;
+        var pR = 34;
+        var pT = 38;
+        var pB = 50;
         var pw = Math.max(240, W - pL - pR);
         var ph = Math.max(200, H - pT - pB);
         var xRight = pL + pw;
@@ -375,17 +588,17 @@
         ctx.stroke();
         ctx.restore();
 
-        // Axis labels (minimal micro-tags + drawMath)
+        // Axis labels (minimal micro-tags + drawMath, strictly inside [14, W-14] x [14, H-14])
         drawMathSafe(ctx, 'P_{\\text{BS}}(\\sigma)', pL + 4, pT - 13, {
           size: 12, color: C.put, align: 'left', weight: 'bold'
         });
         drawTag(ctx, '价格', pL + 56, pT - 13, {
           size: 10.5, color: C.title, align: 'left', weight: 'normal'
         });
-        drawMathSafe(ctx, '\\sigma', xRight + 10, yBot + 1, {
+        drawMathSafe(ctx, '\\sigma', xRight + 8, yBot + 1, {
           size: 12, color: C.text, align: 'left', weight: 'bold'
         });
-        drawTag(ctx, '波动率', pL + pw * 0.5, H - 11, {
+        drawTag(ctx, '波动率', pL + pw * 0.5, H - 22, {
           size: 10.5, color: C.muted, align: 'center', weight: 'normal'
         });
 
@@ -398,9 +611,9 @@
         var kW = Math.min(212, pw * 0.34);
         var kH = 74;
 
-        var panicBeat = seg(p, 0.76, 0.90);
+        var panicBeat = seg(pm, 0.76, 0.90);
         var panicEase = easeInOutCubic(panicBeat);
-        var crashReveal = seg(p, 0.75, 0.84);
+        var crashReveal = seg(pm, 0.75, 0.84);
         var crashBars = TOTAL_MINI_BARS - CALM_MINI_BARS;
         var visCount = CALM_MINI_BARS + Math.round(crashReveal * crashBars);
         var activeCandles = MINI_SERIES.slice(0, visCount);
@@ -421,7 +634,7 @@
         });
         if (panicBeat > 0.08) {
           drawTag(ctx, '恐慌暴跌', kX + kW - 2, kY - 6, {
-            size: 10, color: C.up, align: 'right', alpha: easeOutCubic(seg(p, 0.76, 0.83))
+            size: 10, color: C.up, align: 'right', alpha: easeOutCubic(seg(pm, 0.76, 0.83))
           });
         } else {
           drawTag(ctx, '盘面平稳', kX + kW - 2, kY - 6, {
@@ -449,7 +662,7 @@
         // ---------------------------------------------------------------------
         // 3. Monotonic BS Curve P_BS(sigma) — Draws smoothly in Beat 1, persists
         // ---------------------------------------------------------------------
-        var curveProg = p < 0.02 ? lerp(0.18, 0.30, p / 0.02) : lerp(0.30, 1.0, easeOutCubic(seg(p, 0.02, 0.16)));
+        var curveProg = pm < 0.02 ? lerp(0.18, 0.30, pm / 0.02) : lerp(0.30, 1.0, easeOutCubic(seg(pm, 0.02, 0.16)));
         var maxIdx = Math.max(2, Math.floor(CURVE_N * curveProg));
 
         ctx.save();
@@ -481,7 +694,7 @@
         }
 
         // Strict monotonicity micro-math near top-right of curve
-        var monoAlpha = easeOutCubic(seg(p, 0.10, 0.20));
+        var monoAlpha = easeOutCubic(seg(pm, 0.10, 0.20));
         if (monoAlpha > 0.01) {
           var mxPos = mapX(0.76);
           var myPos = mapY(bsPutVega(S, K, TAU, R, 0.76).price) - 24;
@@ -491,8 +704,8 @@
         }
 
         // Brief forward pricing arrow pulse (sigma -> P) in early Beat 1
-        if (p >= 0.05 && p < 0.22) {
-          var fwdA = seg(p, 0.05, 0.11) * (1 - seg(p, 0.16, 0.22));
+        if (pm >= 0.05 && pm < 0.22) {
+          var fwdA = seg(pm, 0.05, 0.11) * (1 - seg(pm, 0.16, 0.22));
           if (fwdA > 0.02) {
             var sFwd = 0.55;
             var pFwd = bsPutVega(S, K, TAU, R, sFwd).price;
@@ -519,7 +732,7 @@
         // ---------------------------------------------------------------------
         // 4. Glowing Target Price Beam P_mkt Shooting Horizontally from Y-Axis
         // ---------------------------------------------------------------------
-        var beamShoot = easeOutCubic(seg(p, 0.12, 0.21));
+        var beamShoot = easeOutCubic(seg(pm, 0.12, 0.21));
         var curTargetP = lerp(P_CALM, P_PANIC, panicEase);
         var curTargetSig = lerp(SIG_CALM, SIG_PANIC, panicEase);
         var beamY = mapY(curTargetP);
@@ -608,15 +821,15 @@
         }
 
         // ---------------------------------------------------------------------
-        // 5. Beat 2 (p = 0.22 -> 0.49): Physical Bisection Caliper [a, b]
-        //    Fades out cleanly BEFORE Newton-Raphson begins at p = 0.50
+        // 5. Beat 2 (pm = 0.22 -> 0.49): Physical Bisection Caliper [a, b]
+        //    Fades out cleanly BEFORE Newton-Raphson begins at pm = 0.50
         // ---------------------------------------------------------------------
-        var bisectFadeIn = easeOutCubic(seg(p, 0.22, 0.26));
-        var bisectFadeOut = p >= 0.45 ? (1 - easeOutCubic(seg(p, 0.45, 0.495))) : 1.0;
+        var bisectFadeIn = easeOutCubic(seg(pm, 0.22, 0.26));
+        var bisectFadeOut = pm >= 0.45 ? (1 - easeOutCubic(seg(pm, 0.45, 0.495))) : 1.0;
         var bisectAlpha = bisectFadeIn * bisectFadeOut;
 
-        if (bisectAlpha > 0.01 && p >= 0.22 && p < 0.495) {
-          var bProg = seg(p, 0.23, 0.45);
+        if (bisectAlpha > 0.01 && pm >= 0.22 && pm < 0.495) {
+          var bProg = seg(pm, 0.23, 0.45);
           var totalSteps = BISECT_STEPS.length; // 4 crisp pinches
           var stepF = bProg * totalSteps;
           var sIdx = Math.min(totalSteps - 1, Math.floor(stepF));
@@ -673,7 +886,7 @@
           drawMathSafe(ctx, 'b', xB - 4, railY - 13, { size: 11, color: C.ivory, align: 'right', alpha: bisectAlpha });
 
           // Active midpoint test probe (visible during active bisection beat)
-          if (p < 0.51) {
+          if (pm < 0.51) {
             var probeA = easeOutCubic(seg(localF, 0.04, 0.25)) * (1 - seg(localF, 0.82, 0.98));
             if (probeA > 0.02) {
               var mCol = st.high ? C.up : C.down;
@@ -724,21 +937,21 @@
         }
 
         // ---------------------------------------------------------------------
-        // 6. Beat 3 (p = 0.50 -> 0.76): True Newton-Raphson Tangent Rays
+        // 6. Beat 3 (pm = 0.50 -> 0.76): True Newton-Raphson Tangent Rays
         //    Starts ON the curve at (sigma_0 = 62%, P_BS(62%) = 0.2517), shoots
         //    down-left along exact slope V_P = dP/dsigma to P_mkt = 0.0790 at
         //    sigma_1 = 19.88%, then steps vertically to curve & locks 20.00%!
         // ---------------------------------------------------------------------
-        var newtonFadeOut = p >= 0.76 ? (1 - easeOutCubic(seg(p, 0.76, 0.82))) : 1.0;
-        if (p >= 0.50 && newtonFadeOut > 0.01) {
-          var nProg = seg(p, 0.50, 0.73);
+        var newtonFadeOut = pm >= 0.76 ? (1 - easeOutCubic(seg(pm, 0.76, 0.82))) : 1.0;
+        if (pm >= 0.50 && newtonFadeOut > 0.01) {
+          var nProg = seg(pm, 0.50, 0.73);
           var beamCalmY = mapY(P_CALM);
 
           ctx.save();
           ctx.globalAlpha = newtonFadeOut;
 
           // Clean Newton update formula in lower-right open space (zero curve overlap)
-          var eqAlpha = easeOutCubic(seg(p, 0.50, 0.54)) * newtonFadeOut;
+          var eqAlpha = easeOutCubic(seg(pm, 0.50, 0.54)) * newtonFadeOut;
           drawMathSafe(ctx, '\\sigma_{k+1} = \\sigma_k - \\frac{P(\\sigma_k) - P_{\\text{mkt}}}{\\mathcal{V}_P(\\sigma_k)}', xRight - 6, yBot - 22, {
             size: 12, color: C.fut, align: 'right', alpha: eqAlpha
           });
@@ -912,7 +1125,7 @@
         // ---------------------------------------------------------------------
         // 7. Locked Solution Point & Vertical Drop to X-Axis (Beat 3 End + Beat 4 Panic Shift)
         // ---------------------------------------------------------------------
-        var lockAlpha = easeOutCubic(seg(p, 0.70, 0.76));
+        var lockAlpha = easeOutCubic(seg(pm, 0.70, 0.76));
         if (lockAlpha > 0.01) {
           var solX = mapX(curTargetSig);
           var solY = mapY(curTargetP);
@@ -979,7 +1192,7 @@
         // 8. Beat 4 Physical Shock Linkage: Crash Candle -> Y-Axis P_mkt Spike -> Rightward IV Shoot
         // ---------------------------------------------------------------------
         if (panicBeat > 0.04) {
-          var shockA = easeOutCubic(seg(p, 0.77, 0.85));
+          var shockA = easeOutCubic(seg(pm, 0.77, 0.85));
           // Source point at bottom of the plunge candle in the 28-bar mini TV K-line strip
           var srcX = kX + ((PLUNGE_BAR_IDX + 0.5) / TOTAL_MINI_BARS) * kW;
           var srcY = kY + kH - 4;
@@ -1048,6 +1261,8 @@
             });
           }
         }
+
+        ctx.restore();
       }
     });
 

@@ -1,7 +1,11 @@
 /**
  * Scene 41 Studio (#w-qlike-cliff) — QLIKE 不对称悬崖
- * ANTI-PPT Connected Geometry Standard (zoom = 1.0, full axes from t = 0):
- *   1) Left/Main zone: Asymmetric QLIKE cliff f(r) = r - ln(r) - 1 on log-r axis
+ * ANTI-PPT Connected Geometry Standard (zoom = 1.0, duration = 15.0s):
+ *   0) Act 0 (p = 0.00..0.24): Clean open-canvas definition of Variance Ratio
+ *      r = sigma_real^2 / sigma_hat^2 (r < 1 over-forecast, r = 1 exact, r > 1 under-forecast)
+ *      and Diebold-Mariano significance metric DM = d_bar / SE_HAC(d) (DM < -1.96).
+ *      Strictly alpha = 0 for p >= 0.24 (zero ghosting into Main Acts).
+ *   1) Left/Main zone (p = 0.24..1.00): Asymmetric QLIKE cliff f(r) = r - ln(r) - 1 on log-r axis
  *      (r = sigma_real^2 / sigma_hat^2) with an animated glowing probe sliding along
  *      r = 0.5 (0.193) -> r = 0.67 (0.0721) -> r = 1.0 (0) -> r = 2.0 (0.3069)
  *      -> r = 4.0 (1.6137, 22.4x) -> r = 10.0 (6.697 cliff!).
@@ -1163,17 +1167,288 @@
       }
     }
 
+    function drawAct0Definitions(ctx, p) {
+      // Strict alpha = 0 at p >= 0.24 so ZERO ghosting into Main Acts
+      if (p >= 0.24) return;
+      var fadeOut = 1 - easeInOutCubic(seg(p, 0.21, 0.24));
+      var actAlpha = clamp01(fadeOut);
+      if (actAlpha <= 0.001) return;
+
+      var railReveal = 0.35 + 0.65 * easeOutCubic(seg(p, 0.00, 0.09));
+      var dmReveal = easeOutCubic(seg(p, 0.05, 0.13));
+      var dmSlide = easeInOutCubic(seg(p, 0.09, 0.18));
+
+      ctx.save();
+      ctx.globalAlpha = actAlpha;
+
+      // --- Part 1: Variance Ratio r = sigma_real^2 / sigma_hat^2 on crisp open ratio rail ---
+      drawMathSafe(ctx, '$r = \\sigma_{\\text{real}}^2 / \\hat{\\sigma}^2$', W * 0.5, 50, {
+        size: 16,
+        color: C.ivory,
+        weight: 'bold',
+        align: 'center',
+        baseline: 'middle'
+      });
+
+      var railL = 78;
+      var railR = 662;
+      var railMid = W * 0.5; // 370
+      var railY = 120;
+      var halfSpan = (railMid - railL) * railReveal;
+
+      // Cool cyan left span (r < 1) & fiery coral right span (r > 1)
+      ctx.save();
+      var leftGrad = ctx.createLinearGradient(railL, railY, railMid, railY);
+      leftGrad.addColorStop(0, 'rgba(56,189,248,0.32)');
+      leftGrad.addColorStop(1, 'rgba(56,189,248,0.88)');
+      ctx.strokeStyle = leftGrad;
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(railMid - halfSpan, railY);
+      ctx.lineTo(railMid, railY);
+      ctx.stroke();
+
+      var rightGrad = ctx.createLinearGradient(railMid, railY, railR, railY);
+      rightGrad.addColorStop(0, 'rgba(247,183,49,0.88)');
+      rightGrad.addColorStop(0.45, 'rgba(251,146,60,0.92)');
+      rightGrad.addColorStop(1, 'rgba(239,83,80,0.96)');
+      ctx.strokeStyle = rightGrad;
+      ctx.lineWidth = 4.2;
+      ctx.beginPath();
+      ctx.moveTo(railMid, railY);
+      ctx.lineTo(railMid + halfSpan, railY);
+      ctx.stroke();
+
+      // Arrowheads at left/right tips of the open ratio rail
+      if (railReveal > 0.5) {
+        var arrA = clamp01((railReveal - 0.5) / 0.5);
+        ctx.globalAlpha = actAlpha * arrA;
+        ctx.fillStyle = C.over;
+        ctx.beginPath();
+        ctx.moveTo(railMid - halfSpan - 6, railY);
+        ctx.lineTo(railMid - halfSpan + 3, railY - 5);
+        ctx.lineTo(railMid - halfSpan + 3, railY + 5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = C.cliff;
+        ctx.beginPath();
+        ctx.moveTo(railMid + halfSpan + 6, railY);
+        ctx.lineTo(railMid + halfSpan - 3, railY - 5);
+        ctx.lineTo(railMid + halfSpan - 3, railY + 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Golden anchor orb at r = 1
+      drawGlowingNode(ctx, railMid, railY, 6.2, C.exact, 2.6);
+
+      // Left / Center / Right semantic regions (spaced 156px apart, zero boxes)
+      var leftX = 214;
+      var rightX = 526;
+
+      drawMathSafe(ctx, '$r < 1$', leftX, railY - 25, {
+        size: 13.5,
+        color: C.over,
+        weight: 'bold',
+        align: 'center',
+        baseline: 'middle'
+      });
+      drawTag(ctx, '高估波动率 · 保守安全', leftX, railY + 28, {
+        size: 11.5,
+        weight: '700',
+        color: '#7dd3fc',
+        align: 'center'
+      });
+      drawMathSafe(ctx, '$\\hat{\\sigma}^2 > \\sigma_{\\text{real}}^2$', leftX, railY + 52, {
+        size: 11,
+        color: C.muted,
+        align: 'center',
+        baseline: 'middle'
+      });
+
+      drawMathSafe(ctx, '$r = 1$', railMid, railY - 25, {
+        size: 13.5,
+        color: C.exact,
+        weight: 'bold',
+        align: 'center',
+        baseline: 'middle'
+      });
+      drawTag(ctx, '精确预测 · 零损失', railMid, railY + 28, {
+        size: 11.5,
+        weight: '700',
+        color: C.exact,
+        align: 'center'
+      });
+      drawMathSafe(ctx, '$f(1) = 0$', railMid, railY + 52, {
+        size: 11,
+        color: '#fde68a',
+        align: 'center',
+        baseline: 'middle'
+      });
+
+      drawMathSafe(ctx, '$r > 1$', rightX, railY - 25, {
+        size: 13.5,
+        color: C.cliff,
+        weight: 'bold',
+        align: 'center',
+        baseline: 'middle'
+      });
+      drawTag(ctx, '低估波动率 · 尾部缺口!', rightX, railY + 28, {
+        size: 11.5,
+        weight: '700',
+        color: '#fca5a5',
+        align: 'center'
+      });
+      drawMathSafe(ctx, '$\\hat{\\sigma}^2 < \\sigma_{\\text{real}}^2$', rightX, railY + 52, {
+        size: 11,
+        color: C.muted,
+        align: 'center',
+        baseline: 'middle'
+      });
+
+      // Subtle hairline horizon separator (NOT a box)
+      ctx.save();
+      ctx.globalAlpha = actAlpha * dmReveal * 0.22;
+      ctx.strokeStyle = C.muted;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(96, 206);
+      ctx.lineTo(W - 96, 206);
+      ctx.stroke();
+      ctx.restore();
+
+      // --- Part 2: Diebold-Mariano significance metric ---
+      if (dmReveal > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = actAlpha * dmReveal;
+
+        // Left side: exact DM formula & daily loss difference d_t
+        var dmFormulaX = 228;
+        drawMathSafe(ctx, '$\\text{DM} = \\bar{d} / \\text{SE}_{\\text{HAC}}(d)$', dmFormulaX, 250, {
+          size: 14,
+          color: C.ivory,
+          weight: 'bold',
+          align: 'center',
+          baseline: 'middle'
+        });
+        drawMathSafe(ctx, '$d_t = \\text{QLIKE}_{\\text{model}} - \\text{QLIKE}_{\\text{bench}}$', dmFormulaX, 286, {
+          size: 11.5,
+          color: C.muted,
+          align: 'center',
+          baseline: 'middle'
+        });
+
+        // Right side: open mini DM threshold track (-3 .. +1) showing DM < -1.96 rejection zone
+        var tL = 434;
+        var tR = 648;
+        var tY = 266;
+        function mapMiniDm(z) {
+          return tL + ((clamp(z, -3.0, 1.0) + 3.0) / 4.0) * (tR - tL);
+        }
+        var xCrit0 = mapMiniDm(-1.96);
+        var xZero0 = mapMiniDm(0.0);
+        var zNow = lerp(0.0, -2.06, dmSlide);
+        var xDot0 = mapMiniDm(zNow);
+
+        // Teal rejection zone left of -1.96
+        ctx.fillStyle = 'rgba(38,166,154,0.20)';
+        ctx.fillRect(tL, tY - 10, xCrit0 - tL, 20);
+
+        // Spine
+        ctx.strokeStyle = C.axis;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(tL, tY);
+        ctx.lineTo(tR, tY);
+        ctx.stroke();
+
+        // Active teal travel bar
+        ctx.strokeStyle = zNow <= -1.96 ? '#5eead4' : C.exact;
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.moveTo(xZero0, tY);
+        ctx.lineTo(xDot0, tY);
+        ctx.stroke();
+
+        // Dashed -1.96 threshold line
+        ctx.setLineDash([3, 2.5]);
+        ctx.strokeStyle = 'rgba(248,250,252,0.82)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(xCrit0, tY - 15);
+        ctx.lineTo(xCrit0, tY + 15);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Zero tick
+        ctx.strokeStyle = C.muted;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(xZero0, tY - 6);
+        ctx.lineTo(xZero0, tY + 6);
+        ctx.stroke();
+
+        drawGlowingNode(ctx, xDot0, tY, 5.0, zNow <= -1.96 ? '#5eead4' : C.exact, 2.3);
+
+        drawMathSafe(ctx, '$-1.96$', xCrit0, tY + 25, {
+          size: 10.5,
+          color: C.ivory,
+          align: 'center',
+          baseline: 'middle'
+        });
+        drawMathSafe(ctx, '$0$', xZero0, tY + 25, {
+          size: 10.5,
+          color: C.muted,
+          align: 'center',
+          baseline: 'middle'
+        });
+        drawTag(ctx, '5% 显著区', (tL + xCrit0) * 0.5, tY - 22, {
+          size: 10,
+          weight: '700',
+          color: '#5eead4',
+          align: 'center'
+        });
+
+        // Bottom unified takeaway line (clean borderless math + tag)
+        drawMathSafe(ctx, '$\\text{DM} < -1.96$', W * 0.5 - 66, 346, {
+          size: 13,
+          color: '#5eead4',
+          weight: 'bold',
+          align: 'right',
+          baseline: 'middle'
+        });
+        drawTag(ctx, '5% 统计显著占优', W * 0.5 - 52, 346, {
+          size: 12,
+          weight: '700',
+          color: C.text,
+          align: 'left'
+        });
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
     return root.createStudioStage(el, {
       title: 'QLIKE 不对称悬崖',
       height: H,
-      duration: 10.5,
+      duration: 15.0,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        if (p < 0.32) {
+        var act0End = 0.24;
+        var pm = clamp01((p - act0End) / (1 - act0End));
+
+        if (p < act0End) {
+          st.setSubtitle('核心概念：方差比 $r = \\sigma_{\\text{real}}^2 / \\hat{\\sigma}^2$（$r<1$ 高估保守，$r=1$ 精准，$r>1$ 低估危险）与 $\\text{DM} = \\bar{d} / \\text{SE}_{\\text{HAC}}(d)$ 检验（$\\text{DM} < -1.96$ 显著占优）。');
+        } else if (pm < 0.32) {
           st.setSubtitle('QLIKE 损失 $f(r) = r - \\ln r - 1$（$r = \\sigma_{\\text{real}}^2 / \\hat{\\sigma}^2$）：高估缓坡轻罚（$0.193$、$0.0721$），$r=1$ 精准零损失。');
-        } else if (p < 0.68) {
+        } else if (pm < 0.68) {
           st.setSubtitle('低估波动率触发指数悬崖：$r=4$ 暴罚 $1.6137$（$22.4\\times$），$r=10$ 飙升至 $6.697$，惩罚脉冲直击 Bolt-Tiny！');
         } else {
           st.setSubtitle('规避低估悬崖带来显著收益：LoRA 平均 QLIKE $0.591$ 优于 Bolt-Tiny $0.648$（$\\text{DM} = -2.06,\\; p = 0.039$）。');
@@ -1184,20 +1459,33 @@
           : { apply: function () {}, reset: function () {} };
         cam.apply(ctx);
 
-        // 1. Full axes & ticks visible from t = 0
-        drawLeftAxes(ctx);
+        if (p < act0End) {
+          // Act 0 (0.00..0.24): Crisp opening definition beat (strict alpha=0 for p >= 0.24)
+          drawAct0Definitions(ctx, p);
+        } else {
+          // Remapped Main Animation (0.24..1.00 -> pm in 0.00..1.00)
+          var mainFade = 0.35 + 0.65 * easeOutCubic(seg(p, act0End, act0End + 0.03));
+          var tMain = Math.max(0, t - act0End * 15.0);
+          ctx.save();
+          ctx.globalAlpha = mainFade;
 
-        // 2. Asymmetric QLIKE cliff curve
-        drawQlikeCurve(ctx, p);
+          // 1. Full axes & ticks visible immediately upon entering Main Act
+          drawLeftAxes(ctx);
 
-        // 3. Milestone callouts (0.193, 0.0721, 0, 0.3069, 1.6137, 6.697)
-        drawMilestoneCallouts(ctx, p);
+          // 2. Asymmetric QLIKE cliff curve
+          drawQlikeCurve(ctx, pm);
 
-        // 4. Animated glowing probe sliding along the curve
-        var probe = drawAnimatedProbe(ctx, p, t);
+          // 3. Milestone callouts (0.0721, f(1)=0, 0.3069, 1.6137, 6.697)
+          drawMilestoneCallouts(ctx, pm);
 
-        // 5. Connected physical penalty pulses -> LoRA vs Zero-Shot bars & live DM gauge
-        drawConnectedRightZone(ctx, p, t, probe);
+          // 4. Animated glowing probe sliding along the curve
+          var probe = drawAnimatedProbe(ctx, pm, tMain);
+
+          // 5. Connected physical penalty pulses -> Bolt-Tiny vs LoRA bars & live DM gauge
+          drawConnectedRightZone(ctx, pm, tMain, probe);
+
+          ctx.restore();
+        }
 
         cam.reset(ctx);
       }

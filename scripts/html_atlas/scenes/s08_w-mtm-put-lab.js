@@ -296,6 +296,291 @@
     ctx.restore();
   }
 
+  function drawAct0Definition(ctx, p0, t) {
+    // Crisp entrance (0..0.28), long steady display (0.28..0.88), clean fade-out (0.88..1.00)
+    var fadeOut = 1.0 - easeOutCubic(seg(p0, 0.88, 1.00));
+    if (fadeOut <= 0.005) return;
+
+    var pAxis = easeOutCubic(seg(p0, 0.00, 0.16));
+    var pKink = easeOutCubic(seg(p0, 0.06, 0.26));
+    var pSlope = easeOutCubic(seg(p0, 0.18, 0.36));
+    var pTerm1 = easeOutCubic(seg(p0, 0.02, 0.18));
+    var pTerm2 = easeOutCubic(seg(p0, 0.10, 0.26));
+    var pTerm3 = easeOutCubic(seg(p0, 0.18, 0.34));
+
+    ctx.save();
+    ctx.globalAlpha *= fadeOut;
+
+    // -------------------------------------------------------------------------
+    // Left Open-Axis Geometry: European Put Kink & Smooth Tangent Slope
+    // -------------------------------------------------------------------------
+    var A = { x: 64, y: 58, w: 320, h: 292 };
+    var S_LO = 2.34, S_HI = 3.12;
+    var Y_LO = -0.18, Y_HI = 0.40;
+
+    function ax(sVal) {
+      return A.x + ((sVal - S_LO) / (S_HI - S_LO)) * A.w;
+    }
+    function ay(v) {
+      return A.y + A.h - ((v - Y_LO) / (Y_HI - Y_LO)) * A.h;
+    }
+
+    var xK = ax(K);
+    var xBE = ax(BE);
+    var yZero = ay(0);
+    var yFl = ay(-P0);
+
+    // Subtle horizontal grid & zero line
+    ctx.save();
+    ctx.globalAlpha *= pAxis;
+    var yTicks = [-0.08, 0.00, 0.16, 0.32];
+    for (var yi = 0; yi < yTicks.length; yi++) {
+      var yv = yTicks[yi];
+      var gy = ay(yv);
+      var isZ = Math.abs(yv) < 1e-4;
+      var isFl = Math.abs(yv + 0.08) < 1e-4;
+      ctx.strokeStyle = isZ ? 'rgba(248, 250, 252, 0.32)' : C.grid;
+      ctx.lineWidth = isZ ? 1.2 : 1;
+      ctx.beginPath();
+      ctx.moveTo(A.x, gy);
+      ctx.lineTo(A.x + A.w, gy);
+      ctx.stroke();
+
+      var yStr = isZ ? '0.00' : ((yv > 0 ? '+' : '') + yv.toFixed(2));
+      drawTag(ctx, yStr, A.x - 8, gy, {
+        size: 10,
+        color: isFl ? C.put : (isZ ? C.text : C.muted),
+        align: 'right',
+        mono: true,
+        weight: (isFl || isZ) ? 'bold' : 'normal'
+      });
+    }
+
+    // Strike vertical dashed guide at K = 2.80
+    ctx.save();
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.42)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(xK, A.y);
+    ctx.lineTo(xK, A.y + A.h);
+    ctx.stroke();
+    ctx.restore();
+
+    // Open L-frame axes (zero card/box)
+    ctx.strokeStyle = C.axis;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(A.x, A.y);
+    ctx.lineTo(A.x, A.y + A.h);
+    ctx.lineTo(A.x + A.w, A.y + A.h);
+    ctx.stroke();
+
+    // Axis symbols & X ticks (strictly inside [14, 706] x [14, 416])
+    drawMathSafe(ctx, '\\Pi_T', A.x, A.y - 16, {
+      size: 12.5, color: C.text, align: 'left', baseline: 'middle', weight: 'bold'
+    });
+    drawMathSafe(ctx, 'S_T', A.x + A.w + 8, A.y + A.h, {
+      size: 12, color: C.text, align: 'left', baseline: 'middle'
+    });
+    drawTag(ctx, '2.40', ax(2.40), A.y + A.h + 15, {
+      size: 10, color: C.muted, align: 'center', mono: true, weight: 'normal'
+    });
+    drawMathSafe(ctx, 'K = 2.80', xK, A.y + A.h + 15, {
+      size: 10.5, color: C.put, align: 'center', baseline: 'middle', weight: 'bold'
+    });
+    drawTag(ctx, '3.05', ax(3.05), A.y + A.h + 15, {
+      size: 10, color: C.muted, align: 'center', mono: true, weight: 'normal'
+    });
+    ctx.restore();
+
+    // Bounded max-loss cushion (-P_0) on right of K
+    if (pKink > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= pKink;
+      ctx.fillStyle = 'rgba(192, 132, 252, 0.11)';
+      ctx.fillRect(xK, yZero, A.x + A.w - xK, yFl - yZero);
+
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.26)';
+      ctx.lineWidth = 1;
+      for (var hx = xK + 5; hx < A.x + A.w - 4; hx += 12) {
+        ctx.beginPath();
+        ctx.moveTo(hx, yFl + 1);
+        ctx.lineTo(hx - 6, yFl + 8);
+        ctx.stroke();
+      }
+
+      // Expiry kink payoff line: max(K - S_T, 0) - P_0 (drawn left-to-right)
+      var sEndDraw = lerp(2.38, 3.10, pKink);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.30)';
+      ctx.lineWidth = 6.0;
+      ctx.beginPath();
+      ctx.moveTo(ax(2.38), ay((K - 2.38) - P0));
+      if (sEndDraw <= K) {
+        ctx.lineTo(ax(sEndDraw), ay((K - sEndDraw) - P0));
+      } else {
+        ctx.lineTo(xK, yFl);
+        ctx.lineTo(ax(sEndDraw), yFl);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = C.put;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(ax(2.38), ay((K - 2.38) - P0));
+      if (sEndDraw <= K) {
+        ctx.lineTo(ax(sEndDraw), ay((K - sEndDraw) - P0));
+      } else {
+        ctx.lineTo(xK, yFl);
+        ctx.lineTo(ax(sEndDraw), yFl);
+      }
+      ctx.stroke();
+
+      // Kink hinge pin at (K, -P_0)
+      if (sEndDraw >= K - 0.01) {
+        ctx.fillStyle = C.bg;
+        ctx.strokeStyle = C.putHi;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.arc(xK, yFl, 4.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Clean -P_0 label tucked in open space inside right floor band
+        drawMathSafe(ctx, '-P_0 = -0.08', A.x + A.w - 4, (yZero + yFl) * 0.5, {
+          size: 10, color: C.putHi, align: 'right', baseline: 'middle', weight: 'bold'
+        });
+      }
+
+      // Breakeven marker dot at (K - P_0, 0)
+      if (sEndDraw >= BE) {
+        ctx.fillStyle = C.spot;
+        ctx.beginPath();
+        ctx.arc(xBE, yZero, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+        drawMathSafe(ctx, 'K - P_0', xBE - 8, yZero + 15, {
+          size: 10, color: C.spot, align: 'right', baseline: 'middle'
+        });
+      }
+      ctx.restore();
+    }
+
+    // Smooth BS MTM curve + live golden tangent bar illustrating Delta_P in [-1, 0]
+    if (pSlope > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= pSlope;
+      ctx.beginPath();
+      ctx.rect(A.x, A.y, A.w, A.h);
+      ctx.clip();
+
+      ctx.strokeStyle = 'rgba(233, 213, 255, 0.42)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (var ci = 0; ci <= 72; ci++) {
+        var sc = lerp(S_LO, S_HI, ci / 72);
+        var pc = bsPut(sc, K, R, VOL, TAU).price - P0;
+        if (ci === 0) ctx.moveTo(ax(sc), ay(pc));
+        else ctx.lineTo(ax(sc), ay(pc));
+      }
+      ctx.stroke();
+
+      // Gentle tangent probe around S = 2.66 (cleanly in mid-upper curve, clear of K & BE)
+      var probeWave = Math.sin(clamp01((p0 - 0.30) / 0.58) * Math.PI);
+      var sProbe = lerp(2.74, 2.58, probeWave * 0.65 + 0.25);
+      var gProbe = bsPut(sProbe, K, R, VOL, TAU);
+      var pxP = ax(sProbe);
+      var pyP = ay(gProbe.price - P0);
+      var scY = A.h / (Y_HI - Y_LO);
+      var scX = A.w / (S_HI - S_LO);
+      var pxSl = -gProbe.delta * (scY / scX);
+      var halfT = 32;
+      var nrm = Math.sqrt(1 + pxSl * pxSl);
+      var dxT = halfT / nrm;
+      var dyT = (halfT * pxSl) / nrm;
+
+      ctx.strokeStyle = C.spot;
+      ctx.lineWidth = 2.2;
+      ctx.shadowColor = 'rgba(247, 183, 49, 0.55)';
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+      ctx.moveTo(pxP - dxT, pyP - dyT);
+      ctx.lineTo(pxP + dxT, pyP + dyT);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.fillStyle = C.spot;
+      ctx.strokeStyle = C.ivory;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(pxP, pyP, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Crisp tangent slope callout in open upper-right of Left Pane (clear of curves)
+      ctx.save();
+      ctx.globalAlpha *= pSlope;
+      drawMathSafe(ctx, '\\Delta_P = ' + gProbe.delta.toFixed(2), Math.min(A.x + A.w - 4, pxP + 16), Math.max(A.y + 16, pyP - 18), {
+        size: 11, color: C.spot, align: 'left', baseline: 'middle', weight: 'bold'
+      });
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // Right Side: 3 Clean Open Term Definitions (ZERO PPT boxes/cards, ZERO banner)
+    // -------------------------------------------------------------------------
+    var rx = 424;
+
+    // Term 1: Strike K & Upfront Premium P_0
+    if (pTerm1 > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= pTerm1;
+      ctx.fillStyle = C.put;
+      ctx.fillRect(rx, 74, 3, 46);
+      drawMathSafe(ctx, 'K = 2.80,\\quad P_0 = 0.08', rx + 13, 86, {
+        size: 14, color: C.putHi, align: 'left', baseline: 'middle', weight: 'bold'
+      });
+      drawTag(ctx, '行权价与期权权利金（亏损封顶）', rx + 13, 111, {
+        size: 11.5, color: C.title, align: 'left', weight: 'normal'
+      });
+      ctx.restore();
+    }
+
+    // Term 2: Expiry Net Payoff Formula
+    if (pTerm2 > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= pTerm2;
+      ctx.fillStyle = C.up;
+      ctx.fillRect(rx, 174, 3, 48);
+      drawMathSafe(ctx, '\\Pi_T = \\max(K - S_T, 0) - P_0', rx + 13, 187, {
+        size: 14, color: C.put, align: 'left', baseline: 'middle', weight: 'bold'
+      });
+      drawMathSafe(ctx, '\\text{到期净损益：跌破 } K \\text{ 赔付，上涨止损 } -P_0', rx + 13, 213, {
+        size: 11, color: C.title, align: 'left', baseline: 'middle'
+      });
+      ctx.restore();
+    }
+
+    // Term 3: Price Sensitivity Slope Delta_P
+    if (pTerm3 > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= pTerm3;
+      ctx.fillStyle = C.spot;
+      ctx.fillRect(rx, 276, 3, 54);
+      drawMathSafe(ctx, '\\Delta_P = \\frac{\\partial P}{\\partial S} \\in [-1, 0]', rx + 13, 293, {
+        size: 14, color: C.spot, align: 'left', baseline: 'middle', weight: 'bold'
+      });
+      drawTag(ctx, '价格一阶敏感度（保护线切线斜率）', rx + 13, 323, {
+        size: 11.5, color: C.title, align: 'left', weight: 'normal'
+      });
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
   root.SCENE_STUDIO['w-mtm-put-lab'] = function (el) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
@@ -313,20 +598,27 @@
     var state = root.createStudioStage(el, {
       title: '会弯的保护线',
       height: 430,
-      duration: 11.0,
+      duration: 15.0,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
+        var ACT0_END = 0.24;
+
         // Documentary subtitles (zero backticks, clean KaTeX inline math)
-        if (p < 0.28) {
-          st.setSubtitle('510050 冲高至 $3.04$ 时，认沽期权稳稳停在最大亏损底线 $-P_0 = -0.08$，拒绝像期货空头那样无限失血。');
-        } else if (p < 0.50) {
-          st.setSubtitle('K 线向下击穿行权价 $K = 2.80$ 触发枢纽铰链：弯折杆开始蓄力向上翘起，斜率 $|\\Delta_P|$ 加速变陡。');
-        } else if (p < 0.72) {
-          st.setSubtitle('标的下穿损益平衡点 $K - P_0 = 2.72$ 点燃零轴火花：认沽头寸正式跨过保费成本进入净盈利区！');
+        if (p < ACT0_END) {
+          st.setSubtitle('欧式认沽期权：行权价 $K = 2.80$、权利金 $P_0 = 0.08$，到期净损益 $\\Pi_T = \\max(K - S_T, 0) - P_0$，一阶敏感度 $\\Delta_P = \\partial P / \\partial S \\in [-1, 0]$。');
         } else {
-          st.setSubtitle('暴跌至 $2.40$ 时，曲棍球棒 $\\max(K-S,0)-P_0$ 强力弹射至 $+0.32$，展现「上封顶、下加速」的非对称凸性。');
+          var pSub = clamp01((p - ACT0_END) / (1.0 - ACT0_END));
+          if (pSub < 0.28) {
+            st.setSubtitle('510050 冲高至 $3.04$ 时，认沽期权稳稳停在最大亏损底线 $-P_0 = -0.08$，拒绝像期货空头那样无限失血。');
+          } else if (pSub < 0.50) {
+            st.setSubtitle('K 线向下击穿行权价 $K = 2.80$ 触发枢纽铰链：弯折杆开始蓄力向上翘起，斜率 $|\\Delta_P|$ 加速变陡。');
+          } else if (pSub < 0.72) {
+            st.setSubtitle('标的下穿损益平衡点 $K - P_0 = 2.72$ 点燃零轴火花：认沽头寸正式跨过保费成本进入净盈利区！');
+          } else {
+            st.setSubtitle('暴跌至 $2.40$ 时，曲棍球棒 $\\max(K-S,0)-P_0$ 强力弹射至 $+0.32$，展现「上封顶、下加速」的非对称凸性。');
+          }
         }
 
         var cam = null;
@@ -341,9 +633,26 @@
           ctx.translate(-WORLD_W * 0.5, -WORLD_H * 0.5);
         }
 
-        // Map progress p -> live candle index (10 tight bars visible at p = 0, bottoms at 2.40 by p = 0.90)
+        // Act 0 (p = 0.00..0.24): Clean European Put Contract Definition Beat
+        // Strictly alpha = 0 for p >= 0.24 -> ZERO ghosting into Beats 1-4!
+        if (p < ACT0_END) {
+          drawAct0Definition(ctx, p / ACT0_END, t);
+          if (cam) cam.reset(ctx);
+          else ctx.restore();
+          return;
+        }
+
+        // Remap main animation cleanly onto pMain in [0, 1] for p in [0.24, 1.00]
+        var pMain = clamp01((p - ACT0_END) / (1.0 - ACT0_END));
+        var tMain = pMain * 11.0;
+        var mainFadeIn = easeOutCubic(seg(p, ACT0_END, ACT0_END + 0.03));
+
+        ctx.save();
+        ctx.globalAlpha *= mainFadeIn;
+
+        // Map progress pMain -> live candle index (10 tight bars visible at start, bottoms at 2.40 by pMain = 0.90)
         var totalBars = CANDLES_510050.length;
-        var fIdx = lerp(9.0, totalBars - 1, clamp01(p / 0.92));
+        var fIdx = lerp(9.0, totalBars - 1, clamp01(pMain / 0.92));
         var sample = samplePriceAt(CANDLES_510050, fIdx);
         var curS = sample.price;
         var liveCandles = buildLiveCandles(CANDLES_510050, fIdx);
@@ -358,15 +667,15 @@
         var futPnl = K - curS;                               // linear short futures
 
         // Dynamic physical spring recoil as S plunges across K = 2.80
-        var breachAge = seg(p, 0.36, 0.62);
+        var breachAge = seg(pMain, 0.36, 0.62);
         var springFlex = isBelowK
           ? Math.sin(breachAge * Math.PI * 3.0) * Math.exp(-breachAge * 2.8) * 0.022
           : 0;
 
-        // Breakeven crossing spark intensity (peaks when S crosses BE = 2.72 around p = 0.54)
+        // Breakeven crossing spark intensity (peaks when S crosses BE = 2.72 around pMain = 0.54)
         var distBE = Math.abs(curS - BE);
         var passedBE = curS <= BE + 0.006;
-        var sparkPhase = seg(p, 0.51, 0.68);
+        var sparkPhase = seg(pMain, 0.51, 0.68);
         var sparkHot = clamp01(1.0 - distBE / 0.065);
         var sparkIntensity = passedBE
           ? Math.max(sparkHot, (1 - sparkPhase) * 0.85, 0.28)
@@ -477,7 +786,7 @@
         });
 
         // Glowing horizontal Strike K = 2.80 threshold line slicing across entire Top Pane
-        var kGlowPulse = isBelowK ? (0.75 + 0.25 * Math.sin(t * 6.0)) : 0.45;
+        var kGlowPulse = isBelowK ? (0.75 + 0.25 * Math.sin(tMain * 6.0)) : 0.45;
         ctx.save();
         ctx.strokeStyle = 'rgba(192, 132, 252, ' + (0.28 + 0.24 * kGlowPulse).toFixed(3) + ')';
         ctx.lineWidth = 5.5;
@@ -834,7 +1143,7 @@
         var puckX = x2(curS);
         var puckY = y2(hockeyPnl);
         var mtmY = y2(mtmPnl);
-        var tetherAlpha = 1.0 - easeOutCubic(seg(p, 0.82, 0.89));
+        var tetherAlpha = 1.0 - easeOutCubic(seg(pMain, 0.82, 0.89));
 
         if (tetherAlpha > 0.01) {
           var gateX = clamp((tipX1 + puckX) * 0.5, 290, 470);
@@ -867,7 +1176,7 @@
           ctx.setLineDash([]);
 
           // Animated energy photon gliding smoothly along Segment A -> Segment B
-          var pulseU = (t * 0.85) % 1;
+          var pulseU = (tMain * 0.85) % 1;
           var pxT, pyT, uSeg, invSeg;
           if (pulseU < 0.5) {
             uSeg = pulseU * 2;
@@ -1008,6 +1317,8 @@
         ctx.fill();
         ctx.stroke();
         ctx.restore();
+
+        ctx.restore(); // end mainFadeIn
 
         if (cam) {
           cam.reset(ctx);
