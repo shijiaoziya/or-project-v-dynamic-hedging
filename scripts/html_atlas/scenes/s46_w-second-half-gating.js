@@ -356,8 +356,8 @@
         {
           id: 'ep1_2021q4_neg_corr', short_label: '2021 Q4', start_date: '2021-10-15', end_date: '2021-11-26',
           gate_code: 'GATE_2_CORR_NEG',
-          metrics: { ret_510880_pct: -7.4, ret_510050_pct: -3.21, mdd_510880_pct: -10.93, corr60_min: -0.11, corr60_mean: -0.033, sc_corr_mean: 0.657, tail_z50_mean: -1.95, sig_hat_spot_max_pct: 3.8, sig_hat_50_max_pct: 2.46, g_net_max: 0.0641, x_raw_fut_peak: 0, x_exec_fut_min: 0, x_exec_put_max: 0, active_days: 3, dro_locked_days: 26, alpha_vs_spot_pct: -0.17 },
-          kline_window: buildSynthKline(31, '2021-10-15', '2021-11-26', -7.4, -3.2, 0.0418, 3.8, 2.04, -0.11, 'WALL1')
+          metrics: { ret_510880_pct: -7.4, ret_510050_pct: -3.21, mdd_510880_pct: -10.93, corr60_min: -0.11, corr60_mean: -0.033, sc_corr_mean: 0.657, tail_z50_mean: -1.95, sig_hat_spot_max_pct: 3.8, sig_hat_50_max_pct: 2.46, g_net_max: 0.0641, x_raw_fut_peak: -0.442, x_exec_fut_min: -0.442, x_exec_put_max: 0.371, active_days: 3, hyst_blocked_days: 2, dro_locked_days: 26, alpha_vs_spot_pct: -0.17 },
+          kline_window: buildSynthKline(31, '2021-10-15', '2021-11-26', -7.4, -3.2, 0.0437, 3.8, 2.14, -0.11, 'WALL1')
         },
         {
           id: 'ep2_2022apr_pool_corr', short_label: '2022-04', start_date: '2022-03-23', end_date: '2022-04-29',
@@ -430,14 +430,14 @@
       var j;
 
       if (code === 'GATE_2_CORR_NEG') {
-        var minCorr = Infinity;
+        var bestNovG = -1;
         for (j = 0; j < kwDates.length; j++) {
-          if (kwStates[j] === 'DRO_LOCK' && kwCorr[j] < minCorr) {
-            minCorr = kwCorr[j];
+          if (kwStates[j] === 'DRO_LOCK' && kwDates[j] >= '2021-11-01' && kwG[j] > bestNovG) {
+            bestNovG = kwG[j];
             peakIdx = j;
           }
         }
-        gFire = (kwG[peakIdx] != null && kwG[peakIdx] < rho) ? kwG[peakIdx] : 0.0418;
+        gFire = (bestNovG > 0 && bestNovG < rho) ? bestNovG : 0.0437;
       } else if (code === 'GATE_2_DRO_CORR') {
         var bestAprG = -1;
         for (j = 0; j < kwDates.length; j++) {
@@ -483,13 +483,16 @@
 
       // Unified r notation across all 7 episodes (always 60d K-line correlation r)
       // Presenter-style spoken narration explicitly disambiguating peak-day vs episode-peak/window-mean metrics (§5.3)
-      var corrBadgeExpr, subtitle;
+      var corrBadgeExpr, subtitle, subtitleIntro = null;
       var spotSigMax = Number(m.sig_hat_spot_max_pct) || 5.10;
       var sig50Max = Number(m.sig_hat_50_max_pct) || 13.17;
       var tailMeanAbs = Math.abs(Number(m.tail_z50_mean) || -0.995);
+      var gMaxEp = Number(m.g_net_max) || 0.0641;
+      var activeDaysEp = Number(m.active_days) || 3;
       if (code === 'GATE_2_CORR_NEG') {
         corrBadgeExpr = 'r=' + corrMin.toFixed(2);
-        subtitle = '进入 2021 到 2026 年后半期，对冲激活频率从前半期的 $32.88\\%$ 骤降至 $7.19\\%$，因为期货梯度信号 $\\|g_{\\text{fut}}\\| \\approx \\hat{\\sigma}_{50} \\cdot |\\mathbb{E}[z_{50} \\mid \\text{tail}]|$ 必须连续击穿 $\\rho=0.05$ 与 $\\theta=0.15$ 两道闸门；先看 2021 年四季度煤炭急跌，红利底仓虽回撤 $' + (m.mdd_510880_pct || -10.9).toFixed(1) + '\\%$，但与上证 50 相关性掉到 $' + corrMin.toFixed(2) + '$，峰值梯度仅 $' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，撞上第一道 $\\rho$ 闸门直接锁零。';
+        subtitleIntro = '后半期对冲激活率从 $32.88\\%$ 降至 $7.19\\%$：上证 50 预测波动 $\\hat{\\sigma}_{50}$ 与尾部期望跌幅 $|\\mathbb{E}[z_{50}|\\text{tail}]|$ 乘出的梯度，须先破 $\\rho=0.05$ 闸，再破滞回入场门槛 $\\theta=0.15$。';
+        subtitle = '先看 2021 Q4 煤炭急跌：10 月底梯度一度冲至 $' + gMaxEp.toFixed(4) + '$ 并触发 $' + activeDaysEp + '$ 天对冲，11 月相关性转负至 $' + corrMin.toFixed(2) + '$ 后锁零段峰值仅 $' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$。';
       } else if (code === 'GATE_2_DRO_CORR') {
         corrBadgeExpr = 'r=+' + corrMean.toFixed(2);
         subtitle = '再看 2022 年 4 月急跌：510880 现货波动率段峰虽冲到 $' + spotSigMax.toFixed(2) + '\\%$，但峰值日上证 50 波动率 $\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\%$ 且残差池相关塌至 $' + scCorr.toFixed(3) + '$，梯度 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，仍被 $\\rho$ 闸挡在零仓位。';
@@ -548,6 +551,7 @@
         execFut: execFut,
         execPut: execPut,
         alphaPct: alphaPct,
+        subtitleIntro: subtitleIntro,
         subtitle: subtitle,
         candles: candles,
         c50: Array.isArray(kw.c_50) ? kw.c_50 : [],
@@ -1674,11 +1678,15 @@
 
     var epSubtitles = [];
     for (var sbi = 0; sbi < nEps; sbi++) {
-      epSubtitles.push({
-        p0: EP_BOUNDS[sbi],
-        p1: sbi === nEps - 1 ? 1.01 : EP_BOUNDS[sbi + 1],
-        text: profiles[sbi].subtitle
-      });
+      var pStart = EP_BOUNDS[sbi];
+      var pEnd = sbi === nEps - 1 ? 1.01 : EP_BOUNDS[sbi + 1];
+      if (profiles[sbi].subtitleIntro) {
+        var pMid = (pStart + pEnd) * 0.5;
+        epSubtitles.push({ p0: pStart, p1: pMid, text: profiles[sbi].subtitleIntro });
+        epSubtitles.push({ p0: pMid, p1: pEnd, text: profiles[sbi].subtitle });
+      } else {
+        epSubtitles.push({ p0: pStart, p1: pEnd, text: profiles[sbi].subtitle });
+      }
     }
 
     return root.createStudioStage(el, {
@@ -1765,7 +1773,8 @@
         syncPills(activeEpIdx);
 
         if (st && typeof st.setSubtitle === 'function') {
-          st.setSubtitle(ep.subtitle);
+          var liveSub = (ep.subtitleIntro && localP < 0.50) ? ep.subtitleIntro : ep.subtitle;
+          st.setSubtitle(liveSub);
         }
 
         var cam = typeof root.applyCamera === 'function'

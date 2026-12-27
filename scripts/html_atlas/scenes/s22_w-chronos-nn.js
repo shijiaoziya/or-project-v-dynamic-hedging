@@ -195,7 +195,7 @@
     var SUBTITLES = [
       {
         p0: 0.000, p1: 0.210,
-        text: '进入完整的 Chronos-2 加 LoRA 网络：左侧把过去 $252$ 个交易日的 K 线、$\\text{RV}_5$（末值 $' + endRv.toFixed(2) + '\\%$）切分为时序块 $P_1 \\ldots P_T$，并与 $11$ 路市场协变量一起汇入 $8$ 维嵌入层。'
+        text: '进入完整的 Chronos-2 加 LoRA 网络：左侧把过去 $252$ 个交易日的 K 线与 $\\text{RV}_5$（末值 $' + endRv.toFixed(2) + '\\%$）切成时序块 $P_1 \\ldots P_T$，并连同隐波、偏度、基差等 $11$ 路外部市场协变量一起送入 $8$ 维嵌入层。'
       },
       {
         p0: 0.210, p1: 0.460,
@@ -207,11 +207,11 @@
       },
       {
         p0: 0.650, p1: 0.830,
-        text: '随后特征进入 $8 \\to 14 \\to 8$ 的前馈网络，中间采用 $\\text{GELU}$ 平滑门控激活函数，让微小负信号平滑衰减而不是生硬截断，并由顶部的残差跳跃连接保底。'
+        text: '随后特征进入 $8 \\to 14 \\to 8$ 的前馈网络，中间用 $\\text{GELU}$ 激活函数做平滑非线性门控（按概率平缓放行弱信号而不生硬截断），并由顶部残差跳跃连接把原始特征直通输出端，防止深层训练丢信息。'
       },
       {
         p0: 0.830, p1: 1.010,
-        text: '最后由 $9$ 个分位头直接输出条件分布，上下越界的异常点被 $[0.5\\%,\\,25\\%]$ 虚线护栏挡回，中位数分位点精准锁定在 $q_{0.5} = ' + targetMedian.toFixed(2) + '\\%$。'
+        text: '最后由 $9$ 个分位头输出对数波动率分布并取指数还原，上下越界的异常点被 $[0.5\\%,\\,25\\%]$ 虚线护栏挡回，中位数预测精准锁定在 $e^{q_{0.5}} = ' + targetMedian.toFixed(2) + '\\%$。'
       }
     ];
 
@@ -914,9 +914,9 @@
           }
         }
 
-        // Only q_{0.5} tick on quantile axis
+        // Only e^{q_{0.5}} tick on volatility percentage axis
         var medY = yVolPct(centerBell);
-        dm(ctx, 'q_{0.5}', distL - 10, medY, {
+        dm(ctx, 'e^{q_{0.5}}', distL - 10, medY, {
           size: 11, color: C.gold, weight: 'bold', align: 'right', baseline: 'middle', mathMode: true
         });
 

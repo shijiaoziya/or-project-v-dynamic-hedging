@@ -18,11 +18,11 @@
  *     in parallel with slender trainable low-rank bottleneck matrices A in R^{r x d} and
  *     B in R^{d x r} (<1% trainable), merging at (+) into h = W_0 x + B(Ax).
  *
- * Act 4 (p = 0.76..1.00): Conditional Quantile Head P(Y_{t+5} <= q_alpha | F_t) = alpha
- *   - Final hidden state h_T projects into a left-skewed continuous conditional density
- *     p(y | F_t) sliced into 9 exact CDF-inverted quantiles q_{0.1}..q_{0.9}, sweeping shaded
- *     cumulative probability alpha = 0.50 (median) -> alpha = 0.90 with drawImpactFlash and
- *     closing bridge pill into Scene 22 (s22_w-chronos-nn.js).
+ * Act 4 (p = 0.76..1.00): Conditional Quantile Head P(ln RV_{5,t+5} <= q_alpha | F_t) = alpha
+ *   - Final hidden state h_T projects into a continuous conditional density p(u | F_t) of
+ *     5-day log realized volatility ln RV_{5,t+5}, sliced into 9 exact CDF-inverted quantiles
+ *     q_{0.1}..q_{0.9}, sweeping shaded cumulative probability alpha = 0.50 (median) ->
+ *     alpha = 0.90 with drawImpactFlash and closing bridge pill into Scene 22 (s22_w-chronos-nn.js).
  *
  * Registers: window.SCENE_STUDIO['w-chronos-lora-concepts']
  */
@@ -64,35 +64,35 @@
   var SUBTITLES = [
     {
       p0: 0.00, p1: 0.11,
-      text: '时序数据如何送入 Transformer？将历史收益与波动率序列 $y_{t-L+1}, \\ldots, y_t$ 均匀切分为 $T$ 个互不重叠的时序块 $P_1, \\ldots, P_T$。'
+      text: '怎么把时间序列喂给擅长抓长距离关联的 Transformer 网络？我们先按固定长度，把历史走势 $y_{t-L+1}, \\ldots, y_t$ 切成 $T$ 段不重叠的时间块 $P_1, \\ldots, P_T$。'
     },
     {
       p0: 0.11, p1: 0.24,
-      text: '每个时序块经线性投影 $h_i = W_{\\text{proj}} P_i + b \\in \\mathbb{R}^d$ 映射为连续词元向量，完整保留局部波动形态。'
+      text: '接着把每一块用线性变换 $h_i = W_{\\text{proj}} P_i + b \\in \\mathbb{R}^d$ 编码成一组 $d$ 维数字向量——也就是模型能直接读懂的词元，把这段时间里的波动起伏完整装进去。'
     },
     {
       p0: 0.24, p1: 0.37,
-      text: '自注意力层中，当前查询向量 $Q_t$ 与各历史键向量 $K_j$ 计算缩放点积 $\\frac{Q_t K_j^\\top}{\\sqrt{d_k}}$，经 Softmax 归一化为权重 $\\alpha_{t,j}$。'
+      text: '进入自注意力层，每个词元会拆出三个角色：当前发起提问的查询 $Q_t$、给历史贴标签的键 $K_j$ 和存放内容的值 $V_j$；算点积 $\\frac{Q_t K_j^\\top}{\\sqrt{d_k}}$ 匹配相似度，再经 Softmax 变成权重 $\\alpha_{t,j}$。'
     },
     {
       p0: 0.37, p1: 0.50,
-      text: '历史高波动危机块 $K_2$ 获主导权重 $0.62$（远超平静块 $0.11, 0.08, 0.07$），加权求和 $\\text{Attn}(Q,K,V)=\\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V$ 召回尾部记忆。'
+      text: '你看，当前波动一抬头，模型就会给历史上高波动的危机块 $K_2$ 分出高达 $0.62$ 的权重（远超平静块的 $0.11, 0.08, 0.07$），按 $\\text{Attn}(Q,K,V)=\\text{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V$ 加权汇总，把危机记忆召回当下。'
     },
     {
       p0: 0.50, p1: 0.63,
-      text: '面对有限金融样本，LoRA 冻结 $99\\%+$ 预训练底座矩阵 $W_0 \\in \\mathbb{R}^{d \\times d}$，防止全参微调破坏通用时序先验。'
+      text: '不过金融日频数据就那么几年，直接放开大模型全部参数去重训很容易把通用规律学坏。低秩适配微调 LoRA 的做法，是先把 $99\\%+$ 的原权重 $W_0 \\in \\mathbb{R}^{d \\times d}$ 锁死不动。'
     },
     {
       p0: 0.63, p1: 0.76,
-      text: '旁路仅训练低秩因子 $A \\in \\mathbb{R}^{r \\times d}$ 与 $B \\in \\mathbb{R}^{d \\times r}$（$r = 8 \\ll d$，参数 $< 1\\%$），输出 $h = W_0 x + B(Ax)$ 实现小样本防过拟合。'
+      text: '只在旁边挂两条很窄的可训练低秩矩阵 $A \\in \\mathbb{R}^{r \\times d}$ 和 $B \\in \\mathbb{R}^{d \\times r}$（秩 $r = 8 \\ll d$，参数不到 $1\\%$），算 $h = W_0 x + B(Ax)$，避免小样本死记历史噪声导致过拟合。'
     },
     {
       p0: 0.76, p1: 0.88,
-      text: '输出端由终态表征 $h_T$ 经条件分位数头直接刻画 $5$ 日收益条件密度 $p(y \\mid \\mathcal{F}_t)$，切分为 $9$ 个显式分位点 $q_{0.1}, \\ldots, q_{0.9}$。'
+      text: '末端特征 $h_T$ 最后送进专门输出概率分布的分位数头，直接刻画未来 $5$ 日对数已实现波动率 $\\ln \\text{RV}_{5,t+5}$ 的条件密度 $p(u \\mid \\mathcal{F}_t)$，切出 $q_{0.1}$ 到 $q_{0.9}$ 共 $9$ 个分位点。'
     },
     {
       p0: 0.88, p1: 1.01,
-      text: '各分位点严格满足概率定义 $P(Y_{t+5} \\le q_\\alpha \\mid \\mathcal{F}_t) = \\alpha$（中位数 $0.50$、上尾 $0.90$）；下一幕装配完整 Chronos-2 LoRA 网络。'
+      text: '每个分位点都满足 $P(\\ln \\text{RV}_{5,t+5} \\le q_\\alpha \\mid \\mathcal{F}_t) = \\alpha$，比如 $q_{0.5}$ 是 $50\\%$ 中位数、$q_{0.9}$ 是 $90\\%$ 高波上尾；下一幕我们就把这四个零件装成完整的 Chronos-2 LoRA 网络。'
     }
   ];
 
@@ -1406,11 +1406,11 @@
           }
 
           // Top exact probabilistic definition
-          drawMathBare(ctx, '$P(Y_{t+5} \\le q_\\alpha \\mid \\mathcal{F}_t) = \\alpha$', 452, 32, {
-            size: 14.8, color: C.goldPure, align: 'center', weight: 'bold'
+          drawMathBare(ctx, '$P(\\ln \\text{RV}_{5,t+5} \\le q_\\alpha \\mid \\mathcal{F}_t) = \\alpha$', 452, 32, {
+            size: 14.2, color: C.goldPure, align: 'center', weight: 'bold'
           });
 
-          drawMathBare(ctx, '条件密度 $p(y \\mid \\mathcal{F}_t)$', plotLeft + 10, 74, {
+          drawMathBare(ctx, '条件密度 $p(u \\mid \\mathcal{F}_t)$', plotLeft + 10, 74, {
             size: 11.8, color: C.cyanBright, align: 'left', weight: 'bold'
           });
 
@@ -1496,10 +1496,10 @@
           ctx.stroke();
           ctx.restore();
 
-          // Horizontal return axis Y_{t+5}
+          // Horizontal log-RV5 axis u = ln RV_{5,t+5}
           drawArrow(ctx, plotLeft - 8, plotBaseY, plotRight + 8, plotBaseY, C.axis, 1.4, 7);
-          drawMathBare(ctx, '$Y_{t+5}$', plotRight + 14, plotBaseY, {
-            size: 11.8, color: C.slate, align: 'left', weight: 'bold'
+          drawMathBare(ctx, '$u = \\ln \\text{RV}_{5,t+5}$', plotRight + 4, plotBaseY - 16, {
+            size: 11.4, color: C.slate, align: 'right', weight: 'bold'
           });
 
           // 9 Explicit Quantile Slices q_{0.1} .. q_{0.9} (staggered 2 rows -> ZERO overlap!)

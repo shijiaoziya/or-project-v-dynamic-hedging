@@ -1,14 +1,14 @@
 /**
- * Scene 72 (#w-sec54-five-stage-finale): 五阶段全书研究脉络总闭环（汇报收官幕）
+ * Scene 72 (#w-sec54-five-stage-finale): 五阶段研究框架总览（汇报总结幕）
  * Section 5.4 — 3-Act, 22.0s 3Blue1Brown Presentation Finale
  *
- * 本幕唯一使命：串联五阶段端到端研究闭环，收束 8.2 年全周期与 538 日严格样本外核心成绩单，金色定格收官。
+ * 本幕唯一使命：串联五阶段端到端研究框架，收束 8.2 年全周期与 538 日严格样本外核心成绩单，金色定格总结。
  *
  * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
  *
  * Act 1 (p = 0.00..0.52, 11.4 s): 五阶段全系统串联发光流水线逐站亮起（① 锁仓定价 -> ② Chronos-2/FHS -> ③ DRO-CVaR/滞回 -> ④ 1亿零泄漏盯市 -> ⑤ 8.2年+538日 OOS）
- * Act 2 (p = 0.52..0.84,  7.0 s): 全书最终实证成绩单收束（1.94亿 vs 1.56亿, CAGR +8.73%, MaxDD -17.64%, SR 0.614 / OOS 0.887, PBO 0.3571, DSR 0.6959, ADV 2.86%, 0 违约）
- * Act 3 (p = 0.84..1.00,  3.5 s): 金色收官定格（Project V · 五阶段闭环汇报完毕）
+ * Act 2 (p = 0.52..0.84,  7.0 s): 全片最终实证成绩单收束（1.94亿 vs 1.56亿, CAGR +8.73%, MaxDD -20.31% vs 基准 -23.63%, SR 0.614 / OOS 0.887, PBO 0.3571, DSR 0.6959, ADV 2.86%, 0 违约）
+ * Act 3 (p = 0.84..1.00,  3.5 s): 金色定格总结（Project V · 五阶段研究汇报完毕）
  *
  * Registers: window.SCENE_STUDIO['w-sec54-five-stage-finale']
  */
@@ -44,7 +44,7 @@
   var SUBTITLES = [
     {
       p0: 0.00, p1: 0.18,
-      text: '最后用五阶段全景闭环做个总结：从红利现货锁仓、期权定价与展期摩擦出发，把底层数据误差压到 $10^{-12}$ 以下。'
+      text: '最后用五阶段全景框架做个总结：从红利现货锁仓、期权定价与展期摩擦出发，把跨合约展期收益率误差压到 $10^{-12}$ 以下。'
     },
     {
       p0: 0.18, p1: 0.36,
@@ -52,11 +52,11 @@
     },
     {
       p0: 0.36, p1: 0.52,
-      text: '第四、五阶段经过 1 亿元零泄漏逐日盯市与 8.2 年全周期、538 日严格样本外检验，整条因果链路完整闭环。'
+      text: '第四、五阶段经过 1 亿元零泄漏逐日盯市（资金守恒误差小于 $10^{-10}$）与 8.2 年全周期、538 日严格样本外检验，整条因果链路首尾贯通。'
     },
     {
       p0: 0.52, p1: 0.68,
-      text: '看最终成绩单：期末净值 1.94 亿跑赢基准 1.56 亿（$+24.4\\%$），年化 $+8.73\\%$，最大回撤压低至 $-17.64\\%$。'
+      text: '看最终成绩单：期末净值 1.94 亿跑赢基准 1.56 亿（$+24.4\\%$），年化 $+8.73\\%$，最大回撤较裸现货的 $-23.63\\%$ 压低至 $-20.31\\%$。'
     },
     {
       p0: 0.68, p1: 0.84,
@@ -64,7 +64,7 @@
     },
     {
       p0: 0.84, p1: 1.01,
-      text: '从建模假设到实盘落地环环相扣——Project V 五阶段闭环汇报完毕，感谢聆听！'
+      text: '从建模假设到实盘落地环环相扣——Project V 五阶段研究汇报完毕，感谢聆听！'
     }
   ];
 
@@ -391,7 +391,7 @@
           if (head1A > 0.01) {
             ctx.save();
             ctx.globalAlpha = act1TextOut * head1A;
-            root.drawMath(ctx, 'Project V · 五阶段端到端数学闭环', 390, 48, {
+            root.drawMath(ctx, 'Project V · 五阶段端到端研究框架', 390, 48, {
               size: 15.0, color: C.goldBright, align: 'center', baseline: 'middle'
             });
             ctx.restore();
@@ -465,7 +465,7 @@
             ctx.fill();
 
             drawSoftHalo(ctx, 390, 344, 155, 16, 0.8);
-            root.drawMath(ctx, '严格因果零泄漏 · 全链路数值验真闭环', 390, 344, {
+            root.drawMath(ctx, '严格因果零泄漏 · 全链路数值验真架构', 390, 344, {
               size: 12.2, color: C.goldBright, align: 'center', baseline: 'middle'
             });
 
@@ -476,7 +476,7 @@
         }
 
         // =====================================================================
-        // ACT 2 (p = 0.52..0.84, 7.0 s): 全书最终实证成绩单收束
+        // ACT 2 (p = 0.52..0.84, 7.0 s): 全片最终实证成绩单收束
         // Pure typographic scorecard — ZERO PPT boxes, clean hairlines + comparative bars
         // =====================================================================
         var act2A = easeOutCubic(seg(p, 0.522, 0.555)) * (1 - easeInOutCubic(seg(p, 0.818, 0.840)));
@@ -525,7 +525,7 @@
               size: 10.5, color: C.muted, align: 'left', baseline: 'middle'
             });
 
-            // Right: CAGR +8.73% vs +5.74% AND MaxDD -17.64% vs -23.63%
+            // Right: CAGR +8.73% vs +5.74% AND MaxDD -20.31% vs -23.63%
             // Subtle vertical divider at x = 444
             ctx.strokeStyle = 'rgba(148,163,184,0.20)';
             ctx.lineWidth = 1.0;
@@ -547,7 +547,7 @@
             root.drawMath(ctx, '全周期最大回撤 MaxDD', 474, 156, {
               size: 11.5, color: C.muted, align: 'left', baseline: 'middle'
             });
-            root.drawMath(ctx, '$-17.64\\%$', 474, 184, {
+            root.drawMath(ctx, '$-20.31\\%$', 474, 184, {
               size: 19.5, color: C.emeraldBright, align: 'left', baseline: 'middle', weight: 'bold'
             });
             root.drawMath(ctx, 'vs 基准 $-23.63\\%$', 586, 186, {
@@ -656,7 +656,7 @@
         }
 
         // =====================================================================
-        // ACT 3 (p = 0.84..1.00, 3.5 s): 金色收官定格
+        // ACT 3 (p = 0.84..1.00, 3.5 s): 金色定格总结
         // =====================================================================
         if (p >= 0.842) {
           var finIn = easeOutCubic(seg(p, 0.844, 0.885));
@@ -675,11 +675,11 @@
             root.drawVignettePulse(ctx, WORLD_W, WORLD_H, Math.sin(fFlash * Math.PI) * 0.34, C.gold);
           }
 
-          // Main Finale Heading — Project V · 五阶段闭环汇报完毕
+          // Main Finale Heading — Project V · 五阶段研究汇报完毕
           if (finIn > 0.01) {
             ctx.save();
             ctx.globalAlpha = finIn;
-            root.drawMath(ctx, 'Project V · 五阶段闭环汇报完毕', 390, 246, {
+            root.drawMath(ctx, 'Project V · 五阶段研究汇报完毕', 390, 246, {
               size: 21.0, color: C.goldBright, align: 'center', baseline: 'middle', weight: 'bold'
             });
             ctx.restore();

@@ -81,7 +81,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-sfisf-fvoci-lockin": "政策与会计锁仓：为何现货不能卖",
     "w-dilemma-seesaw": "一亿元的两难",
     "w-etf-treemap": "两只篮子的成分",
-    "w-daily-1500-pipeline": "每日 15:00 全系统闭环流水线",
+    "w-daily-1500-pipeline": "每日 15:00 全系统盘后决策流水线",
     "w-exdiv-tr": "除息日的假暴跌",
     "w-logret-add": "对数收益可相加",
     "w-short-basis-drift": "做空与基差漂移",
@@ -106,7 +106,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-engines-covariates": "三引擎与 11 协变量",
     "w-walkforward-timeline-oos": "9 折滚动微调与 538 日零泄漏样本外",
     "w-q9-vs-s300": "9 个分位点不够用",
-    "w-t5-norm-wash": "事前标尺防洗白",
+    "w-t5-norm-wash": "事前标尺防稀释",
     "w-fhs-pipeline-6scen": "六情景生成管线",
     "w-deep-itm-iv": "深度实值的波动率",
     "w-bs-repricing-matrix": "情景变成矩阵",
@@ -140,7 +140,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-two-asset-synergy-ih-if": "双工具分工与 IH 胜过 IF 的实证",
     "w-plateau-capacity": "参数高原与容量",
     "w-vrp-cost-stress": "VRP 溢价自适应替代与双倍成本压测",
-    "w-sec54-five-stage-finale": "全书收官：五阶段研究闭环与核心成绩单",
+    "w-sec54-five-stage-finale": "全片总结：五阶段研究框架与核心成绩单",
 }
 
 

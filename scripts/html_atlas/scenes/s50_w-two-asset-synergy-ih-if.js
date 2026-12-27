@@ -56,11 +56,11 @@
     },
     {
       p0: 0.33, p1: 0.49,
-      text: '再看做空期货必须承担的贴水成本：逐月累计 27 个样本外月份，IH 除分红季外贴水极浅，而 IF 持续向下累积失血。'
+      text: '再看做空期货的贴水成本：逐月累计 27 个样本外月份，IH 除分红季外贴水极浅，IF 却持续向下失血。'
     },
     {
       p0: 0.49, p1: 0.65,
-      text: '月均贴水拖累对比一目了然：IH 仅 $-0.16\\%/\\text{月}$，IF 高达 $-0.32\\%/\\text{月}$，空头持仓成本整整相差 $2.0\\times$。'
+      text: '月均贴水拖累差距悬殊：IH 仅 $-0.16\\%/\\text{月}$，IF 却高达 $-0.32\\%/\\text{月}$，空头持仓成本整整相差 $2.0\\times$。'
     },
     {
       p0: 0.65, p1: 0.83,
@@ -68,7 +68,7 @@
     },
     {
       p0: 0.83, p1: 1.01,
-      text: '单期基准样本外实证给出定案：三组最大回撤均在 $-21\\%$ 左右，但单工具 IH 配平值认沽夏普 $0.133$ 完胜 IF 的 $0.119$ 与混用池的 $0.083$。'
+      text: '在控制变量、剥离滞回的单期期货对照实证中：三组回撤均在 $-21\\%$ 左右，但单用 IH 配平值认沽的样本外夏普 $0.133$ 仍高于 IF 的 $0.119$ 与混用池的 $0.083$。'
     }
   ];
 
@@ -929,7 +929,7 @@
           // -------------------------------------------------------------------
           // Left Top (x = 46..368, y = 56..218): IH vs IF Collinearity Scatter
           // -------------------------------------------------------------------
-          var sCx = 148, sCy = 138, sHalf = 66;
+          var sCx = 148, sCy = 152, sHalf = 58;
           var sMaxRet = 2.2;
           function sxRet(r) { return sCx + (clamp(r, -sMaxRet, sMaxRet) / sMaxRet) * sHalf; }
           function syRet(r) { return sCy - (clamp(r, -sMaxRet, sMaxRet) / sMaxRet) * sHalf; }
@@ -956,7 +956,7 @@
           setDashSafe(ctx, []);
 
           drawTag(ctx, 'IH', sCx + sHalf + 6, sCy, { size: 9.8, color: C.cyanBright, mono: true, weight: '700' });
-          drawTag(ctx, 'IF', sCx, sCy - sHalf - 10, { size: 9.8, color: C.orangeBright, align: 'center', mono: true, weight: '700' });
+          drawTag(ctx, 'IF', sCx, sCy - sHalf - 11, { size: 9.8, color: C.orangeBright, align: 'center', mono: true, weight: '700' });
 
           // Scatter points animating in
           var pScat = easeOutCubic(seg(p, 0.665, 0.745));
@@ -1138,13 +1138,26 @@
             }
 
             if (uSR > 0.4) {
-              dm(ctx, '$' + sObj.oosSharpe.toFixed(3) + '$', cx3, topY - 14, {
-                size: bi === 0 ? 13.5 : (bi === 2 ? 13.5 : 12),
-                color: bi === 0 ? C.cyanBright : sObj.bright,
-                align: 'center',
-                weight: 'bold',
-                alpha: seg(uSR, 0.4, 0.9)
-              });
+              var lblAlpha = seg(uSR, 0.4, 0.9);
+              if (bi === 1) {
+                // Place IF+Put value (0.119) cleanly inside the bar so the cyan 0.133 reference line never intersects it
+                drawSoftHalo(ctx, cx3, topY + 18, 24, 11, 0.86 * lblAlpha);
+                dm(ctx, '$' + sObj.oosSharpe.toFixed(3) + '$', cx3, topY + 18, {
+                  size: 12,
+                  color: C.orangeBright,
+                  align: 'center',
+                  weight: 'bold',
+                  alpha: lblAlpha
+                });
+              } else {
+                dm(ctx, '$' + sObj.oosSharpe.toFixed(3) + '$', cx3, topY - 14, {
+                  size: 13.5,
+                  color: bi === 0 ? C.cyanBright : sObj.bright,
+                  align: 'center',
+                  weight: 'bold',
+                  alpha: lblAlpha
+                });
+              }
             }
 
             drawTag(ctx, sObj.shortLabel, cx3, rB + 16, {

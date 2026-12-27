@@ -9,7 +9,7 @@
  *   - Act 2 (0.44..1.00): Full-screen 4 Market Regimes (2018 熊市, 2020 疫情, 21-23 结构,
  *                         24-26 慢牛) appearing one-by-one with strictly 1 lit regime at a
  *                         time (inactive dimmed to 0.14), climaxing on the 2020 疫情 spotlight
- *                         with the drawdown bar physically compressing in half (-17.05% -> -9.28%)
+ *                         with the drawdown bar physically compressing in half (-17.13% -> -9.38%)
  *                         and ONE headline callout: VSS = +0.63%.
  *
  * Registers: window.SCENE_STUDIO['w-ablation-vss-regimes']
@@ -48,7 +48,7 @@
   // Verified 4-Regime cumulative returns & max drawdowns (study_guide.md §5.3 + screenplay)
   var REGIMES = [
     { yearMath: '2018', tag: '熊市', sRet: -15.24, sDd: -23.63, mRet: -11.41, mDd: -20.31, a: 0.44, b: 0.475, litEnd: 0.51 },
-    { yearMath: '2020', tag: '疫情', sRet: 0.42, sDd: -17.05, mRet: 14.29, mDd: -9.28, a: 0.51, b: 0.54, litEnd: 0.585 },
+    { yearMath: '2020', tag: '疫情', sRet: 0.42, sDd: -17.13, mRet: 13.47, mDd: -9.38, a: 0.51, b: 0.54, litEnd: 0.585 },
     { yearMath: '21\\text{-}23', tag: '结构', sRet: 10.04, sDd: -11.10, mRet: 11.26, mDd: -11.10, a: 0.585, b: 0.615, litEnd: 0.655 },
     { yearMath: '24\\text{-}26', tag: '慢牛', sRet: 28.07, sDd: -13.61, mRet: 31.32, mDd: -13.61, a: 0.655, b: 0.685, litEnd: 0.73 }
   ];
@@ -512,7 +512,7 @@
       // 1) Drawdown bars below 0% axis
       var sDdH = Math.abs(rg.sDd) * scaleR * pCol;
       var rawMDdPct = Math.abs(rg.mDd);
-      // In 2020 climax, physically animate the Model drawdown compressing in half: -17.05% -> -9.28%
+      // In 2020 climax, physically animate the Model drawdown compressing in half: -17.13% -> -9.38%
       var animMDdPct = (isCovid && p >= 0.73)
         ? lerp(Math.abs(rg.sDd), rawMDdPct, pShrinkDd)
         : (isCovid ? Math.abs(rg.sDd) : rawMDdPct);
@@ -522,7 +522,7 @@
       ctx.fillStyle = 'rgba(38,166,154,0.28)';
       ctx.fillRect(sX, rZero, barW, sDdH);
 
-      // In 2020 climax, show dashed ghost footprint of original -17.05% drawdown on Model bar
+      // In 2020 climax, show dashed ghost footprint of original -17.13% drawdown on Model bar
       if (isCovid && isClimax && pShrinkDd > 0.02) {
         var fullDdH = Math.abs(rg.sDd) * scaleR;
         ctx.save();
@@ -548,7 +548,7 @@
         ctx.stroke();
       }
 
-      // Upward physical compression arrow + `-9.28%` & `回撤减半` cleanly OUTSIDE the dashed box to the right!
+      // Upward physical compression arrow + `-9.38%` & `回撤减半` cleanly OUTSIDE the dashed box to the right!
       if (isCovid && isClimax && pShrinkDd > 0.08) {
         var fullBotY = rZero + Math.abs(rg.sDd) * scaleR;
         var curBotY = rZero + mDdH;
@@ -572,8 +572,8 @@
 
           if (pClimaxBadge > 0.02) {
             ctx.globalAlpha *= pClimaxBadge;
-            // `-9.28%` aligned with the compressed bar tip, strictly clear right of dashed box (`x = arrowX + 7 = 358`)
-            drawMathSafe(ctx, '-9.28\\%', arrowX + 7, curBotY, {
+            // `-9.38%` aligned with the compressed bar tip, strictly clear right of dashed box (`x = arrowX + 7 = 358`)
+            drawMathSafe(ctx, '-9.38\\%', arrowX + 7, curBotY, {
               size: 11,
               color: C.down,
               align: 'left',
@@ -635,7 +635,7 @@
         ctx.globalAlpha *= lockA;
 
         if (rg.mRet >= 0) {
-          // ALWAYS keep the bar's own return (`+14.29%` on 2020!) cleanly above the white Model bar
+          // ALWAYS keep the bar's own return (`+13.47%` on 2020!) cleanly above the white Model bar
           drawMathPill(ctx, '+' + rg.mRet.toFixed(2) + '\\%', mX + barW * 0.5, rZero - mRetH - 16, {
             size: isCovid && isClimax ? 12.5 : 11.5,
             color: C.model,
@@ -690,15 +690,15 @@
     var SUBTITLES = [
       {
         p0: 0.00, p1: 0.42,
-        text: '我们先看逐步叠加模块的消融阶梯：裸现货全样本夏普是 $0.412$，纯点期望基准因为抹平了左尾直接锁零，加上分布鲁棒 DRO 提到 $0.461$，再叠上两期前瞻与滞回带跃升到 $0.614$，严格样本外更达到 $0.887$。'
+        text: '把各模块逐层叠加到消融阶梯上：裸现货全样本夏普是 $0.412$，纯点期望基准因抹平左尾直接锁零，加入分布鲁棒 DRO 后升至 $0.461$，再叠加两期前瞻与滞回带跃升到 $0.614$，严格样本外更达到 $0.887$。'
       },
       {
         p0: 0.42, p1: 0.73,
-        text: '再拉到四大市场周期里逐段检验：2018 年熊市帮底仓少亏近四个点，2020 年疫情逆势拿到 $+14.29\\%$，而在 2021 到 2026 年的结构与慢牛行情中则极低换手安心跟涨。'
+        text: '放到四大市场周期里逐段检验：2018 年熊市帮底仓少亏近四个点，2020 年疫情脉冲中逆势取得 $+13.47\\%$ 净收益，而在 2021 到 2026 年的结构与慢牛行情中以极低换手稳健跟涨。'
       },
       {
         p0: 0.73, p1: 1.01,
-        text: '聚焦最险的 2020 年疫情急跌：最大回撤直接从 $-17.05\\%$ 压缩将近一半到 $-9.28\\%$，两期随机解相对确定性均值解的 2020 尾部价值 $\\text{VSS}=+0.63\\%$ 实打实兑现。'
+        text: '聚焦最险的 2020 年疫情急跌：最大回撤直接从 $-17.13\\%$ 压缩近半至 $-9.38\\%$，两期随机解相对确定性均值解的 2020 尾部价值 $\\text{VSS}=+0.63\\%$ 切实兑现。'
       }
     ];
 

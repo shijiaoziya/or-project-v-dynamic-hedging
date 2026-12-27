@@ -516,7 +516,7 @@
       },
       {
         p0: 0.850, p1: 1.010,
-        text: '同时看右侧校准夏普比率仪表：扣除多重检验与收益分布偏度峰度偏差后，指针越过 $0.50$ 门槛并定格在 $\\text{DSR}=0.6959$，确认策略优势真实可靠。'
+        text: '同时看右侧折减夏普比率（DSR）仪表：扣除多重试错偏差与收益偏度、峰度影响后，指针越过 $0.50$ 门槛并定格在 $\\text{DSR}=0.6959$，为策略的样本外稳健性提供统计支撑。'
       }
     ];
 
@@ -1152,7 +1152,7 @@
           var dsrVal = clamp01(dsrTarget * Math.min(1.04, dsrProg));
           var aNeedle = aStart + aSpan * Math.min(1, dsrVal);
 
-          drawTag(ctx, '校准夏普', gcx, 122, { size: 11, color: C.title, align: 'center', weight: '600' });
+          drawTag(ctx, '折减夏普', gcx, 122, { size: 11, color: C.title, align: 'center', weight: '600' });
 
           // Track arc: left half (0..0.50 muted red) + right half (0.50..1.00 teal)
           ctx.lineCap = 'round';

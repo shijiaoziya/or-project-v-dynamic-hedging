@@ -4,8 +4,8 @@
  * ZERO top title bar, ZERO PPT boxes, ZERO hydraulic pipes/U-tubes/droplets.
  *
  * Act 1 (p = 0.00..0.48, Left Panel): VRP 溢价自适应替代 (单期基准压测, δ_VRP = 0% -> +2% -> +4%)
- *   - Purple line: 看跌期权均仓 39.2% -> 33.4% -> 28.0% (-11.2 pct)
- *   - Sky-blue line: 股指期货均仓 40.4% -> 42.9% -> 45.0% (+4.6 pct)
+ *   - Purple line: 看跌期权均仓 39.2% -> 32.7% -> 28.0% (-11.2 pct)
+ *   - Sky-blue line: 股指期货均仓 40.4% -> 43.1% -> 45.0% (+4.6 pct)
  *
  * Act 2 (p = 0.48..1.00, Right Panel): 0× / 1× / 2× 交易成本压测 (夏普 -0.10..+0.70)
  *   - Crimson line (高频短视单期基线 · 换手 52.1×): 0.166 -> 0.057 -> -0.024 (2× 击穿零轴闪光)
@@ -42,7 +42,7 @@
   var SUBTITLES = [
     {
       p0: 0.00, p1: 0.24,
-      text: '先看左图的期权溢价压测：$\\delta_{\\text{VRP}}$ 是期权隐含波动率相对真实波动的溢价加点；当溢价从 $0\\%$ 升到 $+2\\%$，期权变贵后，单期优化器立刻把认沽均仓从 $39.2\\%$ 压到 $33.4\\%$，由股指期货顺滑补位。'
+      text: '市场上的期权如果变贵了，模型会硬买单吗？左图用 $\\delta_{\\text{VRP}}$ 给期权隐含波动率额外加点：当溢价从 $0\\%$ 升到 $+2\\%$，单期优化器立刻把认沽均仓从 $39.2\\%$ 压降至 $32.7\\%$，由股指期货顺滑补位。'
     },
     {
       p0: 0.24, p1: 0.48,
@@ -50,7 +50,7 @@
     },
     {
       p0: 0.48, p1: 0.72,
-      text: '再看右图的交易成本压测，横轴是 $0\\times$ 到 $2\\times$ 费率倍数：在 $1\\times$ 真实费率下，年换手 $52.1\\times$ 的高频短视基线夏普从 $0.166$ 骤降到 $0.057$，而年换手仅 $14.25\\times$ 的两期前瞻加滞回主模型稳稳守在 $0.614$。'
+      text: '转向右图的交易成本压测，横轴是 $0\\times$ 到 $2\\times$ 费率倍数：在 $1\\times$ 真实费率下，年换手 $52.1\\times$ 的高频短视基线夏普从 $0.166$ 骤降到 $0.057$，而年换手仅 $14.25\\times$ 的两期前瞻加滞回主模型稳稳守在 $0.614$。'
     },
     {
       p0: 0.72, p1: 1.01,
@@ -61,7 +61,7 @@
   var DEFAULT_DATA = {
     vrp: [
       { delta: 0, put: 39.2, fut: 40.4 },
-      { delta: 2, put: 33.4, fut: 42.9 },
+      { delta: 2, put: 32.7, fut: 43.1 },
       { delta: 4, put: 28.0, fut: 45.0 }
     ],
     cost: {
@@ -96,6 +96,48 @@
   }
 
   function extractData(data) {
+    var srcReal = (data && data.vrp_cost_stress_real) || null;
+    if (srcReal) {
+      var vrpR = DEFAULT_DATA.vrp.slice();
+      if (Array.isArray(srcReal.vrp_sweep) && srcReal.vrp_sweep.length >= 3) {
+        vrpR = [0, 1, 2].map(function (i) {
+          var r = srcReal.vrp_sweep[i] || {};
+          return {
+            delta: typeof r.delta_vrp_pct === 'number' ? r.delta_vrp_pct : DEFAULT_DATA.vrp[i].delta,
+            put: typeof r.avg_put_pct === 'number' ? r.avg_put_pct : DEFAULT_DATA.vrp[i].put,
+            fut: typeof r.avg_fut_abs_pct === 'number' ? r.avg_fut_abs_pct : DEFAULT_DATA.vrp[i].fut
+          };
+        });
+      }
+      var nomR = DEFAULT_DATA.cost.nominal.slice();
+      var chR = DEFAULT_DATA.cost.champ.slice();
+      var nomTurn = DEFAULT_DATA.cost.nominalTurnover;
+      var chTurn = DEFAULT_DATA.cost.champTurnover;
+      if (Array.isArray(srcReal.cost_stress_nominal_cvar)) {
+        [0, 1, 2].forEach(function (m, idx) {
+          var found = srcReal.cost_stress_nominal_cvar.find(function (row) { return row && Math.abs(row.cost_mult - m) < 1e-6; });
+          if (found && typeof found.sharpe === 'number') nomR[idx] = found.sharpe;
+          if (m === 1 && found && typeof found.ann_turnover === 'number') nomTurn = found.ann_turnover;
+        });
+      }
+      if (Array.isArray(srcReal.cost_stress_2p_hyst)) {
+        [0, 1, 2].forEach(function (m, idx) {
+          var found = srcReal.cost_stress_2p_hyst.find(function (row) { return row && Math.abs(row.cost_mult - m) < 1e-6; });
+          if (found && typeof found.sharpe === 'number') chR[idx] = found.sharpe;
+          if (m === 1 && found && typeof found.ann_turnover === 'number') chTurn = found.ann_turnover;
+        });
+      }
+      return {
+        vrp: vrpR,
+        cost: {
+          nominalTurnover: nomTurn,
+          champTurnover: chTurn,
+          nominal: nomR,
+          champ: chR
+        }
+      };
+    }
+
     var src = (data && data.vrp_cost_stress) || null;
     if (!src) return DEFAULT_DATA;
     var vrp = DEFAULT_DATA.vrp.slice();
