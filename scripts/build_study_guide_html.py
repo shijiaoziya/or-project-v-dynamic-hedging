@@ -77,6 +77,7 @@ OBJECTIVE_STAGES_SPEC: list[tuple[str, str, str, str]] = [
 ]
 
 SCENE_TITLES: dict[str, str] = {
+    "w-sec00-insurer-story-hook": "开场情景：中国人寿 1 亿元与低利率红利息差",
     "w-sfisf-fvoci-lockin": "政策与会计锁仓：为何现货不能卖",
     "w-dilemma-seesaw": "一亿元的两难",
     "w-etf-treemap": "两只篮子的成分",
@@ -129,6 +130,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-socp-616-blueprint": "608×616 块稀疏 SOCP 矩阵与 Schur 补",
     "w-kkt-hysteresis": "不对称滞回执行带与高频换手抑制",
     "w-vss-umbrella": "随机规划价值：WS ≤ RP ≤ EEV",
+    "w-sec51-regimes-oos": "历史考场：1,995 日四大周期与 538 日严格样本外",
     "w-qlike-cliff": "QLIKE 不对称悬崖",
     "w-pbo-dsr-concepts": "防过拟合统计量定义：多重检验偏差、CSCV-Logit 与折减夏普 (DSR)",
     "w-cscv-pbo-shuffle": "过拟合概率检验",
@@ -138,6 +140,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-two-asset-synergy-ih-if": "双工具分工与 IH 胜过 IF 的实证",
     "w-plateau-capacity": "参数高原与容量",
     "w-vrp-cost-stress": "VRP 溢价自适应替代与双倍成本压测",
+    "w-sec54-five-stage-finale": "全书收官：五阶段研究闭环与核心成绩单",
 }
 
 
@@ -1710,7 +1713,7 @@ __KATEX_INLINED_CSS__
   <div id="pres-hud" role="toolbar" aria-label="放映控制栏">
     <button id="pres-prev-scene" class="pres-btn" type="button" title="上一动画 ([)">‹</button>
     <div class="pres-scene-wrap">
-      <button id="pres-scene-btn" class="pres-btn" type="button" title="选择动画快速跳转">01 / 61 · ▾</button>
+      <button id="pres-scene-btn" class="pres-btn" type="button" title="选择动画快速跳转">01 / 64 · ▾</button>
       <div id="pres-scene-menu" role="menu" aria-label="动画目录"></div>
     </div>
     <button id="pres-next-scene" class="pres-btn" type="button" title="下一动画 (])">›</button>
@@ -1753,7 +1756,7 @@ __KATEX_INLINED_CSS__
         }
       },
       scrollToScene: function (n) {
-        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 61;
+        var totalScenes = Array.isArray(window.ATLAS_SCENES) && window.ATLAS_SCENES.length ? window.ATLAS_SCENES.length : 64;
         var idx = Math.max(1, Math.min(totalScenes, Number(n) || 1));
         var pad = idx < 10 ? '0' + idx : String(idx);
         var target = document.getElementById('scene-' + pad) ||
@@ -2118,7 +2121,7 @@ __SCENE_STUDIO_SCRIPTS__
       var presStepMode = true;
       var presSceneIdx = 1; // 1-indexed scene number
       var presMenuBuilt = false;
-      var totalPresScenes = animCards.length || (Array.isArray(window.ATLAS_SCENES) ? window.ATLAS_SCENES.length : 61);
+      var totalPresScenes = animCards.length || (Array.isArray(window.ATLAS_SCENES) ? window.ATLAS_SCENES.length : 64);
 
       function pad2(n) {
         return n < 10 ? '0' + n : String(n);
