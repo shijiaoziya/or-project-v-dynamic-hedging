@@ -28348,9 +28348,9 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">â
     }, 201828);
     var botBounds = priceBounds(BOT_CANDLES);
 
-    var ww = 820;
+    var ww = 690;
     var wh = 435;
-    var dur = 10.0;
+    var dur = 12.0;
 
     return root.createStudioStage(el, {
       title: 'é‡å çª—å£çš„å‡ç›¸å…³',
@@ -28395,7 +28395,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">â
         // =================================================================
         ctx.save();
         ctx.globalAlpha *= alphaTop;
-        var kx = 52, ky = 30, kw = 360, kh = 160;
+        var kx = 54, ky = 30, kw = 300, kh = 160;
         var kBot = ky + kh;
         var minP = topBounds.minP, maxP = topBounds.maxP;
         var nTop = TOP_CANDLES.length; // 24 tight TV candles
@@ -28501,7 +28501,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">â
         // =================================================================
         ctx.save();
         ctx.globalAlpha *= alphaMat;
-        var gx = 510, gy = 58, cell = 46;
+        var gx = 436, gy = 58, cell = 44;
         var rowLabels = ['r_t', 'r_{t-1}', 'r_{t-2}', 'r_{t-3}', 'r_{t-4}'];
         var colLabels = ['r_{t+1}', 'r_t', 'r_{t-1}', 'r_{t-2}', 'r_{t-3}'];
 
@@ -28633,7 +28633,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">â
         // =================================================================
         ctx.save();
         ctx.globalAlpha *= alphaBot;
-        var px = 52, py = 244, pw = 360, ph = 148;
+        var px = 54, py = 244, pw = 300, ph = 148;
         var pBot = py + ph;
         var nBot = BOT_CANDLES.length; // 28
         var bStep = pw / nBot;
@@ -32984,7 +32984,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">â
     var y1 = y;
     var y2 = y1 + pane1H + gap;
     var y3 = y2 + pane2H + gap;
-    var chartW = w - 34;
+    var chartW = Math.max(40, w - 44);
 
     var visCount = Math.max(1, Math.min(5, Math.ceil(revealP * 5)));
     var spotVis = info.spotCandles.slice(0, visCount);
@@ -33356,7 +33356,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">â
           var s28Y = mapLossY(losses[scen28Idx]);
           var tvX = pL + pw + 22;
           var tvY = pT;
-          var tvWActual = Math.max(180, W - tvX - 12);
+          var tvWActual = W - tvX - 14;
 
           // Physical zoom beam / tweenTransform emerging from #28 tail bar
           if (typeof root.tweenTransform === 'function') {
@@ -33395,7 +33395,9 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">â
             border: 'rgba(247, 183, 49, 0.5)'
           });
 
-          drawTVZone(ctx, tvX, tvY, tvWActual, ph, pTVReveal, info);
+          if (tvWActual >= 80) {
+            drawTVZone(ctx, tvX, tvY, tvWActual, ph, pTVReveal, info);
+          }
           ctx.restore();
         }
       }

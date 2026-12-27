@@ -219,7 +219,7 @@
     var y1 = y;
     var y2 = y1 + pane1H + gap;
     var y3 = y2 + pane2H + gap;
-    var chartW = w - 34;
+    var chartW = Math.max(40, w - 44);
 
     var visCount = Math.max(1, Math.min(5, Math.ceil(revealP * 5)));
     var spotVis = info.spotCandles.slice(0, visCount);
@@ -591,7 +591,7 @@
           var s28Y = mapLossY(losses[scen28Idx]);
           var tvX = pL + pw + 22;
           var tvY = pT;
-          var tvWActual = Math.max(180, W - tvX - 12);
+          var tvWActual = W - tvX - 14;
 
           // Physical zoom beam / tweenTransform emerging from #28 tail bar
           if (typeof root.tweenTransform === 'function') {
@@ -630,7 +630,9 @@
             border: 'rgba(247, 183, 49, 0.5)'
           });
 
-          drawTVZone(ctx, tvX, tvY, tvWActual, ph, pTVReveal, info);
+          if (tvWActual >= 80) {
+            drawTVZone(ctx, tvX, tvY, tvWActual, ph, pTVReveal, info);
+          }
           ctx.restore();
         }
       }

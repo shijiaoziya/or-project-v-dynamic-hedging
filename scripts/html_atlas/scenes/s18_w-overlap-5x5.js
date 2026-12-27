@@ -165,9 +165,9 @@
     }, 201828);
     var botBounds = priceBounds(BOT_CANDLES);
 
-    var ww = 820;
+    var ww = 690;
     var wh = 435;
-    var dur = 10.0;
+    var dur = 12.0;
 
     return root.createStudioStage(el, {
       title: '重叠窗口的假相关',
@@ -212,7 +212,7 @@
         // =================================================================
         ctx.save();
         ctx.globalAlpha *= alphaTop;
-        var kx = 52, ky = 30, kw = 360, kh = 160;
+        var kx = 54, ky = 30, kw = 300, kh = 160;
         var kBot = ky + kh;
         var minP = topBounds.minP, maxP = topBounds.maxP;
         var nTop = TOP_CANDLES.length; // 24 tight TV candles
@@ -318,7 +318,7 @@
         // =================================================================
         ctx.save();
         ctx.globalAlpha *= alphaMat;
-        var gx = 510, gy = 58, cell = 46;
+        var gx = 436, gy = 58, cell = 44;
         var rowLabels = ['r_t', 'r_{t-1}', 'r_{t-2}', 'r_{t-3}', 'r_{t-4}'];
         var colLabels = ['r_{t+1}', 'r_t', 'r_{t-1}', 'r_{t-2}', 'r_{t-3}'];
 
@@ -450,7 +450,7 @@
         // =================================================================
         ctx.save();
         ctx.globalAlpha *= alphaBot;
-        var px = 52, py = 244, pw = 360, ph = 148;
+        var px = 54, py = 244, pw = 300, ph = 148;
         var pBot = py + ph;
         var nBot = BOT_CANDLES.length; // 28
         var bStep = pw / nBot;
