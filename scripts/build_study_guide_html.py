@@ -54,14 +54,14 @@ WIDGET_FILES = [
 CONSTRAINTS_SPEC: list[tuple[str, str, str]] = [
     ("C1", "期货纯空头边界", r"-1 \le x_{\text{fut}} \le 0"),
     ("C2", "期权纯多头边界", r"0 \le x_{\text{put}} \le 1"),
-    ("C3", "30% 保证金上限", r"0.12|x_{\text{fut}}| + \frac{P}{S}x_{\text{put}} \le 0.30"),
     ("C4", "T-5 展期归零", r"x_{t-1}^{\text{eff}} = (1 - r_j)x_{t-1}"),
     ("C5", "第 1 期组合收益", r"w_{1,s} = h_{1,t}^{(s)} + \Sigma_{1,t,s} x_1"),
     ("C6", "10 日累计收益", r"w_{10,s} = w_{1,s} + h_{2,t}^{(s)} + \Sigma_{2,t,s} x_2"),
     ("C7", "95% CVaR 线性松弛", r"z_s \ge -w_s - \eta,\; z_s \ge 0"),
+    ("C3", "30% 保证金上限", r"0.12|x_{\text{fut}}| + \frac{P}{S}x_{\text{put}} \le 0.30"),
     ("C8", "L1 换手线性拆分", r"x_1 = x_{t-1}^{\text{eff}} + u_1^+ - u_1^-"),
-    ("C9", "期货绝对值拆分", r"x_{\text{fut}} = x_{\text{fp}} - x_{\text{fn}}"),
     ("C10", "T-5 跨期展期耦合", r"x_2 = x_1^{\text{after-roll}} + u_2^+ - u_2^-"),
+    ("C9", "期货绝对值拆分", r"x_{\text{fut}} = x_{\text{fp}} - x_{\text{fn}}"),
     ("C11", "Wasserstein-1 SOCP", r"\|x_k\|_2 \le t_k"),
     ("C12", "非对称滞回死区", r"15\% / +3\% / -20\% / 3\%"),
 ]
@@ -433,11 +433,13 @@ __KATEX_INLINED_CSS__
     html {
       scroll-behavior: smooth;
       scroll-padding-top: calc(var(--topbar-h) + 18px);
+      overflow-x: clip;
     }
 
     body {
       margin: 0;
       padding: 0;
+      overflow-x: clip;
       background: var(--bg-page);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
@@ -692,6 +694,7 @@ __KATEX_INLINED_CSS__
     }
 
     .math-display {
+      position: relative;
       overflow-x: auto;
       overflow-y: hidden;
       padding: 10px 12px;
@@ -704,6 +707,7 @@ __KATEX_INLINED_CSS__
     .katex-display { margin: 0.35em 0 !important; }
 
     .table-wrap {
+      position: relative;
       width: 100%;
       overflow-x: auto;
       margin: 18px 0 24px;
@@ -782,17 +786,16 @@ __KATEX_INLINED_CSS__
 
     .cinema-subtitle {
       position: relative;
-      padding: 10px 16px;
-      min-height: 40px;
+      padding: 10px 16px 14px;
+      min-height: 44px;
       border-top: 1px solid rgba(255, 255, 255, 0.06);
       background: rgba(11, 15, 25, 0.96);
       color: #f1f5f9;
       font-size: 13px;
-      line-height: 1.45;
+      line-height: 1.48;
       text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: normal;
+      overflow-wrap: anywhere;
       pointer-events: none;
     }
 
@@ -804,6 +807,15 @@ __KATEX_INLINED_CSS__
 
     .cinema-subtitle .katex {
       font-size: 1em;
+    }
+
+    .cinema-subtitle code {
+      background: rgba(148, 163, 184, 0.16);
+      color: #f8fafc;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92em;
     }
 
     .cinema-progress {
@@ -1075,6 +1087,7 @@ __KATEX_INLINED_CSS__
       <div class="topbar-brand">Project V 技术讲义</div>
     </div>
     <div class="topbar-actions">
+      <button id="btn-toggle-speed" class="ui-btn" type="button" title="切换全局动画播放倍速">播放速度 1×</button>
       <button id="btn-toggle-hud-top" class="ui-btn hud-top-btn is-hidden" type="button" title="展开/收起约束舱">约束舱 <span id="hud-top-count">0/12</span></button>
       <button id="btn-toggle-theme" class="ui-btn" type="button">☀️ 浅色讲义</button>
     </div>
@@ -1208,7 +1221,8 @@ __SCENE_STUDIO_SCRIPTS__
         }
       });
 
-      // 2. IntersectionObserver Auto-Wake & Auto-Play for all 46 Scenes
+      // 2. IntersectionObserver Auto-Wake & Auto-Play for all 63 Scenes
+      // (Studio scenes with data-studio-active="1" manage play/pause via createStudioStage's own observer)
       var animCards = Array.prototype.slice.call(document.querySelectorAll('.anim-card[data-scene]'));
       if ('IntersectionObserver' in window) {
         var sceneObserver = new IntersectionObserver(function (entries) {
@@ -1217,7 +1231,10 @@ __SCENE_STUDIO_SCRIPTS__
             var sNum = Number(card.getAttribute('data-scene')) || 1;
             card.classList.toggle('in-view', entry.isIntersecting);
             window.STORY_BUS.emit('scene_visible', { scene: sNum, visible: entry.isIntersecting });
-            var playBtn = card.querySelector('button[data-action="play"], .play-btn, .atlas-play-btn');
+            if (card.dataset.studioActive === '1' || card.querySelector('[data-studio-active="1"]')) {
+              return;
+            }
+            var playBtn = card.querySelector('button[data-action="play"], .play-btn, .atlas-play-btn, .cinema-ghost-btn');
             if (playBtn) {
               var txt = (playBtn.textContent || '').trim();
               var isPaused = txt.indexOf('播放') !== -1 || txt.indexOf('Play') !== -1 || txt.indexOf('▶') !== -1;
@@ -1332,7 +1349,25 @@ __SCENE_STUDIO_SCRIPTS__
         syncHudVisibility();
       }
 
-      // 4. Light / Dark Academic Theme Toggle
+      // 4. Light / Dark Academic Theme Toggle + Compact Global Playback Speed Toggle
+      var speedBtn = document.getElementById('btn-toggle-speed');
+      if (speedBtn) {
+        var SPEED_MODES = [
+          { label: '1×', pace: 0.48 },
+          { label: '0.7×', pace: 0.336 },
+          { label: '1.5×', pace: 0.72 },
+          { label: '0.5×', pace: 0.24 }
+        ];
+        var speedIdx = 0;
+        window.CINEMA_PACE = SPEED_MODES[0].pace;
+        speedBtn.addEventListener('click', function () {
+          speedIdx = (speedIdx + 1) % SPEED_MODES.length;
+          var mode = SPEED_MODES[speedIdx];
+          window.CINEMA_PACE = mode.pace;
+          speedBtn.textContent = '播放速度 ' + mode.label;
+        });
+      }
+
       var themeBtn = document.getElementById('btn-toggle-theme');
       function applyTheme(isLight) {
         document.body.classList.toggle('light-theme', isLight);

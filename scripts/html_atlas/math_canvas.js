@@ -938,8 +938,9 @@
     SUB_STYLE_INJECTED = true;
     if (document.getElementById('math-canvas-cinema-style')) return;
     var css = [
-      '.cinema-subtitle{position:relative;width:100%;box-sizing:border-box;padding:10px 16px;min-height:38px;text-align:center;font-size:13.5px;line-height:1.45;color:#e2e8f0;background:rgba(11,15,25,0.92);border-top:1px solid rgba(255,255,255,0.06);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:4;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;}',
+      '.cinema-subtitle{position:relative;width:100%;box-sizing:border-box;padding:10px 16px 14px;min-height:44px;text-align:center;font-size:13.5px;line-height:1.48;color:#e2e8f0;background:rgba(11,15,25,0.92);border-top:1px solid rgba(255,255,255,0.06);white-space:normal;overflow-wrap:anywhere;pointer-events:none;z-index:4;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;}',
       '.cinema-subtitle .katex{font-size:1.02em;color:#f8fafc;}',
+      '.cinema-subtitle code{background:rgba(148,163,184,0.16);color:#f8fafc;padding:1px 5px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:0.92em;}',
       '.cinema-progress{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:pointer;z-index:6;user-select:none;touch-action:none;}',
       '.cinema-progress-track{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(148,163,184,0.22);transition:height 0.12s ease;}',
       '.cinema-progress:hover .cinema-progress-track{height:4px;}',
@@ -961,6 +962,24 @@
       .replace(/"/g, '&quot;');
   }
 
+  function formatPlainWithCode(chunk) {
+    var codeRe = /`([^`]+)`/g;
+    var parts = [];
+    var pos = 0;
+    var cm;
+    while ((cm = codeRe.exec(chunk)) !== null) {
+      if (cm.index > pos) {
+        parts.push(escapeHtml(chunk.slice(pos, cm.index)));
+      }
+      parts.push('<code>' + escapeHtml(cm[1]) + '</code>');
+      pos = codeRe.lastIndex;
+    }
+    if (pos < chunk.length) {
+      parts.push(escapeHtml(chunk.slice(pos)));
+    }
+    return parts.join('');
+  }
+
   function renderSubtitleHtml(textWithInlineLatex) {
     var str = String(textWithInlineLatex == null ? '' : textWithInlineLatex);
     if (!str) return '';
@@ -971,7 +990,7 @@
     var m;
     while ((m = re.exec(str)) !== null) {
       if (m.index > last) {
-        out.push(escapeHtml(str.slice(last, m.index)));
+        out.push(formatPlainWithCode(str.slice(last, m.index)));
       }
       var latex = m[1];
       if (hasKatex) {
@@ -986,7 +1005,7 @@
       last = re.lastIndex;
     }
     if (last < str.length) {
-      out.push(escapeHtml(str.slice(last)));
+      out.push(formatPlainWithCode(str.slice(last)));
     }
     return out.join('');
   }
@@ -1525,13 +1544,13 @@
       if (state.t >= duration) {
         state.t = 0;
         state.paused = false;
+        updateBtn();
         startLoop();
       } else {
         state.paused = !state.paused;
+        updateBtn();
         if (!state.paused) {
           startLoop();
-        } else {
-          updateBtn();
         }
       }
     });
@@ -1547,17 +1566,24 @@
     if (typeof root.IntersectionObserver === 'function') {
       io = new root.IntersectionObserver(function (entries) {
         for (var i = 0; i < entries.length; i++) {
-          if (entries[i].isIntersecting && entries[i].intersectionRatio >= 0.45) {
+          var entry = entries[i];
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.45) {
             if (!state.hasPlayed) {
               state.hasPlayed = true;
               if (!reduced) {
                 state.paused = false;
+                updateBtn();
                 startLoop();
               }
             }
+          } else if (!entry.isIntersecting) {
+            if (!state.paused) {
+              state.paused = true;
+              updateBtn();
+            }
           }
         }
-      }, { threshold: [0.45] });
+      }, { threshold: [0, 0.45] });
       io.observe(stage);
     }
 

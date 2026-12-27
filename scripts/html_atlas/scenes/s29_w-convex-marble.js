@@ -172,13 +172,28 @@
     // On non-convex 3-valley curve, left 4 -> -0.926, center 2 -> 0, right 4 -> +0.926
     var washTargets = [-0.926, -0.926, -0.926, -0.926, 0, 0, 0.926, 0.926, 0.926, 0.926];
 
+    var SUBTITLES = [
+      { a: 0.00, b: 0.36, text: '严格凸目标函数不存在局部陷阱：从任意初始解出发，沿负梯度 $-\\nabla f(x)$ 迭代均唯一收敛至全局最优解 $x^* = 0$。' },
+      { a: 0.36, b: 0.62, text: '凸性等价于弦在曲线上方：$f(\\lambda x_1 + (1-\\lambda)x_2) \\le \\lambda f(x_1) + (1-\\lambda)f(x_2)$，保证局部最优即全局最优。' },
+      { a: 0.62, b: 1.01, text: '非凸函数存在多个局部极小值陷阱，迭代易困于次优解；第 3 章将对冲问题改写为二阶锥规划（SOCP），从结构上锁死全局最优。' }
+    ];
+
     return root.createStudioStage(el, {
       title: '严格凸函数全局最优 vs 非凸局部极小',
       height: H,
       duration: 10.0,
-      draw: function (ctx, w, h, t, p) {
+      draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
+
+        if (st && typeof st.setSubtitle === 'function') {
+          for (var si = 0; si < SUBTITLES.length; si++) {
+            if (p >= SUBTITLES[si].a && p < SUBTITLES[si].b) {
+              st.setSubtitle(SUBTITLES[si].text);
+              break;
+            }
+          }
+        }
 
         var cam = typeof root.applyTrackCamera === 'function'
           ? root.applyTrackCamera(ctx, w, h, W, H, keyframes, p)
