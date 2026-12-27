@@ -279,22 +279,39 @@
       { p: 1.00, cx: 360, cy: 220, zoom: 1.0 }
     ];
 
+    var SUBTITLES = [
+      {
+        p0: 0.00, p1: 0.34,
+        text: '先检验策略有没有调参过拟合：在核心双参数 $\\rho \\times \\theta_{\\text{enter}}$ 切片上夏普稳居 $0.613\\text{–}0.614$，即使对全部 $8$ 个核心参数联合做 $\\pm 20\\%$ 扰动，夏普依然稳在 $0.576\\text{–}0.614$ 的平坦高原上。'
+      },
+      {
+        p0: 0.34, p1: 0.68,
+        text: '再看 1 亿元账户的资金与流动性安全垫：八年全样本保证金峰值仅 $11.46\\%$（远低于 $30\\%$ 红线），市场日均成交量 ADV 参与率峰值也只有 $2.86\\%$（远低于 $10\\%$ 上限），全程零违约。'
+      },
+      {
+        p0: 0.68, p1: 1.01,
+        text: '最后测资金规模上限：在 $1$ 到 $5$ 亿元区间滑点仅从 $0.28\\%$ 缓升到 $0.43\\%$，说明亿元级部署游刃有余；但若硬塞进百亿资金，市场冲击会沿 $\\sqrt{Q}$ 曲线陡升至 $1.36\\%$。'
+      }
+    ];
+
     return root.createStudioStage(el, {
       title: '参数高原、保证金安全垫与容量滑点',
       height: WORLD_H,
       duration: 12.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
         if (st && st.setSubtitle) {
-          if (p < 0.34) {
-            st.setSubtitle('参数稳健高原：光点在 $\\pm 20\\%$ 邻域自由游走，夏普稳居 $0.613\\text{–}0.614$ 平坦绿高原，绝非孤立针尖峰。');
-          } else if (p < 0.68) {
-            st.setSubtitle('保证金安全垫：2018–2026 全样本最高占用率仅 $11.46\\%$，远低于 $30\\%$ 制度红线，全程 $0$ 违约。');
-          } else {
-            st.setSubtitle('资金容量与滑点：$1\\text{–}5$ 亿元平滑处于低冲击区（$0.28\\% \\to 0.43\\%$），百亿级资金滑点沿 $\\sqrt{Q}$ 陡升至 $1.36\\%$。');
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var si = 0; si < SUBTITLES.length; si++) {
+            if (p >= SUBTITLES[si].p0 && p < SUBTITLES[si].p1) {
+              subText = SUBTITLES[si].text;
+              break;
+            }
           }
+          st.setSubtitle(subText);
         }
 
         var cam = typeof root.applyTrackCamera === 'function'
@@ -730,8 +747,8 @@
             ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(x100, y100, ringR, 0, Math.PI * 2); ctx.stroke();
 
-            // ONE bold headline number + "冲击陡升" stamp cleanly left of 100亿 dot (far from ||)
-            drawPill(ctx, '$1.36\\%$', x100 - 72, y100 - 8, {
+            // ONE bold headline number + "冲击陡升" stamp cleanly left of 100亿 dot (nudged 12px left clear of orange curve)
+            drawPill(ctx, '$1.36\\%$', x100 - 84, y100 - 8, {
               size: 17,
               color: '#fca5a5',
               border: 'rgba(239,83,80,0.80)',
@@ -739,7 +756,7 @@
               padX: 12,
               padY: 6
             });
-            drawPill(ctx, '冲击陡升', x100 - 72, y100 + 28, {
+            drawPill(ctx, '冲击陡升', x100 - 84, y100 + 28, {
               size: 13.5,
               color: C.ivory,
               bg: 'rgba(239,83,80,0.22)',

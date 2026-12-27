@@ -1,27 +1,16 @@
 /**
- * Scene 67 (#w-sec33-08-epigraph-cone): 上镜图提升与三维二阶锥 Q³：从 LP 到 SOCP
- * Section 3.3.8 — 3-Act, 24.0s 3Blue1Brown Mathematical Cinema
+ * Scene 67 (#w-sec33-08-epigraph-cone): 上境图（Epigraph）改写与三维二阶锥 Q³：从 LP 到 SOCP
+ * Section 3.3.8 — 3-Act, 18.0s 3Blue1Brown Mathematical Cinema (Streamlined R23C)
  *
- * 本幕唯一使命：LP 由线性目标和平面墙组成；\sqrt{x_1^2 + x_2^2} 两样都不是。
- * 加一个高度变量 t 并把它往下压，t 就会贴在锥面上（t^* = \|x\|）；
- * 锥面就是 SOCP 新增的那种圆形墙，问题仍是凸的，内点法毫秒级求出全局最优。
+ * 本幕唯一使命：一步上境图改写把非线性根号 \rho\|x_t\|_2 变成纯线性目标 \rho t_1 加三维二阶锥约束 \mathcal{Q}^3，
+ * 平面墙与圆锥墙交出凸 SOCP，内点法毫秒级求得全局最优。
  *
- * Act 1 (p = 0.00..0.33, 7.9 s): LP 认识什么，不认识什么
- *   - 0.00..0.033: 承接 §3.3.7 结束帧（三维 GOLD 圆锥，尖点 (390, 330)，t = 0.50 截面椭圆高亮）
- *   - 0.033..0.16: 左侧 SLATE 保证金五边形 + 平行线性目标等高线平移至最优顶点 x^*
- *   - 0.16..0.33: 右侧 \rho\sqrt{x_1^2 + x_2^2} 与两条 CRIMSON 求解器障碍标签，GOLD 锥面在右侧淡入
+ * Handoff In  (from s66): 3D GOLD cone at apex (390, 330), s = 300, phi = 20°, t = 0.50 ellipse glowing.
+ * Handoff Out (to   s68): SOCP standard form rising smoothly from (390, 400) to (390, 150).
  *
- * Act 2 (p = 0.33..0.66, 7.9 s): 上镜图：把 t 往下压
- *   - 0.33..0.40: LP 淡出，锥面移至中央 (390, 330)；底面放 EMERALD 点 x_t = (-0.40, 0.30) 与竖直 IVORY 导轨
- *   - 0.40..0.62: 滑块依次停于 t = 0.70（\rho t = 0.035）、t = 0.50（贴面闪光 \rho t = 0.025）、
- *                 t = 0.45（REJECT 样式变灰打 × 并弹回 0.50）
- *   - 0.62..0.66: 上镜图等价式 \min \rho t s.t. \|x\|_2 \le t => t^* = \|x^*\|_2
- *
- * Act 3 (p = 0.66..1.00, 8.2 s): 二阶锥与 SOCP
- *   - 0.66..0.76: 定义 \mathcal{Q}^3 = \{(x_1, x_2, t) : \sqrt{x_1^2 + x_2^2} \le t\}（Lorentz 锥）
- *   - 0.76..0.84: 竖切 x_2 = 0 得 GOLD V 形（= §3.3.6 尖点），横切 t = 0.50 得 GOLD 圆（x_t 在圆周上）
- *   - 0.84..0.94: SLATE 平面墙与 GOLD 锥面共同围出可行域，25 点 IVORY 中心路径弯向最优点
- *   - 0.94..1.00: 底部 y = 400 淡入 SOCP 标准型并平滑上移至 y = 150，交接 §3.3.9
+ * Act 1 (p = 0.00..0.38, 6.8 s): 一步上境图改写 (\min \rho\sqrt{x_1^2+x_2^2} -> \min \rho t_1 s.t. \|x_t\|_2 \le t_1, t: 0.72 -> 0.50 一次压紧锁定)
+ * Act 2 (p = 0.38..0.70, 5.8 s): 三维二阶锥 \mathcal{Q}^3 与双截面 (竖切 x_2 = 0 得 V 形尖点，横切 t = 0.50 得圆盘)
+ * Act 3 (p = 0.70..1.00, 5.4 s): 平面墙 ∩ 圆锥墙 = 凸 SOCP + 内点法 25 步中心路径毫秒求解 -> 交棒 s68
  *
  * Registers: window.SCENE_STUDIO['w-sec33-08-epigraph-cone']
  */
@@ -32,7 +21,7 @@
 
   var WORLD_W = 780;
   var WORLD_H = 440;
-  var DURATION = 24.0;
+  var DURATION = 18.0;
 
   // Visual Bible Section 1.2 — Exact color-to-object mapping (no color reuse)
   var C = {
@@ -45,39 +34,32 @@
     crimsonBright: '#fca5a5',
     ivory: '#f8fafc',
     slate: '#94a3b8',
-    slateFill: 'rgba(148,163,184,0.10)',
+    slateFill: 'rgba(148,163,184,0.11)',
     text: '#e2e8f0',
     muted: '#64748b'
   };
 
+  // 5 concise presenter-style subtitles (plain Chinese, no section numbers, seamless [0.00, 1.01))
   var SUBTITLES = [
     {
-      p0: 0.00, p1: 0.16,
-      text: '线性规划只认识线性目标和平面墙，最优解落在多面体的顶点上。'
+      p0: 0.00, p1: 0.20,
+      text: '根号 $\\rho\\|x_t\\|_2$ 是非线性的，只需一步上境图改写：加一个高度变量 $t_1$，目标立刻变成纯线性的 $\\rho t_1$。'
     },
     {
-      p0: 0.16, p1: 0.33,
-      text: '而 $\\rho\\sqrt{x_1^2 + x_2^2}$ 既不是线性函数，又在原点不可导，最优解偏偏常停在那里。'
+      p0: 0.20, p1: 0.38,
+      text: '因为目标要把 $t_1$ 尽量压小，高度滑块一路往下，最终紧贴锥面锁定 $t_1^* = \\|x_t\\|_2 = 0.50$。'
     },
     {
-      p0: 0.33, p1: 0.46,
-      text: '上镜图提升：加一个高度变量 $t$，要求 $\\|x_t\\|_2 \\le t$，目标改成线性的 $\\rho t$。'
+      p0: 0.38, p1: 0.56,
+      text: '不等式 $\\sqrt{x_1^2 + x_2^2} \\le t$ 围出三维实心圆锥，叫二阶锥 $\\mathcal{Q}^3$；竖切一刀就是熟悉的 V 形尖点。'
     },
     {
-      p0: 0.46, p1: 0.62,
-      text: '把 $t$ 往下压：$0.70$ 可行但偏贵，$0.45$ 不可行，最终贴在锥面上 $t^* = 0.50 = \\|x_t\\|_2$。'
+      p0: 0.56, p1: 0.70,
+      text: '横切 $t = 0.50$ 得到一个圆盘，当前持仓 $x_t$ 恰好落在它的圆周上。'
     },
     {
-      p0: 0.62, p1: 0.76,
-      text: '约束 $\\|x\\|_2 \\le t$ 围出的三维实心圆锥，叫二阶锥 $\\mathcal{Q}^3$。'
-    },
-    {
-      p0: 0.76, p1: 0.86,
-      text: '竖切是 §3.3.6 的 V 形尖点，横切是圆盘：持仓恰好落在 $t = 0.50$ 的圆周上。'
-    },
-    {
-      p0: 0.86, p1: 1.01,
-      text: 'SOCP = 线性目标 + 平面墙 + 圆锥墙，仍然是凸的；内点法沿中心路径毫秒级求出全局最优。'
+      p0: 0.70, p1: 1.01,
+      text: '平面墙与圆锥墙交出凸可行域，这就是标准 SOCP；内点法沿中心路径毫秒级直达全局最优。'
     }
   ];
 
@@ -107,11 +89,10 @@
     return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
   }
 
-  function easeOutBack(t) {
-    var u = clamp01(t) - 1;
-    var c1 = 1.70158;
-    var c3 = c1 + 1;
-    return 1 + c3 * u * u * u + c1 * u * u;
+  function setDashSafe(ctx, arr) {
+    if (typeof ctx.setLineDash === 'function') {
+      ctx.setLineDash(arr || []);
+    }
   }
 
   // Soft borderless dark halo behind floating text (Visual Bible 1.1: no PPT boxes)
@@ -139,7 +120,7 @@
     var len = Math.sqrt(dx * dx + dy * dy);
     if (len < 1e-3) return;
     var ang = Math.atan2(dy, dx);
-    var hl = headLen || 8;
+    var hl = Math.min(headLen || 8, len * 0.45);
     ctx.save();
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
@@ -183,23 +164,21 @@
     if (alpha <= 0.005) return;
 
     var tMax = o.tMax == null ? 0.72 : o.tMax;
-    var fillAlpha = o.fillAlpha == null ? 0.07 : o.fillAlpha;
+    var fillAlpha = o.fillAlpha == null ? 0.075 : o.fillAlpha;
     var highlightT = o.highlightT == null ? -1 : o.highlightT;
     var highlightAlpha = o.highlightAlpha == null ? 0 : clamp01(o.highlightAlpha);
-    var apexPulse = o.apexPulse == null ? 0 : clamp01(o.apexPulse);
     var nGen = 24;
     var nLat = 6;
-    var nSeg = 72;
     var i, k, ang, x1, x2, pt;
 
     ctx.save();
     ctx.globalAlpha *= alpha;
 
-    // Translucent cone body silhouette (two side boundaries + top rim)
     var topCenterV = cy - s * 0.92 * tMax;
     var topRx = s * tMax;
     var topRy = s * 0.30 * tMax;
 
+    // Translucent cone body silhouette
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx - topRx, topCenterV);
@@ -219,7 +198,7 @@
     ctx.fillStyle = 'rgba(247,183,49,' + (fillAlpha * 0.55).toFixed(3) + ')';
     ctx.fill();
 
-    // 24 generatrices (back lines softer, front lines crisper)
+    // 24 generatrices
     for (i = 0; i < nGen; i++) {
       ang = (i / nGen) * Math.PI * 2;
       x1 = tMax * Math.cos(ang);
@@ -244,7 +223,7 @@
     ctx.lineTo(cx + topRx, topCenterV);
     ctx.stroke();
 
-    // 6 latitude rings (back arc subtle, front arc brighter)
+    // 6 latitude rings
     for (k = 1; k <= nLat; k++) {
       var tk = (k / nLat) * tMax;
       var vc = cy - s * 0.92 * tk;
@@ -252,14 +231,12 @@
       var ry = s * 0.30 * tk;
       var isTop = (k === nLat);
 
-      // Back half (upper half of ellipse)
       ctx.strokeStyle = isTop ? 'rgba(247,183,49,0.42)' : 'rgba(247,183,49,0.16)';
       ctx.lineWidth = isTop ? 1.3 : 0.85;
       ctx.beginPath();
       ctx.ellipse(cx, vc, rx, ry, 0, Math.PI, Math.PI * 2);
       ctx.stroke();
 
-      // Front half (lower half of ellipse)
       ctx.strokeStyle = isTop ? 'rgba(247,183,49,0.78)' : 'rgba(247,183,49,0.34)';
       ctx.lineWidth = isTop ? 1.55 : 1.0;
       ctx.beginPath();
@@ -267,7 +244,7 @@
       ctx.stroke();
     }
 
-    // Optional highlighted horizontal cross-section ellipse (handoff from Scene 7 & Act 2/3)
+    // Highlighted horizontal cross-section ellipse (opening handoff, lock flash, Act 2 horiz slice)
     if (highlightT > 0 && highlightAlpha > 0.01) {
       var hvc = cy - s * 0.92 * highlightT;
       var hrx = s * highlightT;
@@ -280,16 +257,14 @@
       ctx.fillStyle = 'rgba(247,183,49,0.16)';
       ctx.fill();
 
-      // Back arc
       ctx.strokeStyle = 'rgba(253,230,138,0.62)';
       ctx.lineWidth = 1.9;
-      ctx.setLineDash([4, 3]);
+      setDashSafe(ctx, [4, 3]);
       ctx.beginPath();
       ctx.ellipse(cx, hvc, hrx, hry, 0, Math.PI, Math.PI * 2);
       ctx.stroke();
-      ctx.setLineDash([]);
+      setDashSafe(ctx, []);
 
-      // Front arc glowing
       ctx.strokeStyle = C.goldBright;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
@@ -304,21 +279,6 @@
     ctx.arc(cx, cy, 3.0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Optional CRIMSON non-differentiable apex highlight ring (Act 1)
-    if (apexPulse > 0.01) {
-      var rRing = 8 + 4 * Math.sin(apexPulse * Math.PI * 3);
-      ctx.save();
-      ctx.strokeStyle = C.crimson;
-      ctx.lineWidth = 1.8;
-      ctx.globalAlpha *= 0.85 * apexPulse;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rRing, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Keep unused nSeg silent-safe for exact polygon reference if needed
-    void nSeg;
     ctx.restore();
   }
 
@@ -350,11 +310,8 @@
     ctx.closePath();
     ctx.stroke();
 
-    // x1 and x2 axes
     drawArrow(ctx, pX1Neg.u, pX1Neg.v, pX1Pos.u, pX1Pos.v, 'rgba(148,163,184,0.48)', 1.15, 6);
     drawArrow(ctx, pX2Neg.u, pX2Neg.v, pX2Pos.u, pX2Pos.v, 'rgba(148,163,184,0.48)', 1.15, 6);
-
-    // Vertical t axis (IVORY)
     drawArrow(ctx, cx, cy, pTTop.u, pTTop.v, 'rgba(248,250,252,0.58)', 1.25, 7);
 
     if (showLabels) {
@@ -399,15 +356,6 @@
 
     var centralPath = buildCentralPath25();
 
-    // Margin pentagon vertices in Act 1 left stage [60..330, 80..360]
-    var LP_VERTS = [
-      { x: 290, y: 320 }, // V0: origin
-      { x: 112, y: 320 }, // V1: short futures limit
-      { x: 112, y: 214 }, // V2: leverage corner
-      { x: 182, y: 134 }, // V3: optimal LP vertex x*
-      { x: 290, y: 172 }  // V4: put budget limit
-    ];
-
     return factory(el, {
       height: WORLD_H,
       duration: DURATION,
@@ -437,244 +385,58 @@
         ctx.translate(ox, oy);
         ctx.scale(sc, sc);
 
-        // Subtle radial ambient glow (Visual Bible 1.1)
+        // Subtle radial ambient glow
         var bgGrad = ctx.createRadialGradient(390, 220, 32, 390, 220, 460);
         bgGrad.addColorStop(0, 'rgba(30,41,59,0.20)');
         bgGrad.addColorStop(1, 'rgba(6,9,16,0)');
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // Slow continuous 3D azimuth rotation: 20 deg -> 50 deg across scene
+        // Slow continuous 3D azimuth rotation: starts at exact 20 deg (matches s66 exit!) -> 50 deg
         var phiDeg = lerp(20, 50, clamp01(p));
         var phi = (phiDeg * Math.PI) / 180;
 
-        // Subtle impact shake when t = 0.50 locks onto the cone surface
-        var pContactFlash = seg(p, 0.488, 0.525);
+        // Persistent 3D cone coordinates (0 px jump from s66 at p = 0.00!)
+        var coneCx = 390;
+        var coneCy = 330;
+        var coneS = 300;
+        var scene3DOut = 1 - easeInOutCubic(seg(p, 0.946, 0.976));
+
+        // Subtle impact shake when t locks onto the cone surface (p = 0.245..0.285)
+        var pLockFlash = seg(p, 0.245, 0.292);
         var shake = null;
-        if (pContactFlash > 0.001 && pContactFlash < 0.72 && typeof root.applyImpactShake === 'function') {
-          var imp = Math.sin((pContactFlash / 0.72) * Math.PI) * (1 - pContactFlash);
-          shake = root.applyImpactShake(ctx, imp, tSec, { maxAmp: 1.8, freq: 44 });
+        if (pLockFlash > 0.001 && pLockFlash < 0.72 && typeof root.applyImpactShake === 'function') {
+          var imp = Math.sin((pLockFlash / 0.72) * Math.PI) * (1 - pLockFlash);
+          shake = root.applyImpactShake(ctx, imp, tSec, { maxAmp: 1.6, freq: 44 });
         }
 
-        // =====================================================================
-        // OPENING HANDOFF FROM SCENE 7 (p = 0.000..0.062)
-        // Exact match: 3D GOLD cone at apex (390, 330), s = 300, t = 0.50 slice glowing
-        // =====================================================================
-        if (p < 0.068) {
-          var openConeA = 1 - easeInOutCubic(seg(p, 0.032, 0.064));
-          if (openConeA > 0.005) {
-            drawGoldCone3D(ctx, 390, 330, 300, phi, {
-              alpha: openConeA,
-              tMax: 0.72,
-              fillAlpha: 0.075,
-              highlightT: 0.50,
-              highlightAlpha: 0.95
-            });
-          }
-        }
+        // Horizontal t = 0.50 highlight:
+        //   - Opening handoff from s66: full 0.95 at p = 0.00..0.032, gently dims by p = 0.075
+        //   - Act 1 lock pulse: p = 0.245..0.330
+        //   - Act 2 horizontal slice: p = 0.568..0.692
+        var openSliceA = 0.95 * (1 - easeInOutCubic(seg(p, 0.032, 0.075)));
+        var lockSliceA = Math.sin(clamp01(seg(p, 0.245, 0.340)) * Math.PI) * 0.72;
+        var act2HorizSlice = easeOutCubic(seg(p, 0.568, 0.592)) * (1 - easeInOutCubic(seg(p, 0.678, 0.696)));
+        var hlAlpha = Math.max(openSliceA, lockSliceA, act2HorizSlice);
+        var coneFillA = lerp(0.075, 0.11, easeInOutCubic(seg(p, 0.385, 0.430)) * (1 - easeInOutCubic(seg(p, 0.520, 0.560))));
 
         // =====================================================================
-        // ACT 1 (p = 0.00..0.33, 7.9 s): LP 认识什么，不认识什么
+        // BASE 3D STAGE: Axes + Act 3 Planar Walls + Persistent 3D GOLD Cone
         // =====================================================================
-        var act1Out = 1 - easeInOutCubic(seg(p, 0.330, 0.372));
-        if (p >= 0.030 && p < 0.374 && act1Out > 0.005) {
-          var lpIn = easeOutCubic(seg(p, 0.034, 0.070));
-          // Single-focus dimming: left LP dims when right cone barrier enters at p = 0.16
-          var lpFocus = lerp(1.0, 0.24, easeInOutCubic(seg(p, 0.160, 0.205)));
-          var lpAlpha = lpIn * lpFocus * act1Out;
-
-          if (lpAlpha > 0.005) {
-            ctx.save();
-            ctx.globalAlpha = lpAlpha;
-
-            // Left-stage 2D axes (Quadrant II feasible region)
-            drawArrow(ctx, 306, 320, 74, 320, 'rgba(148,163,184,0.45)', 1.15, 6);
-            drawArrow(ctx, 290, 342, 290, 96, 'rgba(148,163,184,0.45)', 1.15, 6);
-            root.drawMath(ctx, '$x_1$', 76, 338, {
-              size: 11.5, color: C.muted, align: 'left', baseline: 'middle'
-            });
-            root.drawMath(ctx, '$x_2$', 304, 104, {
-              size: 11.5, color: C.muted, align: 'left', baseline: 'middle'
-            });
-
-            // SLATE margin pentagon (feasible polytope)
-            ctx.beginPath();
-            ctx.moveTo(LP_VERTS[0].x, LP_VERTS[0].y);
-            for (var vi = 1; vi < LP_VERTS.length; vi++) {
-              ctx.lineTo(LP_VERTS[vi].x, LP_VERTS[vi].y);
-            }
-            ctx.closePath();
-            ctx.fillStyle = C.slateFill;
-            ctx.fill();
-            ctx.strokeStyle = C.slate;
-            ctx.lineWidth = 1.85;
-            ctx.stroke();
-
-            // Corner dots for pentagon vertices
-            for (var vj = 0; vj < LP_VERTS.length; vj++) {
-              ctx.fillStyle = (vj === 3) ? C.emerald : C.slate;
-              ctx.beginPath();
-              ctx.arc(LP_VERTS[vj].x, LP_VERTS[vj].y, vj === 3 ? 3.5 : 2.6, 0, Math.PI * 2);
-              ctx.fill();
-            }
-
-            // Parallel linear objective contours sweeping toward optimal vertex V3 (182, 134)
-            // Normal direction d = (-0.62, -0.78), tangent tau = (0.78, -0.62)
-            var dNx = -0.62;
-            var dNy = -0.78;
-            var tTx = 0.78;
-            var tTy = -0.62;
-            var v3Proj = (LP_VERTS[3].x - 290) * dNx + (LP_VERTS[3].y - 320) * dNy;
-            var sweepFrac = easeInOutCubic(seg(p, 0.068, 0.132));
-
-            // 4 static faint parallel contour guides
-            var guideFracs = [0.24, 0.48, 0.72, 0.96];
-            ctx.save();
-            ctx.strokeStyle = 'rgba(148,163,184,0.24)';
-            ctx.lineWidth = 1.0;
-            ctx.setLineDash([4, 4]);
-            for (var gi = 0; gi < guideFracs.length; gi++) {
-              var gVal = guideFracs[gi] * v3Proj;
-              var gx0 = 290 + gVal * dNx;
-              var gy0 = 320 + gVal * dNy;
-              ctx.beginPath();
-              ctx.moveTo(gx0 - tTx * 96, gy0 - tTy * 96);
-              ctx.lineTo(gx0 + tTx * 96, gy0 + tTy * 96);
-              ctx.stroke();
-            }
-            ctx.setLineDash([]);
-            ctx.restore();
-
-            // Active sweeping linear objective contour line
-            var curProj = lerp(0.18 * v3Proj, v3Proj, sweepFrac);
-            var ax0 = 290 + curProj * dNx;
-            var ay0 = 320 + curProj * dNy;
-            ctx.strokeStyle = C.text;
-            ctx.lineWidth = 1.9;
-            ctx.beginPath();
-            ctx.moveTo(ax0 - tTx * 94, ay0 - tTy * 94);
-            ctx.lineTo(ax0 + tTx * 94, ay0 + tTy * 94);
-            ctx.stroke();
-
-            // Small direction arrow perpendicular to contour showing improvement direction
-            var arLen = 20;
-            drawArrow(
-              ctx,
-              ax0 + tTx * 40,
-              ay0 + tTy * 40,
-              ax0 + tTx * 40 + dNx * arLen,
-              ay0 + tTy * 40 + dNy * arLen,
-              C.slate,
-              1.35,
-              5.5
-            );
-
-            // Optimal vertex glow & flash upon arrival
-            var vHit = easeOutCubic(seg(p, 0.126, 0.148));
-            if (vHit > 0.01) {
-              ctx.fillStyle = C.emeraldBright;
-              ctx.beginPath();
-              ctx.arc(LP_VERTS[3].x, LP_VERTS[3].y, 5.2 * vHit, 0, Math.PI * 2);
-              ctx.fill();
-
-              root.drawMath(ctx, '$x^*$', LP_VERTS[3].x - 14, LP_VERTS[3].y - 16, {
-                size: 14, color: C.emeraldBright, align: 'center', baseline: 'middle'
-              });
-            }
-
-            var lpFlashP = seg(p, 0.128, 0.162);
-            if (lpFlashP > 0.005 && lpFlashP < 0.995 && typeof root.drawImpactFlash === 'function') {
-              root.drawImpactFlash(ctx, LP_VERTS[3].x, LP_VERTS[3].y, 28, lpFlashP, {
-                color: C.emerald, sparks: 8
-              });
-            }
-
-            // Act 1 Left exact statement at (60, 60)
-            drawTextHalo(ctx, 185, 60, 145, 22, 0.85);
-            root.drawMath(ctx, 'LP：线性目标 + 平面墙；最优解在顶点', 60, 60, {
-              size: 13.5, color: C.text, align: 'left', baseline: 'middle'
-            });
-
-            ctx.restore();
-          }
-
-          // Act 1 Right side (p = 0.15..0.33): \rho\sqrt{x_1^2 + x_2^2} & CRIMSON barriers
-          var rIn = easeOutCubic(seg(p, 0.150, 0.175));
-          var rAlpha = rIn * act1Out;
-          if (rAlpha > 0.005) {
-            ctx.save();
-            ctx.globalAlpha = rAlpha;
-
-            drawTextHalo(ctx, 560, 86, 92, 24, 0.85);
-            root.drawMath(ctx, '$\\rho\\sqrt{x_1^2 + x_2^2}$', 560, 86, {
-              size: 18, color: C.goldBright, align: 'center', baseline: 'middle'
-            });
-
-            var b0In = easeOutCubic(seg(p, 0.156, 0.178));
-            if (b0In > 0.01) {
-              ctx.save();
-              ctx.globalAlpha *= b0In;
-              root.drawMath(ctx, '非线性 + 原点尖点 $\\rightarrow$ LP 装不下', 560, 120, {
-                size: 13, color: C.crimsonBright, align: 'center', baseline: 'middle'
-              });
-              ctx.restore();
-            }
-
-            var b1In = easeOutCubic(seg(p, 0.178, 0.212));
-            if (b1In > 0.01) {
-              ctx.save();
-              ctx.globalAlpha *= b1In;
-              root.drawMath(ctx, '不是线性函数', 560, 146, {
-                size: 12.5, color: C.crimsonBright, align: 'center', baseline: 'middle'
-              });
-              ctx.restore();
-            }
-
-            var b2In = easeOutCubic(seg(p, 0.212, 0.248));
-            if (b2In > 0.01) {
-              ctx.save();
-              ctx.globalAlpha *= b2In;
-              root.drawMath(ctx, '原点不可导，而最优解常停在原点', 560, 170, {
-                size: 12.5, color: C.crimsonBright, align: 'center', baseline: 'middle'
-              });
-              ctx.restore();
-            }
-
-            ctx.restore();
-          }
-        }
-
-        // =====================================================================
-        // MAIN 3D GOLD CONE (Right in Act 1 -> Moves to Center (390, 330) in Act 2 & Act 3)
-        // =====================================================================
-        var coneEnterAct1 = easeOutCubic(seg(p, 0.160, 0.195));
-        var coneToCenter = easeInOutCubic(seg(p, 0.332, 0.394));
-        var scene3DOut = 1 - easeInOutCubic(seg(p, 0.960, 0.988));
-
-        var coneCx = lerp(560, 390, coneToCenter);
-        var coneCy = lerp(378, 330, coneToCenter);
-        var coneS = lerp(156, 300, coneToCenter);
-        var coneAlpha = coneEnterAct1 * scene3DOut;
-
-        // Horizontal t = 0.50 slice glow in Act 2 contact and Act 3 Slice 2
-        var act2HitRing = Math.sin(clamp01(seg(p, 0.488, 0.542)) * Math.PI) * 0.72;
-        var act3HorizSlice = easeInOutCubic(seg(p, 0.802, 0.818)) * (1 - easeInOutCubic(seg(p, 0.836, 0.846)));
-        var coneFillA = lerp(0.07, 0.115, easeInOutCubic(seg(p, 0.665, 0.705)) * (1 - easeInOutCubic(seg(p, 0.755, 0.785))));
-
-        if (p >= 0.158 && coneAlpha > 0.005) {
-          // Draw 3D base plane axes once cone moves to center
-          var axesA = easeOutCubic(seg(p, 0.355, 0.398)) * scene3DOut;
+        if (scene3DOut > 0.005) {
+          // 3D base plane axes fade in gently right after opening handoff
+          var axesA = easeOutCubic(seg(p, 0.025, 0.065)) * scene3DOut;
           if (axesA > 0.005) {
-            drawAxes3D(ctx, coneCx, coneCy, coneS, phi, axesA, p < 0.945);
+            drawAxes3D(ctx, coneCx, coneCy, coneS, phi, axesA, p < 0.935);
           }
 
-          // Act 3 SLATE planar walls BEHIND / INTERSECTING cone (0.845..0.960)
-          var wallsA = easeOutCubic(seg(p, 0.846, 0.876)) * scene3DOut;
+          // Act 3 SLATE planar walls intersecting the cone (p = 0.705..0.960)
+          var wallsA = easeOutCubic(seg(p, 0.705, 0.745)) * scene3DOut;
           if (wallsA > 0.005) {
             ctx.save();
             ctx.globalAlpha = wallsA;
 
-            // Wall 1: x1 = 0, x2 in [0, 0.68], t in [0, 0.72] (short-futures wall x1 <= 0)
+            // Wall 1: short-futures boundary x1 = 0
             var w1A = project3D(0, 0, 0, coneCx, coneCy, coneS, phi);
             var w1B = project3D(0, 0.68, 0, coneCx, coneCy, coneS, phi);
             var w1C = project3D(0, 0.68, 0.72, coneCx, coneCy, coneS, phi);
@@ -686,14 +448,13 @@
             ctx.lineTo(w1C.u, w1C.v);
             ctx.lineTo(w1D.u, w1D.v);
             ctx.closePath();
-            ctx.fillStyle = 'rgba(148,163,184,0.11)';
+            ctx.fillStyle = C.slateFill;
             ctx.fill();
             ctx.strokeStyle = 'rgba(148,163,184,0.52)';
             ctx.lineWidth = 1.25;
             ctx.stroke();
 
-            // Wall 2: margin halfspace wall -0.8*x1 + 0.6*x2 = 0.50 (tangent to cone at P* = (-0.40, 0.30, 0.50))
-            // Parameterized by uw in [-0.46, +0.46], t in [0, 0.72]
+            // Wall 2: margin halfspace tangent to cone at P* = (-0.40, 0.30, 0.50)
             var w2BL = project3D(-0.40 - 0.6 * 0.46, 0.30 - 0.8 * 0.46, 0, coneCx, coneCy, coneS, phi);
             var w2BR = project3D(-0.40 + 0.6 * 0.46, 0.30 + 0.8 * 0.46, 0, coneCx, coneCy, coneS, phi);
             var w2TR = project3D(-0.40 + 0.6 * 0.46, 0.30 + 0.8 * 0.46, 0.72, coneCx, coneCy, coneS, phi);
@@ -727,281 +488,234 @@
             ctx.restore();
           }
 
-          // Draw the GOLD cone itself
+          // Draw the 3D GOLD cone (always centered at (390, 330), s = 300)
           drawGoldCone3D(ctx, coneCx, coneCy, coneS, phi, {
-            alpha: coneAlpha,
+            alpha: scene3DOut,
             tMax: 0.72,
             fillAlpha: coneFillA,
-            highlightT: (act2HitRing > 0.01 || act3HorizSlice > 0.01) ? 0.50 : -1,
-            highlightAlpha: Math.max(act2HitRing, act3HorizSlice),
-            apexPulse: (p > 0.240 && p < 0.340) ? easeOutCubic(seg(p, 0.240, 0.285)) * act1Out : 0
+            highlightT: hlAlpha > 0.01 ? 0.50 : -1,
+            highlightAlpha: hlAlpha
           });
         }
 
         // =====================================================================
-        // ACT 2 (p = 0.33..0.66, 7.9 s): 上镜图：把 t 往下压
+        // ACT 1 (p = 0.00..0.38, 6.8 s): 一步上境图（Epigraph）改写
+        // One-line transform + single smooth press from t = 0.72 -> t* = 0.50 lock
         // =====================================================================
-        var act2SliderA = easeOutCubic(seg(p, 0.376, 0.405)) * (1 - easeInOutCubic(seg(p, 0.654, 0.676)));
-        if (act2SliderA > 0.005) {
+        var act1A = easeOutCubic(seg(p, 0.036, 0.072)) * (1 - easeInOutCubic(seg(p, 0.356, 0.376)));
+        if (act1A > 0.005) {
           ctx.save();
-          ctx.globalAlpha = act2SliderA;
+          ctx.globalAlpha = act1A;
 
-          var xt1 = -0.40;
-          var xt2 = 0.30;
-          var pOrigin = project3D(0, 0, 0, coneCx, coneCy, coneS, phi);
-          var pBase = project3D(xt1, xt2, 0, coneCx, coneCy, coneS, phi);
-          var pConeSurf = project3D(xt1, xt2, 0.50, coneCx, coneCy, coneS, phi);
-          var pRailTop = project3D(xt1, xt2, 0.76, coneCx, coneCy, coneS, phi);
+          // Top one-line transformation cleanly above the cone rim (y = 24 / 48)
+          drawTextHalo(ctx, 390, 40, 326, 26, 0.85 * act1A);
 
-          // EMERALD vector x_t on the base plane
-          drawArrow(ctx, pOrigin.u, pOrigin.v, pBase.u, pBase.v, C.emerald, 2.0, 7);
-          ctx.fillStyle = C.emeraldBright;
-          ctx.beginPath();
-          ctx.arc(pBase.u, pBase.v, 4.4, 0, Math.PI * 2);
-          ctx.fill();
-
-          // x_t base label placed cleanly to the left, away from x_2 axis
-          drawTextHalo(ctx, 134, 358, 86, 16, 0.8);
-          root.drawMath(ctx, '$x_t = (-0.40, 0.30)$', 214, 358, {
-            size: 12.5, color: C.emeraldBright, align: 'right', baseline: 'middle'
+          root.drawMath(ctx, '非线性目标', 266, 24, {
+            size: 11, color: C.crimsonBright, align: 'right', baseline: 'middle'
+          });
+          root.drawMath(ctx, '$\\min\\;\\rho\\sqrt{x_1^2 + x_2^2}$', 266, 48, {
+            size: 15.5, color: C.crimsonBright, align: 'right', baseline: 'middle'
           });
 
-          // Vertical IVORY guide rail from x_t upward
-          ctx.save();
-          ctx.strokeStyle = 'rgba(248,250,252,0.45)';
-          ctx.lineWidth = 1.4;
-          ctx.setLineDash([4, 3]);
-          ctx.beginPath();
-          ctx.moveTo(pBase.u, pBase.v);
-          ctx.lineTo(pRailTop.u, pRailTop.v);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.restore();
-
-          // Small GOLD marker tick on the rail right at cone surface height t = 0.50
-          ctx.strokeStyle = C.gold;
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.moveTo(pConeSurf.u - 7, pConeSurf.v);
-          ctx.lineTo(pConeSurf.u + 7, pConeSurf.v);
-          ctx.stroke();
-
-          // Compute slider height tVal across the 3 exact stops:
-          //   Stop 1 (0.400..0.465): t = 0.70 (hold ~1.2 s)
-          //   Move   (0.465..0.490): 0.70 -> 0.50
-          //   Stop 2 (0.490..0.540): t = 0.50 (hold 1.2 s)
-          //   Move   (0.540..0.556): 0.50 -> 0.45 (attempt to pierce)
-          //   Stop 3 (0.556..0.598): t = 0.45 (REJECT style, hold ~1.0 s)
-          //   Bounce (0.598..0.618): 0.45 -> 0.50 (elastic bounce back)
-          //   Hold   (0.618..0.660): t = 0.50
-          var tVal = 0.70;
-          var isReject = false;
-          var isPressing = false;
-          var isContact = false;
-
-          if (p < 0.465) {
-            tVal = lerp(0.74, 0.70, easeOutCubic(seg(p, 0.390, 0.415)));
-          } else if (p < 0.490) {
-            tVal = lerp(0.70, 0.50, easeInOutCubic(seg(p, 0.465, 0.490)));
-            isPressing = true;
-          } else if (p < 0.540) {
-            tVal = 0.50;
-            isContact = true;
-          } else if (p < 0.556) {
-            tVal = lerp(0.50, 0.45, easeInOutCubic(seg(p, 0.540, 0.556)));
-            isReject = (tVal < 0.492);
-          } else if (p < 0.598) {
-            tVal = 0.45;
-            isReject = true;
-          } else if (p < 0.618) {
-            tVal = lerp(0.45, 0.50, easeOutBack(seg(p, 0.598, 0.618)));
-            isContact = (tVal >= 0.495);
-          } else {
-            tVal = 0.50;
-            isContact = true;
-          }
-
-          var pSlider = project3D(xt1, xt2, tVal, coneCx, coneCy, coneS, phi);
-
-          // Highlight vertical segment above cone surface when feasible
-          if (!isReject && tVal > 0.501) {
-            ctx.strokeStyle = 'rgba(248,250,252,0.55)';
-            ctx.lineWidth = 2.0;
-            ctx.beginPath();
-            ctx.moveTo(pConeSurf.u, pConeSurf.v);
-            ctx.lineTo(pSlider.u, pSlider.v);
-            ctx.stroke();
-          }
-
-          // Crisp downward press-down arrow along the t rail (shows t being pushed from 0.70 onto cone)
-          var pressArrowA = (isPressing ? 1.0 : (isContact && p >= 0.460 && p <= 0.545 ? 0.92 : 0));
-          if (pressArrowA > 0.01) {
-            var pHighRef = project3D(xt1, xt2, 0.70, coneCx, coneCy, coneS, phi);
-            var arrX = pSlider.u - 16;
-            var arrY0 = pHighRef.v;
-            var arrY1 = pSlider.v - 13;
-            if (arrY1 - arrY0 > 12) {
-              ctx.save();
-              ctx.globalAlpha *= pressArrowA;
-              // Faint ghost ring at t = 0.70 showing starting height
-              ctx.strokeStyle = 'rgba(248,250,252,0.38)';
-              ctx.lineWidth = 1.2;
-              ctx.setLineDash([2.5, 2.5]);
-              ctx.beginPath();
-              ctx.arc(pHighRef.u, pHighRef.v, 4.5, 0, Math.PI * 2);
-              ctx.stroke();
-              ctx.setLineDash([]);
-
-              drawArrow(ctx, arrX, arrY0, arrX, arrY1, C.ivory, 1.85, 7);
-              var midArrY = (arrY0 + arrY1) * 0.5;
-              drawTextHalo(ctx, arrX - 38, midArrY, 34, 12, 0.78);
-              root.drawMath(ctx, '$t$ 向下压紧', arrX - 8, midArrY, {
-                size: 11, color: C.ivory, align: 'right', baseline: 'middle'
-              });
-              ctx.restore();
-            }
-          }
-
-          // Draw slider bead (IVORY normally, GOLD-rimmed on contact, REJECT MUTED + thin x when 0.45)
-          if (isReject) {
+          // Crisp physical arrow for one-step Epigraph rewrite
+          var arrowIn = easeOutCubic(seg(p, 0.055, 0.095));
+          if (arrowIn > 0.01) {
             ctx.save();
-            ctx.strokeStyle = C.muted;
-            ctx.lineWidth = 1.6;
-            ctx.setLineDash([3, 2]);
-            ctx.beginPath();
-            ctx.arc(pSlider.u, pSlider.v, 8.5, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Thin MUTED x mark (REJECT style — never CRIMSON!)
-            ctx.strokeStyle = C.muted;
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(pSlider.u - 4.2, pSlider.v - 4.2);
-            ctx.lineTo(pSlider.u + 4.2, pSlider.v + 4.2);
-            ctx.moveTo(pSlider.u + 4.2, pSlider.v - 4.2);
-            ctx.lineTo(pSlider.u - 4.2, pSlider.v + 4.2);
-            ctx.stroke();
+            ctx.globalAlpha = act1A * arrowIn;
+            root.drawMath(ctx, '一步上境图（Epigraph）', 352, 24, {
+              size: 11, color: C.goldBright, align: 'center', baseline: 'middle'
+            });
+            drawArrow(ctx, 284, 48, 420, 48, C.goldBright, 1.8, 7.5);
             ctx.restore();
-          } else {
-            ctx.fillStyle = isContact ? C.goldBright : C.ivory;
+          }
+
+          var linIn = easeOutCubic(seg(p, 0.075, 0.115));
+          if (linIn > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act1A * linIn;
+            root.drawMath(ctx, '纯线性目标 + 圆锥约束', 438, 24, {
+              size: 11, color: C.emeraldBright, align: 'left', baseline: 'middle'
+            });
+            root.drawMath(ctx, '$\\min\\;\\rho\\,t_1\\quad \\text{s.t.}\\quad \\|x_t\\|_2 \\le t_1$', 438, 48, {
+              size: 15.5, color: C.ivory, align: 'left', baseline: 'middle'
+            });
+            ctx.restore();
+          }
+
+          // Position x_t = (-0.40, +0.30) on base plane + vertical IVORY rail + single smooth descent
+          var railIn = easeOutCubic(seg(p, 0.080, 0.120));
+          if (railIn > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act1A * railIn;
+
+            var xt1 = -0.40;
+            var xt2 = 0.30;
+            var pOrigin = project3D(0, 0, 0, coneCx, coneCy, coneS, phi);
+            var pBase = project3D(xt1, xt2, 0, coneCx, coneCy, coneS, phi);
+            var pConeSurf = project3D(xt1, xt2, 0.50, coneCx, coneCy, coneS, phi);
+            var pRailTop = project3D(xt1, xt2, 0.76, coneCx, coneCy, coneS, phi);
+            var pStartRef = project3D(xt1, xt2, 0.72, coneCx, coneCy, coneS, phi);
+
+            // EMERALD vector x_t on base plane
+            drawArrow(ctx, pOrigin.u, pOrigin.v, pBase.u, pBase.v, C.emerald, 2.0, 7);
+            ctx.fillStyle = C.emeraldBright;
+            ctx.beginPath();
+            ctx.arc(pBase.u, pBase.v, 4.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            drawTextHalo(ctx, 128, 358, 92, 16, 0.8 * act1A * railIn);
+            root.drawMath(ctx, '$x_t = (-0.40, 0.30)$', 214, 358, {
+              size: 12.5, color: C.emeraldBright, align: 'right', baseline: 'middle'
+            });
+
+            // Vertical IVORY guide rail
+            setDashSafe(ctx, [4, 3]);
+            ctx.strokeStyle = 'rgba(248,250,252,0.45)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(pBase.u, pBase.v);
+            ctx.lineTo(pRailTop.u, pRailTop.v);
+            ctx.stroke();
+            setDashSafe(ctx, []);
+
+            // GOLD marker tick right on the cone surface at t = 0.50
+            ctx.strokeStyle = C.gold;
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.moveTo(pConeSurf.u - 7, pConeSurf.v);
+            ctx.lineTo(pConeSurf.u + 7, pConeSurf.v);
+            ctx.stroke();
+
+            // Single smooth press from t = 0.72 straight down onto cone surface t* = 0.50
+            var pressU = easeInOutCubic(seg(p, 0.155, 0.245));
+            var tVal = lerp(0.72, 0.50, pressU);
+            var isLocked = (p >= 0.244);
+            var pSlider = project3D(xt1, xt2, tVal, coneCx, coneCy, coneS, phi);
+
+            // Feasible vertical height segment above cone surface
+            if (tVal > 0.502) {
+              ctx.strokeStyle = 'rgba(248,250,252,0.55)';
+              ctx.lineWidth = 2.0;
+              ctx.beginPath();
+              ctx.moveTo(pConeSurf.u, pConeSurf.v);
+              ctx.lineTo(pSlider.u, pSlider.v);
+              ctx.stroke();
+            }
+
+            // Crisp downward press arrow & ghost start ring at t = 0.72
+            var pressVis = easeOutCubic(seg(p, 0.160, 0.185));
+            if (pressVis > 0.01) {
+              var arrX = pSlider.u - 16;
+              var arrY0 = pStartRef.v;
+              var arrY1 = pSlider.v - 12;
+              if (arrY1 - arrY0 > 10) {
+                ctx.save();
+                ctx.globalAlpha = act1A * railIn * pressVis * 0.92;
+                setDashSafe(ctx, [2.5, 2.5]);
+                ctx.strokeStyle = 'rgba(248,250,252,0.40)';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(pStartRef.u, pStartRef.v, 4.4, 0, Math.PI * 2);
+                ctx.stroke();
+                setDashSafe(ctx, []);
+
+                drawArrow(ctx, arrX, arrY0, arrX, arrY1, C.ivory, 1.85, 7);
+                var midArrY = (arrY0 + arrY1) * 0.5;
+                drawTextHalo(ctx, arrX - 38, midArrY, 34, 12, 0.78);
+                root.drawMath(ctx, '$t$ 向下压紧', arrX - 8, midArrY, {
+                  size: 11, color: C.ivory, align: 'right', baseline: 'middle'
+                });
+                ctx.restore();
+              }
+            }
+
+            // Slider bead (IVORY descending -> glowing GOLD on surface lock)
+            ctx.fillStyle = isLocked ? C.goldBright : C.ivory;
             ctx.beginPath();
             ctx.arc(pSlider.u, pSlider.v, 5.6, 0, Math.PI * 2);
             ctx.fill();
-            ctx.strokeStyle = isContact ? C.gold : 'rgba(248,250,252,0.45)';
+            ctx.strokeStyle = isLocked ? C.gold : 'rgba(248,250,252,0.48)';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
             ctx.arc(pSlider.u, pSlider.v, 9.2, 0, Math.PI * 2);
             ctx.stroke();
-          }
 
-          // Left-of-rail compact height label
-          var tDisp = isReject ? '0.45' : (Math.abs(tVal - 0.50) < 0.008 ? '0.50' : tVal.toFixed(2));
-          var tCol = isReject ? C.muted : (isContact ? C.goldBright : C.ivory);
-          drawTextHalo(ctx, pSlider.u - 44, pSlider.v, 36, 13, 0.78);
-          root.drawMath(ctx, '$t = ' + tDisp + '$', pSlider.u - 16, pSlider.v, {
-            size: 12.5, color: tCol, align: 'right', baseline: 'middle'
-          });
+            // Left-of-rail compact height label
+            var tStr = isLocked ? 't^* = 0.50' : ('t = ' + tVal.toFixed(2));
+            drawTextHalo(ctx, pSlider.u - 48, pSlider.v, 40, 13, 0.78);
+            root.drawMath(ctx, '$' + tStr + '$', pSlider.u - 16, pSlider.v, {
+              size: 12.5, color: isLocked ? C.goldBright : C.ivory, align: 'right', baseline: 'middle'
+            });
 
-          // Contact flash when slider locks onto t = 0.50
-          if (pContactFlash > 0.005 && pContactFlash < 0.995 && typeof root.drawImpactFlash === 'function') {
-            root.drawImpactFlash(ctx, pConeSurf.u, pConeSurf.v, 34, pContactFlash, {
-              color: C.gold, sparks: 10
-            });
-          }
+            // Impact flash right on surface contact t* = 0.50
+            if (pLockFlash > 0.005 && pLockFlash < 0.995 && typeof root.drawImpactFlash === 'function') {
+              root.drawImpactFlash(ctx, pConeSurf.u, pConeSurf.v, 36, pLockFlash, {
+                color: C.gold, sparks: 12
+              });
+            }
 
-          // Right-side clean non-overlapping readouts (one stop at a time, alpha = 0 for retired stops)
-          var stop1A = easeOutCubic(seg(p, 0.405, 0.422)) * (1 - easeInOutCubic(seg(p, 0.462, 0.474)));
-          var stop2A = easeOutCubic(seg(p, 0.486, 0.502)) * (1 - easeInOutCubic(seg(p, 0.538, 0.548)));
-          var stop3A = easeOutCubic(seg(p, 0.554, 0.566)) * (1 - easeInOutCubic(seg(p, 0.598, 0.610)));
-          var stop4A = easeOutCubic(seg(p, 0.612, 0.626)) * (1 - easeInOutCubic(seg(p, 0.654, 0.670)));
+            // Right-side clean readouts (mutually exclusive: pressing vs locked, zero overlap)
+            var preLockA = easeOutCubic(seg(p, 0.105, 0.135)) * (1 - easeInOutCubic(seg(p, 0.228, 0.242)));
+            var postLockA = easeOutCubic(seg(p, 0.248, 0.270));
 
-          if (stop1A > 0.005) {
-            ctx.save();
-            ctx.globalAlpha *= stop1A;
-            drawTextHalo(ctx, 672, 194, 86, 38, 0.8);
-            root.drawMath(ctx, '$t = 0.70 > 0.50$', 595, 174, {
-              size: 13.5, color: C.ivory, align: 'left', baseline: 'middle'
-            });
-            root.drawMath(ctx, '$\\rho t = 0.035$', 595, 198, {
-              size: 14.5, color: C.ivory, align: 'left', baseline: 'middle'
-            });
-            root.drawMath(ctx, '可行，但目标偏贵', 595, 222, {
-              size: 12, color: C.slate, align: 'left', baseline: 'middle'
-            });
-            ctx.restore();
-          }
+            if (preLockA > 0.005) {
+              ctx.save();
+              ctx.globalAlpha = act1A * railIn * preLockA;
+              drawTextHalo(ctx, 672, 198, 86, 40, 0.8);
+              root.drawMath(ctx, '$t = ' + tVal.toFixed(2) + ' > 0.50$', 596, 174, {
+                size: 13.5, color: C.ivory, align: 'left', baseline: 'middle'
+              });
+              root.drawMath(ctx, '$\\rho t = ' + (0.05 * tVal).toFixed(3) + '$', 596, 198, {
+                size: 14.0, color: C.ivory, align: 'left', baseline: 'middle'
+              });
+              root.drawMath(ctx, '最小化 $\\rho t$ 压低高度', 596, 224, {
+                size: 12, color: C.slate, align: 'left', baseline: 'middle'
+              });
+              ctx.restore();
+            }
 
-          if (stop2A > 0.005 || stop4A > 0.005) {
-            ctx.save();
-            ctx.globalAlpha *= Math.max(stop2A, stop4A);
-            drawTextHalo(ctx, 675, 196, 88, 40, 0.8);
-            root.drawMath(ctx, '$t = 0.50 = \\|x_t\\|_2$', 595, 174, {
-              size: 13.5, color: C.goldBright, align: 'left', baseline: 'middle'
-            });
-            root.drawMath(ctx, '$\\rho t = 0.025 = \\rho\\|x_t\\|_2$', 595, 198, {
-              size: 13.2, color: C.goldBright, align: 'left', baseline: 'middle'
-            });
-            root.drawMath(ctx, '紧贴锥面，最优高度', 595, 222, {
-              size: 12, color: C.emeraldBright, align: 'left', baseline: 'middle'
-            });
-            ctx.restore();
-          }
+            if (postLockA > 0.005) {
+              ctx.save();
+              ctx.globalAlpha = act1A * railIn * postLockA;
+              drawTextHalo(ctx, 674, 198, 88, 42, 0.8);
+              root.drawMath(ctx, '$t^* = 0.50 = \\|x_t\\|_2$', 596, 174, {
+                size: 13.5, color: C.goldBright, align: 'left', baseline: 'middle'
+              });
+              root.drawMath(ctx, '$\\rho t^* = 0.025 = \\rho\\|x_t\\|_2$', 596, 198, {
+                size: 13.2, color: C.goldBright, align: 'left', baseline: 'middle'
+              });
+              root.drawMath(ctx, '贴紧锥面，自动取等', 596, 224, {
+                size: 12, color: C.emeraldBright, align: 'left', baseline: 'middle'
+              });
+              ctx.restore();
+            }
 
-          if (stop3A > 0.005) {
-            ctx.save();
-            ctx.globalAlpha *= stop3A;
-            drawTextHalo(ctx, 668, 190, 86, 30, 0.8);
-            var mRej = root.drawMath(ctx, '$0.45 < 0.50$：不可行', 595, 190, {
-              size: 13.5, color: C.muted, align: 'left', baseline: 'middle'
-            });
-            // Subtle REJECT strikethrough across the infeasible height value
-            ctx.strokeStyle = C.muted;
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(595, 190);
-            ctx.lineTo(595 + Math.min(34, mRej.width * 0.25), 190);
-            ctx.stroke();
             ctx.restore();
           }
 
           ctx.restore();
         }
 
-        // Act 2 closing epigraph formula (p = 0.618..0.665, retired cleanly before Act 3)
-        var epiFormA = easeOutCubic(seg(p, 0.618, 0.634)) * (1 - easeInOutCubic(seg(p, 0.654, 0.665)));
-        if (epiFormA > 0.005) {
-          ctx.save();
-          ctx.globalAlpha = epiFormA;
-          drawTextHalo(ctx, 390, 44, 215, 22, 0.85);
-          root.drawMath(ctx, '$\\min\\ \\rho t$ s.t. $\\|x\\|_2 \\le t$ $\\Rightarrow$ $t^* = \\|x^*\\|_2$', 390, 44, {
-            size: 15.5, color: C.text, align: 'center', baseline: 'middle'
-          });
-          ctx.restore();
-        }
-
         // =====================================================================
-        // ACT 3 (p = 0.66..1.00, 8.2 s): 二阶锥与 SOCP
+        // ACT 2 (p = 0.38..0.70, 5.8 s): 三维二阶锥 Q^3 与双截面
         // =====================================================================
-
-        // 0.66..0.76 (persists softly until 0.94): Lorentz cone definition at top-left
-        var defA = easeOutCubic(seg(p, 0.668, 0.692)) * (1 - easeInOutCubic(seg(p, 0.935, 0.958)));
-        var defDim = lerp(1.0, 0.45, easeInOutCubic(seg(p, 0.846, 0.875)));
+        var defA = easeOutCubic(seg(p, 0.382, 0.412)) * (1 - easeInOutCubic(seg(p, 0.935, 0.958)));
+        var defDim = lerp(1.0, 0.55, easeInOutCubic(seg(p, 0.705, 0.740)));
         if (defA > 0.005) {
           ctx.save();
           ctx.globalAlpha = defA * defDim;
-          drawTextHalo(ctx, 175, 58, 152, 32, 0.8);
-          root.drawMath(ctx, '$\\mathcal{Q}^3 = \\{(x_1, x_2, t) : \\sqrt{x_1^2 + x_2^2} \\le t\\}$', 40, 46, {
+          drawTextHalo(ctx, 176, 58, 152, 32, 0.8);
+          root.drawMath(ctx, '$\\mathcal{Q}^3 = \\{(x_1, x_2, t) : \\sqrt{x_1^2 + x_2^2} \\le t\\}$', 38, 44, {
             size: 14.5, color: C.goldBright, align: 'left', baseline: 'middle'
           });
-          root.drawMath(ctx, '二阶锥（Lorentz 锥）', 40, 72, {
+          root.drawMath(ctx, '三维二阶锥（Lorentz 锥）', 38, 70, {
             size: 12.5, color: C.text, align: 'left', baseline: 'middle'
           });
           ctx.restore();
         }
 
-        // 0.76..0.80: Vertical cross-section x_2 = 0 -> GOLD V shape (= Scene 6 kink)
-        var vSliceA = easeOutCubic(seg(p, 0.758, 0.774)) * (1 - easeInOutCubic(seg(p, 0.790, 0.800)));
+        // Slice 1 (p = 0.435..0.562): Vertical cut x_2 = 0 -> GOLD V-shape kink
+        var vSliceA = easeOutCubic(seg(p, 0.435, 0.462)) * (1 - easeInOutCubic(seg(p, 0.545, 0.562)));
         if (vSliceA > 0.005) {
           ctx.save();
           ctx.globalAlpha = vSliceA;
@@ -1012,7 +726,6 @@
           var pVLT = project3D(-0.72, 0, 0.72, coneCx, coneCy, coneS, phi);
           var pApex = project3D(0, 0, 0, coneCx, coneCy, coneS, phi);
 
-          // Vertical plane x_2 = 0
           ctx.beginPath();
           ctx.moveTo(pVL0.u, pVL0.v);
           ctx.lineTo(pVR0.u, pVR0.v);
@@ -1023,11 +736,11 @@
           ctx.fill();
           ctx.strokeStyle = 'rgba(247,183,49,0.45)';
           ctx.lineWidth = 1.1;
-          ctx.setLineDash([4, 3]);
+          setDashSafe(ctx, [4, 3]);
           ctx.stroke();
-          ctx.setLineDash([]);
+          setDashSafe(ctx, []);
 
-          // Glowing V-shape t = |x_1|
+          // Glowing GOLD V-shape t = |x_1|
           ctx.strokeStyle = C.goldBright;
           ctx.lineWidth = 3.0;
           ctx.lineJoin = 'miter';
@@ -1037,22 +750,21 @@
           ctx.lineTo(pVRT.u, pVRT.v);
           ctx.stroke();
 
-          // Right-side callout
-          drawTextHalo(ctx, 662, 178, 84, 28, 0.82);
-          root.drawMath(ctx, '竖切 $x_2 = 0$', 595, 166, {
+          drawTextHalo(ctx, 666, 178, 86, 30, 0.82);
+          root.drawMath(ctx, '竖切 $x_2 = 0$', 596, 166, {
             size: 13.5, color: C.goldBright, align: 'left', baseline: 'middle'
           });
-          root.drawMath(ctx, '= §3.3.6 的尖点', 595, 190, {
+          root.drawMath(ctx, 'V 形尖点 $|x_1| \\le t$', 596, 192, {
             size: 12.5, color: C.text, align: 'left', baseline: 'middle'
           });
 
           ctx.restore();
         }
 
-        // 0.80..0.85: Horizontal cross-section t = 0.50 -> GOLD disk + EMERALD x_t on rim
-        if (act3HorizSlice > 0.005) {
+        // Slice 2 (p = 0.568..0.696): Horizontal cut t = 0.50 -> GOLD disk + EMERALD x_t on rim
+        if (act2HorizSlice > 0.005) {
           ctx.save();
-          ctx.globalAlpha = act3HorizSlice;
+          ctx.globalAlpha = act2HorizSlice;
 
           var h1 = project3D(-0.62, -0.62, 0.50, coneCx, coneCy, coneS, phi);
           var h2 = project3D(0.62, -0.62, 0.50, coneCx, coneCy, coneS, phi);
@@ -1069,50 +781,52 @@
           ctx.fill();
           ctx.strokeStyle = 'rgba(247,183,49,0.38)';
           ctx.lineWidth = 1.0;
-          ctx.setLineDash([4, 3]);
+          setDashSafe(ctx, [4, 3]);
           ctx.stroke();
-          ctx.setLineDash([]);
+          setDashSafe(ctx, []);
 
-          // Drop line + EMERALD point x_t sitting right on the t = 0.50 circle rim
+          // Drop line + EMERALD x_t sitting right on the t = 0.50 rim
           var pXtBase = project3D(-0.40, 0.30, 0, coneCx, coneCy, coneS, phi);
           var pXtRim = project3D(-0.40, 0.30, 0.50, coneCx, coneCy, coneS, phi);
 
-          ctx.strokeStyle = 'rgba(52,211,153,0.55)';
+          setDashSafe(ctx, [3, 3]);
+          ctx.strokeStyle = 'rgba(52,211,153,0.58)';
           ctx.lineWidth = 1.3;
-          ctx.setLineDash([3, 3]);
           ctx.beginPath();
           ctx.moveTo(pXtBase.u, pXtBase.v);
           ctx.lineTo(pXtRim.u, pXtRim.v);
           ctx.stroke();
-          ctx.setLineDash([]);
+          setDashSafe(ctx, []);
 
           ctx.fillStyle = C.emeraldBright;
           ctx.beginPath();
           ctx.arc(pXtRim.u, pXtRim.v, 5.2, 0, Math.PI * 2);
           ctx.fill();
 
-          drawTextHalo(ctx, 668, 178, 86, 28, 0.82);
-          root.drawMath(ctx, '横切 $t = 0.50$', 595, 166, {
+          drawTextHalo(ctx, 672, 178, 86, 30, 0.82);
+          root.drawMath(ctx, '横切 $t = 0.50$', 596, 166, {
             size: 13.5, color: C.goldBright, align: 'left', baseline: 'middle'
           });
-          root.drawMath(ctx, '$x_t$ 落在圆周上', 595, 190, {
-            size: 12.5, color: C.emeraldBright, align: 'left', baseline: 'middle'
+          root.drawMath(ctx, '$x_t$ 落在半径 $0.50$ 圆周', 596, 192, {
+            size: 12.2, color: C.emeraldBright, align: 'left', baseline: 'middle'
           });
 
           ctx.restore();
         }
 
-        // 0.845..0.960: Interior-Point Central Path (25 IVORY dots -> EMERALD optimal x*)
-        var pathStageA = easeOutCubic(seg(p, 0.848, 0.870)) * scene3DOut;
+        // =====================================================================
+        // ACT 3 (p = 0.70..1.00, 5.4 s): 平面墙 ∩ 圆锥墙 = 凸 SOCP + 内点法毫秒求解
+        // =====================================================================
+        var pathStageA = easeOutCubic(seg(p, 0.710, 0.742)) * (1 - easeInOutCubic(seg(p, 0.934, 0.956)));
         if (pathStageA > 0.005) {
           ctx.save();
           ctx.globalAlpha = pathStageA;
 
-          var pathProg = seg(p, 0.858, 0.926);
+          var pathProg = seg(p, 0.735, 0.885);
           var visibleCount = Math.max(1, Math.min(25, Math.floor(pathProg * 25) + 1));
 
-          // Subtle connecting polyline along central path
-          ctx.strokeStyle = 'rgba(248,250,252,0.42)';
+          // Central path connecting curve
+          ctx.strokeStyle = 'rgba(248,250,252,0.44)';
           ctx.lineWidth = 1.35;
           ctx.beginPath();
           for (var ci = 0; ci < visibleCount; ci++) {
@@ -1127,7 +841,7 @@
           }
           ctx.stroke();
 
-          // Draw 25 individual IVORY central path dots
+          // 25 IVORY interior-point central path dots -> EMERALD global optimum x*
           for (var cj = 0; cj < visibleCount; cj++) {
             var cDot = project3D(
               centralPath[cj].x1,
@@ -1142,29 +856,40 @@
             ctx.fill();
           }
 
-          // Impact flash when iteration 25 reaches EMERALD optimal solution x*
-          var pOptFlash = seg(p, 0.922, 0.956);
+          // Convergence impact flash at iteration 25
+          var pOptFlash = seg(p, 0.880, 0.928);
           var pOptScreen = project3D(-0.40, 0.30, 0.50, coneCx, coneCy, coneS, phi);
           if (pOptFlash > 0.005 && pOptFlash < 0.995 && typeof root.drawImpactFlash === 'function') {
-            root.drawImpactFlash(ctx, pOptScreen.u, pOptScreen.v, 30, pOptFlash, {
+            root.drawImpactFlash(ctx, pOptScreen.u, pOptScreen.v, 32, pOptFlash, {
               color: C.emerald, sparks: 10
             });
           }
 
-          // Clean labels for planar walls, cone wall, and iteration counter (zero overlap)
+          // Planar wall label on the left
           var lblWallPt = project3D(-0.62, 0.02, 0.62, coneCx, coneCy, coneS, phi);
           drawTextHalo(ctx, lblWallPt.u - 36, lblWallPt.v, 36, 14, 0.78);
           root.drawMath(ctx, '平面墙', lblWallPt.u - 10, lblWallPt.v, {
             size: 12, color: C.slate, align: 'right', baseline: 'middle'
           });
 
-          drawTextHalo(ctx, 648, 212, 86, 36, 0.82);
-          root.drawMath(ctx, '圆锥墙 + 平面墙', 580, 196, {
-            size: 12.5, color: C.goldBright, align: 'left', baseline: 'middle'
+          // Right-side clean SOCP summary (strictly clear of cone wireframe)
+          drawTextHalo(ctx, 666, 210, 92, 42, 0.82);
+          root.drawMath(ctx, '平面墙 $\\cap$ 圆锥墙 = 凸 SOCP', 578, 184, {
+            size: 12.2, color: C.goldBright, align: 'left', baseline: 'middle'
           });
-          root.drawMath(ctx, '迭代 ' + visibleCount + ' 次 · 毫秒级', 580, 222, {
-            size: 13.5, color: C.ivory, align: 'left', baseline: 'middle'
+          root.drawMath(ctx, '内点法迭代 ' + visibleCount + ' 次 · 毫秒级', 578, 210, {
+            size: 12.8, color: C.ivory, align: 'left', baseline: 'middle'
           });
+
+          var optDoneA = easeOutCubic(seg(p, 0.878, 0.905));
+          if (optDoneA > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = pathStageA * optDoneA;
+            root.drawMath(ctx, '直达全局最优 $x^*$', 578, 236, {
+              size: 12.5, color: C.emeraldBright, align: 'left', baseline: 'middle'
+            });
+            ctx.restore();
+          }
 
           ctx.restore();
         }
@@ -1175,12 +900,12 @@
         }
 
         // =====================================================================
-        // CLOSING HANDOFF TO SCENE 9 (p = 0.938..1.000)
-        // Fade in at y = 400 -> smoothly rise to y = 150 (exact match for Scene 9)
+        // CLOSING HANDOFF TO SCENE 9 s68 (p = 0.938..1.000)
+        // Fade in at y = 400 -> smoothly rise to y = 150 (exact 0 px match for s68)
         // =====================================================================
         var socpIn = easeOutCubic(seg(p, 0.938, 0.958));
         if (socpIn > 0.005) {
-          var riseT = easeInOutCubic(seg(p, 0.962, 0.992));
+          var riseT = easeInOutCubic(seg(p, 0.962, 0.990));
           var socpY = lerp(400, 150, riseT);
 
           ctx.save();

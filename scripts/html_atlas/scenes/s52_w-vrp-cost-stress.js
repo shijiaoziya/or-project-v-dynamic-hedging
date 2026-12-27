@@ -13,7 +13,7 @@
  *   Right (Friction Stress Valve 0× -> 1× -> 2×):
  *     Rotating the friction valve widens green drag leaks out of the wide 52.1x
  *     Nominal CVaR pipe (0.00% -> 1.03% -> 2.06%), plunging its Sharpe bar below
- *     zero (0.166 -> 0.057 -> -0.024), while the narrow 14.25x 2P+滞回 pipe leaks
+ *     zero (0.166 -> 0.057 -> -0.024), while the narrow 14.25x 两期+滞回 pipe leaks
  *     only a tiny 0.28% (1×) / 0.56% (2×) trickle keeping Sharpe rock-solid on
  *     the emerald plateau (0.632 -> 0.614 -> 0.596).
  *
@@ -318,10 +318,30 @@
       }
     }
 
+    var SUBTITLES = [
+      {
+        p0: 0.00, p1: 0.22,
+        text: '左边我们在无 DRO 的单期 CVaR 对照基准上测期权溢价：当 $\\delta_{\\text{VRP}}$ 从 $0\\%$ 升至 $+2\\%$，期权变贵后，优化器自动压低认沽仓位并把对冲任务平顺转移给更便宜的股指期货。'
+      },
+      {
+        p0: 0.22, p1: 0.44,
+        text: '继续把溢价加压到 $+4\\%$：认沽均仓从 $39.2\\%$ 主动压缩到 $28.0\\%$，期货空头从 $40.4\\%$ 顺滑补位到 $45.0\\%$，靠低成本工具替代昂贵保单，单期基准夏普反而稳步抬升。'
+      },
+      {
+        p0: 0.44, p1: 0.64,
+        text: '右边切换到交易费率压测，在 $1\\times$ 真实成本下对比：高频短视的名义 CVaR（年换手 $52.1\\times$）磨损掉 $0.91\\%$ 收益，而两期+滞回方案（年换手仅 $14.25\\times$）只漏出 $0.28\\%$，夏普稳居 $0.614$。'
+      },
+      {
+        p0: 0.64, p1: 1.01,
+        text: '即使遭遇 $2\\times$ 双倍滑点与手续费冲击，高频名义基线因严重成本拖累直接跌破零轴至 $-0.024$，而两期+滞回方案仅轻微磨损至 $0.596$，依然稳稳站在高原之上。'
+      }
+    ];
+
     return root.createStudioStage(el, {
       title: 'VRP 溢价自适应替代与双倍成本压测',
       height: WORLD_H,
       duration: 11.5,
+      subtitles: SUBTITLES,
       buildControls: function (stage, st, renderNow) {
         var bar = document.createElement('div');
         bar.style.cssText = [
@@ -407,18 +427,27 @@
         var vrpFlow = manual ? (deltaVrp > 0.2 ? 0.55 : 0) : flowActivityVrp(p);
         var phaseTime = manual ? (deltaVrp * 0.4 + costMult * 0.5) : (p * 11.5);
 
-        // Documentary Subtitle
+        // Presenter-style Documentary Subtitle (auto uses SUBTITLES beats; manual preset shows live interpolated readout)
         if (st && typeof st.setSubtitle === 'function') {
-          if (costMult < 0.05) {
+          if (!manual) {
+            var subText = SUBTITLES[SUBTITLES.length - 1].text;
+            for (var si = 0; si < SUBTITLES.length; si++) {
+              if (p >= SUBTITLES[si].p0 && p < SUBTITLES[si].p1) {
+                subText = SUBTITLES[si].text;
+                break;
+              }
+            }
+            st.setSubtitle(subText);
+          } else if (costMult < 0.05) {
             if (deltaVrp < 0.4) {
-              st.setSubtitle('基准状态（$\\delta_{\\text{VRP}}=0\\%$）：期权 $x_{\\text{put}}=39.2\\%$ 与期货 $|x_{\\text{fut}}|=40.4\\%$ 均衡承压，夏普 $0.057$。');
+              st.setSubtitle('无 DRO 单期基准（$\\delta_{\\text{VRP}}=0\\%$）：认沽期权均仓 $39.2\\%$ 与期货空头 $40.4\\%$ 均衡分担保护，夏普 $0.057$。');
             } else {
-              st.setSubtitle('VRP 溢价压头下压（$\\delta_{\\text{VRP}}=+' + deltaVrp.toFixed(1) + '\\%$）：$x_{\\text{put}}$ 经 U 形管排至 $' + curVrp.x_put_pct.toFixed(1) + '\\%$，$|x_{\\text{fut}}|$ 升至 $' + curVrp.x_fut_abs_pct.toFixed(1) + '\\%$，夏普抬升至 $' + curVrp.sharpe.toFixed(3) + '$（MaxDD $' + curVrp.max_dd_pct.toFixed(1) + '\\%$）。');
+              st.setSubtitle('期权溢价升至 $\\delta_{\\text{VRP}}=+' + deltaVrp.toFixed(1) + '\\%$（单期对照）：认沽压至 $' + curVrp.x_put_pct.toFixed(1) + '\\%$，期货补位至 $' + curVrp.x_fut_abs_pct.toFixed(1) + '\\%$，夏普升至 $' + curVrp.sharpe.toFixed(3) + '$（最大回撤 $' + curVrp.max_dd_pct.toFixed(1) + '\\%$）。');
             }
           } else if (costMult < 1.35) {
-            st.setSubtitle('摩擦阀旋至 $' + costMult.toFixed(1) + '\\times$ 真实成本：名义 CVaR（$52.1\\times$）宽管绿液拖累 $' + curNom.drag_pct.toFixed(2) + '\\%$（SR 跌至 $' + curNom.sharpe.toFixed(3) + '$），而 2P+滞回（$14.25\\times$）仅渗漏 $' + curChamp.drag_pct.toFixed(2) + '\\%$（SR $' + curChamp.sharpe.toFixed(3) + '$）。');
+            st.setSubtitle('旋至 $' + costMult.toFixed(1) + '\\times$ 真实费率：高频名义 CVaR（$52.1\\times$）摩擦拖累 $' + curNom.drag_pct.toFixed(2) + '\\%$（夏普跌至 $' + curNom.sharpe.toFixed(3) + '$），而两期+滞回（$14.25\\times$）仅磨损 $' + curChamp.drag_pct.toFixed(2) + '\\%$（夏普 $' + curChamp.sharpe.toFixed(3) + '$）。');
           } else {
-            st.setSubtitle('双倍成本压测（$' + costMult.toFixed(1) + '\\times$）：名义宽管剧漏 $' + curNom.drag_pct.toFixed(2) + '\\%$ 令夏普击穿零线（$' + curNom.sharpe.toFixed(3) + '$）；2P+滞回细管仅 $0.28\\%\\times 2$ 微滴，夏普 $' + curChamp.sharpe.toFixed(3) + '$ 仍稳居高原！');
+            st.setSubtitle('进入 $' + costMult.toFixed(1) + '\\times$ 双倍成本压测：名义高频方案拖累高达 $' + curNom.drag_pct.toFixed(2) + '\\%$，夏普跌破零轴至 $' + curNom.sharpe.toFixed(3) + '$；两期+滞回仍稳守 $' + curChamp.sharpe.toFixed(3) + '$ 高原。');
           }
         }
 
@@ -1250,11 +1279,11 @@
           dragLabelX: 522
         });
 
-        // Right Pipe: Champion 2P+滞回 (14.25x narrow pipe -> tiny hairline trickle!)
+        // Right Pipe: Champion 两期+滞回 (14.25x narrow pipe -> tiny hairline trickle!)
         drawFrictionPipe({
           cx: xChamp,
           width: wChamp,
-          name: '2P+滞回',
+          name: '两期+滞回',
           titleCol: C.emerald,
           turnoverText: ds.cost.champion_turnover.toFixed(2) + '\\times',
           pipeCol: 'rgba(52,211,153,0.84)',
@@ -1414,7 +1443,7 @@
         }
         ctx.restore();
 
-        // Right Sharpe Bar: 2P+滞回 (0.632 -> 0.614 -> 0.596 rock-solid on plateau!)
+        // Right Sharpe Bar: 两期+滞回 (0.632 -> 0.614 -> 0.596 rock-solid on plateau!)
         var yChampCur = mapSRY(curChamp.sharpe);
         var champH = Math.max(4, yZero - yChampCur);
         ctx.save();

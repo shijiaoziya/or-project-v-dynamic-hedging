@@ -602,22 +602,39 @@
 
     var D = normalizeData(data);
 
+    var SUBTITLES = [
+      {
+        p0: 0.00, p1: 0.34,
+        text: '先看跨品种期货选型：上证 50 期货 IH 与红利底仓联动更紧密（相关 $0.669$ 胜过 IF 的 $0.594$），且月均贴水失血只有沪深 300 期货 IF 的一半（$-0.16\\%$ 对比 $-0.32\\%$）。'
+      },
+      {
+        p0: 0.34, p1: 0.68,
+        text: '再看双工具日常分工：全样本 $83.4\\%$ 的交易日锁零休眠不折腾，波动初起时由 IH 单腿轻仓护盘，真正危机爆发才沿对角切入 IH 加平值认沽的联合保护象限（占 $12.9\\%$）。'
+      },
+      {
+        p0: 0.68, p1: 1.01,
+        text: '最后在无 DRO 的单期 CVaR 基准对照里检验样本外表现：IH 配平值认沽夏普 $0.133$ 胜过 IF 的 $0.119$；若同时混用 IH 和 IF，高度共线性会把年换手推高到 $58.9\\times$，夏普反而跌至 $0.083$。'
+      }
+    ];
+
     return root.createStudioStage(el, {
       title: '双工具分工与 IH 胜过 IF 的实证',
       height: WORLD_H,
       duration: 12.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
         if (st && st.setSubtitle) {
-          if (p < 0.34) {
-            st.setSubtitle('Beat 1 弹簧实证：IH 弹簧紧绷同步跟踪 510880，IF 弹簧松弛滞后且月贴水失血翻倍（2× 失血）。');
-          } else if (p < 0.68) {
-            st.setSubtitle('Beat 2 双工具分工：$83.4\\%$ 交易日锁零休眠，波动初起由 IH 单腿护盘，危机爆发时沿对角进入 IH+平值认沽 联合象限（$12.9\\%$）。');
-          } else {
-            st.setSubtitle('Beat 3 单期基准 CVaR OOS 胜负：IH+平值沽（$0.133$）胜过 IF+平值沽（$0.119$），混用 IH+IF+沽 因共线性开裂下沉至 $0.083$。');
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var si = 0; si < SUBTITLES.length; si++) {
+            if (p >= SUBTITLES[si].p0 && p < SUBTITLES[si].p1) {
+              subText = SUBTITLES[si].text;
+              break;
+            }
           }
+          st.setSubtitle(subText);
         }
 
         var cam = typeof root.applyTrackCamera === 'function'

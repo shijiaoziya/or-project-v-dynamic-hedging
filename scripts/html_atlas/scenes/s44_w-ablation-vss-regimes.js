@@ -427,9 +427,9 @@
       weight: '700'
     });
 
-    // Top summary bar: in Climax (p >= 0.73), show `VSS = +0.63%（年化随机价值）` cleanly beside `SR 0.614`
+    // Top summary bar: in Climax (p >= 0.73), show `VSS = +0.63%（2020 尾部价值）` cleanly beside `SR 0.614`
     if (isClimax && pClimaxBadge > 0.02) {
-      var vssExpr = '\\text{VSS}=+0.63\\%\\text{（年化随机价值）}';
+      var vssExpr = '\\text{VSS}=+0.63\\%\\text{（2020 尾部价值）}';
       var vssSz = 11;
       var vssM = (typeof root.measureMath === 'function')
         ? root.measureMath(ctx, vssExpr, { size: vssSz, weight: 'bold' })
@@ -687,20 +687,39 @@
     var act1From = { x: 76, y: 54, w: 592, h: 298 };
     var act1Chip = { x: 26, y: 14, w: 94, h: 24 };
 
+    var SUBTITLES = [
+      {
+        p0: 0.00, p1: 0.42,
+        text: '我们先看逐步叠加模块的消融阶梯：裸现货全样本夏普是 $0.412$，纯点期望基准因为抹平了左尾直接锁零，加上分布鲁棒 DRO 提到 $0.461$，再叠上两期前瞻与滞回带跃升到 $0.614$，严格样本外更达到 $0.887$。'
+      },
+      {
+        p0: 0.42, p1: 0.73,
+        text: '再拉到四大市场周期里逐段检验：2018 年熊市帮底仓少亏近四个点，2020 年疫情逆势拿到 $+14.29\\%$，而在 2021 到 2026 年的结构与慢牛行情中则极低换手安心跟涨。'
+      },
+      {
+        p0: 0.73, p1: 1.01,
+        text: '聚焦最险的 2020 年疫情急跌：最大回撤直接从 $-17.05\\%$ 压缩将近一半到 $-9.28\\%$，两期随机解相对确定性均值解的 2020 尾部价值 $\\text{VSS}=+0.63\\%$ 实打实兑现。'
+      }
+    ];
+
     return root.createStudioStage(el, {
       title: '消融阶梯与四周期',
       height: 420,
       duration: 11.5,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        if (p < 0.42) {
-          st.setSubtitle('消融阶梯：裸现货 $0.412$ $\\to$ 基准 EV 锁零 $\\to$ $+\\text{DRO}$ 静摩擦 $0.461$ $\\to$ 两期 FHS+滞回跃升至 $0.614$（样本外 $0.887$）。');
-        } else if (p < 0.73) {
-          st.setSubtitle('四大市场周期逐一检验：2018 熊市减亏至 $-11.41\\%$，2020 疫情逆势 $+14.29\\%$，结构与慢牛期低换手跟涨。');
-        } else {
-          st.setSubtitle('2020 疫情聚焦：最大回撤由 $-17.05\\%$ 压缩减半至 $-9.28\\%$，两期随机解价值 $\\text{VSS}=+0.63\\%$ 真实兑现。');
+        if (st && typeof st.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var si = 0; si < SUBTITLES.length; si++) {
+            if (p >= SUBTITLES[si].p0 && p < SUBTITLES[si].p1) {
+              subText = SUBTITLES[si].text;
+              break;
+            }
+          }
+          st.setSubtitle(subText);
         }
 
         var cam = root.applyTrackCamera(ctx, w, h, 740, 420, keyframes, p);

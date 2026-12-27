@@ -13,6 +13,7 @@
   'use strict';
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
+  root.STUDIO_STAGES = root.STUDIO_STAGES || {};
 
   // ---------------------------------------------------------------------------
   // Symbol & Font Tables
@@ -1059,7 +1060,8 @@
     }
 
     var text = textWithInlineLatex == null ? '' : String(textWithInlineLatex);
-    if (subEl._lastSubText === text) return subEl;
+    var prevText = subEl._lastSubText;
+    if (prevText === text) return subEl;
     subEl._lastSubText = text;
 
     if (!text) {
@@ -1068,6 +1070,22 @@
     } else {
       subEl.style.display = '';
       subEl.innerHTML = renderSubtitleHtml(text);
+    }
+
+    // Presentation step-mode fallback for legacy scenes without opts.subtitles
+    if (root.PRESENTATION_STEP_MODE === true && prevText && text) {
+      var ctrl = (el && el.__studioCtrl) || (subEl && subEl.parentNode && subEl.parentNode.__studioCtrl);
+      if (ctrl && (!ctrl.beats || ctrl.beats.length === 0) && !ctrl.paused && !ctrl._ignoreSubPause) {
+        if (ctrl.t > 0.35 && (ctrl.t - (ctrl._lastSubPauseT || 0)) > 0.35) {
+          ctrl.paused = true;
+          ctrl.waitingForClick = true;
+          ctrl._lastSubPauseT = ctrl.t;
+          if (typeof ctrl._updateBtn === 'function') ctrl._updateBtn();
+          if (typeof root.__onStudioBeatUpdate === 'function') {
+            try { root.__onStudioBeatUpdate(ctrl); } catch (err) {}
+          }
+        }
+      }
     }
     return subEl;
   }
@@ -1124,6 +1142,10 @@
       var clientX = e.touches && e.touches.length ? e.touches[0].clientX : e.clientX;
       var ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       if (state) {
+        if (typeof state.seekFrac === 'function') {
+          state.seekFrac(ratio);
+          return;
+        }
         state.t = ratio * dur;
       }
       syncProgress(ratio * dur);
@@ -1139,11 +1161,16 @@
       dragging = true;
       activePointerId = e.pointerId;
       if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof e.stopPropagation === 'function') e.stopPropagation();
       if (typeof progEl.setPointerCapture === 'function' && e.pointerId !== undefined) {
         try { progEl.setPointerCapture(e.pointerId); } catch (err) {}
       }
       seekFromEvent(e);
     }
+    function onProgClick(e) {
+      if (typeof e.stopPropagation === 'function') e.stopPropagation();
+    }
+    progEl.addEventListener('click', onProgClick);
     function onPointerMove(e) {
       if (!dragging) return;
       if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
@@ -1186,6 +1213,7 @@
         root.cancelAnimationFrame(rafId);
       }
       progEl.removeEventListener('pointerdown', onPointerDown);
+      progEl.removeEventListener('click', onProgClick);
       progEl.removeEventListener('pointermove', onPointerMove);
       progEl.removeEventListener('pointerup', onPointerUp);
       progEl.removeEventListener('pointercancel', onPointerUp);
@@ -1434,7 +1462,31 @@
     var reduced = typeof root.matchMedia === 'function' &&
       root.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    // Parse subtitle cue boundaries into ordered beat checkpoints
+    var beats = [];
+    if (Array.isArray(o.subtitles) && o.subtitles.length) {
+      for (var bi = 0; bi < o.subtitles.length; bi++) {
+        var sb = o.subtitles[bi];
+        if (!sb) continue;
+        var bp0 = (typeof sb.p0 === 'number' && isFinite(sb.p0)) ? Math.max(0, Math.min(1, sb.p0)) : 0;
+        var bp1 = (typeof sb.p1 === 'number' && isFinite(sb.p1)) ? Math.max(bp0, Math.min(1, sb.p1)) : 1;
+        beats.push({
+          idx: beats.length,
+          p0: bp0,
+          p1: bp1,
+          t0: bp0 * duration,
+          t1: bp1 * duration,
+          text: sb.text == null ? '' : String(sb.text)
+        });
+      }
+      beats.sort(function (a, b) { return a.p0 - b.p0; });
+      for (var bj = 0; bj < beats.length; bj++) {
+        beats[bj].idx = bj;
+      }
+    }
+
     var state = {
+      id: el.id || '',
       t: reduced ? duration : 0,
       duration: duration,
       paused: true,
@@ -1444,11 +1496,24 @@
       width: 720,
       height: heightPx,
       dpr: 1,
+      beats: beats,
+      beatIndex: 0,
+      waitingForClick: false,
+      _beatStopT: null,
+      _lastSubPauseT: 0,
+      _ignoreSubPause: false,
       setSubtitle: function (txt) {
         return setCinemaSubtitle(stage, txt);
       },
       render: null
     };
+
+    if (el.id) {
+      root.STUDIO_STAGES = root.STUDIO_STAGES || {};
+      root.STUDIO_STAGES[el.id] = state;
+    }
+    stage.__studioCtrl = state;
+    el.__studioCtrl = state;
 
     var ctx = canvas.getContext('2d');
     var rafId = 0;
@@ -1457,10 +1522,40 @@
     var io = null;
     var subCtrl = null;
 
+    function beatStopTime(beat) {
+      if (!beat) return duration;
+      if (beat.idx >= beats.length - 1 || beat.p1 >= 0.999) {
+        return duration;
+      }
+      var margin = Math.min(0.08, duration * 0.004);
+      return Math.max(beat.t0 + 0.04, Math.min(duration, beat.t1 - margin));
+    }
+
+    function syncBeatIndex() {
+      if (!beats.length) return;
+      var cur = 0;
+      for (var i = 0; i < beats.length; i++) {
+        if (state.t >= beats[i].t0 - 1e-4) cur = i;
+      }
+      state.beatIndex = cur;
+    }
+
+    function notifyBeatUpdate() {
+      syncBeatIndex();
+      if (typeof root.__onStudioBeatUpdate === 'function') {
+        try { root.__onStudioBeatUpdate(state); } catch (err) {}
+      }
+    }
+
     function setupHiDPI() {
       var dpr = Math.min(root.devicePixelRatio || 1, 2.5);
       var w = Math.max(stage.clientWidth || el.clientWidth || 720, 300);
-      var h = heightPx;
+      var isPres = typeof document !== 'undefined' &&
+        document.body &&
+        document.body.classList.contains('presentation-mode');
+      var h = isPres
+        ? Math.max(Math.round(canvas.clientHeight || heightPx), 260)
+        : heightPx;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       state.width = w;
@@ -1477,6 +1572,7 @@
         btn.textContent = '⏸';
       }
     }
+    state._updateBtn = updateBtn;
 
     function renderNow() {
       if (!ctx) return;
@@ -1498,11 +1594,15 @@
 
     subCtrl = attachCinemaSubAndProgress(stage, state, duration);
 
-    function cleanup() {
+    function cancelLoop() {
       if (rafId && typeof root.cancelAnimationFrame === 'function') {
         root.cancelAnimationFrame(rafId);
         rafId = 0;
       }
+    }
+
+    function cleanup() {
+      cancelLoop();
       if (ro) { ro.disconnect(); ro = null; }
       if (io) { io.disconnect(); io = null; }
       if (subCtrl) { subCtrl.destroy(); }
@@ -1521,13 +1621,32 @@
 
       if (!state.paused) {
         state.t += dt * (root.CINEMA_PACE || 0.48);
+
+        if (root.PRESENTATION_STEP_MODE === true && beats.length > 0) {
+          if (state._beatStopT == null) {
+            syncBeatIndex();
+            state._beatStopT = beatStopTime(beats[state.beatIndex]);
+          }
+          if (state.t >= state._beatStopT) {
+            state.t = Math.min(duration, state._beatStopT);
+            state.paused = true;
+            state.waitingForClick = true;
+            state._beatStopT = null;
+          }
+        }
+
         if (state.t >= duration) {
           state.t = duration;
           state.paused = true;
+          if (root.PRESENTATION_STEP_MODE === true) {
+            state.waitingForClick = true;
+          }
+          state._beatStopT = null;
         }
       }
 
       renderNow();
+      notifyBeatUpdate();
 
       if (!state.paused) {
         rafId = root.requestAnimationFrame(tick);
@@ -1540,15 +1659,185 @@
       rafId = root.requestAnimationFrame(tick);
     }
 
-    btn.addEventListener('click', function () {
+    state.pauseStage = function () {
+      state.paused = true;
+      state._beatStopT = null;
+      cancelLoop();
+      updateBtn();
+      notifyBeatUpdate();
+    };
+
+    state.seekFrac = function (f) {
+      var ratio = Math.max(0, Math.min(1, Number(f) || 0));
+      state.t = ratio * duration;
+      state.waitingForClick = false;
+      state._beatStopT = null;
+      state._lastSubPauseT = state.t;
+      state._ignoreSubPause = true;
+      renderNow();
+      state._ignoreSubPause = false;
+      notifyBeatUpdate();
+    };
+
+    state.startFirstBeat = function () {
+      cancelLoop();
+      state.t = 0;
+      state.beatIndex = 0;
+      state.waitingForClick = false;
+      state._lastSubPauseT = 0;
+      state._beatStopT = (root.PRESENTATION_STEP_MODE === true && beats.length > 0)
+        ? beatStopTime(beats[0])
+        : null;
+      state.paused = false;
+      state.hasPlayed = true;
+      state._ignoreSubPause = true;
+      renderNow();
+      state._ignoreSubPause = false;
+      notifyBeatUpdate();
+      startLoop();
+    };
+
+    state.advanceBeat = function () {
+      // Scene already finished -> signal shell to jump to next animation
+      if (state.t >= duration - 0.02) {
+        return 'scene_done';
+      }
+
+      if (beats.length > 0) {
+        syncBeatIndex();
+        var curBeat = beats[state.beatIndex];
+        var curStop = beatStopTime(curBeat);
+
+        // If currently playing -> snap straight to end of current beat and pause for narration
+        if (!state.paused) {
+          var targetT = state._beatStopT != null ? state._beatStopT : curStop;
+          cancelLoop();
+          state.t = Math.min(duration, targetT);
+          state.paused = true;
+          state.waitingForClick = true;
+          state._beatStopT = null;
+          renderNow();
+          notifyBeatUpdate();
+          return 'beat_stopped';
+        }
+
+        // If paused at/near the end of the final beat -> scene done
+        if (state.beatIndex >= beats.length - 1 && state.t >= curStop - 0.02) {
+          return 'scene_done';
+        }
+
+        // If paused at/near end of current beat -> advance into next beat
+        if (state.t >= curStop - 0.02) {
+          var nextIdx = Math.min(beats.length - 1, state.beatIndex + 1);
+          state.beatIndex = nextIdx;
+          state.t = Math.max(state.t, Math.min(duration, beats[nextIdx].t0 + 0.002));
+          state._beatStopT = (root.PRESENTATION_STEP_MODE === true)
+            ? beatStopTime(beats[nextIdx])
+            : null;
+        } else {
+          // Paused mid-beat -> resume current beat to its checkpoint
+          state._beatStopT = (root.PRESENTATION_STEP_MODE === true)
+            ? curStop
+            : null;
+        }
+
+        state.paused = false;
+        state.waitingForClick = false;
+        state.hasPlayed = true;
+        renderNow();
+        notifyBeatUpdate();
+        startLoop();
+        return 'playing';
+      }
+
+      // Fallback for legacy scenes without opts.subtitles
+      if (!state.paused) {
+        cancelLoop();
+        state.t = duration;
+        state.paused = true;
+        state.waitingForClick = true;
+        state._lastSubPauseT = duration;
+        state._ignoreSubPause = true;
+        renderNow();
+        state._ignoreSubPause = false;
+        notifyBeatUpdate();
+        return 'beat_stopped';
+      }
+
+      state.paused = false;
+      state.waitingForClick = false;
+      state.hasPlayed = true;
+      state._lastSubPauseT = state.t;
+      updateBtn();
+      notifyBeatUpdate();
+      startLoop();
+      return 'playing';
+    };
+
+    state.prevBeat = function () {
+      cancelLoop();
+      if (beats.length > 0) {
+        syncBeatIndex();
+        if (state.beatIndex <= 0 && state.t <= 0.15) {
+          return 'scene_start';
+        }
+        var curBeat = beats[state.beatIndex];
+        var targetIdx = (state.t > curBeat.t0 + 0.40)
+          ? state.beatIndex
+          : Math.max(0, state.beatIndex - 1);
+        state.beatIndex = targetIdx;
+        state.t = beats[targetIdx].t0;
+        state.waitingForClick = false;
+        state._beatStopT = (root.PRESENTATION_STEP_MODE === true)
+          ? beatStopTime(beats[targetIdx])
+          : null;
+        state.paused = false;
+        state.hasPlayed = true;
+        renderNow();
+        notifyBeatUpdate();
+        startLoop();
+        return 'playing';
+      }
+
+      if (state.t <= 0.15) {
+        return 'scene_start';
+      }
+      state.t = Math.max(0, state.t - Math.max(2.0, duration * 0.2));
+      state._lastSubPauseT = state.t;
+      state.waitingForClick = false;
+      state.paused = false;
+      state.hasPlayed = true;
+      state._ignoreSubPause = true;
+      renderNow();
+      state._ignoreSubPause = false;
+      notifyBeatUpdate();
+      startLoop();
+      return 'playing';
+    };
+
+    btn.addEventListener('click', function (e) {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       if (state.t >= duration) {
         state.t = 0;
         state.paused = false;
+        state.waitingForClick = false;
+        state._beatStopT = (root.PRESENTATION_STEP_MODE === true && beats.length > 0)
+          ? beatStopTime(beats[0])
+          : null;
         updateBtn();
+        notifyBeatUpdate();
         startLoop();
       } else {
         state.paused = !state.paused;
+        state.waitingForClick = false;
+        if (!state.paused) {
+          syncBeatIndex();
+          state._beatStopT = (root.PRESENTATION_STEP_MODE === true && beats.length > 0)
+            ? beatStopTime(beats[state.beatIndex])
+            : null;
+        }
         updateBtn();
+        notifyBeatUpdate();
         if (!state.paused) {
           startLoop();
         }
@@ -1565,6 +1854,9 @@
 
     if (typeof root.IntersectionObserver === 'function') {
       io = new root.IntersectionObserver(function (entries) {
+        if (document.body && document.body.classList.contains('presentation-mode')) {
+          return;
+        }
         for (var i = 0; i < entries.length; i++) {
           var entry = entries[i];
           if (entry.isIntersecting && entry.intersectionRatio >= 0.45) {

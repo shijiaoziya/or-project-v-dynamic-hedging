@@ -65,35 +65,35 @@
   var SUBTITLES = [
     {
       p0: 0.00, p1: 0.12,
-      text: '多重检验偏差：在 $N$ 组零超额收益候选试验中，样本内最大夏普 $n^* = \\arg\\max_n \\text{SR}_n^{\\text{IS}}$ 往往仅凭随机极值冲顶。'
+      text: '先看防过拟合的第一个陷阱——多重检验偏差：哪怕 $N$ 个候选策略完全没有真实超额收益，只凭随机波动，样本内夏普第一名 $n^*$ 也常常冲得很高。'
     },
     {
       p0: 0.12, p1: 0.24,
-      text: '随着试验次数 $N$ 增大，噪声极值期望 $\\mathbb{E}[\\max_n \\text{SR}_n] \\approx \\sqrt{2\\ln N}$ 单调抬升，样本外表现随之均值回归崩溃。'
+      text: '试错次数 $N$ 越多，纯靠运气撞出的样本内最高分 $\\mathbb{E}[\\max_n \\text{SR}_n] \\approx \\sqrt{2\\ln N}$ 就越高，但一放到样本外往往立刻打回原形。'
     },
     {
       p0: 0.24, p1: 0.36,
-      text: 'CSCV 组合对称交叉验证：将收益矩阵 $M \\in \\mathbb{R}^{T \\times N}$ 沿时间轴等分为 $S$ 块，枚举全部 $C(S, S/2)$ 种等长对称划分。'
+      text: '为了揪出撞大运的假冠军，我们引入 CSCV 组合对称交叉验证：把历史收益矩阵按时间等分成 $S$ 块，遍历全部 $C(S, S/2)$ 种等长对称切分。'
     },
     {
       p0: 0.36, p1: 0.48,
-      text: '微型 $4$ 块对应 $C(4,2)=6$ 种互补切分；正式检验将 $1{,}995$ 日切为 $S=16$ 块，遍历全部 $C(16,8)=12{,}870$ 种样本内外组合。'
+      text: '微型 4 块对应 $C(4,2)=6$ 种样本内外组合；而我们的正式检验把 $1{,}995$ 个交易日切成 $S=16$ 块，跑满全部 $C(16,8)=12{,}870$ 种组合。'
     },
     {
       p0: 0.48, p1: 0.61,
-      text: '对划分 $c$，查询样本内冠军 $n^*$ 的样本外相对排名 $r_c \\in (0,1)$：跌破中位数（$r_c < 0.5$）则对数几率 $\\omega_c = \\ln\\frac{r_c}{1-r_c} < 0$。'
+      text: '以 $N=3$ 个策略为例：样本内第一名 $n^*$ 若在样本外垫底（第 1 位），相对排名 $r_c = \\frac{1}{3+1} = 0.25 < 0.5$，对数几率 $\\omega_c = \\ln\\frac{r_c}{1-r_c} = -1.10 < 0$。'
     },
     {
       p0: 0.61, p1: 0.74,
-      text: 'Logit 变换以 $r_c = 0.5 \\leftrightarrow \\omega_c = 0$ 划分过拟合红区与稳健绿区；汇总全部切分得过拟合概率 $\\text{PBO} = P(\\omega_c < 0)$，越低越稳健。'
+      text: '相反，若 $n^*$ 在样本外仍稳居榜首，$r_c = \\frac{3}{3+1} = 0.75$ 对应 $\\omega_c = +1.10 > 0$；统计所有切分中 $\\omega_c < 0$ 的占比，就是过拟合概率 $\\text{PBO}$。'
     },
     {
       p0: 0.74, p1: 0.87,
-      text: '折减夏普比率 $\\text{DSR}$ 对原始 $\\hat{\\text{SR}}$ 施加双重统计校正：扣除 $N$ 次试错噪声基准 $\\text{SR}_0$，并按偏度 $\\gamma_3$ 与峰度 $\\gamma_4$ 校正抽样方差。'
+      text: '再看折减夏普比率 $\\text{DSR}$：它给原始夏普做双重扣减——先扣除 $N$ 次试错带来的运气基准 $\\text{SR}_0$，再按收益偏度 $\\gamma_3$ 与峰度 $\\gamma_4$ 放大抽样方差。'
     },
     {
       p0: 0.87, p1: 1.01,
-      text: '经标准正态分布 $\\Phi(\\cdot)$ 映射，本项目合规池验证得 $\\text{DSR} = 0.6959 > 0.50$；下一幕将演练 $4$ 块与 $16$ 块全样本 CSCV-PBO 洗牌实测。'
+      text: '经过标准正态分布 $\\Phi(\\cdot)$ 换算成胜出概率后，我们的策略池实测 $\\text{DSR} = 0.6959 > 0.50$；下一幕就带大家看完整的 $4$ 块与 $16$ 块洗牌实测。'
     }
   ];
 
@@ -393,30 +393,26 @@
   var PROD_16_SPLIT = [1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0];
 
   // ---------------------------------------------------------------------------
-  // Act 3 Candidate Rank Showcase (5 strategies: IS winner collapses vs holds)
+  // Act 3 Candidate Rank Showcase (N = 3 strategies matching §5.2 walkthrough:
+  //   Overfit: n* ranks bottom (1 of 3) => r_c = 1/(3+1) = 0.25, omega_c = -1.10
+  //   Robust:  n* ranks top    (3 of 3) => r_c = 3/(3+1) = 0.75, omega_c = +1.10)
   // ---------------------------------------------------------------------------
   var ACT3_IS_BARS = [
-    { id: '$n^*$', label: '$n^*$', sr: 1.42, isWinner: true },
-    { id: '$n_2$', label: '$n_2$', sr: 0.96, isWinner: false },
-    { id: '$n_3$', label: '$n_3$', sr: 0.72, isWinner: false },
-    { id: '$n_4$', label: '$n_4$', sr: 0.51, isWinner: false },
-    { id: '$n_5$', label: '$n_5$', sr: 0.28, isWinner: false }
+    { id: '$n^*$', label: '$n^*$', sr: 1.35, isWinner: true },
+    { id: '$n_2$', label: '$n_2$', sr: 0.85, isWinner: false },
+    { id: '$n_3$', label: '$n_3$', sr: 0.42, isWinner: false }
   ];
 
   var ACT3_OOS_OVERFIT = [
-    { label: '$n_2$', sr: 0.88, isWinner: false },
-    { label: '$n_3$', sr: 0.64, isWinner: false },
-    { label: '$n_4$', sr: 0.45, isWinner: false },
-    { label: '$n^*$', sr: -0.24, isWinner: true },
-    { label: '$n_5$', sr: -0.38, isWinner: false }
+    { label: '$n_2$', sr: 0.75, isWinner: false },
+    { label: '$n_3$', sr: 0.48, isWinner: false },
+    { label: '$n^*$', sr: -0.25, isWinner: true }
   ];
 
   var ACT3_OOS_ROBUST = [
-    { label: '$n^*$', sr: 0.92, isWinner: true },
-    { label: '$n_2$', sr: 0.74, isWinner: false },
-    { label: '$n_3$', sr: 0.52, isWinner: false },
-    { label: '$n_4$', sr: 0.34, isWinner: false },
-    { label: '$n_5$', sr: 0.12, isWinner: false }
+    { label: '$n^*$', sr: 0.82, isWinner: true },
+    { label: '$n_2$', sr: 0.55, isWinner: false },
+    { label: '$n_3$', sr: 0.30, isWinner: false }
   ];
 
   // ---------------------------------------------------------------------------
@@ -431,7 +427,6 @@
     var simData = buildCandidatePaths();
 
     return factory(el, {
-      title: '防过拟合统计量定义：多重检验偏差、CSCV-Logit 与折减夏普 (DSR)',
       height: WORLD_H,
       duration: DURATION,
       subtitles: SUBTITLES,
@@ -973,8 +968,8 @@
             size: 11.8, color: C.cyanBright, align: 'center', weight: 'bold'
           });
 
-          var barBaseY = 62;
-          var barPitch = 23;
+          var barBaseY = 74;
+          var barPitch = 30;
           var isBarX = 82;
           var isBarMaxW = 148;
 
@@ -1045,8 +1040,8 @@
             ctx.stroke();
 
             if (oIsW) {
-              drawMathBare(ctx, showRobust ? '$r_c=0.75$' : '$r_c=0.25$', 532, oby + 7, {
-                size: 10.8, color: winColor, align: 'left', weight: 'bold'
+              drawMathBare(ctx, showRobust ? '$r_c=\\frac{3}{4}=0.75$' : '$r_c=\\frac{1}{4}=0.25$', 526, oby + 7, {
+                size: 10.6, color: winColor, align: 'left', weight: 'bold'
               });
             }
           }
@@ -1055,8 +1050,8 @@
           ctx.strokeStyle = 'rgba(148,163,184,0.35)';
           ctx.lineWidth = 1.0;
           ctx.beginPath();
-          ctx.moveTo(oosZeroX, barBaseY - 4);
-          ctx.lineTo(oosZeroX, barBaseY + 5 * barPitch - 6);
+          ctx.moveTo(oosZeroX, barBaseY - 6);
+          ctx.lineTo(oosZeroX, barBaseY + ACT3_IS_BARS.length * barPitch - 10);
           ctx.stroke();
 
           // Top Right: Exact Logit Formula Anchor (x = 598..756)

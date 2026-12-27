@@ -482,28 +482,32 @@
       var alphaPct = Number(m.alpha_vs_spot_pct) || 0;
 
       // Unified r notation across all 7 episodes (always 60d K-line correlation r)
+      // Presenter-style spoken narration explicitly disambiguating peak-day vs episode-peak/window-mean metrics (§5.3)
       var corrBadgeExpr, subtitle;
+      var spotSigMax = Number(m.sig_hat_spot_max_pct) || 5.10;
+      var sig50Max = Number(m.sig_hat_50_max_pct) || 13.17;
+      var tailMeanAbs = Math.abs(Number(m.tail_z50_mean) || -0.995);
       if (code === 'GATE_2_CORR_NEG') {
         corrBadgeExpr = 'r=' + corrMin.toFixed(2);
-        subtitle = '2021 Q4 煤炭急跌：510880 回撤 $' + (m.mdd_510880_pct || -10.9).toFixed(1) + '\\%$ 但相关跌至 $' + corrMin.toFixed(2) + '$，$\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$ 撞 $\\rho$ 闸锁零。';
+        subtitle = '先看 2021 年四季度煤炭急跌：红利底仓回撤 $' + (m.mdd_510880_pct || -10.9).toFixed(1) + '\\%$，但与上证 50 的 60 日相关性掉到 $' + corrMin.toFixed(2) + '$，峰值日梯度 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，撞上第一道 $\\rho$ 闸门直接锁零。';
       } else if (code === 'GATE_2_DRO_CORR') {
         corrBadgeExpr = 'r=+' + corrMean.toFixed(2);
-        subtitle = '2022.04 疫情急跌：$\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\%$、$|\\mathbb{E}[z_{50}|\\text{尾}]|=' + eTailEff.toFixed(2) + '$，残差池相关塌至 $' + scCorr.toFixed(3) + '$，$\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$ 锁零。';
+        subtitle = '再看 2022 年 4 月急跌：510880 现货波动率段峰虽冲到 $' + spotSigMax.toFixed(2) + '\\%$，但峰值日上证 50 波动率 $\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\%$ 且残差池相关塌至 $' + scCorr.toFixed(3) + '$，梯度 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，仍被 $\\rho$ 闸挡在零仓位。';
       } else if (code === 'GATE_3_HYSTERESIS') {
         corrBadgeExpr = 'r=+' + corrMean.toFixed(2);
-        subtitle = '2022.10 恐慌底：$\\|g\\|=' + gFire.toFixed(4) + '>' + rho.toFixed(2) + '$ 击穿 $\\rho$ 闸，但 $|x_{\\text{raw}}|=' + absXRaw.toFixed(3) + '<' + thetaEnter.toFixed(2) + '$ 撞 $\\theta$ 闸躲过 $+9.2\\%$ 反抽。';
+        subtitle = '来到 2022 年 10 月恐慌底：这次梯度峰值 $\\|g\\|=' + gFire.toFixed(4) + '>' + rho.toFixed(2) + '$ 击穿了第一道 $\\rho$ 闸，但原始目标空单仅 $|x_{\\text{raw}}|=' + absXRaw.toFixed(3) + '<' + thetaEnter.toFixed(2) + '$，被第二道滞回闸 $\\theta$ 精准拦住，成功躲过随后 $+9.2\\%$ 的急反抽。';
       } else if (code === 'GATE_1_2_DUAL_LOCK') {
         corrBadgeExpr = 'r=+' + corrMin.toFixed(2);
-        subtitle = '2024夏 慢阴跌：$\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\%$、$|\\mathbb{E}[z_{50}|\\text{尾}]|=' + eTailEff.toFixed(2) + '$，矩形面积 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$ 锁零。';
+        subtitle = '2024 年夏天的样本外慢阴跌里，峰值日 $\\hat{\\sigma}_{50}$ 只有 $' + sig50Val.toFixed(2) + '\\%$、$|\\mathbb{E}[z_{50}|\\text{尾}]|=' + eTailEff.toFixed(2) + '$，乘出的梯度面积 $\\|g\\|=' + gFire.toFixed(4) + '$ 还不到门槛一半，82 个交易日全程零误判休眠。';
       } else if (code === 'BREAKTHROUGH_ACTIVE') {
         corrBadgeExpr = 'r=+' + corrMax.toFixed(2);
-        subtitle = '2024.924 脉冲急跌：$\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\% \\times |\\mathbb{E}[z_{50}|\\text{尾}]|=' + eTailEff.toFixed(2) + ' \\Rightarrow \\|g\\|=' + gFire.toFixed(4) + '$ 破 $\\rho$ 后 $|x_{\\text{raw}}|=' + absXRaw.toFixed(3) + '>0.15$ 破 $\\theta$，11 天赚 $+' + alphaPct.toFixed(2) + '\\%$！';
+        subtitle = '直到 2024 年 924 脉冲急跌：峰值日 $\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\%$（全段峰值达 $' + sig50Max.toFixed(2) + '\\%$）叠加联动回归，令 $\\|g\\|=' + gFire.toFixed(4) + '$ 击穿 $\\rho$ 闸且 $|x_{\\text{raw}}|=' + absXRaw.toFixed(3) + '>0.15$ 冲破 $\\theta$ 闸，11 天对冲净赚 $+' + alphaPct.toFixed(2) + '\\%$ 超额！';
       } else if (code === 'GATE_2_STYLE_DIV') {
         corrBadgeExpr = 'r=+' + corrMin.toFixed(2);
-        subtitle = '2025秋 风格分化：510880 回撤 $' + (m.mdd_510880_pct || -6.8).toFixed(1) + '\\%$ 而 510050 涨 $+' + (m.ret_510050_pct || 7.1).toFixed(1) + '\\%$，$\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$ 锁零。';
+        subtitle = '到了 2025 年秋季风格分化：红利底仓回撤 $' + (m.mdd_510880_pct || -6.8).toFixed(1) + '\\%$，而上证 50 反而上涨 $+' + (m.ret_510050_pct || 7.1).toFixed(1) + '\\%$，两资产各走各路，梯度 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，模型果断按兵不动避免做空踏空。';
       } else {
         corrBadgeExpr = 'r=+' + corrMin.toFixed(2);
-        subtitle = '2026 Q1 红利慢牛：$\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\%$、$|\\mathbb{E}[z_{50}|\\text{尾}]|=' + eTailEff.toFixed(2) + '$，面积 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$ 锁零。';
+        subtitle = '最后看 2026 年一季度红利慢牛：峰值日 $\\hat{\\sigma}_{50}=' + sig50Val.toFixed(2) + '\\%$、$|\\mathbb{E}[z_{50}|\\text{尾}]|=' + eTailEff.toFixed(2) + '$（窗口均值低至 $' + tailMeanAbs.toFixed(3) + '$），梯度面积 $\\|g\\|=' + gFire.toFixed(4) + '<' + rho.toFixed(2) + '$，安稳锁零守住底仓复利。';
       }
 
       var candles = [];
@@ -1668,10 +1672,20 @@
       }
     }
 
+    var epSubtitles = [];
+    for (var sbi = 0; sbi < nEps; sbi++) {
+      epSubtitles.push({
+        p0: EP_BOUNDS[sbi],
+        p1: sbi === nEps - 1 ? 1.01 : EP_BOUNDS[sbi + 1],
+        text: profiles[sbi].subtitle
+      });
+    }
+
     return root.createStudioStage(el, {
       title: '后半期逐次拦截解剖',
       height: WORLD_H,
       duration: 14.0,
+      subtitles: epSubtitles,
       buildControls: function (stage, st, renderNow) {
         ensureControlStyles();
         var bar = document.createElement('div');
