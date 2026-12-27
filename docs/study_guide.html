@@ -22767,9 +22767,9 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.24
         // =====================================================================
         if (p < 0.24) {
-          if (p < 0.08) {
+          if (p < 0.05) {
             stage.setSubtitle('正向 BS 定价：已知波动率 $\\sigma$ 与合约参数 $(S,K,\\tau,r_f)$，代入公式直接算出理论价 $P_{\\text{BS}}$。');
-          } else if (p < 0.15) {
+          } else if (p < 0.10) {
             stage.setSubtitle('反解隐含波动率：市场先给出真实报价 $P_{\\text{mkt}}$，需要反向求解市场隐含的波动率 $\\sigma_{\\text{IV}}$。');
           } else {
             stage.setSubtitle('因 Vega 恒正 $\\mathcal{V} = \\partial P_{\\text{BS}}/\\partial \\sigma > 0$，定价曲线严格单调递增，保证反解 $\\sigma_{\\text{IV}}$ 唯一存在。');
@@ -22785,9 +22785,9 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           ctx.save();
           ctx.globalAlpha = act0Exit;
 
-          // --- Row 1: Forward BS Pricing (visible from p = 0.00, settles by 0.05) ---
-          var r1In = lerp(0.55, 1.0, easeOutCubic(seg(p, 0.00, 0.045)));
-          var r1Arr = lerp(0.25, 1.0, easeOutCubic(seg(p, 0.00, 0.065)));
+          // --- Row 1: Forward BS Pricing (visible from p = 0.00, settles by 0.055) ---
+          var r1In = lerp(0.65, 1.0, easeOutCubic(seg(p, 0.00, 0.03)));
+          var r1Arr = lerp(0.35, 1.0, easeOutCubic(seg(p, 0.00, 0.04)));
           var y1 = 104;
           if (r1In > 0.01) {
             var a1 = act0Exit * r1In;
@@ -22819,7 +22819,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
               size: 11, color: C.put, align: 'center', alpha: r1Arr
             });
 
-            var res1A = easeOutCubic(seg(p, 0.045, 0.09));
+            var res1A = easeOutCubic(seg(p, 0.02, 0.055));
             if (res1A > 0.01) {
               drawMathSafe(ctx, 'P_{\\text{BS}}', xL + 334, y1, {
                 size: 15.5, color: C.put, align: 'left', baseline: 'middle', weight: 'bold', alpha: res1A
@@ -22831,7 +22831,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           }
 
           // Subtle horizontal hairline divider 1
-          var div1A = easeOutCubic(seg(p, 0.055, 0.10));
+          var div1A = easeOutCubic(seg(p, 0.035, 0.065));
           if (div1A > 0.01) {
             ctx.save();
             ctx.globalAlpha = act0Exit * div1A * 0.16;
@@ -22844,9 +22844,9 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
             ctx.restore();
           }
 
-          // --- Row 2: Inverse IV Problem (p = 0.07..0.15) ---
-          var r2In = easeOutCubic(seg(p, 0.07, 0.12));
-          var r2Arr = easeOutCubic(seg(p, 0.085, 0.145));
+          // --- Row 2: Inverse IV Problem (p = 0.04..0.10) ---
+          var r2In = easeOutCubic(seg(p, 0.04, 0.075));
+          var r2Arr = easeOutCubic(seg(p, 0.05, 0.09));
           var y2 = 222;
           if (r2In > 0.01) {
             var a2 = act0Exit * r2In;
@@ -22878,7 +22878,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
               size: 11, color: C.spot, align: 'center', alpha: r2Arr
             });
 
-            var res2A = easeOutCubic(seg(p, 0.115, 0.16));
+            var res2A = easeOutCubic(seg(p, 0.065, 0.10));
             if (res2A > 0.01) {
               drawMathSafe(ctx, '\\sigma_{\\text{IV}}', xL + 334, y2, {
                 size: 15.5, color: C.spot, align: 'left', baseline: 'middle', weight: 'bold', alpha: res2A
@@ -22890,7 +22890,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           }
 
           // Subtle horizontal hairline divider 2
-          var div2A = easeOutCubic(seg(p, 0.13, 0.17));
+          var div2A = easeOutCubic(seg(p, 0.075, 0.105));
           if (div2A > 0.01) {
             ctx.save();
             ctx.globalAlpha = act0Exit * div2A * 0.16;
@@ -22903,8 +22903,8 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
             ctx.restore();
           }
 
-          // --- Row 3: Monotonicity Guarantee + Mini Rising Curve (p = 0.14..0.21) ---
-          var r3In = easeOutCubic(seg(p, 0.135, 0.195));
+          // --- Row 3: Monotonicity Guarantee + Mini Rising Curve (reaches alpha >= 0.98 by p = 0.11, 1.0 by 0.12) ---
+          var r3In = easeOutCubic(seg(p, 0.08, 0.12));
           var y3 = 342;
           if (r3In > 0.01) {
             // Tiny open-axis rising curve glyph (no card/box!)
@@ -24472,24 +24472,339 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     var state = root.createStudioStage(el, {
       title: '盘口滑点与平方根冲击',
       height: 420,
-      duration: 11.5,
+      duration: 15.5,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
+        var cam = applyCamSafe(ctx, w, h, 720, 420, keyframes, p);
+        cam.apply(ctx);
+
+        // =====================================================================
+        // ACT 0 (p = 0.00..0.24): Order-Book & Cost Vocabulary for Freshmen
+        // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.24
+        // =====================================================================
+        if (p < 0.24) {
+          if (p < 0.09) {
+            st.setSubtitle('盘口价梯：买一价 $\\text{Bid-1}$ 与卖一价 $\\text{Ask-1}$ 的均值构成中间价 $P_{\\text{mid}}$，主动下单必须跨过半价差。');
+          } else if (p < 0.16) {
+            st.setSubtitle('交易滑点以基点 $\\text{bps}$ 度量：$1\\,\\text{bps} = 0.01\\% = 10^{-4}$（$1$ 亿元交易 $1\\,\\text{bps}$ 约合 $1$ 万元）。');
+          } else {
+            st.setSubtitle('$\\text{ADV}$ 为近 $20$ 日日均成交额，衡量市场流动性承载上限，机构单日占比须严守 $10\\%$ 红线。');
+          }
+
+          var act0Exit = 1 - easeOutCubic(seg(p, 0.214, 0.239));
+          if (act0Exit <= 0.005) {
+            cam.reset(ctx);
+            return;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = act0Exit;
+
+          // --- Top Band: Open Horizontal Price Ladder (Bid-1 / P_mid / Ask-1 / Half-Spread) ---
+          var topIn = lerp(0.75, 1.0, easeOutCubic(seg(p, 0.00, 0.045)));
+          var spreadIn = lerp(0.55, 1.0, easeOutCubic(seg(p, 0.02, 0.075)));
+          var yAxis = 152;
+          var xMin = 62;
+          var xMax = 658;
+          var xBid = 252;
+          var xMid = 360;
+          var xAsk = 468;
+
+          // Mid-price hero definition cleanly centered above the ladder
+          drawMathSafe(ctx, 'P_{\\text{mid}} = \\frac{\\text{Bid-1} + \\text{Ask-1}}{2}', xMid, 46, {
+            size: 15, color: C.ivory, align: 'center', baseline: 'middle', alpha: topIn
+          });
+          drawTag(ctx, '中间价', xMid, 77, {
+            size: 11.5, color: C.spot, align: 'center', weight: 'bold', alpha: topIn
+          });
+
+          // Subtle dashed vertical drop line from 中间价 down through ladder to caliper
+          ctx.save();
+          ctx.globalAlpha = act0Exit * topIn * 0.55;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = C.ivory;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(xMid, 90);
+          ctx.lineTo(xMid, 194);
+          ctx.stroke();
+          ctx.restore();
+
+          // Open horizontal price axis line
+          ctx.save();
+          ctx.globalAlpha = act0Exit * topIn;
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(xMin, yAxis);
+          ctx.lineTo(xMax, yAxis);
+          ctx.stroke();
+          drawArrowHead(ctx, xMax + 2, yAxis, 0, 6.5, C.axis);
+
+          // Price axis micro-ticks (left = lower Bid prices, right = higher Ask prices)
+          for (var tk = -3; tk <= 3; tk++) {
+            var tx = xMid + tk * 90;
+            if (tx < xMin + 12 || tx > xMax - 12) continue;
+            ctx.strokeStyle = C.grid;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(tx, yAxis - 5);
+            ctx.lineTo(tx, yAxis + 5);
+            ctx.stroke();
+          }
+
+          // Translucent Bid queue steps (left of Bid-1) & Ask queue steps (right of Ask-1)
+          var qHeights = [14, 20, 26];
+          for (var qi = 0; qi < 3; qi++) {
+            var qh = qHeights[qi];
+            var qGap = 44;
+            // Bid block (leftward from Bid-1)
+            var bx = xBid - 6 - (qi + 1) * qGap + 6;
+            ctx.fillStyle = qi === 0 ? 'rgba(239,83,80,0.42)' : 'rgba(239,83,80,' + (0.28 - qi * 0.06).toFixed(2) + ')';
+            ctx.fillRect(bx, yAxis - qh * 0.5, qGap - 6, qh);
+            // Ask block (rightward from Ask-1)
+            var ax = xAsk + 6 + qi * qGap;
+            ctx.fillStyle = qi === 0 ? 'rgba(38,166,154,0.42)' : 'rgba(38,166,154,' + (0.28 - qi * 0.06).toFixed(2) + ')';
+            ctx.fillRect(ax, yAxis - qh * 0.5, qGap - 6, qh);
+          }
+
+          // Crisp Bid-1 and Ask-1 vertical walls + glowing anchor dots
+          ctx.strokeStyle = C.up;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(xBid, yAxis - 16);
+          ctx.lineTo(xBid, yAxis + 16);
+          ctx.stroke();
+
+          ctx.strokeStyle = C.down;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(xAsk, yAxis - 16);
+          ctx.lineTo(xAsk, yAxis + 16);
+          ctx.stroke();
+
+          ctx.fillStyle = C.up;
+          ctx.beginPath();
+          ctx.arc(xBid, yAxis, 5.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = C.ivory;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          ctx.fillStyle = C.down;
+          ctx.beginPath();
+          ctx.arc(xAsk, yAxis, 5.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = C.ivory;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          ctx.fillStyle = C.spot;
+          ctx.beginPath();
+          ctx.arc(xMid, yAxis, 4.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = C.ivory;
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+          ctx.restore();
+
+          // Bid-1 & Ask-1 labels cleanly above their anchor walls
+          drawTag(ctx, 'Bid-1', xBid, 108, {
+            size: 13, color: C.up, align: 'center', mono: true, weight: 'bold', alpha: topIn
+          });
+          drawTag(ctx, '买一价', xBid, 126, {
+            size: 11, color: C.text, align: 'center', weight: '600', alpha: topIn
+          });
+
+          drawTag(ctx, 'Ask-1', xAsk, 108, {
+            size: 13, color: C.down, align: 'center', mono: true, weight: 'bold', alpha: topIn
+          });
+          drawTag(ctx, '卖一价', xAsk, 126, {
+            size: 11, color: C.text, align: 'center', weight: '600', alpha: topIn
+          });
+
+          drawTag(ctx, '价格', xMax - 4, yAxis - 14, {
+            size: 10, color: C.muted, align: 'right', weight: '600', alpha: topIn
+          });
+
+          // Half-Spread caliper & active order crossing cues
+          if (spreadIn > 0.01) {
+            var calY = 186;
+            ctx.save();
+            ctx.globalAlpha = act0Exit * spreadIn;
+
+            // Left Half-Spread caliper: Bid-1 <-> P_mid
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.moveTo(xBid, calY - 5);
+            ctx.lineTo(xBid, calY + 5);
+            ctx.moveTo(xBid, calY);
+            ctx.lineTo(xMid, calY);
+            ctx.moveTo(xMid, calY - 5);
+            ctx.lineTo(xMid, calY + 5);
+            ctx.stroke();
+            drawArrowHead(ctx, xBid + 2, calY, Math.PI, 5.5, C.spot);
+            drawArrowHead(ctx, xMid - 2, calY, 0, 5.5, C.spot);
+
+            // Mirror Right Half-Spread caliper: P_mid <-> Ask-1 (subtle teal)
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = 'rgba(38,166,154,0.72)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(xMid, calY);
+            ctx.lineTo(xAsk, calY);
+            ctx.setLineDash([]);
+            ctx.moveTo(xAsk, calY - 5);
+            ctx.lineTo(xAsk, calY + 5);
+            ctx.stroke();
+            ctx.restore();
+
+            drawTag(ctx, '主动卖', (xBid + xMid) * 0.5, yAxis - 12, {
+              size: 10, color: C.up, align: 'center', weight: '600', alpha: spreadIn * 0.9
+            });
+            drawTag(ctx, '主动买', (xMid + xAsk) * 0.5, yAxis - 12, {
+              size: 10, color: C.down, align: 'center', weight: '600', alpha: spreadIn * 0.9
+            });
+
+            drawTag(ctx, '半价差 Half-Spread', (xBid + xMid) * 0.5 - 6, 210, {
+              size: 12, color: C.spot, align: 'center', weight: 'bold', alpha: spreadIn
+            });
+            drawTag(ctx, '单边滑点 ≈ 0.00015 元', (xMid + xAsk) * 0.5 + 24, 210, {
+              size: 11, color: C.title, align: 'center', weight: '600', alpha: spreadIn
+            });
+          }
+
+          // Subtle horizontal hairline divider between Top Ladder and Bottom Units
+          var divIn = easeOutCubic(seg(p, 0.05, 0.10));
+          if (divIn > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act0Exit * divIn * 0.16;
+            ctx.strokeStyle = C.text;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(56, 242);
+            ctx.lineTo(664, 242);
+            ctx.moveTo(360, 260);
+            ctx.lineTo(360, 386);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // --- Bottom-Left: 1 bps = 0.01% = 10^{-4} ---
+          var bpsIn = easeOutCubic(seg(p, 0.06, 0.125));
+          if (bpsIn > 0.01) {
+            var blX = 56;
+            drawTag(ctx, '滑点度量单位', blX, 268, {
+              size: 11, color: C.fut, align: 'left', weight: 'bold', alpha: bpsIn
+            });
+            drawMathSafe(ctx, '1\\,\\text{bps} = 0.01\\% = 10^{-4}', blX, 302, {
+              size: 14.5, color: C.ivory, align: 'left', baseline: 'middle', alpha: bpsIn
+            });
+            drawTag(ctx, '万分之一基点：1 亿单 1 bps = 1 万元', blX, 334, {
+              size: 11.5, color: C.title, align: 'left', weight: 'normal', alpha: bpsIn
+            });
+
+            // Open micro-scale ruler for bps (0..20 bps, highlighting 1 bps hair)
+            var rY = 368;
+            var rW = 264;
+            ctx.save();
+            ctx.globalAlpha = act0Exit * bpsIn;
+            ctx.strokeStyle = C.axis;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(blX, rY);
+            ctx.lineTo(blX + rW, rY);
+            ctx.stroke();
+
+            // Glowing 1 bps segment
+            var oneBpsW = rW / 20;
+            ctx.fillStyle = C.fut;
+            ctx.fillRect(blX, rY - 5, oneBpsW, 10);
+
+            var bpsTicks = [0, 5, 10, 15, 20];
+            for (var bti = 0; bti < bpsTicks.length; bti++) {
+              var btv = bpsTicks[bti];
+              var btx = blX + (btv / 20) * rW;
+              ctx.strokeStyle = C.axis;
+              ctx.beginPath();
+              ctx.moveTo(btx, rY - 4);
+              ctx.lineTo(btx, rY + 4);
+              ctx.stroke();
+              drawTag(ctx, btv === 20 ? '20 bps' : String(btv), btx, rY + 16, {
+                size: 10, color: C.muted, align: btv === 20 ? 'right' : 'center', mono: true, weight: 'normal'
+              });
+            }
+            ctx.restore();
+          }
+
+          // --- Bottom-Right: ADV (20-Day Average Daily Volume / Liquidity Capacity) ---
+          var advIn = easeOutCubic(seg(p, 0.085, 0.145));
+          if (advIn > 0.01) {
+            var brX = 388;
+            drawTag(ctx, '盘口承载力标尺', brX, 268, {
+              size: 11, color: C.spot, align: 'left', weight: 'bold', alpha: advIn
+            });
+            drawMathSafe(ctx, '\\text{ADV} = \\text{近 20 日日均成交额}', brX, 302, {
+              size: 14, color: C.ivory, align: 'left', baseline: 'middle', alpha: advIn
+            });
+            drawTag(ctx, '衡量盘口流动性上限，单日占比严守 10%', brX, 334, {
+              size: 11.5, color: C.title, align: 'left', weight: 'normal', alpha: advIn
+            });
+
+            // Open capacity rail showing 10% ADV redline vs 100% ADV
+            var cY = 368;
+            var cW = 264;
+            var redCut = brX + cW * 0.25; // visual callout notch for 10% ADV threshold
+            ctx.save();
+            ctx.globalAlpha = act0Exit * advIn;
+            ctx.fillStyle = 'rgba(148,163,184,0.14)';
+            ctx.fillRect(brX, cY - 5, cW, 10);
+
+            ctx.fillStyle = 'rgba(38,166,154,0.58)';
+            ctx.fillRect(brX, cY - 5, redCut - brX, 10);
+
+            ctx.strokeStyle = C.up;
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.moveTo(redCut, cY - 10);
+            ctx.lineTo(redCut, cY + 10);
+            ctx.stroke();
+            ctx.restore();
+
+            drawTag(ctx, '安全区', (brX + redCut) * 0.5, cY + 16, {
+              size: 10, color: C.down, align: 'center', weight: '600', alpha: advIn
+            });
+            drawTag(ctx, '10%红线', redCut + 34, cY + 16, {
+              size: 10, color: C.up, align: 'center', weight: 'bold', alpha: advIn
+            });
+            drawMathSafe(ctx, 'Q / \\text{ADV}', brX + cW, cY + 16, {
+              size: 10.5, color: C.muted, align: 'right', baseline: 'middle', alpha: advIn
+            });
+          }
+
+          ctx.restore();
+          cam.reset(ctx);
+          return;
+        }
+
+        // =====================================================================
+        // MAIN ANIMATION (p = 0.24..1.00 -> remapped cleanly to pm = 0.00..1.00)
+        // =====================================================================
+        var pm = clamp01((p - 0.24) / 0.76);
+
         // Documentary subtitles synchronized to physical beats
-        if (p < 0.29) {
+        if (pm < 0.29) {
           st.setSubtitle('$1\\text{亿}$ 常规对冲单仅轻咬买一表层：成交价贴近中间价 $P_{\\text{mid}}$，滑点稳居 $1\\text{--}5\\text{亿}$ 低冲击安全区。');
-        } else if (p < 0.60) {
+        } else if (pm < 0.60) {
           st.setSubtitle('$100\\text{亿}$ 巨额市价单砸入盘口：逐档压扁买一至买三深度，成交价被强行向下拖拽，冲击点沿曲线攀升。');
-        } else if (p < 0.78) {
+        } else if (pm < 0.78) {
           st.setSubtitle('继续砸穿买四、买五并越过 $10\\%\\,\\text{ADV}$ 流动性红线：每多砸一档，盘口滑点急剧恶化！');
         } else {
           st.setSubtitle('盘口深度随价差线性增厚，积分即得平方根冲击律 $\\Delta P \\propto \\sigma\\sqrt{Q/\\text{ADV}}$：$1\\text{--}5\\text{亿}$ 低滑点，百亿级冲击爆发。');
         }
-
-        var cam = applyCamSafe(ctx, w, h, 720, 420, keyframes, p);
-        cam.apply(ctx);
 
         // =====================================================================
         // LAYOUT COORDINATES (World: 720 x 420, zoom = 1.0, ZERO cards/boxes)
@@ -24509,10 +24824,10 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         //   Beat 2 (0.34..0.76): 100亿 boulder smashes 买1 -> 买5 sequentially
         //   Beat 3 (0.76..1.00): Sqrt curve & 1-5亿 vs 百亿级 contrast finale
         // =====================================================================
-        var pSmallDrop = easeOutCubic(seg(p, 0.04, 0.13));
-        var pSmallNibble = easeInOutCubic(seg(p, 0.11, 0.22));
-        var pSmallFade = 1 - seg(p, 0.27, 0.33);
-        var pHeal = easeInOutCubic(seg(p, 0.28, 0.33));
+        var pSmallDrop = easeOutCubic(seg(pm, 0.04, 0.13));
+        var pSmallNibble = easeInOutCubic(seg(pm, 0.11, 0.22));
+        var pSmallFade = 1 - seg(pm, 0.27, 0.33);
+        var pHeal = easeInOutCubic(seg(pm, 0.28, 0.33));
 
         var smashStarts = [0.340, 0.424, 0.508, 0.592, 0.676];
         var smashDur = 0.084;
@@ -24520,7 +24835,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         var shakeImpulse = 0;
         var vigImpulse = 0;
         for (var si = 0; si < 5; si++) {
-          var sp = clamp01((p - smashStarts[si]) / smashDur);
+          var sp = clamp01((pm - smashStarts[si]) / smashDur);
           smashProg.push(sp);
           if (sp > 0.005 && sp < 0.72) {
             var levelImp = Math.pow(1 - (sp - 0.005) / 0.715, 2.0) * (0.68 + 0.08 * si);
@@ -24533,14 +24848,14 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           ? root.applyImpactShake(ctx, shakeImpulse, t, { maxAmp: 4.5, freq: 44 })
           : null;
 
-        var boulderAppear = easeOutCubic(seg(p, 0.29, 0.34));
-        var redlineBreach = easeOutCubic(seg(p, 0.61, 0.68));
-        var finaleProg = easeOutCubic(seg(p, 0.76, 0.90));
+        var boulderAppear = easeOutCubic(seg(pm, 0.29, 0.34));
+        var redlineBreach = easeOutCubic(seg(pm, 0.61, 0.68));
+        var finaleProg = easeOutCubic(seg(pm, 0.76, 0.90));
 
         // =====================================================================
         // LEFT ZONE: OPEN PRICE & DEPTH AXES (ALWAYS VISIBLE FROM t = 0)
         // =====================================================================
-        drawTag(ctx, '盘口深度', L.x, 22, { size: 12, color: C.text, align: 'left' });
+        drawTag(ctx, '盘口深度', L.x, 25, { size: 12, color: C.text, align: 'left' });
         drawTag(ctx, '卖盘', L.x + 174, 44, { size: 10.5, color: C.down, align: 'right' });
         drawTag(ctx, '买盘', L.x + 174, 336, { size: 10.5, color: C.up, align: 'right' });
 
@@ -24713,7 +25028,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // =====================================================================
         // BEAT 1: SMALL 1亿 ORDER ORB NIBBLING 买1
         // =====================================================================
-        if (p >= 0.03 && pSmallFade > 0.01) {
+        if (pm >= 0.03 && pSmallFade > 0.01) {
           var orbX = L.x + lerp(48, 36, pSmallNibble);
           var orbY = lerp(L.midY - 10, bidY(0), pSmallDrop);
           ctx.save();
@@ -24752,7 +25067,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // BEAT 2: GIANT 100亿 MARKET-ORDER BOULDER SMASHING 买1 -> 买5
         // =====================================================================
         var execPriceY = L.midY;
-        if (p < 0.32) {
+        if (pm < 0.32) {
           execPriceY = lerp(L.midY, bidY(0) - 4, pSmallNibble * (1 - pHeal));
         }
 
@@ -24762,11 +25077,11 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 
         if (boulderAppear > 0.01) {
           // Compute boulder vertical descent through levels 1..5 with brief crunch hesitation per bar
-          if (p < smashStarts[0]) {
+          if (pm < smashStarts[0]) {
             boulderY = lerp(L.midY - 38, L.midY - 6, boulderAppear);
-          } else if (p < 0.76) {
+          } else if (pm < 0.76) {
             var totalSpan = 0.76 - smashStarts[0];
-            var uTotal = clamp01((p - smashStarts[0]) / totalSpan) * 5;
+            var uTotal = clamp01((pm - smashStarts[0]) / totalSpan) * 5;
             var lvlIdx = Math.min(4, Math.floor(uTotal));
             var localU = uTotal - lvlIdx;
             var fromY = lvlIdx === 0 ? (L.midY - 6) : bidY(lvlIdx - 1);
@@ -24781,7 +25096,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           execPriceY = Math.max(L.midY, Math.min(bidY(4) + 8, boulderY + boulderR * 0.42));
 
           // Motion trail above the falling boulder
-          if (p >= smashStarts[0] && p < 0.78) {
+          if (pm >= smashStarts[0] && pm < 0.78) {
             var trailTop = Math.max(L.midY - 8, boulderY - 62);
             var trGrad = ctx.createLinearGradient(boulderX, trailTop, boulderX, boulderY);
             trGrad.addColorStop(0, 'rgba(247,183,49,0.00)');
@@ -24848,7 +25163,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         var calX = 276;
         var dropDist = execPriceY - L.midY;
         if (dropDist > 3) {
-          var isHuge = p >= 0.34;
+          var isHuge = pm >= 0.34;
           var calColor = isHuge ? C.up : C.fut;
 
           // Dashed horizontal execution price line from book to caliper
@@ -24896,7 +25211,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // RIGHT ZONE: CONCAVE SQUARE-ROOT IMPACT CURVE (OPEN AXES FROM t = 0)
         // =====================================================================
         // Top formula & axis units cleanly above top gridline
-        drawMathSafe(ctx, '\\Delta P \\propto \\sigma \\sqrt{Q / \\text{ADV}}', R.x + 2, 22, {
+        drawMathSafe(ctx, '\\Delta P \\propto \\sigma \\sqrt{Q / \\text{ADV}}', R.x + 2, 25, {
           size: 13.5, color: C.ivory, align: 'left', baseline: 'middle'
         });
         drawTag(ctx, '冲击 (bps)', R.x + 2, 43, {
@@ -25043,7 +25358,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
             maxPlottedQ = Math.max(maxPlottedQ, lerp(prevQ, BID_LEVELS[ci].q, segU));
           }
         }
-        if (p >= 0.76) {
+        if (pm >= 0.76) {
           maxPlottedQ = lerp(BID_LEVELS[4].q, 0.195, finaleProg);
         }
 
@@ -25075,7 +25390,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // CONNECTED PHYSICAL ENERGY ARCS + GLOWING POINTS ON RIGHT CURVE
         // =====================================================================
         // 1) Small 1亿 nibble connection arc & persistent calm dot
-        var smallArcU = easeOutCubic(seg(p, 0.13, 0.25));
+        var smallArcU = easeOutCubic(seg(pm, 0.13, 0.25));
         var sx1 = xQ(SMALL_Q);
         var sy1 = yImp(impactBps(SMALL_Q));
 
@@ -25220,7 +25535,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // =====================================================================
         // REGIME CONTRAST ANNOTATIONS: 1-5亿 低滑点 vs 百亿级 爆发 (NO CARDS!)
         // =====================================================================
-        var safeTagA = clamp01(seg(p, 0.16, 0.26));
+        var safeTagA = clamp01(seg(pm, 0.16, 0.26));
         if (safeTagA > 0.01) {
           drawTag(ctx, '1-5亿', R.x + 30, R.bot - 9, {
             size: 9.5, color: C.down, weight: 'bold', mono: true, alpha: safeTagA
@@ -29793,16 +30108,21 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     return root.createStudioStage(el, {
       title: '五日已实现波动率',
       height: wh,
-      duration: 9.6,
+      duration: 14.0,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        if (t < 1.8) {
+        var pMain = clamp((p - 0.24) / 0.76, 0, 1);
+        var tMain = pMain * 9.6;
+
+        if (p < 0.24) {
+          st.setSubtitle('区分两种波动率：左侧事后 $\\text{RV}_5$（过去 5 天已发生震幅） vs 右侧事前 $\\text{IV}$（期权定价的未来预期）');
+        } else if (tMain < 1.8) {
           st.setSubtitle(ticker + ' 连续 5 日 K 线与隔夜跳空：必须按昨日收盘 $C_{i-1}$ 到今日收盘 $C_i$ 衔接');
-        } else if (t < 3.8) {
+        } else if (tMain < 3.8) {
           st.setSubtitle('Close-to-Close 对数收益 $r_i = \\ln(C_i / C_{i-1})$：首日暴跌 $-4.53\\%$ 主导全周波动');
-        } else if (t < 7.0) {
+        } else if (tMain < 7.0) {
           st.setSubtitle('各日收益展开为等比例 $r_i^2$ 方块（首日占 $72.6\\%$），求和开方得 $\\text{RV}_5 = ' + rv5Pct.toFixed(4) + '\\%$');
         } else {
           st.setSubtitle('物理拉伸 $\\times\\sqrt{252/5}$：从 5 日 $\\text{RV}_5 = ' + rv5Pct.toFixed(2) + '\\%$ 折算年化 $' + rvAnnPct.toFixed(2) + '\\%$');
@@ -29811,12 +30131,132 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         var cam = root.applyTrackCamera(ctx, w, h, ww, wh, keyframes, p);
         cam.apply(ctx);
 
-        // Timeline phases
-        var pK = easeOutCubic(seg(t, 0.0, 1.8));
-        var pArc = easeOutCubic(seg(t, 1.8, 3.8));
-        var pSq = easeOutCubic(seg(t, 3.8, 5.4));
-        var pRad = easeOutCubic(seg(t, 5.4, 7.0));
-        var pAnn = easeInOutCubic(seg(t, 7.0, 9.0));
+        // =================================================================
+        // ACT 0 (p = 0.00..0.24): Ex-post RV_5 vs Ex-ante IV (strict alpha=0 at p>=0.24)
+        // =================================================================
+        if (p < 0.24) {
+          var a0 = (p < 0.21) ? 1 : (1 - seg(p, 0.21, 0.24));
+          var pLeft0 = easeOutCubic(seg(p, 0.00, 0.11));
+          var pRight0 = easeOutCubic(seg(p, 0.06, 0.18));
+
+          ctx.save();
+          ctx.globalAlpha = a0;
+
+          var tlY = 205;
+          var midX0 = 380;
+
+          // Center "今天 t" vertical divider
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(midX0, 68);
+          ctx.lineTo(midX0, 344);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          drawPillMath(ctx, '今天 t', midX0, 48, {
+            size: 11, color: C.ivory, border: 'rgba(248, 250, 252, 0.45)'
+          });
+
+          // Horizontal timeline axis
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(64, tlY);
+          ctx.lineTo(696, tlY);
+          ctx.stroke();
+          drawArrowHead(ctx, 680, tlY, 698, tlY, 6, C.axis);
+
+          // Left side: Past 5 days realized volatility (RV_5)
+          if (pLeft0 > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = a0 * pLeft0;
+            drawMathSafe(ctx, '过去 5 天已发生', 212, 82, {
+              size: 12, color: C.gold, weight: 'bold', align: 'center'
+            });
+            drawMathSafe(ctx, '\\text{RV}_5 = \\sqrt{\\sum_{k=0}^{4} r_{t-k}^2}', 212, 120, {
+              size: 14.5, color: C.gold, weight: 'bold', align: 'center', mathMode: true
+            });
+
+            // 5 realized return bars along the past timeline
+            var barXs = [104, 158, 212, 266, 320];
+            for (var bi = 0; bi < 5; bi++) {
+              var bReveal = clamp((pLeft0 * 5 - bi * 0.6), 0, 1);
+              var bh = Math.max(8, Math.abs(rPct[bi]) * 9.5) * bReveal;
+              var isPosB = rPct[bi] >= 0;
+              ctx.fillStyle = bi === 0 ? C.gold : (isPosB ? C.up : C.down);
+              ctx.fillRect(barXs[bi] - 7, isPosB ? (tlY - bh) : tlY, 14, bh);
+            }
+
+            drawMathSafe(ctx, '事后已实现波动率', 212, 272, {
+              size: 12.5, color: C.ivory, weight: 'bold', align: 'center'
+            });
+            drawMathSafe(ctx, '由过去 5 天真实收盘涨跌幅算出的', 212, 298, {
+              size: 10.5, color: C.muted, align: 'center'
+            });
+            drawMathSafe(ctx, '“已发生震幅”', 212, 320, {
+              size: 11.5, color: C.gold, weight: 'bold', align: 'center'
+            });
+            ctx.restore();
+          }
+
+          // Right side: Future option market implied volatility (IV)
+          if (pRight0 > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = a0 * pRight0;
+            drawMathSafe(ctx, '未来期权市场定价', 548, 82, {
+              size: 12, color: C.cyan, weight: 'bold', align: 'center'
+            });
+            drawMathSafe(ctx, '\\text{IV}', 548, 120, {
+              size: 16.5, color: C.cyan, weight: 'bold', align: 'center', mathMode: true
+            });
+
+            // Forward-looking IV uncertainty cone opening rightward from today t
+            var coneEnd = lerp(midX0, 672, pRight0);
+            var coneSpan = 46 * pRight0;
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+            ctx.beginPath();
+            ctx.moveTo(midX0, tlY);
+            ctx.lineTo(coneEnd, tlY - coneSpan);
+            ctx.lineTo(coneEnd, tlY + coneSpan);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = C.cyan;
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(midX0, tlY);
+            ctx.lineTo(coneEnd, tlY - coneSpan);
+            ctx.moveTo(midX0, tlY);
+            ctx.lineTo(coneEnd, tlY + coneSpan);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            drawMathSafe(ctx, '事前隐含波动率', 548, 272, {
+              size: 12.5, color: C.ivory, weight: 'bold', align: 'center'
+            });
+            drawMathSafe(ctx, '期权价格反推出的', 548, 298, {
+              size: 10.5, color: C.muted, align: 'center'
+            });
+            drawMathSafe(ctx, '“未来恐慌预期”', 548, 320, {
+              size: 11.5, color: C.cyan, weight: 'bold', align: 'center'
+            });
+            ctx.restore();
+          }
+
+          ctx.restore();
+          cam.reset(ctx);
+          return;
+        }
+
+        // Timeline phases (remapped to pMain in [0, 1] -> tMain in [0, 9.6])
+        var pK = easeOutCubic(seg(tMain, 0.0, 1.8));
+        var pArc = easeOutCubic(seg(tMain, 1.8, 3.8));
+        var pSq = easeOutCubic(seg(tMain, 3.8, 5.4));
+        var pRad = easeOutCubic(seg(tMain, 5.4, 7.0));
+        var pAnn = easeInOutCubic(seg(tMain, 7.0, 9.0));
 
         // Layout coordinates (compact left K-line pane so 5d bars sit tight shoulder-to-shoulder)
         var leftX = 48;
@@ -33855,7 +34295,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     // Right Y-ticks for 510880
     [3.50, 3.10, 2.70].forEach(function (pv) {
       var py = y1 + pane1H - ((pv - 2.60) / (3.62 - 2.60)) * pane1H;
-      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 9, color: C.dim, mono: true });
+      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 9, color: C.dim, mono: true, align: 'left' });
     });
     drawPillText(ctx, '510880', x + 4, y1 + 12, { size: 10.5, color: C.gold, mono: true, padX: 5, padY: 2.5 });
     drawPillMath(ctx, '$-24.99\\%$', x + chartW - 4, y1 + 12, {
@@ -33884,7 +34324,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     }
     [2.80, 2.40, 2.05].forEach(function (pv) {
       var py = y2 + pane2H - ((pv - 2.00) / (2.86 - 2.00)) * pane2H;
-      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 9, color: C.dim, mono: true });
+      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 9, color: C.dim, mono: true, align: 'left' });
     });
     drawPillText(ctx, '510050', x + 4, y2 + 12, { size: 10.5, color: C.cyan, mono: true, padX: 5, padY: 2.5 });
     drawPillMath(ctx, '$-29.04\\%$', x + chartW - 4, y2 + 12, {
@@ -33910,8 +34350,8 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     ctx.lineTo(x + chartW, ivTopY);
     ctx.stroke();
 
-    drawTag(ctx, '+0.15', x + chartW + 5, ivTopY + 4, { size: 8.5, color: C.dim, mono: true });
-    drawTag(ctx, '0', x + chartW + 5, ivBaseY - 2, { size: 8.5, color: C.dim, mono: true });
+    drawTag(ctx, '+0.15', x + chartW + 5, ivTopY + 4, { size: 8.5, color: C.dim, mono: true, align: 'left' });
+    drawTag(ctx, '0', x + chartW + 5, ivBaseY - 2, { size: 8.5, color: C.dim, mono: true, align: 'left' });
 
     var stepX = chartW / 5;
     var barW = Math.max(8, stepX * 0.46);
@@ -33971,6 +34411,164 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     ctx.restore();
   }
 
+  function drawAct0(ctx, W, H, pAct0, st) {
+    var fadeOut = 1 - seg(pAct0, 0.875, 1.0); // strict alpha = 0 at p >= 0.24
+    if (fadeOut <= 0.001) return;
+
+    var pBars = easeOutCubic(seg(pAct0, 0.00, 0.30));
+    var pVar = easeOutCubic(seg(pAct0, 0.28, 0.58));
+    var pCvar = easeOutCubic(seg(pAct0, 0.54, 0.84));
+
+    if (st && typeof st.setSubtitle === 'function') {
+      st.setSubtitle('先看懂两个尾部风险尺子：$\\text{VaR}_{95}$ 是第 95% 临界亏损线，$\\text{CVaR}_{95}$ 是最坏 5% 极端情景的平均亏损（严格 $\\ge \\text{VaR}_{95}$）。');
+    }
+
+    ctx.save();
+    ctx.globalAlpha *= fadeOut;
+
+    var pL = 56;
+    var pR = 36;
+    var pT = 56;
+    var pB = 64;
+    var pw = W - pL - pR;
+    var ph = H - pT - pB;
+    var baseY = pT + ph;
+
+    // Open axes
+    ctx.strokeStyle = C.axis;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(pL, pT);
+    ctx.lineTo(pL, baseY);
+    ctx.lineTo(pL + pw, baseY);
+    ctx.stroke();
+
+    // Subtle horizontal gridlines
+    for (var g = 1; g <= 3; g++) {
+      var gy = baseY - (g / 3.2) * ph;
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pL, gy);
+      ctx.lineTo(pL + pw, gy);
+      ctx.stroke();
+    }
+
+    drawTag(ctx, '情景频数', pL + 8, pT + 8, { size: 10.5, color: C.muted, align: 'left' });
+    drawTag(ctx, '亏损程度 →', pL + pw - 4, baseY + 16, { size: 10.5, color: C.muted, align: 'right' });
+    drawMathSafe(ctx, '$0\\%$', pL + pw * 0.22, baseY + 16, { size: 10, color: C.muted, align: 'center', baseline: 'middle' });
+
+    // 28-bin skewed loss distribution histogram (left 95% vs worst 5% right tail)
+    var nBins = 28;
+    var cutBin = 22; // rightmost 6 bins (~5% tail area)
+    var slotW = pw / nBins;
+    var barW = slotW - 3;
+    var maxH = ph * 0.78;
+    var tailNumSum = 0;
+    var tailDenSum = 0;
+
+    for (var i = 0; i < nBins; i++) {
+      var u = (i - 8.5) / 4.8;
+      // Right-skewed loss density
+      var pdf = Math.exp(-0.5 * u * u) + (i > 15 ? 0.16 * Math.exp(-0.18 * Math.pow(i - 20, 2)) : 0);
+      var bh = Math.max(4, pdf * maxH * pBars);
+      var bx = pL + i * slotW + 1.5;
+      var by = baseY - bh;
+      var isTail = i >= cutBin;
+
+      if (isTail) {
+        tailNumSum += (i + 0.5) * pdf;
+        tailDenSum += pdf;
+      }
+
+      ctx.fillStyle = isTail
+        ? (pVar > 0.1 ? 'rgba(239, 83, 80, 0.82)' : 'rgba(148, 163, 184, 0.45)')
+        : (i < 8 ? 'rgba(38, 166, 154, 0.46)' : 'rgba(148, 163, 184, 0.42)');
+      roundRectPath(ctx, bx, by, barW, bh, 3);
+      ctx.fill();
+    }
+
+    var xVar = pL + cutBin * slotW;
+    var cvarBin = tailDenSum > 0 ? (tailNumSum / tailDenSum) : (cutBin + 2.5);
+    var xCvar = pL + cvarBin * slotW;
+
+    // Vertical VaR_95 cut line + 95% vs 5% region callouts
+    if (pVar > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= pVar;
+
+      // Shaded 5% tail zone
+      ctx.fillStyle = 'rgba(239, 83, 80, 0.10)';
+      ctx.fillRect(xVar, pT + 14, pL + pw - xVar, ph - 14);
+
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = C.cyan;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(xVar, pT + 18);
+      ctx.lineTo(xVar, baseY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawPillMath(ctx, '$\\text{VaR}_{95}$', xVar - 8, pT + 24, {
+        size: 11, color: C.cyan, align: 'right', border: 'rgba(56, 189, 248, 0.5)'
+      });
+      drawTag(ctx, '第 95% 临界亏损线', xVar - 8, pT + 46, {
+        size: 10, color: C.cyan, align: 'right'
+      });
+
+      // 95% safe zone & 5% tail labels in clear non-overlapping lanes
+      drawTag(ctx, '95% 情景 ≤ VaR', pL + (xVar - pL) * 0.42, baseY + 34, {
+        size: 10, color: C.muted, align: 'center'
+      });
+      drawTag(ctx, '最坏 5% 尾部', xVar + (pL + pw - xVar) * 0.5, baseY + 34, {
+        size: 10, color: C.up, align: 'center'
+      });
+
+      ctx.restore();
+    }
+
+    // Center-of-mass arrow for CVaR_95 strictly to the right of VaR_95
+    if (pCvar > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= pCvar;
+
+      var arrowTopY = pT + 64;
+      var arrowBotY = baseY - 26;
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(xCvar, arrowTopY);
+      ctx.lineTo(xCvar, arrowBotY);
+      ctx.stroke();
+
+      // Arrowhead pointing to tail center of mass
+      ctx.fillStyle = C.gold;
+      ctx.beginPath();
+      ctx.moveTo(xCvar, arrowBotY + 7);
+      ctx.lineTo(xCvar - 5, arrowBotY - 2);
+      ctx.lineTo(xCvar + 5, arrowBotY - 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Fulcrum dot at base
+      ctx.beginPath();
+      ctx.arc(xCvar, baseY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawPillMath(ctx, '$\\text{CVaR}_{95} \\ge \\text{VaR}_{95}$', W - 18, pT + 24, {
+        size: 11, color: C.gold, align: 'right', border: 'rgba(247, 183, 49, 0.55)'
+      });
+      drawTag(ctx, '最坏 5% 平均亏损', W - 18, pT + 46, {
+        size: 10, color: C.gold, align: 'right'
+      });
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
   root.SCENE_STUDIO['w-q9-vs-s300'] = function (el, data) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
@@ -33980,27 +34578,35 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     return root.createStudioStage(el, {
       title: '九分位压缩 vs S=300 联合情景',
       height: 410,
-      duration: 10.5,
+      duration: 15.0,
       draw: function (ctx, W, H, t, p, st) {
-        var pBeat1 = easeOutCubic(seg(p, 0.00, 0.14));
-        var pExpand = easeInOutCubic(seg(p, 0.30, 0.48));
-        var pTailAnnot = easeOutCubic(seg(p, 0.40, 0.54));
-        var pBeat3 = easeInOutCubic(seg(p, 0.64, 0.84));
-        var pTVReveal = easeOutCubic(seg(p, 0.68, 0.94));
-
-        if (st && typeof st.setSubtitle === 'function') {
-          if (p < 0.30) {
-            st.setSubtitle('9 个分位数里，最差 $5\\%$ 尾部只能抓到粗糙的 1 根柱子（$1/9 = 11.11\\%$ 颗粒太粗！）。');
-          } else if (p < 0.64) {
-            st.setSubtitle('展开为 $S = 300$ 根排序情景柱：最差 15 根（$15/300 = 5\\%$）精确切出 $\\text{VaR}_{95} = 17.30\\%$ 与 $\\text{CVaR}_{95} = 23.99\\%$。');
-          } else {
-            st.setSubtitle('放大尾部情景 #28 并拆解：510880（$-24.99\\%$）、510050（$-29.04\\%$）与 IV（$+15.37\\%$）同日联动暴跌。');
-          }
-        }
-
         // Background
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, W, H);
+
+        // Act 0 (p = 0.00..0.24, strict alpha = 0 at p >= 0.24)
+        if (p < 0.24) {
+          drawAct0(ctx, W, H, seg(p, 0.00, 0.24), st);
+          return;
+        }
+
+        // Main animation remapped cleanly to p = 0.24..1.00
+        var pm = seg(p, 0.24, 1.00);
+        var pBeat1 = easeOutCubic(seg(pm, 0.00, 0.14));
+        var pExpand = easeInOutCubic(seg(pm, 0.30, 0.48));
+        var pTailAnnot = easeOutCubic(seg(pm, 0.40, 0.54));
+        var pBeat3 = easeInOutCubic(seg(pm, 0.64, 0.84));
+        var pTVReveal = easeOutCubic(seg(pm, 0.68, 0.94));
+
+        if (st && typeof st.setSubtitle === 'function') {
+          if (pm < 0.30) {
+            st.setSubtitle('9 个分位数里，最差 $5\\%$ 尾部只能抓到粗糙的 1 根柱子（$1/9 = 11.11\\%$ 颗粒太粗！）。');
+          } else if (pm < 0.64) {
+            st.setSubtitle('展开为 $S = 300$ 根排序情景柱：最差 15 根（$15/300 = 5\\%$）精确切出 $\\text{VaR}_{95} = 17.30\\%$ 与 $\\text{CVaR}_{95} = 23.99\\%$。');
+          } else {
+            st.setSubtitle('放大尾部情景 #28 并拆解：510880（$-24.99\\%$）、510050（$-29.04\\%$）与 IV（$\\Delta\\ln\\text{IV} = +0.154$）同日联动暴跌。');
+          }
+        }
 
         // zoom = 1.0: full axes & Y-ticks visible from t=0
         var pL = 52;
@@ -34054,9 +34660,10 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         ctx.restore();
 
         // Beat 1: 9 discrete quantile bars (q90..q10) derived from real deciles of losses
-        if (pExpand < 0.99) {
+        var beat1Fade = 1 - seg(pm, 0.24, 0.36);
+        if (beat1Fade > 0.01) {
           ctx.save();
-          ctx.globalAlpha = pBeat1 * (1 - pExpand);
+          ctx.globalAlpha = pBeat1 * beat1Fade;
           var qLosses = [];
           for (var qi = 1; qi <= 9; qi++) {
             var qIdx = Math.min(losses.length - 1, Math.floor((qi * 0.10) * (losses.length - 1)));
@@ -34191,13 +34798,16 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
             ctx.restore();
           }
 
-          // X-axis label for S=300
-          ctx.save();
-          ctx.globalAlpha = pExpand;
-          drawMathSafe(ctx, '$S = 300$', pL + pw * 0.5, pT + ph + 16, {
-            size: 10.5, color: C.muted, align: 'center', baseline: 'middle'
-          });
-          ctx.restore();
+          // X-axis label for S=300 (appears cleanly after Beat 1 q90..q10 labels fade out)
+          var s300LblAlpha = easeOutCubic(seg(pm, 0.38, 0.50));
+          if (s300LblAlpha > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = s300LblAlpha;
+            drawMathSafe(ctx, '$S = 300$', pL + pw * 0.5, pT + ph + 16, {
+              size: 10.5, color: C.muted, align: 'center', baseline: 'middle'
+            });
+            ctx.restore();
+          }
         }
 
         // Beat 3: Scenario #28 emerges from tail bar into paired TV K-lines + IV sub-pane
@@ -49262,11 +49872,16 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
   <script>
     /**
  * Scene 40 (#w-sharpe-cvar-gauge): 夏普仪表与左尾压缩
- * Anti-PPT Iron Law + Physical Tail Compression (zoom = 1.0)
+ * Anti-PPT Iron Law + Freshman-Intuitive Act 0 + Physical Tail Compression (zoom = 1.0, duration = 14.5s)
  *
- * Grounded in real 1,995-day empirical daily returns (2018-01-02 to 2026-03-26):
- *   Unhedged (510880 裸现货):  SR = 0.412 (OOS 0.793), VaR_95 = -1.67%, CVaR_95 = -2.54%
- *   Hedged   (动态对冲模型):   SR = 0.614 (OOS 0.887), VaR_95 = -1.47%, CVaR_95 = -2.26%
+ * Timeline:
+ *   Act 0 (p = 0.00..0.24, strict alpha = 0 at p >= 0.24):
+ *     Open-canvas definitions of Sharpe = 252*E[R_t] / sigma_ann (with live return/vol ratio & mini arc)
+ *     and Daily CVaR_95 (worst 5% ~100 trading days average daily drop on empirical left tail).
+ *   Main Animation (p = 0.24..1.00 -> remapped pm in 0.00..1.00):
+ *     Grounded in real 1,995-day empirical daily returns (2018-01-02 to 2026-03-26):
+ *       Unhedged (510880 裸现货):  SR = 0.412 (OOS 0.793), VaR_95 = -1.67%, CVaR_95 = -2.54%
+ *       Hedged   (动态对冲模型):   SR = 0.614 (OOS 0.887), VaR_95 = -1.47%, CVaR_95 = -2.26%
  *
  * Registers: window.SCENE_STUDIO['w-sharpe-cvar-gauge']
  */
@@ -49286,6 +49901,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     hedged: '#38bdf8',
     ivory: '#f8fafc',
     up: '#ef5350',
+    upLight: '#fca5a5',
     upSoft: 'rgba(239, 83, 80, 0.34)',
     down: '#26a69a',
     downSoft: 'rgba(38, 166, 154, 0.24)',
@@ -49327,7 +49943,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     0.0050
   ];
 
-  // Worst empirical crash-day quantiles (clipped into visible domain [-4.65%, -1.70%]) that physically pull inward
+  // Worst empirical crash-day quantiles (clipped into visible domain [-4.65%, -1.62%]) that physically pull inward
   var TAIL_DOTS_SPOT = [-4.55, -4.43, -4.38, -3.80, -3.52, -3.12, -2.84, -2.54, -2.18, -1.85];
   var TAIL_DOTS_MODEL = [-3.52, -3.46, -3.20, -3.18, -3.15, -2.72, -2.48, -2.26, -1.94, -1.62];
 
@@ -49388,16 +50004,23 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
   }
 
   function drawMathSafe(ctx, expr, x, y, opts) {
-    if (typeof root.drawMath === 'function') {
-      return root.drawMath(ctx, expr, x, y, opts);
-    }
     var o = opts || {};
-    drawTag(ctx, String(expr).replace(/[$\\{}]/g, ''), x, y, {
+    var safeOpts = {
       size: o.size || 11,
       color: o.color || C.text,
-      align: o.align || 'left',
+      align: o.align || 'center',
       baseline: o.baseline || 'middle',
-      weight: o.weight || '600',
+      weight: o.weight || 'normal'
+    };
+    if (typeof root.drawMath === 'function') {
+      return root.drawMath(ctx, expr, x, y, safeOpts);
+    }
+    drawTag(ctx, String(expr).replace(/[$\\{}]/g, ''), x, y, {
+      size: safeOpts.size,
+      color: safeOpts.color,
+      align: safeOpts.align,
+      baseline: safeOpts.baseline,
+      weight: safeOpts.weight === 'bold' ? '700' : '600',
       mono: true
     });
     return { width: 56, height: 14 };
@@ -49441,25 +50064,312 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     ctx.restore();
   }
 
+  function drawDownArrow(ctx, x, y1, y2, color) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x, y1);
+    ctx.lineTo(x, y2 - 5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, y2);
+    ctx.lineTo(x - 4.2, y2 - 6.5);
+    ctx.lineTo(x + 4.2, y2 - 6.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   root.SCENE_STUDIO['w-sharpe-cvar-gauge'] = function (el) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
     var W = 720;
     var H = 400;
+    var ACT0_END = 0.24;
+
+    // =========================================================================
+    // ACT 0 (p = 0.00..0.24, strict alpha = 0 at p >= 0.24):
+    // Open-canvas freshman definitions of Sharpe Ratio and Daily CVaR_95
+    // =========================================================================
+    function drawAct0Definitions(ctx, p) {
+      if (p >= ACT0_END) return;
+      var fadeOut = 1 - easeInOutCubic(seg(p, 0.21, ACT0_END));
+      var actAlpha = clamp01(fadeOut);
+      if (actAlpha <= 0.001) return;
+
+      var topReveal = 0.45 + 0.55 * easeOutCubic(seg(p, 0.00, 0.07));
+      var dialDemo = easeInOutCubic(seg(p, 0.03, 0.17));
+      var botReveal = easeOutCubic(seg(p, 0.04, 0.11));
+      var tailSweep = easeInOutCubic(seg(p, 0.07, 0.18));
+
+      ctx.save();
+      ctx.globalAlpha = actAlpha;
+
+      // -----------------------------------------------------------------------
+      // TOP HALF (y = 20..190): Sharpe = 252*E[R_t] / sigma_ann
+      // -----------------------------------------------------------------------
+      ctx.save();
+      ctx.globalAlpha = actAlpha * topReveal;
+
+      // Left: Hero formula + freshman plain-language breakdown (zero PPT box)
+      var topLeftCx = 210;
+      drawMathSafe(ctx, '\\text{Sharpe} = \\frac{252\\,\\mathbb{E}[R_t]}{\\sigma_{\\text{ann}}}', topLeftCx, 62, {
+        size: 16.5, color: C.ivory, align: 'center', baseline: 'middle', weight: 'bold'
+      });
+
+      // Numerator & denominator color-keyed micro-explanations
+      drawMathSafe(ctx, '252\\,\\mathbb{E}[R_t]', 112, 118, {
+        size: 12, color: C.spot, align: 'center', baseline: 'middle', weight: 'bold'
+      });
+      drawTag(ctx, '年化期望收益', 112, 138, {
+        size: 11, color: '#fde68a', align: 'center', weight: '600'
+      });
+
+      drawTag(ctx, '÷', 206, 126, {
+        size: 14, color: C.muted, align: 'center', weight: '700'
+      });
+
+      drawMathSafe(ctx, '\\sigma_{\\text{ann}}', 298, 118, {
+        size: 12.5, color: C.hedged, align: 'center', baseline: 'middle', weight: 'bold'
+      });
+      drawTag(ctx, '年化波动颠簸', 298, 138, {
+        size: 11, color: '#7dd3fc', align: 'center', weight: '600'
+      });
+
+      drawTag(ctx, '单位年化波动换取的超额年化收益，越高越稳健', topLeftCx, 174, {
+        size: 11.5, color: C.text, align: 'center', weight: '600'
+      });
+
+      // Right: Open animated ratio bars feeding a mini Sharpe arc preview
+      var barX = 432;
+      var barMaxW = 196;
+      var retW = lerp(112, 168, dialDemo);
+      var volW = lerp(152, 108, dialDemo);
+
+      // Bar 1: Return (grows)
+      drawTag(ctx, '年化收益', barX, 34, { size: 10.5, color: C.spot, align: 'left', weight: '700' });
+      drawTag(ctx, '↑', barX + 52, 34, { size: 11, color: C.spot, align: 'left', weight: '700' });
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.fillRect(barX, 44, barMaxW, 8);
+      var retGrad = ctx.createLinearGradient(barX, 44, barX + retW, 44);
+      retGrad.addColorStop(0, 'rgba(247, 183, 49, 0.55)');
+      retGrad.addColorStop(1, C.spot);
+      ctx.fillStyle = retGrad;
+      ctx.fillRect(barX, 44, retW, 8);
+
+      // Bar 2: Volatility (contracts)
+      drawTag(ctx, '年化波动', barX, 70, { size: 10.5, color: C.hedged, align: 'left', weight: '700' });
+      drawTag(ctx, '↓', barX + 52, 70, { size: 11, color: C.down, align: 'left', weight: '700' });
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.fillRect(barX, 80, barMaxW, 8);
+      var volGrad = ctx.createLinearGradient(barX, 80, barX + volW, 80);
+      volGrad.addColorStop(0, 'rgba(56, 189, 248, 0.45)');
+      volGrad.addColorStop(1, C.hedged);
+      ctx.fillStyle = volGrad;
+      ctx.fillRect(barX, 80, volW, 8);
+
+      // Mini Sharpe semicircle preview below bars (cy=166, R=44 -> arc top at y=122, 34px clear of bar 2)
+      var mCx = 532;
+      var mCy = 166;
+      var mR = 44;
+      var demoSR = lerp(0.36, 0.72, dialDemo);
+      var demoAng = Math.PI + demoSR * Math.PI;
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(mCx, mCy, mR, Math.PI, Math.PI * 2);
+      ctx.stroke();
+
+      var miniGrad = ctx.createLinearGradient(mCx - mR, mCy, mCx + mR, mCy);
+      miniGrad.addColorStop(0, C.spot);
+      miniGrad.addColorStop(1, C.down);
+      ctx.strokeStyle = miniGrad;
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(mCx, mCy, mR, Math.PI, demoAng);
+      ctx.stroke();
+
+      // Mini needle
+      ctx.strokeStyle = C.ivory;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(mCx, mCy);
+      ctx.lineTo(mCx + Math.cos(demoAng) * (mR - 8), mCy + Math.sin(demoAng) * (mR - 8));
+      ctx.stroke();
+      ctx.fillStyle = C.ivory;
+      ctx.beginPath();
+      ctx.arc(mCx, mCy, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawMathSafe(ctx, '0', mCx - mR, mCy + 13, { size: 9.5, color: C.muted, align: 'center', baseline: 'middle' });
+      drawMathSafe(ctx, '1', mCx + mR, mCy + 13, { size: 9.5, color: C.muted, align: 'center', baseline: 'middle' });
+
+      drawTag(ctx, '比值越高', 636, 138, { size: 11, color: C.down, align: 'center', weight: '700' });
+      drawTag(ctx, '指针越右', 636, 158, { size: 11, color: C.text, align: 'center', weight: '600' });
+      ctx.restore();
+
+      // Subtle hairline horizon separator (NOT a box)
+      ctx.save();
+      ctx.globalAlpha = actAlpha * botReveal * 0.28;
+      ctx.strokeStyle = C.label;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(42, 200);
+      ctx.lineTo(W - 42, 200);
+      ctx.stroke();
+      ctx.restore();
+
+      // -----------------------------------------------------------------------
+      // BOTTOM HALF (y = 212..382): Daily CVaR_95 (Worst 5% ~100 trading days)
+      // -----------------------------------------------------------------------
+      if (botReveal > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = actAlpha * botReveal;
+
+        // Left: Open mini empirical distribution with shaded 5% left tail & center-of-mass CVaR
+        var mL = 52;
+        var mW = 304;
+        var mBase = 342;
+        var mPeakH = 82;
+        function mapMX(r) {
+          return mL + ((r - R_MIN) / (R_MAX - R_MIN)) * mW;
+        }
+        function mapMY(d) {
+          return mBase - (d / 0.48) * mPeakH;
+        }
+
+        // Baseline axis
+        ctx.strokeStyle = C.axis;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(mL, mBase);
+        ctx.lineTo(mL + mW, mBase);
+        ctx.stroke();
+
+        // Zero return dashed reference
+        var mx0 = mapMX(0);
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(mx0, 250);
+        ctx.lineTo(mx0, mBase);
+        ctx.stroke();
+        ctx.restore();
+
+        // Animated 5% left tail crimson fill (r <= -1.67%)
+        var rCut = lerp(R_MIN, METRICS.spotVar, tailSweep);
+        var mxVar = mapMX(METRICS.spotVar);
+        var mxCvar = mapMX(METRICS.spotCvar);
+
+        if (tailSweep > 0.02) {
+          ctx.fillStyle = 'rgba(239, 83, 80, 0.42)';
+          ctx.beginPath();
+          ctx.moveTo(mapMX(R_MIN), mBase);
+          var nMT = 36;
+          for (var mt = 0; mt <= nMT; mt++) {
+            var rm = lerp(R_MIN, rCut, mt / nMT);
+            ctx.lineTo(mapMX(rm), mapMY(sampleArr(KDE_SPOT, rm)));
+          }
+          ctx.lineTo(mapMX(rCut), mBase);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Distribution outline (real 510880 empirical KDE)
+        ctx.strokeStyle = C.spot;
+        ctx.lineWidth = 2.1;
+        ctx.beginPath();
+        for (var mk = 0; mk < KDE_SPOT.length; mk++) {
+          var rk0 = R_MIN + mk * R_STEP;
+          var xk0 = mapMX(rk0);
+          var yk0 = mapMY(KDE_SPOT[mk]);
+          if (mk === 0) ctx.moveTo(xk0, yk0);
+          else ctx.lineTo(xk0, yk0);
+        }
+        ctx.stroke();
+
+        // Vertical VaR_95 (white dashed) & CVaR_95 (red solid) guides — labels strictly non-overlapping!
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = C.varLine;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(mxVar, 240);
+        ctx.lineTo(mxVar, mBase);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = C.up;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(mxCvar, 240);
+        ctx.lineTo(mxCvar, mBase);
+        ctx.stroke();
+        ctx.restore();
+
+        // Center-of-mass arrow pointing down into red tail mean
+        drawDownArrow(ctx, mxCvar, 248, mapMY(sampleArr(KDE_SPOT, METRICS.spotCvar)) - 4, C.up);
+
+        // Labels cleanly LEFT of red line (CVaR) and RIGHT of white line (VaR), open sky y=230
+        drawMathSafe(ctx, '\\text{CVaR}_{95}', mxCvar - 8, 230, {
+          size: 11.5, color: C.up, align: 'right', baseline: 'middle', weight: 'bold'
+        });
+        drawMathSafe(ctx, '\\text{VaR}_{95}', mxVar + 8, 230, {
+          size: 11.5, color: C.ivory, align: 'left', baseline: 'middle', weight: 'bold'
+        });
+
+        // Bottom X micro-annotations (inside [14, 386])
+        drawTag(ctx, '最惨 5% 左尾', 112, 362, { size: 10.5, color: C.upLight, align: 'center', weight: '700' });
+        drawMathSafe(ctx, '0\\%', mx0, 362, { size: 10, color: C.label, align: 'center', baseline: 'middle' });
+        drawTag(ctx, '其余 95% 常规日', 298, 362, { size: 10.5, color: C.muted, align: 'center', weight: '600' });
+
+        // Right: Hero Daily CVaR_95 definition (zero PPT card)
+        var botRightCx = 542;
+        drawMathSafe(ctx, '\\text{日度 CVaR}_{95}', botRightCx, 244, {
+          size: 16, color: C.up, align: 'center', baseline: 'middle', weight: 'bold'
+        });
+
+        drawTag(ctx, '样本内最惨 5% 交易日（约 100 天）', botRightCx, 282, {
+          size: 12, color: C.ivory, align: 'center', weight: '700'
+        });
+        drawTag(ctx, '的平均单日跌幅，衡量真实极端尾部痛感', botRightCx, 306, {
+          size: 11.5, color: C.text, align: 'center', weight: '600'
+        });
+
+        // Clean bottom takeaway linking tail compression -> right-shift
+        drawTag(ctx, '红线越靠右（跌幅越小）→ 极端左尾越可控', botRightCx, 348, {
+          size: 11.5, color: C.down, align: 'center', weight: '700'
+        });
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
 
     return root.createStudioStage(el, {
       title: '夏普仪表与左尾压缩',
       height: H,
-      duration: 10.0,
+      duration: 14.5,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        // Cinema DOM subtitle (outside canvas) synced across 3 beats
+        var pm = clamp01((p - ACT0_END) / (1 - ACT0_END));
+
+        // Cinema DOM subtitle (outside canvas) synced across Act 0 + 3 Main Beats
         if (st && typeof st.setSubtitle === 'function') {
-          if (p < 0.26) {
+          if (p < ACT0_END) {
+            st.setSubtitle('核心指标定义：夏普比率 $\\text{Sharpe} = \\frac{252\\,\\mathbb{E}[R_t]}{\\sigma_{\\text{ann}}}$（单位波动换取收益）与日度 $\\text{CVaR}_{95}$（最惨 $5\\%$ 约 100 天的平均跌幅）。');
+          } else if (pm < 0.22) {
             st.setSubtitle('裸现货 1,995 日收益分布左尾宽阔：$\\text{VaR}_{95} = -1.67\\%$、$\\text{CVaR}_{95} = -2.54\\%$，夏普比率 $\\text{SR} = 0.412$。');
-          } else if (p < 0.72) {
+          } else if (pm < 0.72) {
             st.setSubtitle('动态对冲物理压缩左尾：$\\text{CVaR}_{95}$ 与 $\\text{VaR}_{95}$ 同步右移，联动驱动右侧夏普指针攀升。');
           } else {
             st.setSubtitle('对冲落地：$\\text{CVaR}_{95}$ 收窄至 $-2.26\\%$、$\\text{VaR}_{95}$ 收窄至 $-1.47\\%$，全样本 $\\text{SR} = 0.614$（样本外 $0.887$）。');
@@ -49475,13 +50385,27 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         ctx.translate(ox, oy);
         ctx.scale(scale, scale);
 
-        // Coupled physical timeline:
-        // p = 0.00..0.24 : Unhedged (裸现货) wide left tail & SR = 0.412
-        // p = 0.24..0.72 : Physical left-tail compression morph (mid-flight at p = 0.55!)
-        // p = 0.72..1.00 : Settled Hedged (动态对冲) truncated tail & SR = 0.614 (OOS 0.887)
-        var morph = easeInOutCubic(seg(p, 0.24, 0.72));
-        var settle = easeOutCubic(seg(p, 0.72, 0.86));
-        var pulsePhase = (p * 3.4) % 1;
+        if (p < ACT0_END) {
+          drawAct0Definitions(ctx, p);
+          ctx.restore();
+          return;
+        }
+
+        // =====================================================================
+        // MAIN ANIMATION (p = 0.24..1.00 -> pm in 0.00..1.00)
+        // Strict alpha = 0 for Act 0 here (zero ghosting!)
+        // =====================================================================
+        var mainFade = 0.35 + 0.65 * easeOutCubic(seg(p, ACT0_END, ACT0_END + 0.03));
+        ctx.save();
+        ctx.globalAlpha = mainFade;
+
+        // Coupled physical timeline inside Main Act:
+        // pm = 0.00..0.18 : Unhedged (裸现货) wide left tail & SR = 0.412
+        // pm = 0.18..0.68 : Physical left-tail compression morph (dramatic mid-flight at p=0.55..0.60!)
+        // pm = 0.68..1.00 : Settled Hedged (动态对冲) truncated tail & SR = 0.614 (OOS 0.887)
+        var morph = easeInOutCubic(seg(pm, 0.18, 0.68));
+        var settle = easeOutCubic(seg(pm, 0.68, 0.82));
+        var pulsePhase = (pm * 3.6) % 1;
 
         var curVar = lerp(METRICS.spotVar, METRICS.modelVar, morph);
         var curCvar = lerp(METRICS.spotCvar, METRICS.modelCvar, morph);
@@ -49492,9 +50416,9 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // LEFT / MAIN ZONE: Real 1,995-Day Return Distribution + Tail Compression
         // =====================================================================
         var pL = 54;
-        var pT = 44;
+        var pT = 48;
         var pw = 412;
-        var ph = 296;
+        var ph = 292;
         var yBase = pT + ph; // 340
         var yMax = 0.58;
 
@@ -49510,21 +50434,21 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           return lerp(sampleArr(KDE_SPOT, r), sampleArr(KDE_MODEL, r), morph);
         }
 
-        // Top micro-tags (0-4 chars + math)
-        drawTag(ctx, '日收益', pL, 20, { size: 12.5, color: C.text, align: 'left', weight: '700' });
-        drawMathSafe(ctx, 'N=1995', pL + 46, 20, { size: 10.5, color: C.muted, align: 'left', baseline: 'middle' });
+        // Top micro-tags (0-4 chars + math, strictly inside y >= 14)
+        drawTag(ctx, '日收益', pL, 25, { size: 12.5, color: C.text, align: 'left', weight: '700' });
+        drawMathSafe(ctx, 'N=1995', pL + 46, 25, { size: 10.5, color: C.muted, align: 'left', baseline: 'middle' });
 
-        // Active mode micro-tag pill at top-right of distribution plot (0-4 chars)
+        // Active mode micro-tag pill at top-right of distribution plot (strictly y=14..36)
         var modeColor = morph < 0.5 ? C.spot : C.hedged;
         var modeLabel = morph < 0.5 ? '裸现货' : '动态对冲';
-        drawPill(ctx, pL + pw - 86, 9, 86, 22, 11, C.pillBg, modeColor, 1.2);
+        drawPill(ctx, pL + pw - 86, 14, 86, 22, 11, C.pillBg, modeColor, 1.2);
         ctx.fillStyle = modeColor;
         ctx.beginPath();
-        ctx.arc(pL + pw - 74, 20, 3.5, 0, Math.PI * 2);
+        ctx.arc(pL + pw - 74, 25, 3.5, 0, Math.PI * 2);
         ctx.fill();
-        drawTag(ctx, modeLabel, pL + pw - 37, 20, { size: 11, color: modeColor, align: 'center', weight: '700' });
+        drawTag(ctx, modeLabel, pL + pw - 37, 25, { size: 11, color: modeColor, align: 'center', weight: '700' });
 
-        // Gridlines & Full Y-ticks (visible from t = 0)
+        // Gridlines & Full Y-ticks (visible from pm = 0)
         var yTicks = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5];
         ctx.save();
         for (var yi = 0; yi < yTicks.length; yi++) {
@@ -49551,7 +50475,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         }
         drawTag(ctx, '密度', pL - 8, pT - 10, { size: 10, color: C.muted, align: 'right', weight: '600' });
 
-        // Vertical gridlines & Full X-ticks (-4% .. +3%, visible from t = 0)
+        // Vertical gridlines & Full X-ticks (-4% .. +3%, visible from pm = 0)
         var xTicks = [-4, -3, -2, -1, 0, 1, 2, 3];
         for (var xi = 0; xi < xTicks.length; xi++) {
           var xv = xTicks[xi];
@@ -49589,10 +50513,9 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         ctx.restore();
 
         // 1) Compressed/Saved Tail Difference Ribbon (visible as morph > 0.02)
-        // Shows exact probability mass shaved off the extreme left tail (KS > K_cur for r < -1.1%)
         if (morph > 0.02) {
           ctx.save();
-          ctx.globalAlpha = clamp01(morph * 1.15);
+          ctx.globalAlpha = mainFade * clamp01(morph * 1.15);
           ctx.beginPath();
           var rCutEnd = -1.1;
           var stepsDiff = 48;
@@ -49615,7 +50538,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           ctx.restore();
         }
 
-        // 2) Active 5% Left Tail Shaded Region (r <= curVar) — physically narrows & compresses!
+        // 2) Active 5% Left Tail Shaded Region (r <= curVar)
         ctx.save();
         var tailGrad = ctx.createLinearGradient(mapX(R_MIN), yBase, mapX(curVar), yBase);
         tailGrad.addColorStop(0, 'rgba(239, 83, 80, 0.14)');
@@ -49660,7 +50583,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // 4) Unhedged Ghost Outline (dashed golden reference left behind as morph progresses)
         if (morph > 0.02) {
           ctx.save();
-          ctx.globalAlpha = clamp01(morph * 0.85) * 0.62;
+          ctx.globalAlpha = mainFade * clamp01(morph * 0.85) * 0.62;
           ctx.setLineDash([4, 4]);
           ctx.strokeStyle = C.spot;
           ctx.lineWidth = 1.5;
@@ -49677,7 +50600,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           ctx.restore();
         }
 
-        // 5) Live Morphing Distribution Curve (amber -> cyan-ivory)
+        // 5) Live Morphing Distribution Curve (amber -> cyan)
         ctx.save();
         var curveR = Math.round(lerp(247, 56, morph));
         var curveG = Math.round(lerp(183, 189, morph));
@@ -49703,7 +50626,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           var rDot = lerp(TAIL_DOTS_SPOT[ei], TAIL_DOTS_MODEL[ei], morph);
           var dxDot = mapX(rDot);
           var dyDot = yBase - 4.5;
-          // Ghost origin tick
           if (morph > 0.05) {
             ctx.fillStyle = 'rgba(247, 183, 49, 0.25)';
             ctx.beginPath();
@@ -49717,9 +50639,9 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         }
         ctx.restore();
 
-        // 7) Physical Rightward Tail-Compression Force Arrows (during morph & settled)
+        // 7) Physical Rightward Tail-Compression Force Arrows
         if (morph > 0.04) {
-          var arrowAlpha = clamp01(morph * 1.4);
+          var arrowAlpha = mainFade * clamp01(morph * 1.4);
           var xOldCvar = mapX(METRICS.spotCvar);
           var xNowCvar = mapX(curCvar);
           var pushY = yBase - 86;
@@ -49727,7 +50649,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           ctx.save();
           ctx.globalAlpha = arrowAlpha;
 
-          // Ghost reference stub at old CVaR (-2.54%)
           ctx.setLineDash([2, 3]);
           ctx.strokeStyle = 'rgba(247, 183, 49, 0.48)';
           ctx.lineWidth = 1.1;
@@ -49737,7 +50658,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           ctx.stroke();
           ctx.setLineDash([]);
 
-          // Teal compression push arrow pushing the left tail wall rightward
           var arrowX1 = mapX(-3.65);
           var arrowX2 = xNowCvar - 6;
           ctx.strokeStyle = C.down;
@@ -49748,7 +50668,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           ctx.stroke();
           drawArrowHead(ctx, arrowX2, pushY, 1, 6.5, C.down);
 
-          // Micro-tag above arrow (4 chars max)
           drawTag(ctx, '左尾压缩', (arrowX1 + arrowX2) * 0.5, pushY - 14, {
             size: 10.5, color: C.down, align: 'center', weight: '700'
           });
@@ -49758,9 +50677,8 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // 8) Sliding Vertical Dividers: CVaR_95 (red solid) & VaR_95 (white dashed)
         var xCvar = mapX(curCvar);
         var xVar = mapX(curVar);
-        var lineTop = 48;
+        var lineTop = 50;
 
-        // Red solid CVaR_95 divider
         ctx.save();
         ctx.strokeStyle = C.up;
         ctx.lineWidth = 2.2;
@@ -49769,13 +50687,11 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         ctx.lineTo(xCvar, yBase);
         ctx.stroke();
 
-        // Intersection dot on curve for CVaR
         ctx.fillStyle = C.up;
         ctx.beginPath();
         ctx.arc(xCvar, mapY(curDensity(curCvar)), 3.8, 0, Math.PI * 2);
         ctx.fill();
 
-        // White dashed VaR_95 divider
         ctx.setLineDash([5, 4]);
         ctx.strokeStyle = C.varLine;
         ctx.lineWidth = 2.0;
@@ -49785,7 +50701,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Intersection dot on curve for VaR
         ctx.fillStyle = C.ivory;
         ctx.beginPath();
         ctx.arc(xVar, mapY(curDensity(curVar)), 3.8, 0, Math.PI * 2);
@@ -49795,16 +50710,14 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // 9) STRICT NON-OVERLAPPING OPAQUE PILLS (ZERO line-through-text!)
         //    - CVaR_95 pill cleanly to the LEFT of the red solid line
         //    - VaR_95 pill cleanly to the RIGHT of the white dashed line
-        var pillY = 48;
+        var pillY = 50;
         var pillH = 36;
         var cvarPillW = 80;
         var varPillW = 78;
         var pillGap = 8;
 
-        // CVaR_95 Pill (strictly LEFT of xCvar, right edge = xCvar - 8)
         var cvarPillX = xCvar - pillGap - cvarPillW;
         drawPill(ctx, cvarPillX, pillY, cvarPillW, pillH, 7, C.pillBg, C.up, 1.35);
-        // Short leader tick connecting pill right edge to red solid line
         ctx.strokeStyle = C.up;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
@@ -49816,13 +50729,11 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           size: 10.5, color: C.up, align: 'center', baseline: 'middle', weight: 'bold'
         });
         drawMathSafe(ctx, curCvar.toFixed(2) + '\\%', cvarPillX + cvarPillW * 0.5, pillY + 26, {
-          size: 11.5, color: '#fca5a5', align: 'center', baseline: 'middle', weight: 'bold'
+          size: 11.5, color: C.upLight, align: 'center', baseline: 'middle', weight: 'bold'
         });
 
-        // VaR_95 Pill (strictly RIGHT of xVar, left edge = xVar + 8)
         var varPillX = xVar + pillGap;
         drawPill(ctx, varPillX, pillY, varPillW, pillH, 7, C.pillBg, 'rgba(248, 250, 252, 0.72)', 1.25);
-        // Short leader tick connecting pill left edge to white dashed line
         ctx.strokeStyle = C.varLine;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
@@ -49840,16 +50751,15 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         // Subtle settled delta tag in open right sky above curve (0-4 chars + math)
         if (settle > 0.02) {
           ctx.save();
-          ctx.globalAlpha = settle;
+          ctx.globalAlpha = mainFade * settle;
           var dxBox = pL + pw - 92;
-          var dyBox = 110;
+          var dyBox = 112;
           drawMathSafe(ctx, '\\Delta\\text{CVaR}=+0.28\\%', pL + pw - 4, dyBox, {
             size: 10.5, color: C.down, align: 'right', baseline: 'middle', weight: 'bold'
           });
           drawMathSafe(ctx, '\\Delta\\text{VaR}=+0.20\\%', pL + pw - 4, dyBox + 18, {
             size: 10.5, color: C.hedged, align: 'right', baseline: 'middle', weight: 'bold'
           });
-          // Ghost legend micro-tag
           ctx.setLineDash([4, 3]);
           ctx.strokeStyle = C.spot;
           ctx.lineWidth = 1.5;
@@ -49876,7 +50786,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         ctx.lineTo(divX, 376);
         ctx.stroke();
 
-        // Active coupling link across divider at gauge hub height
         var linkY = 224;
         var linkX1 = pL + pw + 2;
         var linkX2 = 518;
@@ -49890,7 +50799,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         ctx.setLineDash([]);
         drawArrowHead(ctx, linkX2, linkY, 1, 5.5, morph > 0.04 ? C.hedged : C.muted);
 
-        // Energy pulse bead traveling from distribution to Sharpe dial during morph
         if (morph > 0.02 && morph < 0.99) {
           var bx = lerp(linkX1, linkX2 - 4, pulsePhase);
           ctx.fillStyle = C.hedged;
@@ -49908,15 +50816,12 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         var gR = 72;
         var gRoos = 82;
 
-        // Top micro-tag (4 chars)
-        drawTag(ctx, '夏普比率', gCx, 20, { size: 12.5, color: C.text, align: 'center', weight: '700' });
+        drawTag(ctx, '夏普比率', gCx, 25, { size: 12.5, color: C.text, align: 'center', weight: '700' });
 
         function srToAngle(sr) {
-          // Semicircle from left (PI, SR=0.0) to right (2*PI, SR=1.0)
           return Math.PI + clamp01(sr) * Math.PI;
         }
 
-        // Background dial track (0.0 .. 1.0)
         ctx.save();
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
         ctx.lineWidth = 11;
@@ -49925,7 +50830,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         ctx.arc(gCx, gCy, gR, Math.PI, Math.PI * 2);
         ctx.stroke();
 
-        // Baseline unhedged arc (0.0 -> 0.412) in warm amber
         ctx.strokeStyle = 'rgba(247, 183, 49, 0.48)';
         ctx.lineWidth = 11;
         ctx.lineCap = 'butt';
@@ -49933,7 +50837,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         ctx.arc(gCx, gCy, gR, Math.PI, srToAngle(METRICS.spotSR));
         ctx.stroke();
 
-        // Live gain arc (0.412 -> curSR) in glowing cyan
         if (curSR > METRICS.spotSR + 0.002) {
           var arcGrad = ctx.createLinearGradient(gCx - gR, gCy, gCx + gR, gCy);
           arcGrad.addColorStop(0, C.spot);
@@ -49946,7 +50849,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           ctx.stroke();
         }
 
-        // Outer thin companion OOS track & live marker (0.793 -> 0.887)
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -49959,7 +50861,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         ctx.arc(gCx, gCy, gRoos, srToAngle(METRICS.spotOOS), srToAngle(curOOS));
         ctx.stroke();
 
-        // OOS live dot on outer arc
         var oosAng = srToAngle(curOOS);
         ctx.fillStyle = C.down;
         ctx.beginPath();
@@ -49970,7 +50871,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         ctx.stroke();
         ctx.restore();
 
-        // Full dial scale ticks (0.0, 0.2, 0.4, 0.6, 0.8, 1.0) visible from t = 0
+        // Full dial scale ticks (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
         var dialTicks = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0];
         ctx.save();
         for (var di2 = 0; di2 < dialTicks.length; di2++) {
@@ -50001,7 +50902,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           });
         }
 
-        // Reference notches at exact 0.412 (裸现货) and 0.614 (动态对冲)
         var refMarks = [
           { v: METRICS.spotSR, col: C.spot },
           { v: METRICS.modelSR, col: C.hedged }
@@ -50053,7 +50953,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           size: 19, color: morph < 0.5 ? C.spot : C.ivory, align: 'center', baseline: 'middle', weight: 'bold'
         });
 
-        // Small live state micro-tag + delta lift
         if (morph < 0.15) {
           drawTag(ctx, '裸现货', gCx, gCy + 60, { size: 11.5, color: C.spot, align: 'center', weight: '700' });
         } else {
@@ -50063,7 +50962,6 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           });
         }
 
-        // Subtle divider + OOS companion readout (open typography, zero card border)
         ctx.strokeStyle = C.divider;
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -50080,7 +50978,8 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
           size: 11.5, color: C.down, align: 'center', baseline: 'middle', weight: 'bold'
         });
 
-        ctx.restore();
+        ctx.restore(); // end mainFade
+        ctx.restore(); // end uniform scale
       }
     });
   };

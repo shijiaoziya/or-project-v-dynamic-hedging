@@ -153,24 +153,339 @@
     var state = root.createStudioStage(el, {
       title: '盘口滑点与平方根冲击',
       height: 420,
-      duration: 11.5,
+      duration: 15.5,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
+        var cam = applyCamSafe(ctx, w, h, 720, 420, keyframes, p);
+        cam.apply(ctx);
+
+        // =====================================================================
+        // ACT 0 (p = 0.00..0.24): Order-Book & Cost Vocabulary for Freshmen
+        // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.24
+        // =====================================================================
+        if (p < 0.24) {
+          if (p < 0.09) {
+            st.setSubtitle('盘口价梯：买一价 $\\text{Bid-1}$ 与卖一价 $\\text{Ask-1}$ 的均值构成中间价 $P_{\\text{mid}}$，主动下单必须跨过半价差。');
+          } else if (p < 0.16) {
+            st.setSubtitle('交易滑点以基点 $\\text{bps}$ 度量：$1\\,\\text{bps} = 0.01\\% = 10^{-4}$（$1$ 亿元交易 $1\\,\\text{bps}$ 约合 $1$ 万元）。');
+          } else {
+            st.setSubtitle('$\\text{ADV}$ 为近 $20$ 日日均成交额，衡量市场流动性承载上限，机构单日占比须严守 $10\\%$ 红线。');
+          }
+
+          var act0Exit = 1 - easeOutCubic(seg(p, 0.214, 0.239));
+          if (act0Exit <= 0.005) {
+            cam.reset(ctx);
+            return;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = act0Exit;
+
+          // --- Top Band: Open Horizontal Price Ladder (Bid-1 / P_mid / Ask-1 / Half-Spread) ---
+          var topIn = lerp(0.75, 1.0, easeOutCubic(seg(p, 0.00, 0.045)));
+          var spreadIn = lerp(0.55, 1.0, easeOutCubic(seg(p, 0.02, 0.075)));
+          var yAxis = 152;
+          var xMin = 62;
+          var xMax = 658;
+          var xBid = 252;
+          var xMid = 360;
+          var xAsk = 468;
+
+          // Mid-price hero definition cleanly centered above the ladder
+          drawMathSafe(ctx, 'P_{\\text{mid}} = \\frac{\\text{Bid-1} + \\text{Ask-1}}{2}', xMid, 46, {
+            size: 15, color: C.ivory, align: 'center', baseline: 'middle', alpha: topIn
+          });
+          drawTag(ctx, '中间价', xMid, 77, {
+            size: 11.5, color: C.spot, align: 'center', weight: 'bold', alpha: topIn
+          });
+
+          // Subtle dashed vertical drop line from 中间价 down through ladder to caliper
+          ctx.save();
+          ctx.globalAlpha = act0Exit * topIn * 0.55;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = C.ivory;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(xMid, 90);
+          ctx.lineTo(xMid, 194);
+          ctx.stroke();
+          ctx.restore();
+
+          // Open horizontal price axis line
+          ctx.save();
+          ctx.globalAlpha = act0Exit * topIn;
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(xMin, yAxis);
+          ctx.lineTo(xMax, yAxis);
+          ctx.stroke();
+          drawArrowHead(ctx, xMax + 2, yAxis, 0, 6.5, C.axis);
+
+          // Price axis micro-ticks (left = lower Bid prices, right = higher Ask prices)
+          for (var tk = -3; tk <= 3; tk++) {
+            var tx = xMid + tk * 90;
+            if (tx < xMin + 12 || tx > xMax - 12) continue;
+            ctx.strokeStyle = C.grid;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(tx, yAxis - 5);
+            ctx.lineTo(tx, yAxis + 5);
+            ctx.stroke();
+          }
+
+          // Translucent Bid queue steps (left of Bid-1) & Ask queue steps (right of Ask-1)
+          var qHeights = [14, 20, 26];
+          for (var qi = 0; qi < 3; qi++) {
+            var qh = qHeights[qi];
+            var qGap = 44;
+            // Bid block (leftward from Bid-1)
+            var bx = xBid - 6 - (qi + 1) * qGap + 6;
+            ctx.fillStyle = qi === 0 ? 'rgba(239,83,80,0.42)' : 'rgba(239,83,80,' + (0.28 - qi * 0.06).toFixed(2) + ')';
+            ctx.fillRect(bx, yAxis - qh * 0.5, qGap - 6, qh);
+            // Ask block (rightward from Ask-1)
+            var ax = xAsk + 6 + qi * qGap;
+            ctx.fillStyle = qi === 0 ? 'rgba(38,166,154,0.42)' : 'rgba(38,166,154,' + (0.28 - qi * 0.06).toFixed(2) + ')';
+            ctx.fillRect(ax, yAxis - qh * 0.5, qGap - 6, qh);
+          }
+
+          // Crisp Bid-1 and Ask-1 vertical walls + glowing anchor dots
+          ctx.strokeStyle = C.up;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(xBid, yAxis - 16);
+          ctx.lineTo(xBid, yAxis + 16);
+          ctx.stroke();
+
+          ctx.strokeStyle = C.down;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(xAsk, yAxis - 16);
+          ctx.lineTo(xAsk, yAxis + 16);
+          ctx.stroke();
+
+          ctx.fillStyle = C.up;
+          ctx.beginPath();
+          ctx.arc(xBid, yAxis, 5.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = C.ivory;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          ctx.fillStyle = C.down;
+          ctx.beginPath();
+          ctx.arc(xAsk, yAxis, 5.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = C.ivory;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+
+          ctx.fillStyle = C.spot;
+          ctx.beginPath();
+          ctx.arc(xMid, yAxis, 4.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = C.ivory;
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+          ctx.restore();
+
+          // Bid-1 & Ask-1 labels cleanly above their anchor walls
+          drawTag(ctx, 'Bid-1', xBid, 108, {
+            size: 13, color: C.up, align: 'center', mono: true, weight: 'bold', alpha: topIn
+          });
+          drawTag(ctx, '买一价', xBid, 126, {
+            size: 11, color: C.text, align: 'center', weight: '600', alpha: topIn
+          });
+
+          drawTag(ctx, 'Ask-1', xAsk, 108, {
+            size: 13, color: C.down, align: 'center', mono: true, weight: 'bold', alpha: topIn
+          });
+          drawTag(ctx, '卖一价', xAsk, 126, {
+            size: 11, color: C.text, align: 'center', weight: '600', alpha: topIn
+          });
+
+          drawTag(ctx, '价格', xMax - 4, yAxis - 14, {
+            size: 10, color: C.muted, align: 'right', weight: '600', alpha: topIn
+          });
+
+          // Half-Spread caliper & active order crossing cues
+          if (spreadIn > 0.01) {
+            var calY = 186;
+            ctx.save();
+            ctx.globalAlpha = act0Exit * spreadIn;
+
+            // Left Half-Spread caliper: Bid-1 <-> P_mid
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 1.9;
+            ctx.beginPath();
+            ctx.moveTo(xBid, calY - 5);
+            ctx.lineTo(xBid, calY + 5);
+            ctx.moveTo(xBid, calY);
+            ctx.lineTo(xMid, calY);
+            ctx.moveTo(xMid, calY - 5);
+            ctx.lineTo(xMid, calY + 5);
+            ctx.stroke();
+            drawArrowHead(ctx, xBid + 2, calY, Math.PI, 5.5, C.spot);
+            drawArrowHead(ctx, xMid - 2, calY, 0, 5.5, C.spot);
+
+            // Mirror Right Half-Spread caliper: P_mid <-> Ask-1 (subtle teal)
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = 'rgba(38,166,154,0.72)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(xMid, calY);
+            ctx.lineTo(xAsk, calY);
+            ctx.setLineDash([]);
+            ctx.moveTo(xAsk, calY - 5);
+            ctx.lineTo(xAsk, calY + 5);
+            ctx.stroke();
+            ctx.restore();
+
+            drawTag(ctx, '主动卖', (xBid + xMid) * 0.5, yAxis - 12, {
+              size: 10, color: C.up, align: 'center', weight: '600', alpha: spreadIn * 0.9
+            });
+            drawTag(ctx, '主动买', (xMid + xAsk) * 0.5, yAxis - 12, {
+              size: 10, color: C.down, align: 'center', weight: '600', alpha: spreadIn * 0.9
+            });
+
+            drawTag(ctx, '半价差 Half-Spread', (xBid + xMid) * 0.5 - 6, 210, {
+              size: 12, color: C.spot, align: 'center', weight: 'bold', alpha: spreadIn
+            });
+            drawTag(ctx, '单边滑点 ≈ 0.00015 元', (xMid + xAsk) * 0.5 + 24, 210, {
+              size: 11, color: C.title, align: 'center', weight: '600', alpha: spreadIn
+            });
+          }
+
+          // Subtle horizontal hairline divider between Top Ladder and Bottom Units
+          var divIn = easeOutCubic(seg(p, 0.05, 0.10));
+          if (divIn > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = act0Exit * divIn * 0.16;
+            ctx.strokeStyle = C.text;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(56, 242);
+            ctx.lineTo(664, 242);
+            ctx.moveTo(360, 260);
+            ctx.lineTo(360, 386);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // --- Bottom-Left: 1 bps = 0.01% = 10^{-4} ---
+          var bpsIn = easeOutCubic(seg(p, 0.06, 0.125));
+          if (bpsIn > 0.01) {
+            var blX = 56;
+            drawTag(ctx, '滑点度量单位', blX, 268, {
+              size: 11, color: C.fut, align: 'left', weight: 'bold', alpha: bpsIn
+            });
+            drawMathSafe(ctx, '1\\,\\text{bps} = 0.01\\% = 10^{-4}', blX, 302, {
+              size: 14.5, color: C.ivory, align: 'left', baseline: 'middle', alpha: bpsIn
+            });
+            drawTag(ctx, '万分之一基点：1 亿单 1 bps = 1 万元', blX, 334, {
+              size: 11.5, color: C.title, align: 'left', weight: 'normal', alpha: bpsIn
+            });
+
+            // Open micro-scale ruler for bps (0..20 bps, highlighting 1 bps hair)
+            var rY = 368;
+            var rW = 264;
+            ctx.save();
+            ctx.globalAlpha = act0Exit * bpsIn;
+            ctx.strokeStyle = C.axis;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(blX, rY);
+            ctx.lineTo(blX + rW, rY);
+            ctx.stroke();
+
+            // Glowing 1 bps segment
+            var oneBpsW = rW / 20;
+            ctx.fillStyle = C.fut;
+            ctx.fillRect(blX, rY - 5, oneBpsW, 10);
+
+            var bpsTicks = [0, 5, 10, 15, 20];
+            for (var bti = 0; bti < bpsTicks.length; bti++) {
+              var btv = bpsTicks[bti];
+              var btx = blX + (btv / 20) * rW;
+              ctx.strokeStyle = C.axis;
+              ctx.beginPath();
+              ctx.moveTo(btx, rY - 4);
+              ctx.lineTo(btx, rY + 4);
+              ctx.stroke();
+              drawTag(ctx, btv === 20 ? '20 bps' : String(btv), btx, rY + 16, {
+                size: 10, color: C.muted, align: btv === 20 ? 'right' : 'center', mono: true, weight: 'normal'
+              });
+            }
+            ctx.restore();
+          }
+
+          // --- Bottom-Right: ADV (20-Day Average Daily Volume / Liquidity Capacity) ---
+          var advIn = easeOutCubic(seg(p, 0.085, 0.145));
+          if (advIn > 0.01) {
+            var brX = 388;
+            drawTag(ctx, '盘口承载力标尺', brX, 268, {
+              size: 11, color: C.spot, align: 'left', weight: 'bold', alpha: advIn
+            });
+            drawMathSafe(ctx, '\\text{ADV} = \\text{近 20 日日均成交额}', brX, 302, {
+              size: 14, color: C.ivory, align: 'left', baseline: 'middle', alpha: advIn
+            });
+            drawTag(ctx, '衡量盘口流动性上限，单日占比严守 10%', brX, 334, {
+              size: 11.5, color: C.title, align: 'left', weight: 'normal', alpha: advIn
+            });
+
+            // Open capacity rail showing 10% ADV redline vs 100% ADV
+            var cY = 368;
+            var cW = 264;
+            var redCut = brX + cW * 0.25; // visual callout notch for 10% ADV threshold
+            ctx.save();
+            ctx.globalAlpha = act0Exit * advIn;
+            ctx.fillStyle = 'rgba(148,163,184,0.14)';
+            ctx.fillRect(brX, cY - 5, cW, 10);
+
+            ctx.fillStyle = 'rgba(38,166,154,0.58)';
+            ctx.fillRect(brX, cY - 5, redCut - brX, 10);
+
+            ctx.strokeStyle = C.up;
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.moveTo(redCut, cY - 10);
+            ctx.lineTo(redCut, cY + 10);
+            ctx.stroke();
+            ctx.restore();
+
+            drawTag(ctx, '安全区', (brX + redCut) * 0.5, cY + 16, {
+              size: 10, color: C.down, align: 'center', weight: '600', alpha: advIn
+            });
+            drawTag(ctx, '10%红线', redCut + 34, cY + 16, {
+              size: 10, color: C.up, align: 'center', weight: 'bold', alpha: advIn
+            });
+            drawMathSafe(ctx, 'Q / \\text{ADV}', brX + cW, cY + 16, {
+              size: 10.5, color: C.muted, align: 'right', baseline: 'middle', alpha: advIn
+            });
+          }
+
+          ctx.restore();
+          cam.reset(ctx);
+          return;
+        }
+
+        // =====================================================================
+        // MAIN ANIMATION (p = 0.24..1.00 -> remapped cleanly to pm = 0.00..1.00)
+        // =====================================================================
+        var pm = clamp01((p - 0.24) / 0.76);
+
         // Documentary subtitles synchronized to physical beats
-        if (p < 0.29) {
+        if (pm < 0.29) {
           st.setSubtitle('$1\\text{亿}$ 常规对冲单仅轻咬买一表层：成交价贴近中间价 $P_{\\text{mid}}$，滑点稳居 $1\\text{--}5\\text{亿}$ 低冲击安全区。');
-        } else if (p < 0.60) {
+        } else if (pm < 0.60) {
           st.setSubtitle('$100\\text{亿}$ 巨额市价单砸入盘口：逐档压扁买一至买三深度，成交价被强行向下拖拽，冲击点沿曲线攀升。');
-        } else if (p < 0.78) {
+        } else if (pm < 0.78) {
           st.setSubtitle('继续砸穿买四、买五并越过 $10\\%\\,\\text{ADV}$ 流动性红线：每多砸一档，盘口滑点急剧恶化！');
         } else {
           st.setSubtitle('盘口深度随价差线性增厚，积分即得平方根冲击律 $\\Delta P \\propto \\sigma\\sqrt{Q/\\text{ADV}}$：$1\\text{--}5\\text{亿}$ 低滑点，百亿级冲击爆发。');
         }
-
-        var cam = applyCamSafe(ctx, w, h, 720, 420, keyframes, p);
-        cam.apply(ctx);
 
         // =====================================================================
         // LAYOUT COORDINATES (World: 720 x 420, zoom = 1.0, ZERO cards/boxes)
@@ -190,10 +505,10 @@
         //   Beat 2 (0.34..0.76): 100亿 boulder smashes 买1 -> 买5 sequentially
         //   Beat 3 (0.76..1.00): Sqrt curve & 1-5亿 vs 百亿级 contrast finale
         // =====================================================================
-        var pSmallDrop = easeOutCubic(seg(p, 0.04, 0.13));
-        var pSmallNibble = easeInOutCubic(seg(p, 0.11, 0.22));
-        var pSmallFade = 1 - seg(p, 0.27, 0.33);
-        var pHeal = easeInOutCubic(seg(p, 0.28, 0.33));
+        var pSmallDrop = easeOutCubic(seg(pm, 0.04, 0.13));
+        var pSmallNibble = easeInOutCubic(seg(pm, 0.11, 0.22));
+        var pSmallFade = 1 - seg(pm, 0.27, 0.33);
+        var pHeal = easeInOutCubic(seg(pm, 0.28, 0.33));
 
         var smashStarts = [0.340, 0.424, 0.508, 0.592, 0.676];
         var smashDur = 0.084;
@@ -201,7 +516,7 @@
         var shakeImpulse = 0;
         var vigImpulse = 0;
         for (var si = 0; si < 5; si++) {
-          var sp = clamp01((p - smashStarts[si]) / smashDur);
+          var sp = clamp01((pm - smashStarts[si]) / smashDur);
           smashProg.push(sp);
           if (sp > 0.005 && sp < 0.72) {
             var levelImp = Math.pow(1 - (sp - 0.005) / 0.715, 2.0) * (0.68 + 0.08 * si);
@@ -214,14 +529,14 @@
           ? root.applyImpactShake(ctx, shakeImpulse, t, { maxAmp: 4.5, freq: 44 })
           : null;
 
-        var boulderAppear = easeOutCubic(seg(p, 0.29, 0.34));
-        var redlineBreach = easeOutCubic(seg(p, 0.61, 0.68));
-        var finaleProg = easeOutCubic(seg(p, 0.76, 0.90));
+        var boulderAppear = easeOutCubic(seg(pm, 0.29, 0.34));
+        var redlineBreach = easeOutCubic(seg(pm, 0.61, 0.68));
+        var finaleProg = easeOutCubic(seg(pm, 0.76, 0.90));
 
         // =====================================================================
         // LEFT ZONE: OPEN PRICE & DEPTH AXES (ALWAYS VISIBLE FROM t = 0)
         // =====================================================================
-        drawTag(ctx, '盘口深度', L.x, 22, { size: 12, color: C.text, align: 'left' });
+        drawTag(ctx, '盘口深度', L.x, 25, { size: 12, color: C.text, align: 'left' });
         drawTag(ctx, '卖盘', L.x + 174, 44, { size: 10.5, color: C.down, align: 'right' });
         drawTag(ctx, '买盘', L.x + 174, 336, { size: 10.5, color: C.up, align: 'right' });
 
@@ -394,7 +709,7 @@
         // =====================================================================
         // BEAT 1: SMALL 1亿 ORDER ORB NIBBLING 买1
         // =====================================================================
-        if (p >= 0.03 && pSmallFade > 0.01) {
+        if (pm >= 0.03 && pSmallFade > 0.01) {
           var orbX = L.x + lerp(48, 36, pSmallNibble);
           var orbY = lerp(L.midY - 10, bidY(0), pSmallDrop);
           ctx.save();
@@ -433,7 +748,7 @@
         // BEAT 2: GIANT 100亿 MARKET-ORDER BOULDER SMASHING 买1 -> 买5
         // =====================================================================
         var execPriceY = L.midY;
-        if (p < 0.32) {
+        if (pm < 0.32) {
           execPriceY = lerp(L.midY, bidY(0) - 4, pSmallNibble * (1 - pHeal));
         }
 
@@ -443,11 +758,11 @@
 
         if (boulderAppear > 0.01) {
           // Compute boulder vertical descent through levels 1..5 with brief crunch hesitation per bar
-          if (p < smashStarts[0]) {
+          if (pm < smashStarts[0]) {
             boulderY = lerp(L.midY - 38, L.midY - 6, boulderAppear);
-          } else if (p < 0.76) {
+          } else if (pm < 0.76) {
             var totalSpan = 0.76 - smashStarts[0];
-            var uTotal = clamp01((p - smashStarts[0]) / totalSpan) * 5;
+            var uTotal = clamp01((pm - smashStarts[0]) / totalSpan) * 5;
             var lvlIdx = Math.min(4, Math.floor(uTotal));
             var localU = uTotal - lvlIdx;
             var fromY = lvlIdx === 0 ? (L.midY - 6) : bidY(lvlIdx - 1);
@@ -462,7 +777,7 @@
           execPriceY = Math.max(L.midY, Math.min(bidY(4) + 8, boulderY + boulderR * 0.42));
 
           // Motion trail above the falling boulder
-          if (p >= smashStarts[0] && p < 0.78) {
+          if (pm >= smashStarts[0] && pm < 0.78) {
             var trailTop = Math.max(L.midY - 8, boulderY - 62);
             var trGrad = ctx.createLinearGradient(boulderX, trailTop, boulderX, boulderY);
             trGrad.addColorStop(0, 'rgba(247,183,49,0.00)');
@@ -529,7 +844,7 @@
         var calX = 276;
         var dropDist = execPriceY - L.midY;
         if (dropDist > 3) {
-          var isHuge = p >= 0.34;
+          var isHuge = pm >= 0.34;
           var calColor = isHuge ? C.up : C.fut;
 
           // Dashed horizontal execution price line from book to caliper
@@ -577,7 +892,7 @@
         // RIGHT ZONE: CONCAVE SQUARE-ROOT IMPACT CURVE (OPEN AXES FROM t = 0)
         // =====================================================================
         // Top formula & axis units cleanly above top gridline
-        drawMathSafe(ctx, '\\Delta P \\propto \\sigma \\sqrt{Q / \\text{ADV}}', R.x + 2, 22, {
+        drawMathSafe(ctx, '\\Delta P \\propto \\sigma \\sqrt{Q / \\text{ADV}}', R.x + 2, 25, {
           size: 13.5, color: C.ivory, align: 'left', baseline: 'middle'
         });
         drawTag(ctx, '冲击 (bps)', R.x + 2, 43, {
@@ -724,7 +1039,7 @@
             maxPlottedQ = Math.max(maxPlottedQ, lerp(prevQ, BID_LEVELS[ci].q, segU));
           }
         }
-        if (p >= 0.76) {
+        if (pm >= 0.76) {
           maxPlottedQ = lerp(BID_LEVELS[4].q, 0.195, finaleProg);
         }
 
@@ -756,7 +1071,7 @@
         // CONNECTED PHYSICAL ENERGY ARCS + GLOWING POINTS ON RIGHT CURVE
         // =====================================================================
         // 1) Small 1亿 nibble connection arc & persistent calm dot
-        var smallArcU = easeOutCubic(seg(p, 0.13, 0.25));
+        var smallArcU = easeOutCubic(seg(pm, 0.13, 0.25));
         var sx1 = xQ(SMALL_Q);
         var sy1 = yImp(impactBps(SMALL_Q));
 
@@ -901,7 +1216,7 @@
         // =====================================================================
         // REGIME CONTRAST ANNOTATIONS: 1-5亿 低滑点 vs 百亿级 爆发 (NO CARDS!)
         // =====================================================================
-        var safeTagA = clamp01(seg(p, 0.16, 0.26));
+        var safeTagA = clamp01(seg(pm, 0.16, 0.26));
         if (safeTagA > 0.01) {
           drawTag(ctx, '1-5亿', R.x + 30, R.bot - 9, {
             size: 9.5, color: C.down, weight: 'bold', mono: true, alpha: safeTagA

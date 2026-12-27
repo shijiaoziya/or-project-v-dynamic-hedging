@@ -294,9 +294,9 @@
         // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.24
         // =====================================================================
         if (p < 0.24) {
-          if (p < 0.08) {
+          if (p < 0.05) {
             stage.setSubtitle('正向 BS 定价：已知波动率 $\\sigma$ 与合约参数 $(S,K,\\tau,r_f)$，代入公式直接算出理论价 $P_{\\text{BS}}$。');
-          } else if (p < 0.15) {
+          } else if (p < 0.10) {
             stage.setSubtitle('反解隐含波动率：市场先给出真实报价 $P_{\\text{mkt}}$，需要反向求解市场隐含的波动率 $\\sigma_{\\text{IV}}$。');
           } else {
             stage.setSubtitle('因 Vega 恒正 $\\mathcal{V} = \\partial P_{\\text{BS}}/\\partial \\sigma > 0$，定价曲线严格单调递增，保证反解 $\\sigma_{\\text{IV}}$ 唯一存在。');
@@ -312,9 +312,9 @@
           ctx.save();
           ctx.globalAlpha = act0Exit;
 
-          // --- Row 1: Forward BS Pricing (visible from p = 0.00, settles by 0.05) ---
-          var r1In = lerp(0.55, 1.0, easeOutCubic(seg(p, 0.00, 0.045)));
-          var r1Arr = lerp(0.25, 1.0, easeOutCubic(seg(p, 0.00, 0.065)));
+          // --- Row 1: Forward BS Pricing (visible from p = 0.00, settles by 0.055) ---
+          var r1In = lerp(0.65, 1.0, easeOutCubic(seg(p, 0.00, 0.03)));
+          var r1Arr = lerp(0.35, 1.0, easeOutCubic(seg(p, 0.00, 0.04)));
           var y1 = 104;
           if (r1In > 0.01) {
             var a1 = act0Exit * r1In;
@@ -346,7 +346,7 @@
               size: 11, color: C.put, align: 'center', alpha: r1Arr
             });
 
-            var res1A = easeOutCubic(seg(p, 0.045, 0.09));
+            var res1A = easeOutCubic(seg(p, 0.02, 0.055));
             if (res1A > 0.01) {
               drawMathSafe(ctx, 'P_{\\text{BS}}', xL + 334, y1, {
                 size: 15.5, color: C.put, align: 'left', baseline: 'middle', weight: 'bold', alpha: res1A
@@ -358,7 +358,7 @@
           }
 
           // Subtle horizontal hairline divider 1
-          var div1A = easeOutCubic(seg(p, 0.055, 0.10));
+          var div1A = easeOutCubic(seg(p, 0.035, 0.065));
           if (div1A > 0.01) {
             ctx.save();
             ctx.globalAlpha = act0Exit * div1A * 0.16;
@@ -371,9 +371,9 @@
             ctx.restore();
           }
 
-          // --- Row 2: Inverse IV Problem (p = 0.07..0.15) ---
-          var r2In = easeOutCubic(seg(p, 0.07, 0.12));
-          var r2Arr = easeOutCubic(seg(p, 0.085, 0.145));
+          // --- Row 2: Inverse IV Problem (p = 0.04..0.10) ---
+          var r2In = easeOutCubic(seg(p, 0.04, 0.075));
+          var r2Arr = easeOutCubic(seg(p, 0.05, 0.09));
           var y2 = 222;
           if (r2In > 0.01) {
             var a2 = act0Exit * r2In;
@@ -405,7 +405,7 @@
               size: 11, color: C.spot, align: 'center', alpha: r2Arr
             });
 
-            var res2A = easeOutCubic(seg(p, 0.115, 0.16));
+            var res2A = easeOutCubic(seg(p, 0.065, 0.10));
             if (res2A > 0.01) {
               drawMathSafe(ctx, '\\sigma_{\\text{IV}}', xL + 334, y2, {
                 size: 15.5, color: C.spot, align: 'left', baseline: 'middle', weight: 'bold', alpha: res2A
@@ -417,7 +417,7 @@
           }
 
           // Subtle horizontal hairline divider 2
-          var div2A = easeOutCubic(seg(p, 0.13, 0.17));
+          var div2A = easeOutCubic(seg(p, 0.075, 0.105));
           if (div2A > 0.01) {
             ctx.save();
             ctx.globalAlpha = act0Exit * div2A * 0.16;
@@ -430,8 +430,8 @@
             ctx.restore();
           }
 
-          // --- Row 3: Monotonicity Guarantee + Mini Rising Curve (p = 0.14..0.21) ---
-          var r3In = easeOutCubic(seg(p, 0.135, 0.195));
+          // --- Row 3: Monotonicity Guarantee + Mini Rising Curve (reaches alpha >= 0.98 by p = 0.11, 1.0 by 0.12) ---
+          var r3In = easeOutCubic(seg(p, 0.08, 0.12));
           var y3 = 342;
           if (r3In > 0.01) {
             // Tiny open-axis rising curve glyph (no card/box!)

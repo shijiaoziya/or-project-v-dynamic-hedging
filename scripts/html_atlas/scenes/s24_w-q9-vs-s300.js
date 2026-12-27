@@ -240,7 +240,7 @@
     // Right Y-ticks for 510880
     [3.50, 3.10, 2.70].forEach(function (pv) {
       var py = y1 + pane1H - ((pv - 2.60) / (3.62 - 2.60)) * pane1H;
-      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 9, color: C.dim, mono: true });
+      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 9, color: C.dim, mono: true, align: 'left' });
     });
     drawPillText(ctx, '510880', x + 4, y1 + 12, { size: 10.5, color: C.gold, mono: true, padX: 5, padY: 2.5 });
     drawPillMath(ctx, '$-24.99\\%$', x + chartW - 4, y1 + 12, {
@@ -269,7 +269,7 @@
     }
     [2.80, 2.40, 2.05].forEach(function (pv) {
       var py = y2 + pane2H - ((pv - 2.00) / (2.86 - 2.00)) * pane2H;
-      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 9, color: C.dim, mono: true });
+      drawTag(ctx, pv.toFixed(2), x + chartW + 5, py, { size: 9, color: C.dim, mono: true, align: 'left' });
     });
     drawPillText(ctx, '510050', x + 4, y2 + 12, { size: 10.5, color: C.cyan, mono: true, padX: 5, padY: 2.5 });
     drawPillMath(ctx, '$-29.04\\%$', x + chartW - 4, y2 + 12, {
@@ -295,8 +295,8 @@
     ctx.lineTo(x + chartW, ivTopY);
     ctx.stroke();
 
-    drawTag(ctx, '+0.15', x + chartW + 5, ivTopY + 4, { size: 8.5, color: C.dim, mono: true });
-    drawTag(ctx, '0', x + chartW + 5, ivBaseY - 2, { size: 8.5, color: C.dim, mono: true });
+    drawTag(ctx, '+0.15', x + chartW + 5, ivTopY + 4, { size: 8.5, color: C.dim, mono: true, align: 'left' });
+    drawTag(ctx, '0', x + chartW + 5, ivBaseY - 2, { size: 8.5, color: C.dim, mono: true, align: 'left' });
 
     var stepX = chartW / 5;
     var barW = Math.max(8, stepX * 0.46);
@@ -356,6 +356,164 @@
     ctx.restore();
   }
 
+  function drawAct0(ctx, W, H, pAct0, st) {
+    var fadeOut = 1 - seg(pAct0, 0.875, 1.0); // strict alpha = 0 at p >= 0.24
+    if (fadeOut <= 0.001) return;
+
+    var pBars = easeOutCubic(seg(pAct0, 0.00, 0.30));
+    var pVar = easeOutCubic(seg(pAct0, 0.28, 0.58));
+    var pCvar = easeOutCubic(seg(pAct0, 0.54, 0.84));
+
+    if (st && typeof st.setSubtitle === 'function') {
+      st.setSubtitle('先看懂两个尾部风险尺子：$\\text{VaR}_{95}$ 是第 95% 临界亏损线，$\\text{CVaR}_{95}$ 是最坏 5% 极端情景的平均亏损（严格 $\\ge \\text{VaR}_{95}$）。');
+    }
+
+    ctx.save();
+    ctx.globalAlpha *= fadeOut;
+
+    var pL = 56;
+    var pR = 36;
+    var pT = 56;
+    var pB = 64;
+    var pw = W - pL - pR;
+    var ph = H - pT - pB;
+    var baseY = pT + ph;
+
+    // Open axes
+    ctx.strokeStyle = C.axis;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(pL, pT);
+    ctx.lineTo(pL, baseY);
+    ctx.lineTo(pL + pw, baseY);
+    ctx.stroke();
+
+    // Subtle horizontal gridlines
+    for (var g = 1; g <= 3; g++) {
+      var gy = baseY - (g / 3.2) * ph;
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pL, gy);
+      ctx.lineTo(pL + pw, gy);
+      ctx.stroke();
+    }
+
+    drawTag(ctx, '情景频数', pL + 8, pT + 8, { size: 10.5, color: C.muted, align: 'left' });
+    drawTag(ctx, '亏损程度 →', pL + pw - 4, baseY + 16, { size: 10.5, color: C.muted, align: 'right' });
+    drawMathSafe(ctx, '$0\\%$', pL + pw * 0.22, baseY + 16, { size: 10, color: C.muted, align: 'center', baseline: 'middle' });
+
+    // 28-bin skewed loss distribution histogram (left 95% vs worst 5% right tail)
+    var nBins = 28;
+    var cutBin = 22; // rightmost 6 bins (~5% tail area)
+    var slotW = pw / nBins;
+    var barW = slotW - 3;
+    var maxH = ph * 0.78;
+    var tailNumSum = 0;
+    var tailDenSum = 0;
+
+    for (var i = 0; i < nBins; i++) {
+      var u = (i - 8.5) / 4.8;
+      // Right-skewed loss density
+      var pdf = Math.exp(-0.5 * u * u) + (i > 15 ? 0.16 * Math.exp(-0.18 * Math.pow(i - 20, 2)) : 0);
+      var bh = Math.max(4, pdf * maxH * pBars);
+      var bx = pL + i * slotW + 1.5;
+      var by = baseY - bh;
+      var isTail = i >= cutBin;
+
+      if (isTail) {
+        tailNumSum += (i + 0.5) * pdf;
+        tailDenSum += pdf;
+      }
+
+      ctx.fillStyle = isTail
+        ? (pVar > 0.1 ? 'rgba(239, 83, 80, 0.82)' : 'rgba(148, 163, 184, 0.45)')
+        : (i < 8 ? 'rgba(38, 166, 154, 0.46)' : 'rgba(148, 163, 184, 0.42)');
+      roundRectPath(ctx, bx, by, barW, bh, 3);
+      ctx.fill();
+    }
+
+    var xVar = pL + cutBin * slotW;
+    var cvarBin = tailDenSum > 0 ? (tailNumSum / tailDenSum) : (cutBin + 2.5);
+    var xCvar = pL + cvarBin * slotW;
+
+    // Vertical VaR_95 cut line + 95% vs 5% region callouts
+    if (pVar > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= pVar;
+
+      // Shaded 5% tail zone
+      ctx.fillStyle = 'rgba(239, 83, 80, 0.10)';
+      ctx.fillRect(xVar, pT + 14, pL + pw - xVar, ph - 14);
+
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = C.cyan;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(xVar, pT + 18);
+      ctx.lineTo(xVar, baseY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawPillMath(ctx, '$\\text{VaR}_{95}$', xVar - 8, pT + 24, {
+        size: 11, color: C.cyan, align: 'right', border: 'rgba(56, 189, 248, 0.5)'
+      });
+      drawTag(ctx, '第 95% 临界亏损线', xVar - 8, pT + 46, {
+        size: 10, color: C.cyan, align: 'right'
+      });
+
+      // 95% safe zone & 5% tail labels in clear non-overlapping lanes
+      drawTag(ctx, '95% 情景 ≤ VaR', pL + (xVar - pL) * 0.42, baseY + 34, {
+        size: 10, color: C.muted, align: 'center'
+      });
+      drawTag(ctx, '最坏 5% 尾部', xVar + (pL + pw - xVar) * 0.5, baseY + 34, {
+        size: 10, color: C.up, align: 'center'
+      });
+
+      ctx.restore();
+    }
+
+    // Center-of-mass arrow for CVaR_95 strictly to the right of VaR_95
+    if (pCvar > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= pCvar;
+
+      var arrowTopY = pT + 64;
+      var arrowBotY = baseY - 26;
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(xCvar, arrowTopY);
+      ctx.lineTo(xCvar, arrowBotY);
+      ctx.stroke();
+
+      // Arrowhead pointing to tail center of mass
+      ctx.fillStyle = C.gold;
+      ctx.beginPath();
+      ctx.moveTo(xCvar, arrowBotY + 7);
+      ctx.lineTo(xCvar - 5, arrowBotY - 2);
+      ctx.lineTo(xCvar + 5, arrowBotY - 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Fulcrum dot at base
+      ctx.beginPath();
+      ctx.arc(xCvar, baseY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawPillMath(ctx, '$\\text{CVaR}_{95} \\ge \\text{VaR}_{95}$', W - 18, pT + 24, {
+        size: 11, color: C.gold, align: 'right', border: 'rgba(247, 183, 49, 0.55)'
+      });
+      drawTag(ctx, '最坏 5% 平均亏损', W - 18, pT + 46, {
+        size: 10, color: C.gold, align: 'right'
+      });
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
   root.SCENE_STUDIO['w-q9-vs-s300'] = function (el, data) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
@@ -365,27 +523,35 @@
     return root.createStudioStage(el, {
       title: '九分位压缩 vs S=300 联合情景',
       height: 410,
-      duration: 10.5,
+      duration: 15.0,
       draw: function (ctx, W, H, t, p, st) {
-        var pBeat1 = easeOutCubic(seg(p, 0.00, 0.14));
-        var pExpand = easeInOutCubic(seg(p, 0.30, 0.48));
-        var pTailAnnot = easeOutCubic(seg(p, 0.40, 0.54));
-        var pBeat3 = easeInOutCubic(seg(p, 0.64, 0.84));
-        var pTVReveal = easeOutCubic(seg(p, 0.68, 0.94));
-
-        if (st && typeof st.setSubtitle === 'function') {
-          if (p < 0.30) {
-            st.setSubtitle('9 个分位数里，最差 $5\\%$ 尾部只能抓到粗糙的 1 根柱子（$1/9 = 11.11\\%$ 颗粒太粗！）。');
-          } else if (p < 0.64) {
-            st.setSubtitle('展开为 $S = 300$ 根排序情景柱：最差 15 根（$15/300 = 5\\%$）精确切出 $\\text{VaR}_{95} = 17.30\\%$ 与 $\\text{CVaR}_{95} = 23.99\\%$。');
-          } else {
-            st.setSubtitle('放大尾部情景 #28 并拆解：510880（$-24.99\\%$）、510050（$-29.04\\%$）与 IV（$+15.37\\%$）同日联动暴跌。');
-          }
-        }
-
         // Background
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, W, H);
+
+        // Act 0 (p = 0.00..0.24, strict alpha = 0 at p >= 0.24)
+        if (p < 0.24) {
+          drawAct0(ctx, W, H, seg(p, 0.00, 0.24), st);
+          return;
+        }
+
+        // Main animation remapped cleanly to p = 0.24..1.00
+        var pm = seg(p, 0.24, 1.00);
+        var pBeat1 = easeOutCubic(seg(pm, 0.00, 0.14));
+        var pExpand = easeInOutCubic(seg(pm, 0.30, 0.48));
+        var pTailAnnot = easeOutCubic(seg(pm, 0.40, 0.54));
+        var pBeat3 = easeInOutCubic(seg(pm, 0.64, 0.84));
+        var pTVReveal = easeOutCubic(seg(pm, 0.68, 0.94));
+
+        if (st && typeof st.setSubtitle === 'function') {
+          if (pm < 0.30) {
+            st.setSubtitle('9 个分位数里，最差 $5\\%$ 尾部只能抓到粗糙的 1 根柱子（$1/9 = 11.11\\%$ 颗粒太粗！）。');
+          } else if (pm < 0.64) {
+            st.setSubtitle('展开为 $S = 300$ 根排序情景柱：最差 15 根（$15/300 = 5\\%$）精确切出 $\\text{VaR}_{95} = 17.30\\%$ 与 $\\text{CVaR}_{95} = 23.99\\%$。');
+          } else {
+            st.setSubtitle('放大尾部情景 #28 并拆解：510880（$-24.99\\%$）、510050（$-29.04\\%$）与 IV（$\\Delta\\ln\\text{IV} = +0.154$）同日联动暴跌。');
+          }
+        }
 
         // zoom = 1.0: full axes & Y-ticks visible from t=0
         var pL = 52;
@@ -439,9 +605,10 @@
         ctx.restore();
 
         // Beat 1: 9 discrete quantile bars (q90..q10) derived from real deciles of losses
-        if (pExpand < 0.99) {
+        var beat1Fade = 1 - seg(pm, 0.24, 0.36);
+        if (beat1Fade > 0.01) {
           ctx.save();
-          ctx.globalAlpha = pBeat1 * (1 - pExpand);
+          ctx.globalAlpha = pBeat1 * beat1Fade;
           var qLosses = [];
           for (var qi = 1; qi <= 9; qi++) {
             var qIdx = Math.min(losses.length - 1, Math.floor((qi * 0.10) * (losses.length - 1)));
@@ -576,13 +743,16 @@
             ctx.restore();
           }
 
-          // X-axis label for S=300
-          ctx.save();
-          ctx.globalAlpha = pExpand;
-          drawMathSafe(ctx, '$S = 300$', pL + pw * 0.5, pT + ph + 16, {
-            size: 10.5, color: C.muted, align: 'center', baseline: 'middle'
-          });
-          ctx.restore();
+          // X-axis label for S=300 (appears cleanly after Beat 1 q90..q10 labels fade out)
+          var s300LblAlpha = easeOutCubic(seg(pm, 0.38, 0.50));
+          if (s300LblAlpha > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = s300LblAlpha;
+            drawMathSafe(ctx, '$S = 300$', pL + pw * 0.5, pT + ph + 16, {
+              size: 10.5, color: C.muted, align: 'center', baseline: 'middle'
+            });
+            ctx.restore();
+          }
         }
 
         // Beat 3: Scenario #28 emerges from tail bar into paired TV K-lines + IV sub-pane

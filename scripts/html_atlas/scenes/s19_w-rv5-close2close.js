@@ -184,16 +184,21 @@
     return root.createStudioStage(el, {
       title: '五日已实现波动率',
       height: wh,
-      duration: 9.6,
+      duration: 14.0,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        if (t < 1.8) {
+        var pMain = clamp((p - 0.24) / 0.76, 0, 1);
+        var tMain = pMain * 9.6;
+
+        if (p < 0.24) {
+          st.setSubtitle('区分两种波动率：左侧事后 $\\text{RV}_5$（过去 5 天已发生震幅） vs 右侧事前 $\\text{IV}$（期权定价的未来预期）');
+        } else if (tMain < 1.8) {
           st.setSubtitle(ticker + ' 连续 5 日 K 线与隔夜跳空：必须按昨日收盘 $C_{i-1}$ 到今日收盘 $C_i$ 衔接');
-        } else if (t < 3.8) {
+        } else if (tMain < 3.8) {
           st.setSubtitle('Close-to-Close 对数收益 $r_i = \\ln(C_i / C_{i-1})$：首日暴跌 $-4.53\\%$ 主导全周波动');
-        } else if (t < 7.0) {
+        } else if (tMain < 7.0) {
           st.setSubtitle('各日收益展开为等比例 $r_i^2$ 方块（首日占 $72.6\\%$），求和开方得 $\\text{RV}_5 = ' + rv5Pct.toFixed(4) + '\\%$');
         } else {
           st.setSubtitle('物理拉伸 $\\times\\sqrt{252/5}$：从 5 日 $\\text{RV}_5 = ' + rv5Pct.toFixed(2) + '\\%$ 折算年化 $' + rvAnnPct.toFixed(2) + '\\%$');
@@ -202,12 +207,132 @@
         var cam = root.applyTrackCamera(ctx, w, h, ww, wh, keyframes, p);
         cam.apply(ctx);
 
-        // Timeline phases
-        var pK = easeOutCubic(seg(t, 0.0, 1.8));
-        var pArc = easeOutCubic(seg(t, 1.8, 3.8));
-        var pSq = easeOutCubic(seg(t, 3.8, 5.4));
-        var pRad = easeOutCubic(seg(t, 5.4, 7.0));
-        var pAnn = easeInOutCubic(seg(t, 7.0, 9.0));
+        // =================================================================
+        // ACT 0 (p = 0.00..0.24): Ex-post RV_5 vs Ex-ante IV (strict alpha=0 at p>=0.24)
+        // =================================================================
+        if (p < 0.24) {
+          var a0 = (p < 0.21) ? 1 : (1 - seg(p, 0.21, 0.24));
+          var pLeft0 = easeOutCubic(seg(p, 0.00, 0.11));
+          var pRight0 = easeOutCubic(seg(p, 0.06, 0.18));
+
+          ctx.save();
+          ctx.globalAlpha = a0;
+
+          var tlY = 205;
+          var midX0 = 380;
+
+          // Center "今天 t" vertical divider
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(midX0, 68);
+          ctx.lineTo(midX0, 344);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          drawPillMath(ctx, '今天 t', midX0, 48, {
+            size: 11, color: C.ivory, border: 'rgba(248, 250, 252, 0.45)'
+          });
+
+          // Horizontal timeline axis
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(64, tlY);
+          ctx.lineTo(696, tlY);
+          ctx.stroke();
+          drawArrowHead(ctx, 680, tlY, 698, tlY, 6, C.axis);
+
+          // Left side: Past 5 days realized volatility (RV_5)
+          if (pLeft0 > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = a0 * pLeft0;
+            drawMathSafe(ctx, '过去 5 天已发生', 212, 82, {
+              size: 12, color: C.gold, weight: 'bold', align: 'center'
+            });
+            drawMathSafe(ctx, '\\text{RV}_5 = \\sqrt{\\sum_{k=0}^{4} r_{t-k}^2}', 212, 120, {
+              size: 14.5, color: C.gold, weight: 'bold', align: 'center', mathMode: true
+            });
+
+            // 5 realized return bars along the past timeline
+            var barXs = [104, 158, 212, 266, 320];
+            for (var bi = 0; bi < 5; bi++) {
+              var bReveal = clamp((pLeft0 * 5 - bi * 0.6), 0, 1);
+              var bh = Math.max(8, Math.abs(rPct[bi]) * 9.5) * bReveal;
+              var isPosB = rPct[bi] >= 0;
+              ctx.fillStyle = bi === 0 ? C.gold : (isPosB ? C.up : C.down);
+              ctx.fillRect(barXs[bi] - 7, isPosB ? (tlY - bh) : tlY, 14, bh);
+            }
+
+            drawMathSafe(ctx, '事后已实现波动率', 212, 272, {
+              size: 12.5, color: C.ivory, weight: 'bold', align: 'center'
+            });
+            drawMathSafe(ctx, '由过去 5 天真实收盘涨跌幅算出的', 212, 298, {
+              size: 10.5, color: C.muted, align: 'center'
+            });
+            drawMathSafe(ctx, '“已发生震幅”', 212, 320, {
+              size: 11.5, color: C.gold, weight: 'bold', align: 'center'
+            });
+            ctx.restore();
+          }
+
+          // Right side: Future option market implied volatility (IV)
+          if (pRight0 > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = a0 * pRight0;
+            drawMathSafe(ctx, '未来期权市场定价', 548, 82, {
+              size: 12, color: C.cyan, weight: 'bold', align: 'center'
+            });
+            drawMathSafe(ctx, '\\text{IV}', 548, 120, {
+              size: 16.5, color: C.cyan, weight: 'bold', align: 'center', mathMode: true
+            });
+
+            // Forward-looking IV uncertainty cone opening rightward from today t
+            var coneEnd = lerp(midX0, 672, pRight0);
+            var coneSpan = 46 * pRight0;
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+            ctx.beginPath();
+            ctx.moveTo(midX0, tlY);
+            ctx.lineTo(coneEnd, tlY - coneSpan);
+            ctx.lineTo(coneEnd, tlY + coneSpan);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = C.cyan;
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(midX0, tlY);
+            ctx.lineTo(coneEnd, tlY - coneSpan);
+            ctx.moveTo(midX0, tlY);
+            ctx.lineTo(coneEnd, tlY + coneSpan);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            drawMathSafe(ctx, '事前隐含波动率', 548, 272, {
+              size: 12.5, color: C.ivory, weight: 'bold', align: 'center'
+            });
+            drawMathSafe(ctx, '期权价格反推出的', 548, 298, {
+              size: 10.5, color: C.muted, align: 'center'
+            });
+            drawMathSafe(ctx, '“未来恐慌预期”', 548, 320, {
+              size: 11.5, color: C.cyan, weight: 'bold', align: 'center'
+            });
+            ctx.restore();
+          }
+
+          ctx.restore();
+          cam.reset(ctx);
+          return;
+        }
+
+        // Timeline phases (remapped to pMain in [0, 1] -> tMain in [0, 9.6])
+        var pK = easeOutCubic(seg(tMain, 0.0, 1.8));
+        var pArc = easeOutCubic(seg(tMain, 1.8, 3.8));
+        var pSq = easeOutCubic(seg(tMain, 3.8, 5.4));
+        var pRad = easeOutCubic(seg(tMain, 5.4, 7.0));
+        var pAnn = easeInOutCubic(seg(tMain, 7.0, 9.0));
 
         // Layout coordinates (compact left K-line pane so 5d bars sit tight shoulder-to-shoulder)
         var leftX = 48;
