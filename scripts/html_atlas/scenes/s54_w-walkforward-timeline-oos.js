@@ -10,7 +10,7 @@
  *     glowing crimson Purge(5d) + Embargo(1d) buffer wall (zero future leakage).
  *   - Mechanical padlock snaps onto LoRA weights at 2024-01-02 (权重冻结), streaming
  *     synchronized dual-asset 510880 + 510050 causal 5-day forecasts into the connected
- *     unit gauge (RV_5 vs RV_ann = RV_5 * sqrt(252/5)) and OOS SR = 0.887 (vs 0.793).
+ *     unit gauge (RV_5 vs RV_ann = RV_5 * sqrt(252/5)) and 538d zero-leakage verification.
  *
  * Registers: window.SCENE_STUDIO['w-walkforward-timeline-oos']
  */
@@ -99,6 +99,21 @@
     if (typeof ctx.setLineDash === 'function') {
       ctx.setLineDash(arr);
     }
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    var rr = Math.min(r || 4, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
   }
 
   function drawTag(ctx, text, x, y, opts) {
@@ -420,7 +435,7 @@
         } else if (p < 0.66) {
           st.setSubtitle('中轨 $9$ 折扩展窗 LoRA（$r=8$）顺时序推进：每折必设 $\\text{Purge}(5\\text{d})+\\text{Embargo}(1\\text{d})$ 猩红隔离墙，严防未来数据穿越。');
         } else {
-          st.setSubtitle('跨过 $2024\\text{-}01\\text{-}02$ 后 LoRA 权重彻底冻结：双标的因果输出 $\\text{RV}_5$（5日）与 $\\text{RV}_{\\text{ann}}=\\text{RV}_5\\times\\sqrt{252/5}$，样本外 $\\text{SR}=0.887$。');
+          st.setSubtitle('跨过 $2024\\text{-}01\\text{-}02$ 后 LoRA 权重彻底冻结：双标的因果输出 $\\text{RV}_5$（5日）与 $\\text{RV}_{\\text{ann}}=\\text{RV}_5\\times\\sqrt{252/5}$，完成 $538$ 日零泄漏推理验证。');
         }
 
         var cam = (typeof root.applyTrackCamera === 'function')
@@ -462,9 +477,10 @@
         var beat1Sweep = easeInOutCubic(seg(p, 0.00, 0.66)); // IS sweep 2018 -> 2024-01-02
         var foldStage = seg(p, 0.06, 0.65);                  // 9 cascading folds
         var lockProg = seg(p, 0.64, 0.73);                   // padlock snap at 2024-01-02
+        var isFoldDim = lerp(1.0, 0.28, easeOutCubic(seg(p, 0.68, 0.80))); // dim 9-fold IS bars to 0.28 in Beat 3
         var oosSweep = easeInOutCubic(seg(p, 0.70, 0.89));   // 538d Strict OOS causal inference
         var unitStretch = easeInOutCubic(seg(p, 0.73, 0.88));// RV_5 -> RV_ann physical stretch
-        var srProg = easeOutCubic(seg(p, 0.75, 0.88));       // OOS SR arc sweep lands at exact 0.887 by p=0.88
+        var verifyProg = easeOutCubic(seg(p, 0.75, 0.88));   // 538d zero-leakage arc sweep lands at p=0.88
 
         var curIdx = p < 0.68
           ? Math.round(lerp(18, oosIdx, beat1Sweep))
@@ -536,11 +552,7 @@
           ctx.lineTo(yx, P2_BOT);
           ctx.stroke();
 
-          if (isOosYr) {
-            drawTag(ctx, '2024-01-02', oosX, YEAR_Y, {
-              size: 8.8, mono: true, color: C.cyanBright, align: 'center', weight: '700'
-            });
-          } else {
+          if (!isOosYr) {
             var lblX = yi === 0 ? Math.max(TL_X + 10, yx) : (yi === yearTicks.length - 1 ? Math.min(TL_R - 8, yx) : yx);
             drawTag(ctx, yt.year, lblX, YEAR_Y, {
               size: 9.0, mono: true, color: yt.year > '2024' ? C.cyan : C.muted, align: 'center'
@@ -619,9 +631,10 @@
         // PANE 2: Middle Aligned Track — 9 折因果滚动 LoRA 微调 (F1..F9)
         // =====================================================================
         // Open micro-legend strip right above Middle Track (y = 157)
+        ctx.save();
+        ctx.globalAlpha *= isFoldDim;
         drawTag(ctx, '9 折因果 LoRA', TL_X, 157, { size: 9.5, color: C.gold, weight: '700' });
 
-        ctx.save();
         ctx.fillStyle = C.gold;
         ctx.fillRect(148, 154, 10, 5);
         drawTag(ctx, '训练窗', 162, 157, { size: 8.8, color: C.slate });
@@ -633,6 +646,7 @@
         ctx.fillStyle = C.down;
         ctx.fillRect(306, 154, 10, 5);
         drawTag(ctx, '验证条', 320, 157, { size: 8.8, color: C.emerald });
+        ctx.restore();
 
         // Frozen OOS inference label right of wall
         var infLblAlpha = 0.32 + 0.68 * easeOutCubic(lockProg);
@@ -642,7 +656,6 @@
         drawMathSafe(ctx, 'r=8', TL_R - 2, 157, {
           size: 8.8, color: C.muted, align: 'right', baseline: 'middle', alpha: infLblAlpha
         });
-        ctx.restore();
 
         // Open axis baseline for Middle Track (no enclosing rectangle!)
         ctx.save();
@@ -656,6 +669,9 @@
         ctx.restore();
 
         // 9 Cascading Expanding-Window Folds (F1..F9) strictly left of 2024-01-02!
+        // Smoothly dims to 0.28 in Beat 3 to spotlight frozen OOS inference & unit gauge.
+        ctx.save();
+        ctx.globalAlpha *= isFoldDim;
         var NUM_FOLDS = 9;
         var rowPitch = P2_H / NUM_FOLDS; // 12.67px
         var barH = 7.4;
@@ -734,7 +750,7 @@
               var bounceU = ((p * 8.0 + f * 0.37) % 1 + 1) % 1;
               var bx = peEndX + 2 + Math.abs(Math.sin(bounceU * Math.PI)) * 12;
               ctx.fillStyle = C.crimsonBright;
-              ctx.globalAlpha = 0.75 * (1 - bounceU);
+              ctx.globalAlpha *= 0.75 * (1 - bounceU);
               ctx.beginPath();
               ctx.arc(bx, rowCy, 1.8, 0, Math.PI * 2);
               ctx.fill();
@@ -760,6 +776,7 @@
         drawTag(ctx, '0 泄漏', TL_X + isW * 0.60, P2_Y + 26, {
           size: 8.8, color: C.crimson, align: 'center', weight: '700', alpha: peTagAlpha
         });
+        ctx.restore();
 
         // =====================================================================
         // Frozen 538d Strict OOS Zone (Right of 2024-01-02 in Middle Track):
@@ -878,6 +895,22 @@
         ctx.stroke();
         ctx.restore();
 
+        // Opaque dark pill for 2024-01-02 drawn ON TOP of the vertical cyan laser wall
+        // so the line never splits the date text!
+        ctx.save();
+        var pillW = 64;
+        var pillH = 15;
+        roundRectPath(ctx, oosX - pillW * 0.5, YEAR_Y - pillH * 0.5, pillW, pillH, 4);
+        ctx.fillStyle = C.bg;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56,189,248,0.65)';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        drawTag(ctx, '2024-01-02', oosX, YEAR_Y + 0.5, {
+          size: 8.8, mono: true, color: C.cyanBright, align: 'center', weight: '700'
+        });
+        ctx.restore();
+
         // Mechanical padlock centered on the OOS Wall in Middle Track
         var lockCy = P2_Y + P2_H * 0.52;
         drawMechanicalPadlock(ctx, oosX, lockCy, lockProg, p * Math.PI * 12);
@@ -907,24 +940,26 @@
         ctx.restore();
 
         // =====================================================================
-        // PANE 3: Bottom Connected Unit Gauge (RV_5 vs RV_ann + OOS SR = 0.887)
-        // Open Scientific Instrument — ZERO Bordered Cards!
+        // PANE 3: Bottom Connected Unit Gauge (RV_5 vs RV_ann + 538d Zero-Leakage)
+        // Hidden completely (alpha = 0) during Beats 1-2 to eliminate fake-value
+        // spoilers; reveals cleanly in Beat 3 as OOS inference streams out!
         // =====================================================================
-        var gAlpha = 0.26 + 0.74 * easeOutCubic(seg(p, 0.64, 0.78));
+        var gAlpha = easeOutCubic(seg(p, 0.68, 0.78));
+        var annAlpha = easeOutCubic(seg(p, 0.72, 0.82));
+        var verifyAlpha = easeOutCubic(seg(p, 0.75, 0.84));
 
-        // Subtle horizontal divider hairline separating Timeline from Connected Gauge
-        ctx.save();
-        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(TL_X, 294);
-        ctx.lineTo(TL_R + 50, 294);
-        ctx.stroke();
+        if (gAlpha > 0.005) {
+          // Subtle horizontal divider hairline & glowing cyan connector filaments
+          ctx.save();
+          ctx.globalAlpha *= gAlpha;
+          ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(TL_X, 294);
+          ctx.lineTo(TL_R + 50, 294);
+          ctx.stroke();
 
-        // Glowing connector filament from Frozen OOS Forecast Stream down into Unit Gauge & OOS SR
-        if (lockProg > 0.20) {
-          var filA = clamp01((lockProg - 0.20) / 0.60) * 0.55;
-          ctx.strokeStyle = 'rgba(56,189,248,' + filA.toFixed(3) + ')';
+          ctx.strokeStyle = 'rgba(56,189,248,0.55)';
           ctx.lineWidth = 1.2;
           setDashSafe(ctx, [3, 3]);
           ctx.beginPath();
@@ -933,251 +968,252 @@
           ctx.lineTo(oosX + oosW * 0.35, 294);
           ctx.lineTo(445, 294);
           ctx.lineTo(445, P3_Y + 2);
-          // Filament 2: from OOS right end straight into OOS SR dial
+          // Filament 2: from OOS right end straight into 538d verification dial
           ctx.moveTo(oosX + oosW * 0.84, P2_BOT);
           ctx.lineTo(oosX + oosW * 0.84, 294);
           ctx.lineTo(638, 294);
           ctx.lineTo(638, P3_Y + 2);
           ctx.stroke();
           setDashSafe(ctx, []);
-        }
-        ctx.restore();
-
-        // Live display values (track real OOS curve during Beat 3; settle at benchmark 2.23% / 2.51%)
-        var dispRv5_880 = p >= 0.70 ? liveRv5_880 : 2.23;
-        var dispRv5_50 = p >= 0.70 ? liveRv5_50 : 2.51;
-        var dispAnn_880 = dispRv5_880 * ANN_FACTOR;
-        var dispAnn_50 = dispRv5_50 * ANN_FACTOR;
-
-        // --- 3A. Left Open Gauge: RV_5 (5日口径) ---
-        var rv5X = 54;
-        var rv5W = 140;
-        var rv5Max = 8.0; // 0..8% scale
-        var r1Y = P3_Y + 30; // 510880 row (y = 338)
-        var r2Y = P3_Y + 54; // 510050 row (y = 362)
-        var axY = P3_Y + 74; // open ruler baseline (y = 382)
-        var gBarH = 11;
-
-        ctx.save();
-        ctx.globalAlpha = gAlpha;
-
-        drawMathSafe(ctx, '\\text{RV}_5\\;(\\text{5日})', rv5X, P3_Y + 9, {
-          size: 11, color: C.goldBright, weight: 'bold', align: 'left', baseline: 'middle'
-        });
-
-        // Open ruler axis for RV_5 (0%, 4%, 8%)
-        ctx.strokeStyle = C.axis;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(rv5X, axY);
-        ctx.lineTo(rv5X + rv5W, axY);
-        ctx.stroke();
-        [0, 4, 8].forEach(function (tv) {
-          var tx = rv5X + (tv / rv5Max) * rv5W;
-          ctx.beginPath();
-          ctx.moveTo(tx, axY - 3);
-          ctx.lineTo(tx, axY + 3);
-          ctx.stroke();
-          drawTag(ctx, tv + '%', tx, axY + 11, { size: 8.5, mono: true, color: C.muted, align: 'center' });
-        });
-
-        // Asset micro-tags on left margin
-        drawTag(ctx, '510880', rv5X - 6, r1Y, { size: 8.6, mono: true, color: C.gold, align: 'right', weight: '700' });
-        drawTag(ctx, '510050', rv5X - 6, r2Y, { size: 8.6, mono: true, color: C.cyan, align: 'right', weight: '700' });
-
-        // Open horizontal track hairlines
-        ctx.fillStyle = 'rgba(148,163,184,0.10)';
-        ctx.fillRect(rv5X, r1Y - gBarH * 0.5, rv5W, gBarH);
-        ctx.fillRect(rv5X, r2Y - gBarH * 0.5, rv5W, gBarH);
-
-        var wRv5_880 = clamp(dispRv5_880 / rv5Max, 0.02, 1) * rv5W;
-        var wRv5_50 = clamp(dispRv5_50 / rv5Max, 0.02, 1) * rv5W;
-
-        ctx.fillStyle = C.gold;
-        ctx.fillRect(rv5X, r1Y - gBarH * 0.5, wRv5_880, gBarH);
-        ctx.fillStyle = C.cyan;
-        ctx.fillRect(rv5X, r2Y - gBarH * 0.5, wRv5_50, gBarH);
-
-        drawTag(ctx, dispRv5_880.toFixed(2) + '%', rv5X + wRv5_880 + 5, r1Y, {
-          size: 9.2, mono: true, color: C.goldBright, align: 'left', weight: '700'
-        });
-        drawTag(ctx, dispRv5_50.toFixed(2) + '%', rv5X + wRv5_50 + 5, r2Y, {
-          size: 9.2, mono: true, color: C.cyanBright, align: 'left', weight: '700'
-        });
-
-        // --- 3B. Center Optical Multiplier Bridge: x sqrt(252/5) ---
-        var brX0 = rv5X + rv5W + 38; // 232 (clears bar-tip readout even at 6.1% spike!)
-        var brX1 = 342;
-        var brMid = (brX0 + brX1) * 0.5; // 287
-
-        ctx.strokeStyle = 'rgba(247,183,49,' + (0.28 + 0.42 * unitStretch).toFixed(3) + ')';
-        ctx.lineWidth = 1.2;
-        setDashSafe(ctx, [3, 3]);
-        ctx.beginPath();
-        ctx.moveTo(brX0, r1Y);
-        ctx.lineTo(brX1, r1Y);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(56,189,248,' + (0.28 + 0.42 * unitStretch).toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.moveTo(brX0, r2Y);
-        ctx.lineTo(brX1, r2Y);
-        ctx.stroke();
-        setDashSafe(ctx, []);
-
-        // Animated light pulses traversing the multiplier bridge in Beat 3
-        if (unitStretch > 0.05) {
-          var pu1 = ((p * 5.2) % 1 + 1) % 1;
-          var pu2 = ((p * 5.2 + 0.5) % 1 + 1) % 1;
-          ctx.fillStyle = C.goldBright;
-          ctx.beginPath();
-          ctx.arc(lerp(brX0, brX1, pu1), r1Y, 2.4, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = C.cyanBright;
-          ctx.beginPath();
-          ctx.arc(lerp(brX0, brX1, pu2), r2Y, 2.4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Crisp centered conversion formula (no enclosing box!)
-        drawMathSafe(ctx, '\\times\\sqrt{\\frac{252}{5}}', brMid, P3_Y + 41, {
-          size: 11.5, color: C.ivory, weight: 'bold', align: 'center', baseline: 'middle'
-        });
-        drawMathSafe(ctx, '\\approx 7.10\\times', brMid, axY + 2, {
-          size: 9.5, color: C.gold, weight: 'bold', align: 'center', baseline: 'middle'
-        });
-
-        // --- 3C. Mid-Right Open Gauge: RV_ann = RV_5 * sqrt(252/5) ---
-        var annX = 352;
-        var annW = 192;
-        var annMax = 50.0; // 0..50% annualized scale
-
-        drawMathSafe(ctx, '\\text{RV}_{\\text{ann}} = \\text{RV}_5 \\times \\sqrt{252/5}', annX, P3_Y + 9, {
-          size: 10.6, color: C.cyanBright, weight: 'bold', align: 'left', baseline: 'middle'
-        });
-
-        // Open ruler axis for RV_ann (0%, 25%, 50%)
-        ctx.strokeStyle = C.axis;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(annX, axY);
-        ctx.lineTo(annX + annW, axY);
-        ctx.stroke();
-        [0, 25, 50].forEach(function (tv) {
-          var tx = annX + (tv / annMax) * annW;
-          ctx.beginPath();
-          ctx.moveTo(tx, axY - 3);
-          ctx.lineTo(tx, axY + 3);
-          ctx.stroke();
-          drawTag(ctx, tv + '%', tx, axY + 11, { size: 8.5, mono: true, color: C.muted, align: 'center' });
-        });
-
-        ctx.fillStyle = 'rgba(148,163,184,0.10)';
-        ctx.fillRect(annX, r1Y - gBarH * 0.5, annW, gBarH);
-        ctx.fillRect(annX, r2Y - gBarH * 0.5, annW, gBarH);
-
-        // Physically stretch from unstretched RV_5 width to full RV_ann width!
-        var baseW880 = clamp(dispRv5_880 / annMax, 0.015, 1) * annW;
-        var fullW880 = clamp(dispAnn_880 / annMax, 0.02, 1) * annW;
-        var curW880 = lerp(baseW880, fullW880, unitStretch);
-        var curVal880 = lerp(dispRv5_880, dispAnn_880, unitStretch);
-
-        var baseW50 = clamp(dispRv5_50 / annMax, 0.015, 1) * annW;
-        var fullW50 = clamp(dispAnn_50 / annMax, 0.02, 1) * annW;
-        var curW50 = lerp(baseW50, fullW50, unitStretch);
-        var curVal50 = lerp(dispRv5_50, dispAnn_50, unitStretch);
-
-        // Ghost unstretched 5d anchor tick
-        ctx.fillStyle = 'rgba(247,183,49,0.28)';
-        ctx.fillRect(annX, r1Y - gBarH * 0.5, baseW880, gBarH);
-        ctx.fillStyle = 'rgba(56,189,248,0.28)';
-        ctx.fillRect(annX, r2Y - gBarH * 0.5, baseW50, gBarH);
-
-        // Stretched glowing annualized bars
-        var aGrad1 = ctx.createLinearGradient(annX, 0, annX + Math.max(8, curW880), 0);
-        aGrad1.addColorStop(0, 'rgba(247,183,49,0.55)');
-        aGrad1.addColorStop(1, C.gold);
-        ctx.fillStyle = aGrad1;
-        ctx.fillRect(annX, r1Y - gBarH * 0.5, curW880, gBarH);
-
-        var aGrad2 = ctx.createLinearGradient(annX, 0, annX + Math.max(8, curW50), 0);
-        aGrad2.addColorStop(0, 'rgba(56,189,248,0.55)');
-        aGrad2.addColorStop(1, C.cyan);
-        ctx.fillStyle = aGrad2;
-        ctx.fillRect(annX, r2Y - gBarH * 0.5, curW50, gBarH);
-
-        drawTag(ctx, curVal880.toFixed(1) + '%', Math.min(annX + annW - 2, annX + curW880 + 5), r1Y, {
-          size: 9.2, mono: true, color: C.goldBright, align: 'left', weight: '700'
-        });
-        drawTag(ctx, curVal50.toFixed(1) + '%', Math.min(annX + annW - 2, annX + curW50 + 5), r2Y, {
-          size: 9.2, mono: true, color: C.cyanBright, align: 'left', weight: '700'
-        });
-
-        // --- 3D. Far-Right Open Semicircular OOS Sharpe Gauge (OOS SR = 0.887) ---
-        var dialCx = 638;
-        var dialCy = 372;
-        var dialR = 36;
-        var srMax = 1.10;
-        var spotSr = 0.793;
-        var targetSr = 0.887;
-        var curSr = srProg >= 0.995 ? targetSr : lerp(0.0, targetSr, srProg);
-
-        drawTag(ctx, 'OOS SR', dialCx, P3_Y + 9, {
-          size: 10.0, mono: true, color: C.cyanBright, align: 'center', weight: '700'
-        });
-
-        // Background track arc (PI .. 2*PI)
-        ctx.strokeStyle = 'rgba(148,163,184,0.18)';
-        ctx.lineWidth = 6.5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(dialCx, dialCy, dialR, Math.PI, Math.PI * 2, false);
-        ctx.stroke();
-
-        // Spot benchmark tick at SR = 0.793
-        var angSpot = Math.PI + (spotSr / srMax) * Math.PI;
-        ctx.strokeStyle = C.slate;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(dialCx + Math.cos(angSpot) * (dialR - 7), dialCy + Math.sin(angSpot) * (dialR - 7));
-        ctx.lineTo(dialCx + Math.cos(angSpot) * (dialR + 6), dialCy + Math.sin(angSpot) * (dialR + 6));
-        ctx.stroke();
-
-        // Active glowing gold-cyan arc sweeping cleanly to 0.887
-        if (srProg > 0.01) {
-          var angCur = Math.PI + (curSr / srMax) * Math.PI;
-          var arcGrad = ctx.createLinearGradient(dialCx - dialR, dialCy, dialCx + dialR, dialCy);
-          arcGrad.addColorStop(0, C.cyan);
-          arcGrad.addColorStop(0.6, C.gold);
-          arcGrad.addColorStop(1, C.goldBright);
-
-          ctx.save();
-          ctx.strokeStyle = arcGrad;
-          ctx.lineWidth = 6.5;
-          ctx.lineCap = 'round';
-          ctx.shadowColor = C.goldGlow;
-          ctx.shadowBlur = 9;
-          ctx.beginPath();
-          ctx.arc(dialCx, dialCy, dialR, Math.PI, angCur, false);
-          ctx.stroke();
           ctx.restore();
 
-          // Glowing tip bead
-          ctx.fillStyle = C.ivory;
+          // Live display values tracking real OOS curve during Beat 3 (settles at 2.23% / 2.51%)
+          var dispRv5_880 = liveRv5_880;
+          var dispRv5_50 = liveRv5_50;
+          var dispAnn_880 = dispRv5_880 * ANN_FACTOR;
+          var dispAnn_50 = dispRv5_50 * ANN_FACTOR;
+
+          // --- 3A. Left Open Gauge: RV_5 (5日口径) ---
+          var rv5X = 54;
+          var rv5W = 140;
+          var rv5Max = 8.0; // 0..8% scale
+          var r1Y = P3_Y + 30; // 510880 row (y = 338)
+          var r2Y = P3_Y + 54; // 510050 row (y = 362)
+          var axY = P3_Y + 74; // open ruler baseline (y = 382)
+          var gBarH = 11;
+
+          ctx.save();
+          ctx.globalAlpha *= gAlpha;
+
+          drawMathSafe(ctx, '\\text{RV}_5\\;(\\text{5日})', rv5X, P3_Y + 9, {
+            size: 11, color: C.goldBright, weight: 'bold', align: 'left', baseline: 'middle'
+          });
+
+          // Open ruler axis for RV_5 (0%, 4%, 8%)
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.arc(dialCx + Math.cos(angCur) * dialR, dialCy + Math.sin(angCur) * dialR, 3.0, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(rv5X, axY);
+          ctx.lineTo(rv5X + rv5W, axY);
+          ctx.stroke();
+          [0, 4, 8].forEach(function (tv) {
+            var tx = rv5X + (tv / rv5Max) * rv5W;
+            ctx.beginPath();
+            ctx.moveTo(tx, axY - 3);
+            ctx.lineTo(tx, axY + 3);
+            ctx.stroke();
+            drawTag(ctx, tv + '%', tx, axY + 11, { size: 8.5, mono: true, color: C.muted, align: 'center' });
+          });
+
+          // Asset micro-tags on left margin
+          drawTag(ctx, '510880', rv5X - 6, r1Y, { size: 8.6, mono: true, color: C.gold, align: 'right', weight: '700' });
+          drawTag(ctx, '510050', rv5X - 6, r2Y, { size: 8.6, mono: true, color: C.cyan, align: 'right', weight: '700' });
+
+          // Open horizontal track hairlines
+          ctx.fillStyle = 'rgba(148,163,184,0.10)';
+          ctx.fillRect(rv5X, r1Y - gBarH * 0.5, rv5W, gBarH);
+          ctx.fillRect(rv5X, r2Y - gBarH * 0.5, rv5W, gBarH);
+
+          var wRv5_880 = clamp(dispRv5_880 / rv5Max, 0.02, 1) * rv5W;
+          var wRv5_50 = clamp(dispRv5_50 / rv5Max, 0.02, 1) * rv5W;
+
+          ctx.fillStyle = C.gold;
+          ctx.fillRect(rv5X, r1Y - gBarH * 0.5, wRv5_880, gBarH);
+          ctx.fillStyle = C.cyan;
+          ctx.fillRect(rv5X, r2Y - gBarH * 0.5, wRv5_50, gBarH);
+
+          drawTag(ctx, dispRv5_880.toFixed(2) + '%', rv5X + wRv5_880 + 5, r1Y, {
+            size: 9.2, mono: true, color: C.goldBright, align: 'left', weight: '700'
+          });
+          drawTag(ctx, dispRv5_50.toFixed(2) + '%', rv5X + wRv5_50 + 5, r2Y, {
+            size: 9.2, mono: true, color: C.cyanBright, align: 'left', weight: '700'
+          });
+          ctx.restore();
+
+          // --- 3B & 3C. Optical Multiplier Bridge + RV_ann (revealed ONLY in Beat 3) ---
+          if (annAlpha > 0.005) {
+            ctx.save();
+            ctx.globalAlpha *= annAlpha;
+
+            var brX0 = rv5X + rv5W + 38; // 232 (clears bar-tip readout even at 6.1% spike!)
+            var brX1 = 342;
+            var brMid = (brX0 + brX1) * 0.5; // 287
+
+            ctx.strokeStyle = 'rgba(247,183,49,' + (0.28 + 0.42 * unitStretch).toFixed(3) + ')';
+            ctx.lineWidth = 1.2;
+            setDashSafe(ctx, [3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(brX0, r1Y);
+            ctx.lineTo(brX1, r1Y);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(56,189,248,' + (0.28 + 0.42 * unitStretch).toFixed(3) + ')';
+            ctx.beginPath();
+            ctx.moveTo(brX0, r2Y);
+            ctx.lineTo(brX1, r2Y);
+            ctx.stroke();
+            setDashSafe(ctx, []);
+
+            // Animated light pulses traversing the multiplier bridge in Beat 3
+            if (unitStretch > 0.05) {
+              var pu1 = ((p * 5.2) % 1 + 1) % 1;
+              var pu2 = ((p * 5.2 + 0.5) % 1 + 1) % 1;
+              ctx.fillStyle = C.goldBright;
+              ctx.beginPath();
+              ctx.arc(lerp(brX0, brX1, pu1), r1Y, 2.4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = C.cyanBright;
+              ctx.beginPath();
+              ctx.arc(lerp(brX0, brX1, pu2), r2Y, 2.4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Crisp centered conversion formula (no enclosing box!)
+            drawMathSafe(ctx, '\\times\\sqrt{\\frac{252}{5}}', brMid, P3_Y + 41, {
+              size: 11.5, color: C.ivory, weight: 'bold', align: 'center', baseline: 'middle'
+            });
+            drawMathSafe(ctx, '\\approx 7.10\\times', brMid, axY + 2, {
+              size: 9.5, color: C.gold, weight: 'bold', align: 'center', baseline: 'middle'
+            });
+
+            // Mid-Right Open Gauge: RV_ann = RV_5 * sqrt(252/5)
+            var annX = 352;
+            var annW = 192;
+            var annMax = 50.0; // 0..50% annualized scale
+
+            drawMathSafe(ctx, '\\text{RV}_{\\text{ann}} = \\text{RV}_5 \\times \\sqrt{252/5}', annX, P3_Y + 9, {
+              size: 10.6, color: C.cyanBright, weight: 'bold', align: 'left', baseline: 'middle'
+            });
+
+            // Open ruler axis for RV_ann (0%, 25%, 50%)
+            ctx.strokeStyle = C.axis;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(annX, axY);
+            ctx.lineTo(annX + annW, axY);
+            ctx.stroke();
+            [0, 25, 50].forEach(function (tv) {
+              var tx = annX + (tv / annMax) * annW;
+              ctx.beginPath();
+              ctx.moveTo(tx, axY - 3);
+              ctx.lineTo(tx, axY + 3);
+              ctx.stroke();
+              drawTag(ctx, tv + '%', tx, axY + 11, { size: 8.5, mono: true, color: C.muted, align: 'center' });
+            });
+
+            ctx.fillStyle = 'rgba(148,163,184,0.10)';
+            ctx.fillRect(annX, r1Y - gBarH * 0.5, annW, gBarH);
+            ctx.fillRect(annX, r2Y - gBarH * 0.5, annW, gBarH);
+
+            // Physically stretch from unstretched RV_5 width to full RV_ann width!
+            var baseW880 = clamp(dispRv5_880 / annMax, 0.015, 1) * annW;
+            var fullW880 = clamp(dispAnn_880 / annMax, 0.02, 1) * annW;
+            var curW880 = lerp(baseW880, fullW880, unitStretch);
+
+            var baseW50 = clamp(dispRv5_50 / annMax, 0.015, 1) * annW;
+            var fullW50 = clamp(dispAnn_50 / annMax, 0.02, 1) * annW;
+            var curW50 = lerp(baseW50, fullW50, unitStretch);
+
+            // Ghost unstretched 5d anchor tick
+            ctx.fillStyle = 'rgba(247,183,49,0.28)';
+            ctx.fillRect(annX, r1Y - gBarH * 0.5, baseW880, gBarH);
+            ctx.fillStyle = 'rgba(56,189,248,0.28)';
+            ctx.fillRect(annX, r2Y - gBarH * 0.5, baseW50, gBarH);
+
+            // Stretched glowing annualized bars
+            var aGrad1 = ctx.createLinearGradient(annX, 0, annX + Math.max(8, curW880), 0);
+            aGrad1.addColorStop(0, 'rgba(247,183,49,0.55)');
+            aGrad1.addColorStop(1, C.gold);
+            ctx.fillStyle = aGrad1;
+            ctx.fillRect(annX, r1Y - gBarH * 0.5, curW880, gBarH);
+
+            var aGrad2 = ctx.createLinearGradient(annX, 0, annX + Math.max(8, curW50), 0);
+            aGrad2.addColorStop(0, 'rgba(56,189,248,0.55)');
+            aGrad2.addColorStop(1, C.cyan);
+            ctx.fillStyle = aGrad2;
+            ctx.fillRect(annX, r2Y - gBarH * 0.5, curW50, gBarH);
+
+            // Show ONLY true annualized values (15.8% / 17.8%) once stretched, never fake unannualized 2.2%/2.5%
+            var annTxtAlpha = clamp01((unitStretch - 0.35) / 0.45);
+            if (annTxtAlpha > 0.01) {
+              drawTag(ctx, dispAnn_880.toFixed(1) + '%', Math.min(annX + annW - 2, annX + curW880 + 5), r1Y, {
+                size: 9.2, mono: true, color: C.goldBright, align: 'left', weight: '700', alpha: annTxtAlpha
+              });
+              drawTag(ctx, dispAnn_50.toFixed(1) + '%', Math.min(annX + annW - 2, annX + curW50 + 5), r2Y, {
+                size: 9.2, mono: true, color: C.cyanBright, align: 'left', weight: '700', alpha: annTxtAlpha
+              });
+            }
+            ctx.restore();
+          }
+
+          // --- 3D. Far-Right Open Semicircular Zero-Leakage Verification Dial (Beat 3 only) ---
+          if (verifyAlpha > 0.005) {
+            ctx.save();
+            ctx.globalAlpha *= verifyAlpha;
+
+            var dialCx = 638;
+            var dialCy = 372;
+            var dialR = 36;
+            var curDays = verifyProg >= 0.995 ? 538 : Math.round(lerp(0, 538, verifyProg));
+
+            drawTag(ctx, 'Strict OOS', dialCx, P3_Y + 9, {
+              size: 9.8, mono: true, color: C.cyanBright, align: 'center', weight: '700'
+            });
+
+            // Background track arc (PI .. 2*PI)
+            ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+            ctx.lineWidth = 6.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(dialCx, dialCy, dialR, Math.PI, Math.PI * 2, false);
+            ctx.stroke();
+
+            // Active glowing cyan-emerald arc sweeping cleanly to full 538d zero-leakage
+            if (verifyProg > 0.01) {
+              var angCur = Math.PI + verifyProg * Math.PI;
+              var arcGrad = ctx.createLinearGradient(dialCx - dialR, dialCy, dialCx + dialR, dialCy);
+              arcGrad.addColorStop(0, C.cyan);
+              arcGrad.addColorStop(0.55, C.down);
+              arcGrad.addColorStop(1, C.emerald);
+
+              ctx.save();
+              ctx.strokeStyle = arcGrad;
+              ctx.lineWidth = 6.5;
+              ctx.lineCap = 'round';
+              ctx.shadowColor = 'rgba(52,211,153,0.52)';
+              ctx.shadowBlur = 9;
+              ctx.beginPath();
+              ctx.arc(dialCx, dialCy, dialR, Math.PI, angCur, false);
+              ctx.stroke();
+              ctx.restore();
+
+              // Glowing tip bead
+              ctx.fillStyle = C.ivory;
+              ctx.beginPath();
+              ctx.arc(dialCx + Math.cos(angCur) * dialR, dialCy + Math.sin(angCur) * dialR, 3.0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // Crisp center day count + exact volatility-forecasting verification tag
+            drawMathSafe(ctx, curDays + '\\text{d}', dialCx, dialCy - 10, {
+              size: 14.5, color: verifyProg > 0.5 ? C.emerald : C.text, weight: 'bold', align: 'center', baseline: 'middle', mathMode: true
+            });
+            drawTag(ctx, '538 日零泄漏推理 ✓', dialCx, dialCy + 14, {
+              size: 8.8, color: C.emerald, align: 'center', weight: '700'
+            });
+            ctx.restore();
+          }
         }
-
-        // Crisp center numeric readout + benchmark comparison
-        drawMathSafe(ctx, curSr.toFixed(3), dialCx, dialCy - 10, {
-          size: 14.5, color: srProg > 0.5 ? C.goldBright : C.text, weight: 'bold', align: 'center', baseline: 'middle', mathMode: true
-        });
-        drawTag(ctx, '现货 0.793', dialCx, dialCy + 14, {
-          size: 8.6, mono: true, color: C.muted, align: 'center'
-        });
-
-        ctx.restore();
 
         cam.reset(ctx);
       }

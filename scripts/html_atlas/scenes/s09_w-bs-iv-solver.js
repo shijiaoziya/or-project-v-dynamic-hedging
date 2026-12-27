@@ -238,15 +238,14 @@
       }
     })();
 
-    // Precompute exact 3-step Newton-Raphson tangent ray trajectory on P_BS(sigma) = P_CALM
-    // Starting from sigma_0 = 0.45% at the curved low-sigma toe:
-    // Step 1: 0.45% -> 62.39% (shallow toe Vega = 0.127 shoots across target beam & bounces up to curve)
-    // Step 2: 62.39% -> 19.88% (steep Vega = 0.410 shoots cleanly back onto target beam & X-axis)
-    // Step 3: 19.88% -> 20.00% (exact quadratic lock onto sigma_IV = 20.00%)
+    // Precompute exact Newton-Raphson tangent trajectory on P_BS(sigma) = P_CALM
+    // Starting ON the curve at sigma_0 = 62.00% (P = 0.2517, Vega = 0.4101):
+    // Step 1: 62.00% -> 19.88% (true tangent ray shoots down-left along exact slope V_P to P_mkt = 0.0790)
+    // Step 2: 19.88% -> 20.00% (vertical step onto curve + quadratic lock onto sigma_IV = 20.00%)
     var NEWTON_STEPS = [];
     (function buildNewton() {
-      var sig = 0.0045;
-      for (var k = 0; k < 3; k++) {
+      var sig = 0.62;
+      for (var k = 0; k < 2; k++) {
         var res = bsPutVega(S, K, TAU, R, sig);
         var nextSig = sig - (res.price - P_CALM) / res.vega;
         var nextRes = bsPutVega(S, K, TAU, R, nextSig);
@@ -296,7 +295,7 @@
         } else if (p < 0.50) {
           stage.setSubtitle('第一步「二分卡尺」：$[a,b]$ 从 $[1\\%, 100\\%]$ 逐次折半夹逼，稳健锁死解区间但线性收敛较慢。');
         } else if (p < 0.76) {
-          stage.setSubtitle('第二步「牛顿切线」：沿斜率 $\\mathcal{V}_P(\\sigma_k)$ 发射切线直击目标价与横轴，仅 $3$ 步二次收敛至 $\\sigma_{\\text{IV}} = 20.00\\%$。');
+          stage.setSubtitle('第二步「牛顿切线」：从 $\\sigma_0 = 62\\%$ 沿斜率 $\\mathcal{V}_P(\\sigma_0)$ 向左下发射切线直击 $P_{\\text{mkt}}$，极速二次收敛至 $\\sigma_{\\text{IV}} = 20.00\\%$。');
         } else {
           stage.setSubtitle('左上暴跌冲击引爆买保需求：期权报价跃升至 $' + P_PANIC.toFixed(4) + '$，将 $\\sigma_{\\text{IV}}$ 瞬间推向右方恐慌高位 $' + (SIG_PANIC * 100).toFixed(2) + '\\%$！');
         }
@@ -552,8 +551,10 @@
           ctx.fill();
           ctx.restore();
 
-          drawMathSafe(ctx, '20.00\\%', calmX, yBot + 29, {
-            size: 10.5, color: C.spot, align: 'center', alpha: 0.78
+          // Calm anchor label tucked cleanly above-left of calm curve intersection (never collides with X-axis 20% tick)
+          drawHalo(ctx, calmX - 56, calmY - 22, 48, 16);
+          drawMathSafe(ctx, '20.00\\%', calmX - 10, calmY - 13, {
+            size: 10.5, color: C.spot, align: 'right', alpha: 0.88
           });
         }
 
@@ -607,15 +608,15 @@
         }
 
         // ---------------------------------------------------------------------
-        // 5. Beat 2 (p = 0.22 -> 0.50): Physical Bisection Caliper [a, b]
+        // 5. Beat 2 (p = 0.22 -> 0.49): Physical Bisection Caliper [a, b]
+        //    Fades out cleanly BEFORE Newton-Raphson begins at p = 0.50
         // ---------------------------------------------------------------------
         var bisectFadeIn = easeOutCubic(seg(p, 0.22, 0.26));
-        var bisectDim = p >= 0.50 ? lerp(1.0, 0.16, easeOutCubic(seg(p, 0.50, 0.56))) : 1.0;
-        var bisectHidePanic = p >= 0.74 ? (1 - easeOutCubic(seg(p, 0.74, 0.80))) : 1.0;
-        var bisectAlpha = bisectFadeIn * bisectDim * bisectHidePanic;
+        var bisectFadeOut = p >= 0.45 ? (1 - easeOutCubic(seg(p, 0.45, 0.495))) : 1.0;
+        var bisectAlpha = bisectFadeIn * bisectFadeOut;
 
-        if (bisectAlpha > 0.01 && p >= 0.22) {
-          var bProg = seg(p, 0.23, 0.48);
+        if (bisectAlpha > 0.01 && p >= 0.22 && p < 0.495) {
+          var bProg = seg(p, 0.23, 0.45);
           var totalSteps = BISECT_STEPS.length; // 4 crisp pinches
           var stepF = bProg * totalSteps;
           var sIdx = Math.min(totalSteps - 1, Math.floor(stepF));
@@ -723,10 +724,12 @@
         }
 
         // ---------------------------------------------------------------------
-        // 6. Beat 3 (p = 0.50 -> 0.76): Newton-Raphson Tangent Rays (3 Exact Steps)
-        //    Bounce off P_BS(sigma) directly onto target beam & X-axis!
+        // 6. Beat 3 (p = 0.50 -> 0.76): True Newton-Raphson Tangent Rays
+        //    Starts ON the curve at (sigma_0 = 62%, P_BS(62%) = 0.2517), shoots
+        //    down-left along exact slope V_P = dP/dsigma to P_mkt = 0.0790 at
+        //    sigma_1 = 19.88%, then steps vertically to curve & locks 20.00%!
         // ---------------------------------------------------------------------
-        var newtonFadeOut = p >= 0.76 ? (1 - easeOutCubic(seg(p, 0.76, 0.83))) : 1.0;
+        var newtonFadeOut = p >= 0.76 ? (1 - easeOutCubic(seg(p, 0.76, 0.82))) : 1.0;
         if (p >= 0.50 && newtonFadeOut > 0.01) {
           var nProg = seg(p, 0.50, 0.73);
           var beamCalmY = mapY(P_CALM);
@@ -735,135 +738,172 @@
           ctx.globalAlpha = newtonFadeOut;
 
           // Clean Newton update formula in lower-right open space (zero curve overlap)
-          var eqAlpha = easeOutCubic(seg(p, 0.50, 0.55)) * newtonFadeOut;
+          var eqAlpha = easeOutCubic(seg(p, 0.50, 0.54)) * newtonFadeOut;
           drawMathSafe(ctx, '\\sigma_{k+1} = \\sigma_k - \\frac{P(\\sigma_k) - P_{\\text{mkt}}}{\\mathcal{V}_P(\\sigma_k)}', xRight - 6, yBot - 22, {
             size: 12, color: C.fut, align: 'right', alpha: eqAlpha
           });
 
-          // Draw each of the 3 Newton tangent ray bounces progressively
-          // Step 0: [0.00, 0.42] (0.45% -> 62.39% big dramatic ray + vertical bounce to curve)
-          // Step 1: [0.42, 0.80] (62.39% -> 19.88% crisp tangent ray down to target beam & X-axis)
-          // Step 2: [0.80, 1.00] (19.88% -> 20.00% precision lock onto sigma_IV)
-          var stepWins = [
-            { a: 0.00, b: 0.42 },
-            { a: 0.42, b: 0.80 },
-            { a: 0.80, b: 1.00 }
-          ];
+          // Step 0 (nProg 0.00..0.68): True tangent from ON-CURVE (62%, 0.2517) down-left to (19.88%, 0.0790)
+          // Step 1 (nProg 0.68..1.00): Vertical step onto curve (19.88%, 0.0785) -> exact snap to 20.00%
+          var ns0 = NEWTON_STEPS[0];
+          var x0 = mapX(ns0.sig);
+          var y0 = mapY(ns0.p);
+          var x1 = mapX(ns0.nextSig);
+          var y1Curve = mapY(ns0.nextP);
 
-          for (var nk = 0; nk < NEWTON_STEPS.length; nk++) {
-            var ns = NEWTON_STEPS[nk];
-            var win = stepWins[nk];
-            if (nProg <= win.a) continue;
+          var s0Prog = seg(nProg, 0.00, 0.68);
+          var s0Done = nProg >= 0.68;
+          var ray0Alpha = s0Done ? 0.62 : 1.0;
 
-            var localN = clamp01((nProg - win.a) / (win.b - win.a));
-            var isDone = nProg >= win.b;
-            var rayAlpha = isDone ? 0.52 : 1.0;
+          // Vertical dashed reference from X-axis up to starting point sigma_0 = 62% on curve
+          // Highlights the exact price residual Delta P = P(sigma_0) - P_mkt
+          ctx.save();
+          ctx.globalAlpha = newtonFadeOut * 0.45;
+          ctx.strokeStyle = C.ivory;
+          ctx.lineWidth = 1.1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x0, yBot);
+          ctx.lineTo(x0, beamCalmY);
+          ctx.stroke();
 
-            var x0 = mapX(ns.sig);
-            var y0 = mapY(ns.p);
-            var x1 = mapX(ns.nextSig);
-            var y1Curve = mapY(ns.nextP);
+          // Solid residual bracket between (x0, y0) on curve and (x0, beamCalmY) on target beam
+          ctx.globalAlpha = newtonFadeOut * (s0Done ? 0.48 : 0.85);
+          ctx.strokeStyle = 'rgba(247,183,49,0.78)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x0, beamCalmY);
+          ctx.stroke();
+          ctx.restore();
 
-            // Sub-phase A (0..0.52): Tangent ray shoots from curve (x0, y0) to target beam (x1, beamCalmY)
-            var tRay = easeOutCubic(seg(localN, 0.00, 0.52));
-            var rx = lerp(x0, x1, tRay);
-            var ry = lerp(y0, beamCalmY, tRay);
+          // Residual micro-math Delta P right of vertical leg
+          drawMathSafe(ctx, '\\Delta P', x0 + 8, (y0 + beamCalmY) * 0.5, {
+            size: 10.5, color: C.spot, align: 'left', alpha: newtonFadeOut * (s0Done ? 0.55 : 0.90)
+          });
 
+          // Starting anchor sigma_0 = 62% on X-axis + label tucked above-left of curve contact dot (clear of 60% tick)
+          ctx.save();
+          ctx.globalAlpha = newtonFadeOut;
+          ctx.fillStyle = C.fut;
+          ctx.beginPath();
+          ctx.arc(x0, yBot, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          drawHalo(ctx, x0 - 64, y0 - 24, 56, 16);
+          drawMathSafe(ctx, '\\sigma_0=62\\%', x0 - 10, y0 - 15, {
+            size: 10.5, color: C.fut, align: 'right', alpha: newtonFadeOut * 0.92
+          });
+
+          // True tangent line extension (+34px up-right beyond (x0, y0) along exact slope V_P)
+          // Makes it 100% visually unmistakable that the ray is TANGENT to P_BS(sigma) at (x0, y0)
+          var tanDx = x0 - x1;
+          var tanDy = y0 - beamCalmY;
+          var tanLen = Math.max(1, Math.sqrt(tanDx * tanDx + tanDy * tanDy));
+          var ux = tanDx / tanLen;
+          var uy = tanDy / tanLen;
+          var extLen = 36;
+          var extX = x0 + ux * extLen;
+          var extY = y0 + uy * extLen;
+
+          ctx.save();
+          ctx.globalAlpha = newtonFadeOut * ray0Alpha * 0.55;
+          ctx.strokeStyle = C.fut;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(extX, extY);
+          ctx.lineTo(x0, y0);
+          ctx.stroke();
+          ctx.restore();
+
+          // Main glowing cyan Newton tangent ray shooting DOWN-LEFT from (x0, y0) to (x1, beamCalmY)
+          // At p = 0.55 (nProg ≈ 0.217, s0Prog ≈ 0.32), ray is already shooting decisively down-left!
+          var tRay0 = easeOutCubic(seg(s0Prog, 0.00, 0.55));
+          var rx0 = lerp(x0, x1, tRay0);
+          var ry0 = lerp(y0, beamCalmY, tRay0);
+
+          ctx.save();
+          ctx.globalAlpha = newtonFadeOut * ray0Alpha;
+          ctx.strokeStyle = C.fut;
+          ctx.lineWidth = 2.4;
+          ctx.shadowColor = 'rgba(56,189,248,0.70)';
+          ctx.shadowBlur = s0Done ? 4 : 10;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(rx0, ry0);
+          ctx.stroke();
+          ctx.restore();
+
+          if (tRay0 > 0.12) {
+            drawArrowHead(ctx, x0, y0, rx0, ry0, 8, C.fut, newtonFadeOut * ray0Alpha);
+          }
+
+          // Glowing tangent contact dot right ON the purple curve at (62%, 0.2517)
+          ctx.save();
+          ctx.globalAlpha = newtonFadeOut;
+          ctx.strokeStyle = C.fut;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(x0, y0, 7.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = C.fut;
+          ctx.shadowColor = 'rgba(56,189,248,0.75)';
+          ctx.shadowBlur = 9;
+          ctx.beginPath();
+          ctx.arc(x0, y0, 4.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Clean label "牛顿切线" placed above-left of tangent contact point (never crosses curve or axes)
+          var tanLblX = lerp(x0, x1, 0.40) - 24;
+          var tanLblY = lerp(y0, beamCalmY, 0.40) - 18;
+          drawHalo(ctx, tanLblX - 28, tanLblY - 8, 56, 16);
+          drawTag(ctx, '牛顿切线', tanLblX, tanLblY, {
+            size: 10.5, color: C.fut, alpha: newtonFadeOut * (s0Done ? 0.72 : 1.0)
+          });
+
+          // Sub-phase B of Step 0: drop from target beam hit (x1, beamCalmY) to X-axis & curve (x1, y1Curve)
+          if (s0Prog > 0.55) {
+            var tDrop0 = easeOutCubic(seg(s0Prog, 0.55, 0.85));
+            var dropY0 = lerp(beamCalmY, yBot, tDrop0);
             ctx.save();
-            ctx.globalAlpha = newtonFadeOut * rayAlpha;
-            ctx.strokeStyle = nk === 2 ? C.spot : C.fut;
-            ctx.lineWidth = nk === 2 ? 2.4 : 2.1;
-            ctx.shadowColor = nk === 2 ? 'rgba(247,183,49,0.65)' : 'rgba(56,189,248,0.65)';
-            ctx.shadowBlur = isDone ? 3 : 9;
+            ctx.globalAlpha = newtonFadeOut * (s0Done ? 0.45 : 0.88);
+            ctx.strokeStyle = C.fut;
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([3, 3]);
             ctx.beginPath();
-            ctx.moveTo(x0, y0);
-            ctx.lineTo(rx, ry);
+            ctx.moveTo(x1, beamCalmY);
+            ctx.lineTo(x1, dropY0);
             ctx.stroke();
             ctx.restore();
 
-            // Origin dot on curve
+            // Vertical micro-step onto curve at (sigma_1 = 19.88%, 0.0785)
             ctx.save();
-            ctx.globalAlpha = newtonFadeOut * Math.max(0.65, rayAlpha);
+            ctx.globalAlpha = newtonFadeOut;
             ctx.fillStyle = C.fut;
             ctx.beginPath();
-            ctx.arc(x0, y0, nk === 0 ? 4.2 : 4.6, 0, Math.PI * 2);
+            ctx.arc(x1, y1Curve, 3.8, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
+          }
 
-            if (tRay > 0.15 && Math.abs(rx - x0) + Math.abs(ry - y0) > 12) {
-              drawArrowHead(ctx, x0, y0, rx, ry, 7, nk === 2 ? C.spot : C.fut, newtonFadeOut * rayAlpha);
-            }
-
-            // Sub-phase B (0.52..0.76): Drop ray hits X-axis directly at x1, stamping sigma_{k+1}
-            if (localN > 0.52) {
-              var tDrop = easeOutCubic(seg(localN, 0.52, 0.76));
-              var dropY = lerp(beamCalmY, yBot, tDrop);
-              ctx.save();
-              ctx.globalAlpha = newtonFadeOut * (isDone ? 0.45 : 0.90);
-              ctx.strokeStyle = nk === 2 ? C.spot : C.fut;
-              ctx.lineWidth = nk === 2 ? 1.8 : 1.3;
-              ctx.setLineDash([3, 3]);
-              ctx.beginPath();
-              ctx.moveTo(x1, beamCalmY);
-              ctx.lineTo(x1, dropY);
-              ctx.stroke();
-              ctx.restore();
-
-              // X-axis landing diamond / dot
-              if (tDrop > 0.85) {
-                ctx.save();
-                ctx.globalAlpha = newtonFadeOut * (isDone ? 0.75 : 1.0);
-                ctx.fillStyle = nk === 2 ? C.spot : C.fut;
-                ctx.beginPath();
-                ctx.arc(x1, yBot, nk === 2 ? 4.2 : 3.2, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-
-                // Micro step tag on X-axis for Step 1 (sigma_1)
-                if (nk === 0) {
-                  drawMathSafe(ctx, '\\sigma_1', x1, yBot + 29, {
-                    size: 10.5, color: C.fut, align: 'center', alpha: newtonFadeOut * 0.85
-                  });
-                }
-              }
-            }
-
-            // Sub-phase C (0.70..1.00): Bounce vertically from target beam up/down to curve (x1, y1Curve)
-            if (localN > 0.70 && nk < 2) {
-              var tBounce = easeOutCubic(seg(localN, 0.70, 1.00));
-              var by = lerp(beamCalmY, y1Curve, tBounce);
-              ctx.save();
-              ctx.globalAlpha = newtonFadeOut * (isDone ? 0.42 : 0.92);
-              ctx.strokeStyle = C.ivory;
-              ctx.lineWidth = 1.4;
-              ctx.setLineDash([4, 3]);
-              ctx.beginPath();
-              ctx.moveTo(x1, beamCalmY);
-              ctx.lineTo(x1, by);
-              ctx.stroke();
-              ctx.restore();
-
-              if (Math.abs(by - beamCalmY) > 10) {
-                drawArrowHead(ctx, x1, beamCalmY, x1, by, 6, C.ivory, newtonFadeOut * (isDone ? 0.45 : 0.9));
-              }
-            }
-
-            // Slope micro-tag on Step 1 & Step 2 rays (cleanly above the ray, never near X-axis)
-            if (nk === 0 && localN > 0.25) {
-              var mid1X = lerp(x0, x1, 0.56);
-              var mid1Y = lerp(y0, beamCalmY, 0.56) - 16;
-              drawHalo(ctx, mid1X - 28, mid1Y - 8, 56, 15);
-              drawTag(ctx, '牛顿切线', mid1X, mid1Y, {
-                size: 10, color: C.fut, alpha: newtonFadeOut * (isDone ? 0.65 : 1.0)
-              });
-            }
-            if (nk === 1 && localN > 0.25) {
-              var tag2X = x0 + 10;
-              var tag2Y = y0 - 12;
-              drawTag(ctx, '第2步', tag2X, tag2Y, {
-                size: 10, color: C.fut, align: 'left', alpha: newtonFadeOut * (isDone ? 0.55 : 0.95)
-              });
-            }
+          // Step 1 (nProg 0.68..1.00): Final precision lock from (19.88%, 0.0785) -> (20.00%, 0.0790)
+          if (nProg > 0.68) {
+            var s1Prog = easeOutCubic(seg(nProg, 0.68, 1.00));
+            var xFinal = mapX(SIG_CALM);
+            var rx1 = lerp(x1, xFinal, s1Prog);
+            var ry1 = lerp(y1Curve, beamCalmY, s1Prog);
+            ctx.save();
+            ctx.globalAlpha = newtonFadeOut;
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1Curve);
+            ctx.lineTo(rx1, ry1);
+            ctx.stroke();
+            ctx.restore();
           }
 
           ctx.restore();
@@ -929,7 +969,7 @@
           });
 
           if (panicBeat <= 0.05) {
-            drawTag(ctx, '3步收敛', solX + 12, solY + 38, {
+            drawTag(ctx, '2步收敛', solX + 12, solY + 38, {
               size: 10, color: C.fut, align: 'left', alpha: lockAlpha * 0.9
             });
           }

@@ -269,56 +269,6 @@
     ctx.restore();
   }
 
-  function drawArrowHead(ctx, x, y, dirY, color, size) {
-    var s = size || 5;
-    ctx.save();
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - s * 0.85, y - dirY * s * 1.35);
-    ctx.lineTo(x + s * 0.85, y - dirY * s * 1.35);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-
-  function drawConduit(ctx, points, color, progress, timeSec, arrowDirY) {
-    if (progress <= 0.01 || points.length < 2) return;
-    ctx.save();
-    ctx.globalAlpha *= clamp01(progress * 1.35);
-
-    // Subtle outer glow rail
-    ctx.strokeStyle = color;
-    ctx.globalAlpha *= 0.26;
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(points[0].x, points[0].y);
-    for (var i = 1; i < points.length; i++) {
-      ctx.lineTo(points[i].x, points[i].y);
-    }
-    ctx.stroke();
-
-    // Animated dashed signal pulse
-    ctx.globalAlpha = clamp01(progress * 1.35) * 0.92;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.8;
-    ctx.setLineDash([6, 6]);
-    ctx.lineDashOffset = -(timeSec * 36) % 12;
-    ctx.beginPath();
-    ctx.moveTo(points[0].x, points[0].y);
-    for (var j = 1; j < points.length; j++) {
-      ctx.lineTo(points[j].x, points[j].y);
-    }
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    var last = points[points.length - 1];
-    drawArrowHead(ctx, last.x, last.y, arrowDirY || 1, color, 4.5);
-    ctx.restore();
-  }
-
   function drawPutRocket(ctx, cx, yTop, yBot, w, progress, timeSec) {
     var bodyH = Math.max(4, yBot - yTop);
     var halfW = w * 0.5;
@@ -505,7 +455,7 @@
           ctx.save();
           ctx.globalAlpha = crashGlow;
           drawMathSafe(ctx, '-8.58\\%', kLeftX + kW, 13, { size: 11, color: C.down, align: 'right', weight: '700' });
-          drawMathSafe(ctx, '-7.01\\%', kRightX + kW, 13, { size: 11, color: C.down, align: 'right', weight: '700' });
+          drawMathSafe(ctx, '-7.01\\%', kRightX + kW - 20, 13, { size: 11, color: C.down, align: 'right', weight: '700' });
           ctx.restore();
         }
 
@@ -560,8 +510,8 @@
           drawTag(ctx, '同跌', (kLeftX + kW + kRightX - 34) * 0.5, midYCrash - 10, {
             size: 10, color: C.spot, weight: '700'
           });
-          // Subtle IV spike micro-tag right-aligned in upper-right clear zone of 510050 pane
-          drawMathSafe(ctx, '\\text{IV }15\\%\\to 38\\%', kRightX + kW - 2, kY + 10, {
+          // Subtle IV spike micro-tag right-aligned in upper-right clear zone of 510050 pane (clear of || icon)
+          drawMathSafe(ctx, '\\text{IV }15\\%\\to 38\\%', kRightX + kW - 22, kY + 10, {
             size: 9.5, color: C.put, align: 'right'
           });
           ctx.restore();
@@ -620,45 +570,44 @@
         }
         ctx.restore();
 
-        // Top formula anchor above Column 4 (clear of conduits)
+        // Clean horizontal separator decoupling historical 2020-02-03 strip from stylized waterfall
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148,163,184,0.24)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(wfLeft, 154);
+        ctx.lineTo(wfRight, 154);
+        ctx.stroke();
+
+        // Crisp subtitle badge: 标准暴跌算例 (-4.50%)
+        var badgeX = wfLeft;
+        var badgeY = 164;
+        var badgeW = 148;
+        var badgeH = 20;
+        roundRectPath(ctx, badgeX, badgeY, badgeW, badgeH, 4);
+        ctx.fillStyle = 'rgba(15,23,42,0.90)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(247,183,49,0.48)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        drawTag(ctx, '标准暴跌算例 (' + d.h_spot_pct.toFixed(2) + '%)', badgeX + badgeW * 0.5, badgeY + badgeH * 0.5 + 0.5, {
+          size: 10.5, color: C.spot, weight: '700'
+        });
+        ctx.restore();
+
+        // Top formula anchor above Column 4
         drawMathSafe(ctx, 'W = h + \\Sigma x', cxs[3], 174, {
           size: 13, color: C.spot, align: 'center', weight: '700'
         });
 
         // =====================================================================
-        // CONDUIT PIPES: Connecting Top Plunges -> Bottom Mechanics
+        // WATERFALL BEAT TIMING (Spot drop finishes cleanly by p = 0.16)
         // =====================================================================
-        var src880X = kLeftX + (CRASH_IDX + 0.5) * stepX;
-        var src050X = kRightX + (CRASH_IDX + 0.5) * stepX;
-        var pSpotDrop = easeOutCubic(seg(p, 0.08, 0.27));
+        var pSpotDrop = easeOutCubic(seg(p, 0.04, 0.16));
         var pFutLift = easeOutCubic(seg(p, 0.30, 0.49));
         var pPutLaunch = easeOutBack(seg(p, 0.49, 0.70));
         var pPutRaw = clamp01(seg(p, 0.49, 0.70));
         var pNetSettle = easeOutCubic(seg(p, 0.72, 0.89));
-
-        // Left conduit: 510880 crisis plunge -> Column 1 Spot-Loss drop
-        drawConduit(ctx, [
-          { x: src880X, y: kY + kH + 18 },
-          { x: src880X, y: 162 },
-          { x: cxs[0], y: 162 },
-          { x: cxs[0], y: zeroY - 4 }
-        ], C.down, seg(p, 0.08, 0.16), t, 1);
-
-        // Right conduit (Cyan branch): 510050 crisis plunge -> Column 2 Futures Short
-        drawConduit(ctx, [
-          { x: src050X, y: kY + kH + 18 },
-          { x: src050X, y: 156 },
-          { x: cxs[1], y: 156 },
-          { x: cxs[1], y: zeroY - 4 }
-        ], C.fut, seg(p, 0.28, 0.38), t, 1);
-
-        // Right conduit (Purple branch): 510050 crisis plunge -> Column 3 Convex Put
-        drawConduit(ctx, [
-          { x: src050X, y: kY + kH + 18 },
-          { x: src050X, y: 156 },
-          { x: cxs[2], y: 156 },
-          { x: cxs[2], y: zeroY - 4 }
-        ], C.put, seg(p, 0.46, 0.55), t, 1);
 
         // =====================================================================
         // COLUMN 1: Heavy Spot-Loss Block plunging downward (h = -4.50%)
@@ -698,9 +647,9 @@
             ctx.stroke();
           }
 
-          // Impact floor shock ripple when landing near -4.50%
-          if (p >= 0.22 && p <= 0.34) {
-            var imp = seg(p, 0.22, 0.34);
+          // Impact floor shock ripple when landing at -4.50%
+          if (p >= 0.15 && p <= 0.25) {
+            var imp = seg(p, 0.15, 0.25);
             ctx.strokeStyle = 'rgba(38,166,154,' + ((1 - imp) * 0.75).toFixed(3) + ')';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
@@ -839,12 +788,15 @@
             });
           }
 
-          // Labels cleanly positioned above rocket nose (y=246, 228, 212 — all below zeroY=198!)
-          if (pPutRaw > 0.25) {
-            var aP = clamp01((pPutRaw - 0.25) / 0.4);
+          // Labels cleanly positioned above rocket nose (y=249, 231, 215 — all below zeroY=198!)
+          if (pPutRaw > 0.20) {
+            var aP = clamp01((pPutRaw - 0.20) / 0.32);
             ctx.globalAlpha = aP;
-            drawMathSafe(ctx, '+' + curPutPct.toFixed(2) + '\\%', cxs[2], yPutEnd - 15, {
-              size: 12.5, color: C.put, align: 'center', weight: '700'
+            drawMathSafe(ctx, '+' + curPutPct.toFixed(2) + '\\%', cxs[2] + 2, yPutEnd - 15, {
+              size: 12, color: C.put, align: 'right', weight: '700'
+            });
+            drawTag(ctx, '+' + Math.round(curPutPct * 100) + '万', cxs[2] + 7, yPutEnd - 15, {
+              size: 10.5, color: C.spot, align: 'left', mono: true, weight: '700'
             });
             drawMathSafe(ctx, '+0.20\\times 3.5\\%', cxs[2], yPutEnd - 33, {
               size: 10, color: C.text, align: 'center'

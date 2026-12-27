@@ -360,7 +360,8 @@
     ctx.restore();
   }
 
-  function drawOpenTray(ctx, x, y, w, h, color, titleTag, mathTag) {
+  function drawOpenTray(ctx, x, y, w, h, color, titleTag, mathTag, opts) {
+    var o = opts || {};
     ctx.save();
     // Subtle translucent bed + glowing U-rail (Anti-PPT open physical tray)
     var grad = ctx.createLinearGradient(x, y, x, y + h);
@@ -380,10 +381,13 @@
     ctx.lineTo(x + w, y + 14);
     ctx.stroke();
 
-    // Header micro-tags above tray
-    drawTag(ctx, titleTag, x + 2, y - 6, { size: 11.5, weight: '700', color: color });
+    // Header micro-tags above tray (kept clear of center split badge at x=310..410)
+    var titleX = typeof o.titleX === 'number' ? o.titleX : (x + 2);
+    var mathX = typeof o.mathX === 'number' ? o.mathX : (x + w - 2);
+    var mathAlign = o.mathAlign || 'right';
+    drawTag(ctx, titleTag, titleX, y - 9, { size: 11.5, weight: '700', color: color });
     if (mathTag) {
-      drawMathSafe(ctx, mathTag, x + w - 2, y - 6, { size: 10.5, color: C.title, align: 'right', baseline: 'middle' });
+      drawMathSafe(ctx, mathTag, mathX, y - 9, { size: 10.5, color: C.title, align: mathAlign, baseline: 'middle' });
     }
     ctx.restore();
   }
@@ -470,16 +474,16 @@
       HOME_RECTS.push({ x: 24 + hi * 172, y: 30, w: 156, h: 64 });
     }
 
-    // IS tray (left) and OOS tray (right) slot rects
-    var IS_TRAY = { x: 24, y: 118, w: 320, h: 78 };
-    var OOS_TRAY = { x: 376, y: 118, w: 320, h: 78 };
+    // IS tray (left) and OOS tray (right) slot rects (36px center gutter for → only)
+    var IS_TRAY = { x: 24, y: 120, w: 318, h: 76 };
+    var OOS_TRAY = { x: 378, y: 120, w: 318, h: 76 };
     var IS_SLOTS = [
-      { x: 32,  y: 126, w: 148, h: 64 },
-      { x: 188, y: 126, w: 148, h: 64 }
+      { x: 32,  y: 128, w: 147, h: 62 },
+      { x: 187, y: 128, w: 147, h: 62 }
     ];
     var OOS_SLOTS = [
-      { x: 384, y: 126, w: 148, h: 64 },
-      { x: 540, y: 126, w: 148, h: 64 }
+      { x: 386, y: 128, w: 147, h: 62 },
+      { x: 541, y: 128, w: 147, h: 62 }
     ];
 
     // 6 bottom tally socket centers
@@ -643,21 +647,25 @@
           ctx.save();
           ctx.globalAlpha = arenaAlpha;
 
-          // Physical IS & OOS trays
-          drawOpenTray(ctx, IS_TRAY.x, IS_TRAY.y, IS_TRAY.w, IS_TRAY.h, C.gold, 'IS 样本内', '$2\\,\\text{块训练}$');
-          drawOpenTray(ctx, OOS_TRAY.x, OOS_TRAY.y, OOS_TRAY.w, OOS_TRAY.h, C.cyan, 'OOS 样本外', '$2\\,\\text{块检验}$');
+          // Physical IS & OOS trays (headers cleanly separated from center split pill)
+          drawOpenTray(ctx, IS_TRAY.x, IS_TRAY.y, IS_TRAY.w, IS_TRAY.h, C.gold, 'IS 样本内', '$2\\,\\text{块训练}$', {
+            titleX: 26, mathX: 94, mathAlign: 'left'
+          });
+          drawOpenTray(ctx, OOS_TRAY.x, OOS_TRAY.y, OOS_TRAY.w, OOS_TRAY.h, C.cyan, 'OOS 样本外', '$2\\,\\text{块检验}$', {
+            titleX: 432, mathX: 694, mathAlign: 'right'
+          });
 
-          // Center split badge between trays
-          drawTag(ctx, (activeSplitIdx + 1) + '/6', 360, 144, {
-            size: 11, weight: '700', mono: true, align: 'center',
-            color: curSplit.overfit ? C.red : C.gold
-          });
-          drawTag(ctx, '→', 360, 162, {
-            size: 16, weight: '700', align: 'center', color: C.title
-          });
-          drawTag(ctx, curSplit.label, 360, 179, {
-            size: 9.5, weight: '700', mono: true, align: 'center',
+          // Split badge placed cleanly ABOVE both trays (x=310..410, y=100..118) — ZERO border slicing!
+          var pillCol = curSplit.overfit ? C.red : C.gold;
+          drawPill(ctx, 310, 100, 100, 18, 5, C.pillBg, pillCol, 1.15);
+          drawTag(ctx, (activeSplitIdx + 1) + '/6 · ' + curSplit.label, 360, 109, {
+            size: 10, weight: '700', mono: true, align: 'center',
             color: curSplit.overfit ? C.red : C.ivory
+          });
+
+          // Sleek centered flow arrow inside the 36px gutter (12px clearance from both borders)
+          drawTag(ctx, '→', 360, 158, {
+            size: 15, weight: '700', align: 'center', color: C.title
           });
 
           // Physical Bezier flight of the 4 TV K-line blocks into IS & OOS trays

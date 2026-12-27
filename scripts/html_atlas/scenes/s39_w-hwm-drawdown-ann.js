@@ -200,6 +200,7 @@
     var bucketDates = [];
 
     var runHwm = nav[0] || 1.0;
+    var runCloseHwm = nav[0] || 1.0;
     var minP = Infinity;
     var maxP = -Infinity;
 
@@ -226,13 +227,21 @@
       var bMinDdS = 0;
       var bMinDdM = 0;
 
+      // Strict close-based High-Water Mark: max(close[0..bIdx]) so HWM_t ends right on the actual peak (~1.56)
+      if (bIdx === 0) {
+        runCloseHwm = cl;
+        peakBucket = 0;
+      } else if (cl > runCloseHwm) {
+        runCloseHwm = cl;
+        if (start <= 20) peakBucket = bIdx;
+      }
+
       for (var j = start; j < end; j++) {
         var v = nav[j];
         if (v > hi) hi = v;
         if (v < lo) lo = v;
         if (v > runHwm) {
           runHwm = v;
-          if (j <= 20) peakBucket = bIdx;
         }
         var dS = ddSpotRaw ? ddSpotRaw[j] : ((v / runHwm - 1) * 100);
         var dM = ddModelRaw ? ddModelRaw[j] : (dS * 0.86);
@@ -242,7 +251,7 @@
         if (dS < minSpotDd) {
           minSpotDd = dS;
           troughSpotBucket = bIdx;
-          peakValAtTrough = runHwm;
+          peakValAtTrough = runCloseHwm;
           troughNavVal = v;
         }
         if (dM < minModelDd) {
@@ -269,7 +278,7 @@
       var cLo = lo - padWick;
 
       candles.push({ o: op, h: cHi, l: cLo, c: cl });
-      hwmSeries.push(runHwm);
+      hwmSeries.push(runCloseHwm);
       ddSpot.push(bMinDdS);
       ddModel.push(bMinDdM);
       bucketDates.push(dates[start] || '');
@@ -383,7 +392,7 @@
     var segPos = progress * totalSegs;
 
     ctx.save();
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha *= alpha;
     ctx.strokeStyle = 'rgba(148,163,184,0.48)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -489,9 +498,17 @@
           return botPane.y + frac * botPane.h;
         }
 
+        // Sequential spotlight focus: dim Right during Beats 1-2 (<=0.15), dim Left during Beat 3 (<=0.18)
+        var pRightFocus = easeInOutCubic(seg(p, 0.64, 0.72));
+        var leftAlpha = lerp(1.0, 0.16, pRightFocus);
+        var rightAlpha = lerp(0.13, 1.0, pRightFocus);
+
         // =====================================================================
-        // 1. ALWAYS-VISIBLE FULL AXES & GRIDLINES (t = 0 .. 1)
+        // 1. LEFT 2-PANE TV CHART (Full axes visible from t=0; dimmed in Beat 3)
         // =====================================================================
+        ctx.save();
+        ctx.globalAlpha = leftAlpha;
+
         ctx.save();
         // Top pane header
         drawTag(ctx, '510880 · 复权 K 线', topPane.x, 16, {
@@ -539,12 +556,12 @@
         ctx.lineTo(topPane.x + topPane.w, topPane.y + topPane.h);
         ctx.stroke();
 
-        // Bottom pane header
+        // Bottom pane header (brightened = strokes in DD_t = V_t / M_t - 1)
         drawTag(ctx, '水下回撤', botPane.x, 222, {
           size: 10.5, color: C.title, weight: '700', align: 'left'
         });
         drawMathSafe(ctx, 'DD_t = V_t / M_t - 1', botPane.x + 50, 222, {
-          size: 10.5, color: C.down, align: 'left', baseline: 'middle'
+          size: 11.5, color: '#5eead4', weight: 'bold', align: 'left', baseline: 'middle'
         });
 
         // Bottom pane Y-axis ticks & gridlines (0% down to -26%)
@@ -696,7 +713,7 @@
           var yDropCur = lerp(yPeak, yTrough, pFocus);
 
           ctx.save();
-          ctx.globalAlpha = pFocus;
+          ctx.globalAlpha *= pFocus;
           // Dashed peak anchor line from 2018 peak across trough
           ctx.strokeStyle = 'rgba(247,183,49,0.55)';
           ctx.setLineDash([3, 3]);
@@ -714,7 +731,7 @@
           if (pClimb > 0.02) {
             var yClimbCur = lerp(yTrough, yPeak, pClimb);
             drawArrowVertical(ctx, trX + 18, yTrough, yClimbCur, C.up, 2.2);
-            drawTag(ctx, '高点 1.0825', trX + 24, yPeak - 11, {
+            drawTag(ctx, '高点 ' + series.peakValAtTrough.toFixed(2), trX + 24, yPeak - 11, {
               size: 9.5, color: C.spot, mono: true, align: 'left'
             });
             drawTag(ctx, '回本需 +30.94%', trX + 24, yPeak - 26, {
@@ -764,7 +781,7 @@
         if (pHedgeLine > 0.01) {
           var hCount = Math.max(2, Math.round(nBars * pHedgeLine));
           ctx.save();
-          ctx.globalAlpha = 0.92;
+          ctx.globalAlpha *= 0.92;
           ctx.strokeStyle = C.fut;
           ctx.lineWidth = 1.65;
           ctx.setLineDash([4, 3]);
@@ -801,7 +818,7 @@
           var ySpringBot = lerp(yZeroDd + 6, yMaxDd, pFocus);
 
           ctx.save();
-          ctx.globalAlpha = pFocus;
+          ctx.globalAlpha *= pFocus;
           drawCoiledSpring(ctx, spX, yZeroDd, ySpringBot, 7, 5.2, C.down, 1.7);
 
           // Adjacent physical rebound spring arrow showing asymmetric recovery climb
@@ -829,12 +846,11 @@
           var barW20 = 10;
           var y0Dd = ddToY(0);
           var ySpot20 = ddToY(-17.05);
-          var yHedge20 = ddToY(-9.28);
           var curDd20 = lerp(-17.05, -9.28, pCompPress);
           var yCur20 = ddToY(curDd20);
 
           ctx.save();
-          ctx.globalAlpha = pCompIntro;
+          ctx.globalAlpha *= pCompIntro;
 
           // Dashed ghost outline of original unhedged 2020 drawdown (-17.05%)
           ctx.fillStyle = 'rgba(38,166,154,0.12)';
@@ -874,7 +890,7 @@
           if (pCompPress > 0.30) {
             var pTag20 = easeOutCubic(seg(pCompPress, 0.30, 0.85));
             ctx.save();
-            ctx.globalAlpha = pCompIntro * pTag20;
+            ctx.globalAlpha *= pTag20;
             var pill20X = 196;
             var pill20Y = 318;
             var pill20W = 58;
@@ -902,39 +918,44 @@
         // 2. Single crisp drawMath recovery formula in empty lower-right corner (opaque dark pill)
         if (pFormula > 0.01) {
           ctx.save();
-          ctx.globalAlpha = pFormula;
-          var fmX = 346;
-          var fmY = 348;
-          var fmW = 146;
-          var fmH = 38;
-          drawOpaquePill(ctx, fmX, fmY, fmW, fmH, 'rgba(247,183,49,0.58)', 'rgba(11,15,25,0.95)', 6);
+          ctx.globalAlpha *= pFormula;
+          var fmX = 344;
+          var fmY = 347;
+          var fmW = 150;
+          var fmH = 39;
+          drawOpaquePill(ctx, fmX, fmY, fmW, fmH, 'rgba(247,183,49,0.68)', 'rgba(11,15,25,0.96)', 6);
           drawMathSafe(ctx, '\\text{回本涨幅} = \\frac{\\text{MDD}}{1 - \\text{MDD}}', fmX + fmW * 0.5, fmY + fmH * 0.5, {
-            size: 11.2, color: C.ivory, weight: 'bold', align: 'center', baseline: 'middle'
+            size: 12.0, color: '#ffffff', weight: 'bold', align: 'center', baseline: 'middle'
           });
           ctx.restore();
         }
 
+        // End Left 2-Pane TV Chart spotlight wrapper
+        ctx.restore();
+
         // =====================================================================
         // 4. RIGHT COMPACT SIDE-GAUGE: Animated Annualization Scaler (×252 vs ×√252)
-        //    Integrated seamlessly with axis, ZERO PPT card borders, visible from t=0
+        //    Dimmed to <=0.15 during Beats 1-2; illuminated to 1.0 in Beat 3!
         // =====================================================================
         // Scale progression: gentle 1->21d preview in Beats 1-2, kinetic launch 21->252d in Beat 3
         var pAnnWarm = easeOutCubic(seg(p, 0.00, 0.32));
         var pAnnLaunch = easeInOutCubic(seg(p, 0.66, 0.88));
         var nDaysNow = lerp(1, 21, pAnnWarm) + lerp(0, 231, pAnnLaunch);
-        var retMult = nDaysNow;
-        var volMult = Math.sqrt(nDaysNow);
+        var nDaysInt = Math.max(1, Math.round(nDaysNow));
+        var retMult = nDaysInt;
+        var volMult = Math.sqrt(nDaysInt);
 
         function scaleToY(val) {
           return gaugeBase - (val / 252) * gaugeH;
         }
 
         ctx.save();
+        ctx.globalAlpha = rightAlpha;
         // Gauge header (shifted >=44px LEFT of top-right || pause icon at x=682..710)
         drawTag(ctx, '年化缩放', 524, 16, {
           size: 11, color: C.text, weight: '700', align: 'left'
         });
-        drawTag(ctx, 'N=' + Math.round(nDaysNow) + '日', 638, 16, {
+        drawTag(ctx, 'N=' + nDaysInt + '日', 638, 16, {
           size: 10, color: p >= 0.66 ? C.spot : C.muted, mono: true, weight: '700', align: 'right'
         });
 
@@ -996,9 +1017,9 @@
         ctx.fillStyle = C.ivory;
         ctx.fillRect(col1X, yRetTop, colW, 2);
 
-        // Live Return multiplier label
-        drawTag(ctx, '×' + Math.round(retMult), col1CX, Math.max(gaugeTop - 10, yRetTop - 10), {
-          size: 11, color: '#fca5a5', mono: true, weight: '700', align: 'center'
+        // Live Return multiplier label (exact sync with N)
+        drawTag(ctx, '×' + retMult, col1CX, Math.max(gaugeTop - 10, yRetTop - 10), {
+          size: 11, color: '#fecdd3', mono: true, weight: '700', align: 'center'
         });
 
         // Column 2: Square-Root Volatility Scaling (× √252 ≈ 15.87)
@@ -1011,7 +1032,7 @@
         var pGhost = easeOutCubic(seg(p, 0.68, 0.84));
         if (pGhost > 0.01) {
           ctx.save();
-          ctx.globalAlpha = pGhost;
+          ctx.globalAlpha *= pGhost;
           ctx.fillStyle = 'rgba(56,189,248,0.06)';
           ctx.fillRect(col2X, yRetTop, colW, hRet);
           ctx.strokeStyle = 'rgba(56,189,248,0.34)';
@@ -1026,7 +1047,7 @@
 
           // Mini orthogonal random walk inside upper ghost region
           if (hRet > 90) {
-            drawMiniRandomWalk(ctx, col2X + 3, yRetTop + 14, colW - 6, 46, pAnnLaunch, pGhost * 0.92);
+            drawMiniRandomWalk(ctx, col2X + 3, yRetTop + 14, colW - 6, 46, pAnnLaunch, 0.92);
           }
 
           // Curved √ compression arrow collapsing 252 variance down to √252 ≈ 15.87 std dev
@@ -1058,7 +1079,7 @@
             ctx.fill();
 
             drawMathSafe(ctx, '\\sqrt{\\cdot}', col2CX, aMidY, {
-              size: 12, color: C.spot, weight: 'bold', align: 'center', baseline: 'middle'
+              size: 12.5, color: C.spot, weight: 'bold', align: 'center', baseline: 'middle'
             });
           }
           ctx.restore();
@@ -1074,28 +1095,28 @@
         ctx.fillStyle = C.ivory;
         ctx.fillRect(col2X, yVolTop, colW, 2);
 
-        // Live Volatility multiplier readout
+        // Live Volatility multiplier readout (exact sync with √(Math.round(N)): 21日 -> ×4.6, 252日 -> ×15.87)
         drawTag(ctx, '×' + volMult.toFixed(volMult >= 10 ? 2 : 1), col2CX, yVolTop - 10, {
-          size: 11, color: C.fut, mono: true, weight: '700', align: 'center'
+          size: 11, color: '#7dd3fc', mono: true, weight: '700', align: 'center'
         });
 
         // Column X-axis labels
         drawTag(ctx, '日收益', col1CX, gaugeBase + 13, {
-          size: 10, color: '#fca5a5', weight: '700', align: 'center'
+          size: 10, color: '#fecdd3', weight: '700', align: 'center'
         });
         drawTag(ctx, '日波动', col2CX, gaugeBase + 13, {
-          size: 10, color: C.fut, weight: '700', align: 'center'
+          size: 10, color: '#7dd3fc', weight: '700', align: 'center'
         });
 
-        // Integrated Bottom Math Formulas (no PPT box)
+        // Integrated Bottom Math Formulas (brightened bold = strokes, no PPT box)
         var pFormulas = lerp(0.55, 1.0, easeOutCubic(seg(p, 0.66, 0.82)));
         ctx.save();
-        ctx.globalAlpha = pFormulas;
-        drawMathSafe(ctx, '\\mathbb{E}[R_{\\text{ann}}] = 252\\,\\mathbb{E}[R_d]', 618, 358, {
-          size: 10.2, color: '#fca5a5', align: 'center', baseline: 'middle'
+        ctx.globalAlpha *= pFormulas;
+        drawMathSafe(ctx, '\\mathbb{E}[R_{\\text{ann}}] = 252\\,\\mathbb{E}[R_d]', 616, 358, {
+          size: 11.2, color: '#fecdd3', weight: 'bold', align: 'center', baseline: 'middle'
         });
-        drawMathSafe(ctx, '\\sigma_{\\text{ann}} = \\sqrt{252}\\,\\sigma_d \\approx 15.87\\,\\sigma_d', 618, 382, {
-          size: 10.2, color: C.fut, align: 'center', baseline: 'middle'
+        drawMathSafe(ctx, '\\sigma_{\\text{ann}} = \\sqrt{252}\\,\\sigma_d \\approx 15.87\\,\\sigma_d', 616, 382, {
+          size: 11.2, color: '#7dd3fc', weight: 'bold', align: 'center', baseline: 'middle'
         });
         ctx.restore();
         ctx.restore();

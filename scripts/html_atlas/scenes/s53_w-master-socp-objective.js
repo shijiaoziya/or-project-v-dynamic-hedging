@@ -1,26 +1,21 @@
 /**
  * Scene 53 (#w-master-socp-objective): 完整两期 DRO-CVaR 目标函数总装配
- * 3Blue1Brown Single-Focal-Point Physical Cinema (zoom = 1.0, ZERO PPT cards, ZERO text sprawl).
+ * OR-Novice-First 3-Act Physical Cinema (duration: 24.0s, zoom = 1.0, ZERO PPT boxes, ZERO top title bar).
  *
- * Bridges s30 (CVaR), s31-32 (margin & L1 turnover), s33 (T-5 rollover),
- * s34 (Wasserstein SOCP cone ||x||_2 <= t), and s35 (608x616 sparse matrix)
- * into the unified two-stage DRO-CVaR SOCP blueprint (docs/study_guide.md §3.3 L735).
- *
- * Choreography (WORLD 720x440, duration 12.5s):
- *   Beat 1 (0.00 -> 0.40): Four wordless physical apparatuses (CVaR laser trough, L1 diamond,
- *     T-5 rollover gate, 3D SOCP cone) fly down one-by-one along glowing comet trails to dock
- *     cleanly above the master equation rail, firing horizontal underline flares strictly below
- *     the text (zero spark/icon overlap on CVaR_5 or alpha*c); once all four lock, the top
- *     shelf collapses completely and the assembled master rail glides upward to y = 68.
- *   Beat 2 (0.40 -> 0.68): Single-focal-point red coiled elastic spring rope pulls the x_t marble
- *     directly clamped inside interlocking golden-amber jagged friction jaws; tension builds until
- *     the jaws violently snap wide apart right around x_t with applyImpactShake + drawImpactFlash
- *     + drawVignettePulse + one single expanding one-shot shockwave ring!
- *   Beat 3 (0.68 -> 1.00): Three crisp left-column constraints with distinct micro-glyphs pair
- *     with three staggered geometric sculptor pieces (margin cut, SOCP arc, hinge wedge) that
- *     sequentially converge and cleanly resolve into ONE razor-sharp multi-colored feasible
- *     contour (zero overlapping blob); particles pour from top objective + sculpted contour into
- *     the 616 / 608 sparse matrix, swept by a diagonal laser that ejects the glowing x_t^{raw} orb!
+ * Designed so a zero-OR freshman immediately grasps the entire two-stage DRO-CVaR SOCP
+ * without intimidation (docs/study_guide.md §3.3 L735):
+ *   Act 1 (0.00 -> 0.38): 「4 笔账相加压到最低」— 4 color-coded physical bill blocks drop one-by-one
+ *     (① 防暴跌风险 / ② 交易手续费 / ③ 换月展期费 / ④ 防算错保险), lighting up ONLY their matching
+ *     piece of the master objective rail, concluding「总目标 = 4 笔账之和越小越好」.
+ *   Act 2 (0.38 -> 0.68): 「先锁死再破闸：静摩擦手刹」— Top lane shows a Calm Day where small red
+ *     risk pull (0.018) is clamped motionless by the golden ratchet handbrake (0.062 = ρ + αc ->
+ *     平静日躺平 x_t = 0, 零手续费 ✓); Bottom lane contrasts a Crisis Day where surging red pull
+ *     (0.072 > 0.062) shatters the golden handbrake with applyImpactShake + drawImpactFlash +
+ *     drawVignettePulse and ejects the defense position!
+ *   Act 3 (0.68 -> 1.00): 「守住 3 条红线 → 光球滚碗出单」— Plain-Chinese walls (① 押金 ≤ 30% /
+ *     ② 鲁棒蛋筒 ||x_k||_2 ≤ t_k / ③ 切尾记账 z_{k,s} ≥ 0) carve a smooth convex legal bowl;
+ *     a glowing marble rolls instantaneously to the unique global bottom and spits out today's
+ *     recommended order x_t^{raw}, with a subtle footer badge「616 变量 · 608 规则 · 毫秒出唯一解 ✓」.
  *
  * Registers: window.SCENE_STUDIO['w-master-socp-objective']
  */
@@ -31,23 +26,23 @@
 
   var C = {
     bg: '#0b0f19',
+    pillBg: 'rgba(11,15,25,0.88)',
     rail: 'rgba(148,163,184,0.26)',
     axis: 'rgba(148,163,184,0.44)',
     crimson: '#ef5350',
     crimsonBright: '#ff7961',
+    blue: '#38bdf8',
+    blueBright: '#7dd3fc',
     amber: '#fb923c',
     amberBright: '#fdba74',
-    cyan: '#22d3ee',
-    cyanBright: '#67e8f9',
     gold: '#f7b731',
     goldBright: '#fde68a',
     emerald: '#26a69a',
     emeraldBright: '#5eead4',
-    fut: '#38bdf8',
-    put: '#c084fc',
     ivory: '#f8fafc',
     text: '#e2e8f0',
-    slate: '#94a3b8'
+    slate: '#94a3b8',
+    muted: '#64748b'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
@@ -56,43 +51,64 @@
   var WORLD_W = 720;
   var WORLD_H = 440;
 
-  // Four initial physical apparatuses (all clear of top-right || pause button x>=664, y<=48)
-  var ICONS = [
-    { id: 'cvar', x: 112, y: 92, color: C.crimson, bright: C.crimsonBright, t0: 0.05, t1: 0.16 },
-    { id: 'l1',   x: 274, y: 92, color: C.amber,   bright: C.amberBright,   t0: 0.13, t1: 0.24 },
-    { id: 'roll', x: 436, y: 92, color: C.cyan,    bright: C.cyanBright,    t0: 0.21, t1: 0.31 },
-    { id: 'cone', x: 594, y: 92, color: C.gold,    bright: C.goldBright,    t0: 0.28, t1: 0.38 }
+  var SUBTITLES = [
+    { p0: 0.00, p1: 0.14, text: '别怕长公式——它其实是一张「4 笔账总账单」：先放入第 1 笔红账「防暴跌风险」（5日与10日尾部平均亏损）。' },
+    { p0: 0.14, p1: 0.28, text: '再依次计入第 2 笔蓝账「交易手续费」与第 3 笔橙账「换月展期费」，防止每天乱调仓或到期前白交双倍费。' },
+    { p0: 0.28, p1: 0.38, text: '最后加上第 4 笔金账「防算错保险」（$\\rho$ 鲁棒半径）：总目标就是让 4 笔账之和越小越好！' },
+    { p0: 0.38, p1: 0.52, text: '先看平静日：左侧小红风险拉力（$0.018$）远小于金色手刹阻力（$0.062=\\rho+\\alpha c$），仓位死锁 $x_t=0$、零手续费躺平。' },
+    { p0: 0.52, p1: 0.63, text: '再看暴跌日：危机来袭，赤红风险拉力飙升至 $0.072 > 0.062$，瞬间掰开金色手刹弹出防御仓位！' },
+    { p0: 0.63, p1: 0.82, text: '同时必须守住 3 条硬红线：两侧押金墙不超 $30\\%$、曲面鲁棒蛋筒兜底、底面如实切尾记账，围出一只光滑合法凸碗。' },
+    { p0: 0.82, p1: 1.01, text: '光球落入合法凸碗瞬间滚到唯一全局谷底，毫秒级吐出今日最优建议仓位 $x_t^{\\text{raw}}$（616 变量 · 608 规则）！' }
   ];
 
-  var RAIL_TERMS = [
-    { id: 'cvar', expr: '$(1-w)\\text{CVaR}_5 + w\\text{CVaR}_{10}$', color: C.crimsonBright, lineColor: C.crimson },
-    { id: 'l1',   expr: '$\\alpha c(u_1^++u_1^-)+\\beta\\alpha c(u_2^++u_2^-)$', color: C.amberBright, lineColor: C.amber },
-    { id: 'roll', expr: '$\\beta_{\\text{roll}}\\cdot\\text{roll}$', color: C.cyanBright, lineColor: C.cyan },
-    { id: 'cone', expr: '$\\rho(t_1+\\beta t_2)$', color: C.goldBright, lineColor: C.gold }
+  // Four sequential bill blocks for Act 1 (aligned cleanly inside x = 44..660, well clear of ||)
+  var BILLS = [
+    {
+      id: 'risk', num: '①', label: '防暴跌风险', x: 106, color: C.crimson, bright: C.crimsonBright,
+      t0: 0.02, t1: 0.09,
+      expr: '$(1-w_{10\\text{d}})\\text{CVaR}_5+w_{10\\text{d}}\\text{CVaR}_{10}$'
+    },
+    {
+      id: 'fee', num: '②', label: '交易手续费', x: 274, color: C.blue, bright: C.blueBright,
+      t0: 0.09, t1: 0.16,
+      expr: '$\\alpha c(u_1^++u_1^-)+\\beta\\alpha c(u_2^++u_2^-)$'
+    },
+    {
+      id: 'roll', num: '③', label: '换月展期费', x: 442, color: C.amber, bright: C.amberBright,
+      t0: 0.16, t1: 0.23,
+      expr: '$\\beta_{\\text{roll}}\\cdot\\text{展期平旧}$'
+    },
+    {
+      id: 'dro', num: '④', label: '防算错保险', x: 604, color: C.gold, bright: C.goldBright,
+      t0: 0.23, t1: 0.30,
+      expr: '$\\rho(t_1+\\beta t_2)$'
+    }
   ];
 
-  var MINI_LOSSES = [0.12, 0.22, 0.34, 0.48, 0.64, 0.82, 1.00];
+  var MINI_LOSSES = [0.18, 0.30, 0.45, 0.62, 0.82, 1.00];
 
-  var MINI_STRIPS = [];
-  for (var si = 0; si < 16; si++) {
-    MINI_STRIPS.push(0.30 + 0.44 * Math.abs(Math.sin((si + 1) * 1.91)));
-  }
-
-  // Deterministic spark shards flying off shattered jaw teeth
-  var BREAK_SPARKS = [];
-  for (var bsi = 0; bsi < 12; bsi++) {
-    var ang = (bsi / 12) * Math.PI * 2 + 0.21 * Math.sin(bsi * 3.1);
-    BREAK_SPARKS.push({
+  // Deterministic shards flying off shattered golden ratchet handbrake
+  var SHARDS = [];
+  for (var si = 0; si < 12; si++) {
+    var ang = (si / 12) * Math.PI * 2 + 0.19 * Math.sin(si * 2.9);
+    SHARDS.push({
       vx: Math.cos(ang),
       vy: Math.sin(ang),
-      dist: 36 + (bsi % 4) * 16,
-      gold: bsi % 2 === 0
+      dist: 34 + (si % 4) * 14,
+      gold: si % 2 === 0
     });
   }
 
   // ---------------------------------------------------------------------------
   // Pure Math & Canvas Helpers (Zero-Dependency, Headless Mock Safe)
   // ---------------------------------------------------------------------------
+  function getSubtitle(p) {
+    for (var i = 0; i < SUBTITLES.length; i++) {
+      if (p >= SUBTITLES[i].p0 && p < SUBTITLES[i].p1) return SUBTITLES[i].text;
+    }
+    return SUBTITLES[SUBTITLES.length - 1].text;
+  }
+
   function clamp01(v) {
     return v < 0 ? 0 : (v > 1 ? 1 : v);
   }
@@ -145,7 +161,7 @@
     var o = opts || {};
     ctx.save();
     if (typeof o.alpha === 'number') ctx.globalAlpha *= o.alpha;
-    ctx.font = (o.weight || '700') + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : SANS);
+    ctx.font = (o.weight || '700') + ' ' + (o.size || 11.5) + 'px ' + (o.mono ? MONO : SANS);
     ctx.fillStyle = o.color || C.text;
     ctx.textAlign = o.align || 'center';
     ctx.textBaseline = o.baseline || 'middle';
@@ -156,7 +172,7 @@
   function drawMathSafe(ctx, expr, x, y, opts) {
     var o = opts || {};
     var callOpts = {
-      size: o.size || 12,
+      size: o.size || 11.5,
       color: o.color || C.text,
       align: o.align || 'center',
       baseline: o.baseline || 'middle',
@@ -186,7 +202,7 @@
     ctx.font = '600 ' + size + 'px ' + MONO;
     var clean = String(expr)
       .replace(/\\text\{([^}]*)\}/g, '$1')
-      .replace(/\\(alpha|beta|rho|eta|nabla|cdot|odot|le|ge|in|to|pm)/g, 'a')
+      .replace(/\\(alpha|beta|rho|eta|nabla|cdot|odot|le|ge|in|to|pm|neq)/g, 'a')
       .replace(/[$\\{}^_]/g, '');
     var w = ctx.measureText(clean).width;
     ctx.restore();
@@ -203,66 +219,6 @@
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  /**
-   * Sleek horizontal flare strictly along the underline (y = railY + 18),
-   * max vertical extent <= 5px so it NEVER touches formula letters above!
-   */
-  function drawUnderlineFlare(ctx, cx, yLine, halfSpan, color, alpha) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3.2;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx - halfSpan, yLine);
-    ctx.lineTo(cx + halfSpan, yLine);
-    ctx.stroke();
-
-    ctx.strokeStyle = C.ivory;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(cx - halfSpan * 0.55, yLine);
-    ctx.lineTo(cx + halfSpan * 0.55, yLine);
-    ctx.stroke();
-
-    // Small downward-only spark rays below the underline (strictly y >= yLine)
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.3;
-    for (var i = -2; i <= 2; i++) {
-      var sx = cx + i * (halfSpan * 0.28);
-      var len = i === 0 ? 7 : (Math.abs(i) === 1 ? 5.5 : 4);
-      ctx.beginPath();
-      ctx.moveTo(sx, yLine + 1);
-      ctx.lineTo(sx + i * 2.2, yLine + len);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  function drawSpark(ctx, cx, cy, r, color, alpha, rot) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.translate(cx, cy);
-    ctx.rotate(rot || 0);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.6;
-    ctx.lineCap = 'round';
-    for (var i = 0; i < 6; i++) {
-      var a = (i * Math.PI) / 3;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * r * 0.3, Math.sin(a) * r * 0.3);
-      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      ctx.stroke();
-    }
-    ctx.fillStyle = C.ivory;
-    ctx.beginPath();
-    ctx.arc(0, 0, Math.max(1.5, r * 0.22), 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -293,354 +249,182 @@
     ctx.restore();
   }
 
-  function evalCubicBezier(p0, p1, p2, p3, u) {
-    var inv = 1 - u;
-    var inv2 = inv * inv;
-    var inv3 = inv2 * inv;
-    var u2 = u * u;
-    var u3 = u2 * u;
-    return {
-      x: inv3 * p0.x + 3 * inv2 * u * p1.x + 3 * inv * u2 * p2.x + u3 * p3.x,
-      y: inv3 * p0.y + 3 * inv2 * u * p1.y + 3 * inv * u2 * p2.y + u3 * p3.y
-    };
-  }
-
-  // ---------------------------------------------------------------------------
-  // Wordless Physical Apparatus Icons (Scalable & Flyable)
-  // ---------------------------------------------------------------------------
-  function drawIconCVaR(ctx, cx, cy, scale, t, boost, alpha) {
+  function drawUnderlineFlare(ctx, cx, yLine, halfSpan, color, alpha) {
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalAlpha *= alpha;
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-
-    drawGlowAura(ctx, 0, 0, 44 + 10 * boost, C.crimson, 0.18 + 0.20 * boost);
-
-    var baseY = 24;
-    var topY = -24;
-    var plotH = baseY - topY;
-    var barsX = -34;
-    var slotW = 7.2;
-    var barW = 5.0;
-
-    var etaNorm = 0.58 + 0.09 * Math.sin(t * 2.2);
-    var laserY = baseY - etaNorm * plotH;
-
-    ctx.strokeStyle = C.axis;
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3.0;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(barsX - 2, baseY);
-    ctx.lineTo(barsX + MINI_LOSSES.length * slotW + 2, baseY);
+    ctx.moveTo(cx - halfSpan, yLine);
+    ctx.lineTo(cx + halfSpan, yLine);
     ctx.stroke();
 
-    for (var i = 0; i < MINI_LOSSES.length; i++) {
-      var val = MINI_LOSSES[i];
-      var bx = barsX + i * slotW + 1;
-      var bh = val * plotH;
-      var by = baseY - bh;
-      var isTail = val > etaNorm;
-
-      var safeTop = isTail ? laserY : by;
-      ctx.fillStyle = 'rgba(100,116,139,0.52)';
-      ctx.fillRect(bx, safeTop, barW, baseY - safeTop);
-
-      if (isTail) {
-        ctx.fillStyle = C.crimson;
-        ctx.fillRect(bx, by, barW, laserY - by);
-        ctx.fillStyle = C.crimsonBright;
-        ctx.fillRect(bx, by, barW, Math.min(2.4, laserY - by));
-      }
-    }
-
-    ctx.strokeStyle = C.gold;
-    ctx.lineWidth = 1.8 + 0.4 * boost;
-    ctx.beginPath();
-    ctx.moveTo(barsX - 4, laserY);
-    ctx.lineTo(barsX + MINI_LOSSES.length * slotW + 4, laserY);
-    ctx.stroke();
-
-    var troughX = 20;
-    var troughW = 14;
-    var troughTop = -10;
-    var fillH = (baseY - troughTop - 4) * (0.54 + 0.14 * Math.sin(t * 2.2 - 0.6));
-
-    ctx.strokeStyle = C.crimsonBright;
-    ctx.lineWidth = 1.35;
-    setDashSafe(ctx, [3, 2]);
-    ctx.beginPath();
-    ctx.moveTo(barsX + 6 * slotW + 3, topY + 2);
-    ctx.quadraticCurveTo(troughX - 2, topY - 7, troughX + troughW * 0.5, baseY - fillH);
-    ctx.stroke();
-    setDashSafe(ctx, []);
-
-    ctx.fillStyle = 'rgba(239,83,80,0.74)';
-    ctx.fillRect(troughX + 1.5, baseY - fillH, troughW - 3, fillH - 1);
-    ctx.strokeStyle = 'rgba(226,232,240,0.72)';
+    ctx.strokeStyle = C.ivory;
     ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.moveTo(troughX, troughTop);
-    ctx.lineTo(troughX, baseY);
-    ctx.lineTo(troughX + troughW, baseY);
-    ctx.lineTo(troughX + troughW, troughTop);
+    ctx.moveTo(cx - halfSpan * 0.5, yLine);
+    ctx.lineTo(cx + halfSpan * 0.5, yLine);
     ctx.stroke();
-
     ctx.restore();
   }
 
-  function drawIconL1Diamond(ctx, cx, cy, scale, t, boost, alpha) {
-    if (alpha <= 0.01) return;
+  // ---------------------------------------------------------------------------
+  // Act 1: Four Iconic Physical Bill Glyphs (Open Dark Space, ZERO Bordered Cards)
+  // ---------------------------------------------------------------------------
+  function drawBillGlyph(ctx, id, cx, cy, t, boost) {
     ctx.save();
-    ctx.globalAlpha *= alpha;
     ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
 
-    drawGlowAura(ctx, 0, 0, 44 + 10 * boost, C.amber, 0.18 + 0.20 * boost);
-
-    var R = 25 * (1 + 0.05 * Math.sin(t * 2.5));
-    ctx.strokeStyle = 'rgba(148,163,184,0.28)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(-R - 8, 0);
-    ctx.lineTo(R + 8, 0);
-    ctx.moveTo(0, -R - 6);
-    ctx.lineTo(0, R + 6);
-    ctx.stroke();
-
-    var rIn = R * 0.54;
-    ctx.strokeStyle = 'rgba(251,146,60,0.36)';
-    ctx.lineWidth = 1;
-    setDashSafe(ctx, [2, 2]);
-    ctx.beginPath();
-    ctx.moveTo(0, -rIn);
-    ctx.lineTo(rIn, 0);
-    ctx.lineTo(0, rIn);
-    ctx.lineTo(-rIn, 0);
-    ctx.closePath();
-    ctx.stroke();
-    setDashSafe(ctx, []);
-
-    ctx.fillStyle = 'rgba(251,146,60,' + (0.16 + 0.14 * boost).toFixed(2) + ')';
-    ctx.strokeStyle = C.amber;
-    ctx.lineWidth = 2.0 + 0.4 * boost;
-    ctx.beginPath();
-    ctx.moveTo(0, -R);
-    ctx.lineTo(R, 0);
-    ctx.lineTo(0, R);
-    ctx.lineTo(-R, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    var step = R * 0.58;
-    drawArrow(ctx, -step * 0.82, 6, step * 0.26, 6, '#22c55e', 1.9, 5.5);
-    drawArrow(ctx, step * 0.26, 6, step * 0.26, -step * 0.92, C.crimson, 1.9, 5.5);
-
-    ctx.fillStyle = C.amberBright;
-    ctx.beginPath();
-    ctx.arc(0, -R, 2.3, 0, Math.PI * 2);
-    ctx.arc(R, 0, 2.3, 0, Math.PI * 2);
-    ctx.arc(0, R, 2.3, 0, Math.PI * 2);
-    ctx.arc(-R, 0, 2.3, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  function drawIconRolloverGate(ctx, cx, cy, scale, t, boost, alpha) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-
-    drawGlowAura(ctx, 0, 0, 44 + 10 * boost, C.cyan, 0.17 + 0.20 * boost);
-
-    var baseY = 23;
-    var gateTop = -22;
-
-    ctx.strokeStyle = C.axis;
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.moveTo(-34, baseY);
-    ctx.lineTo(34, baseY);
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(56,189,248,0.52)';
-    ctx.fillRect(-28, baseY - 26, 14, 26);
-    ctx.strokeStyle = C.fut;
-    ctx.lineWidth = 1.1;
-    ctx.strokeRect(-28, baseY - 26, 14, 26);
-
-    ctx.strokeStyle = C.cyan;
-    ctx.lineWidth = 2.1 + 0.5 * boost;
-    ctx.beginPath();
-    ctx.moveTo(0, gateTop);
-    ctx.lineTo(0, baseY);
-    ctx.stroke();
-
-    ctx.strokeStyle = C.cyanBright;
-    ctx.lineWidth = 2.3;
-    ctx.beginPath();
-    ctx.moveTo(-7, gateTop + 3);
-    ctx.lineTo(7, gateTop + 3);
-    ctx.stroke();
-
-    ctx.fillStyle = C.ivory;
-    ctx.beginPath();
-    ctx.arc(0, baseY, 2.6 + 0.7 * Math.sin(t * 2.8), 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(34,211,238,0.44)';
-    ctx.fillRect(14, baseY - 22, 14, 22);
-    ctx.strokeStyle = C.cyan;
-    ctx.lineWidth = 1.1;
-    ctx.strokeRect(14, baseY - 22, 14, 22);
-    ctx.fillStyle = C.crimson;
-    ctx.fillRect(14, baseY - 27, 14, 4.5);
-
-    ctx.strokeStyle = C.cyanBright;
-    ctx.lineWidth = 1.45;
-    setDashSafe(ctx, [3, 2]);
-    ctx.beginPath();
-    ctx.moveTo(-18, baseY - 28);
-    ctx.quadraticCurveTo(0, -31, 21, baseY - 29);
-    ctx.stroke();
-    setDashSafe(ctx, []);
-
-    var uArc = (t * 0.5) % 1;
-    var invA = 1 - uArc;
-    var bx = invA * invA * (-18) + uArc * uArc * 21;
-    var by = invA * invA * (baseY - 28) + 2 * invA * uArc * (-31) + uArc * uArc * (baseY - 29);
-    ctx.fillStyle = C.ivory;
-    ctx.beginPath();
-    ctx.arc(bx, by, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  function drawIconSOCPCone(ctx, cx, cy, scale, t, boost, alpha) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-
-    drawGlowAura(ctx, 0, 0, 44 + 10 * boost, C.gold, 0.20 + 0.20 * boost);
-
-    var rX = 24;
-    var rY = 8.2;
-    var topY = -17;
-    var apexY = 25;
-
-    var bodyFill = 'rgba(247,183,49,0.24)';
-    if (typeof ctx.createLinearGradient === 'function') {
-      var lg = ctx.createLinearGradient(-rX, topY, rX, topY);
-      lg.addColorStop(0, 'rgba(253,230,138,' + (0.36 + 0.16 * boost).toFixed(2) + ')');
-      lg.addColorStop(0.5, 'rgba(247,183,49,' + (0.28 + 0.18 * boost).toFixed(2) + ')');
-      lg.addColorStop(1, 'rgba(180,83,9,' + (0.18 + 0.12 * boost).toFixed(2) + ')');
-      bodyFill = lg;
+    if (id === 'risk') {
+      // Mini crimson CVaR laser-cut loss bars
+      drawGlowAura(ctx, 0, 0, 38, C.crimson, 0.18 + 0.18 * boost);
+      var baseY = 20;
+      var plotH = 38;
+      var startX = -24;
+      var etaY = baseY - 0.60 * plotH;
+      ctx.strokeStyle = C.axis;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(startX - 3, baseY);
+      ctx.lineTo(startX + 48, baseY);
+      ctx.stroke();
+      for (var i = 0; i < MINI_LOSSES.length; i++) {
+        var h = MINI_LOSSES[i] * plotH;
+        var bx = startX + i * 7.8;
+        var by = baseY - h;
+        var isTail = by < etaY;
+        ctx.fillStyle = 'rgba(100,116,139,0.50)';
+        ctx.fillRect(bx, isTail ? etaY : by, 5.2, baseY - (isTail ? etaY : by));
+        if (isTail) {
+          ctx.fillStyle = C.crimson;
+          ctx.fillRect(bx, by, 5.2, etaY - by);
+        }
+      }
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(startX - 5, etaY);
+      ctx.lineTo(startX + 50, etaY);
+      ctx.stroke();
+    } else if (id === 'fee') {
+      // Mini blue L1 turnover diamond + buy/sell orthogonal arrows
+      drawGlowAura(ctx, 0, 0, 38, C.blue, 0.18 + 0.18 * boost);
+      var R = 21 * (1 + 0.04 * Math.sin(t * 2.4));
+      ctx.fillStyle = 'rgba(56,189,248,0.16)';
+      ctx.strokeStyle = C.blue;
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(0, -R);
+      ctx.lineTo(R, 0);
+      ctx.lineTo(0, R);
+      ctx.lineTo(-R, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      drawArrow(ctx, -10, 5, 4, 5, C.emeraldBright, 1.8, 5);
+      drawArrow(ctx, 4, 5, 4, -10, C.crimsonBright, 1.8, 5);
+    } else if (id === 'roll') {
+      // Mini amber T-5 rollover gate jumping from old contract to new contract
+      drawGlowAura(ctx, 0, 0, 38, C.amber, 0.18 + 0.18 * boost);
+      var rBase = 20;
+      ctx.strokeStyle = C.axis;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(-28, rBase);
+      ctx.lineTo(28, rBase);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(56,189,248,0.46)';
+      ctx.fillRect(-23, rBase - 22, 12, 22);
+      ctx.strokeStyle = C.amber;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.lineTo(0, rBase);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(251,146,60,0.48)';
+      ctx.fillRect(11, rBase - 19, 12, 19);
+      ctx.strokeStyle = C.amberBright;
+      ctx.lineWidth = 1.4;
+      setDashSafe(ctx, [3, 2]);
+      ctx.beginPath();
+      ctx.moveTo(-16, -4);
+      ctx.quadraticCurveTo(0, -24, 17, -2);
+      ctx.stroke();
+      setDashSafe(ctx, []);
+    } else {
+      // Mini golden 3D SOCP cone (防算错保险)
+      drawGlowAura(ctx, 0, 0, 38, C.gold, 0.20 + 0.18 * boost);
+      var rX = 20;
+      var rY = 6.8;
+      var topY = -14;
+      var apexY = 21;
+      ctx.fillStyle = 'rgba(247,183,49,0.22)';
+      ctx.beginPath();
+      ctx.moveTo(-rX, topY);
+      ctx.lineTo(0, apexY);
+      ctx.lineTo(rX, topY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(-rX, topY);
+      ctx.lineTo(0, apexY);
+      ctx.lineTo(rX, topY);
+      ctx.stroke();
+      ctx.beginPath();
+      drawEllipseSafe(ctx, 0, topY, rX, rY, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = C.ivory;
+      ctx.beginPath();
+      ctx.arc(0, apexY, 2.4, 0, Math.PI * 2);
+      ctx.fill();
     }
-    ctx.fillStyle = bodyFill;
-    ctx.beginPath();
-    ctx.moveTo(-rX, topY);
-    ctx.lineTo(0, apexY);
-    ctx.lineTo(rX, topY);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = 'rgba(247,183,49,' + (0.20 + 0.14 * boost).toFixed(2) + ')';
-    ctx.beginPath();
-    drawEllipseSafe(ctx, 0, topY, rX, rY, 0, Math.PI * 2);
-    ctx.fill();
-
-    var midT = 0.52 + 0.09 * Math.sin(t * 2.3);
-    var midY = lerp(apexY, topY, midT);
-    ctx.strokeStyle = 'rgba(254,240,138,0.62)';
-    ctx.lineWidth = 1.05;
-    ctx.beginPath();
-    drawEllipseSafe(ctx, 0, midY, rX * midT, rY * midT, 0, Math.PI);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(248,250,252,0.62)';
-    ctx.lineWidth = 1.0;
-    setDashSafe(ctx, [2, 2]);
-    ctx.beginPath();
-    ctx.moveTo(0, apexY);
-    ctx.lineTo(0, topY - 4);
-    ctx.stroke();
-    setDashSafe(ctx, []);
-
-    ctx.strokeStyle = boost > 0.25 ? C.goldBright : C.gold;
-    ctx.lineWidth = 1.8 + 0.35 * boost;
-    ctx.beginPath();
-    ctx.moveTo(-rX, topY);
-    ctx.lineTo(0, apexY);
-    ctx.lineTo(rX, topY);
-    ctx.stroke();
-
-    ctx.strokeStyle = C.gold;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    drawEllipseSafe(ctx, 0, topY, rX, rY, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = C.ivory;
-    ctx.beginPath();
-    ctx.arc(0, apexY, 2.5 + 0.6 * boost, 0, Math.PI * 2);
-    ctx.fill();
-
     ctx.restore();
   }
 
-  function drawApparatusById(ctx, id, cx, cy, scale, t, boost, alpha) {
-    if (id === 'cvar') drawIconCVaR(ctx, cx, cy, scale, t, boost, alpha);
-    else if (id === 'l1') drawIconL1Diamond(ctx, cx, cy, scale, t, boost, alpha);
-    else if (id === 'roll') drawIconRolloverGate(ctx, cx, cy, scale, t, boost, alpha);
-    else if (id === 'cone') drawIconSOCPCone(ctx, cx, cy, scale, t, boost, alpha);
-  }
-
   // ---------------------------------------------------------------------------
-  // Dynamic Master Equation Rail Layout
+  // Master Equation Dynamic Horizontal Layout (Guaranteed Zero Overflow/Overlap)
   // ---------------------------------------------------------------------------
-  function computeRailLayout(ctx, railY) {
-    var baseSize = 13.4;
+  function computeMasterRailLayout(ctx, railY) {
+    var baseSize = 11.8;
     var minExpr = '$\\min$';
     var plusExpr = '$+$';
 
     function measureAll(sz) {
       var minM = measureMathSafe(ctx, minExpr, sz + 0.6);
       var plusM = measureMathSafe(ctx, plusExpr, sz);
-      var gap = sz * 0.52;
+      var gap = sz * 0.44;
       var items = [];
-      var total = minM.w + gap * 1.15;
-      for (var i = 0; i < RAIL_TERMS.length; i++) {
-        var tm = measureMathSafe(ctx, RAIL_TERMS[i].expr, sz);
-        items.push({ term: RAIL_TERMS[i], icon: ICONS[i], w: tm.w, h: tm.h });
+      var total = minM.w + gap * 1.1;
+      for (var i = 0; i < BILLS.length; i++) {
+        var tm = measureMathSafe(ctx, BILLS[i].expr, sz);
+        items.push({ bill: BILLS[i], w: tm.w, h: tm.h });
         total += tm.w;
-        if (i < RAIL_TERMS.length - 1) total += plusM.w + gap * 1.3;
+        if (i < BILLS.length - 1) total += plusM.w + gap * 1.15;
       }
       return { sz: sz, minW: minM.w, plusW: plusM.w, gap: gap, items: items, total: total };
     }
 
     var lay = measureAll(baseSize);
-    if (lay.total > 642) {
-      lay = measureAll(Math.max(10.0, baseSize * (642 / lay.total)));
+    if (lay.total > 630) {
+      lay = measureAll(Math.max(9.4, baseSize * (630 / lay.total)));
     }
 
+    // Center while keeping right edge safely left of top-right || pause button (x >= 664)
     var startX = Math.min((WORLD_W - lay.total) * 0.5, 650 - lay.total);
     var curX = startX;
     var minCx = curX + lay.minW * 0.5;
-    curX += lay.minW + lay.gap * 1.15;
+    curX += lay.minW + lay.gap * 1.1;
 
     var slots = [];
     var plusXs = [];
     for (var j = 0; j < lay.items.length; j++) {
       var it = lay.items[j];
       slots.push({
-        term: it.term,
-        icon: it.icon,
+        bill: it.bill,
         xL: curX,
         xR: curX + it.w,
         cx: curX + it.w * 0.5,
@@ -649,8 +433,8 @@
       });
       curX += it.w;
       if (j < lay.items.length - 1) {
-        plusXs.push(curX + lay.gap * 0.65 + lay.plusW * 0.5);
-        curX += lay.plusW + lay.gap * 1.3;
+        plusXs.push(curX + lay.gap * 0.58 + lay.plusW * 0.5);
+        curX += lay.plusW + lay.gap * 1.15;
       }
     }
 
@@ -665,110 +449,167 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Beat 2: Red Elastic Spring Rope Clamped Directly in Golden Friction Jaws
-  //         -> Shatter Breakout with Impact Shake, Flash & One-Shot Shockwave!
+  // Act 1 Renderer: 4-Bill Ledger Drop -> Master Formula Illumination
   // ---------------------------------------------------------------------------
-  function drawSpringAndFrictionMachine(ctx, p, t, alpha, slots, railY) {
+  function drawAct1FourBills(ctx, p, t, layout, alpha) {
     if (alpha <= 0.01) return;
 
     ctx.save();
     ctx.globalAlpha *= alpha;
 
-    var trackY = 268;
-    var clampX = 368;
-    var winchX = 88;
-    var rightAnchorX = 632;
+    // Subtle open horizontal summation tray rail at y = 204 (NO boxed cards)
+    var trayY = 204;
+    ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(40, trayY);
+    ctx.lineTo(668, trayY);
+    ctx.stroke();
 
-    // Tension builds while jaws clamp directly around x_t (0.40..0.535),
-    // then jaws violently shatter open right around x_t at 0.535..0.63 (peak drama at p=0.55!)
-    var tension = easeInOutCubic(seg(p, 0.40, 0.535));
-    var snapU = seg(p, 0.535, 0.64);
-    var breakout = easeOutCubic(snapU);
-    var flashU = seg(p, 0.532, 0.605);
+    // Draw the 4 dropping physical bill blocks one by one
+    for (var i = 0; i < BILLS.length; i++) {
+      var b = BILLS[i];
+      var sl = layout.slots[i];
+      var dropU = seg(p, b.t0, b.t1);
+      var easeDrop = easeOutBack(dropU);
 
-    // Marble sits directly inside the clamping teeth while tension builds,
-    // and at p=0.55 (snapU=0.14) is tearing right out of the shattering jaw mouth!
-    var tremble = (snapU <= 0.02) ? Math.sin(t * 48) * 2.8 * tension : 0;
-    var puckX = clampX - Math.pow(breakout, 1.35) * 142 + tremble;
+      // Gently hovering above before drop, then dropping smoothly to rest on trayY
+      var restY = 148;
+      var curY = dropU <= 0 ? (68 + Math.sin(t * 2.2 + i) * 2.5) : lerp(68, restY, easeDrop);
+      var blockA = dropU <= 0 ? 0.34 : clamp01(dropU * 2.2);
+      var boost = (dropU > 0.1 && dropU < 1) ? 1.0 : 0.2;
 
-    // Subtle curved force tethers from top equation terms to physical machine
-    if (slots && slots.length === 4) {
       ctx.save();
-      ctx.globalAlpha *= 0.18 + 0.15 * tension;
-      setDashSafe(ctx, [3, 5]);
-      ctx.lineWidth = 1.2;
-      ctx.strokeStyle = C.crimson;
+      ctx.globalAlpha *= blockA;
+
+      // Clean open top color bar accent (NO 4-sided PPT card box!)
+      ctx.strokeStyle = b.color;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(slots[0].cx, railY + 18);
-      ctx.quadraticCurveTo(slots[0].cx - 32, 166, winchX + 16, trackY - 22);
+      ctx.moveTo(b.x - 42, curY - 40);
+      ctx.lineTo(b.x + 42, curY - 40);
       ctx.stroke();
 
-      ctx.strokeStyle = C.gold;
-      ctx.beginPath();
-      ctx.moveTo(slots[1].cx, railY + 18);
-      ctx.quadraticCurveTo(slots[1].cx + 10, 168, clampX - 8, trackY - 38);
-      ctx.moveTo(slots[3].cx, railY + 18);
-      ctx.quadraticCurveTo(slots[3].cx - 28, 168, clampX + 8, trackY - 38);
-      ctx.stroke();
-      setDashSafe(ctx, []);
+      // Physical glyph
+      drawBillGlyph(ctx, b.id, b.x, curY - 6, t, boost);
+
+      // Crisp 4-char novice tag directly below glyph
+      drawTag(ctx, b.num + ' ' + b.label, b.x, curY + 36, {
+        size: 11.5, color: b.bright, weight: '700'
+      });
       ctx.restore();
+
+      // Glowing color beam linking landed bill block straight down to its formula segment
+      if (dropU > 0.65) {
+        var beamU = clamp01((dropU - 0.65) / 0.35);
+        ctx.save();
+        ctx.strokeStyle = b.color;
+        ctx.globalAlpha *= 0.45 * beamU;
+        ctx.lineWidth = 1.5;
+        setDashSafe(ctx, [3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(b.x, trayY + 2);
+        var midY = lerp(trayY + 2, sl.y - 20, 0.5);
+        ctx.bezierCurveTo(b.x, midY, sl.cx, midY, sl.cx, lerp(trayY + 2, sl.y - 20, beamU));
+        ctx.stroke();
+        setDashSafe(ctx, []);
+        ctx.restore();
+      }
+
+      // Plus sign hovering cleanly between landed bill blocks on the tray
+      if (i < BILLS.length - 1) {
+        var nextDrop = seg(p, BILLS[i + 1].t0 + 0.02, BILLS[i + 1].t1);
+        if (nextDrop > 0.05) {
+          drawTag(ctx, '+', (b.x + BILLS[i + 1].x) * 0.5, restY - 4, {
+            size: 15, color: C.slate, alpha: nextDrop * 0.85
+          });
+        }
+      }
     }
 
-    // Open horizontal track
-    ctx.strokeStyle = 'rgba(148,163,184,0.22)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(winchX, trackY);
-    ctx.lineTo(rightAnchorX, trackY);
-    ctx.stroke();
-
-    // Right resistance anchor strut connecting wall to clamp housing
-    ctx.strokeStyle = 'rgba(251,146,60,' + lerp(0.85, 0.32, breakout).toFixed(2) + ')';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(clampX + 26, trackY);
-    ctx.lineTo(rightAnchorX, trackY);
-    ctx.stroke();
-
-    ctx.strokeStyle = C.gold;
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(rightAnchorX, trackY - 26);
-    ctx.lineTo(rightAnchorX, trackY + 26);
-    ctx.stroke();
-
-    // Interlocking Jagged Friction Jaws — physically BITING directly onto the r=17 marble at clampX!
-    // When tension exceeds threshold, jaws violently blow apart vertically & tilt open!
-    var jawBlow = easeOutCubic(seg(p, 0.535, 0.60));
-    var jawSep = jawBlow * 44;
-    var jawTilt = jawBlow * 0.44;
-    var jawAlpha = alpha * lerp(1.0, 0.35, seg(p, 0.58, 0.65));
-
-    function drawClampingJaw(side) {
+    // Bottom novice summary takeaway once all 4 blocks have landed (p = 0.29..0.38)
+    var sumU = easeOutCubic(seg(p, 0.29, 0.34));
+    if (sumU > 0.01) {
+      var bracketY = layout.slots[0].y + 30;
       ctx.save();
-      ctx.globalAlpha = jawAlpha;
-      // Anchor pivot slightly right of marble so teeth wrap squarely around x_t at clampX!
-      ctx.translate(clampX, trackY + side * (16 + jawSep));
-      ctx.rotate(-side * jawTilt);
+      ctx.strokeStyle = 'rgba(247,183,49,' + (0.65 * sumU).toFixed(2) + ')';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(layout.startX + 18, bracketY);
+      ctx.lineTo(layout.startX + 18, bracketY + 7);
+      ctx.lineTo(layout.endX - 18, bracketY + 7);
+      ctx.lineTo(layout.endX - 18, bracketY);
+      ctx.moveTo((layout.startX + layout.endX) * 0.5, bracketY + 7);
+      ctx.lineTo((layout.startX + layout.endX) * 0.5, bracketY + 15);
+      ctx.stroke();
+      ctx.restore();
 
+      drawTag(ctx, '总目标 = 4 笔账之和越小越好', (layout.startX + layout.endX) * 0.5, bracketY + 32, {
+        size: 14, color: C.goldBright, alpha: sumU, weight: '700'
+      });
+    }
+
+    ctx.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Act 2: Calm Day (Handbrake Locked x_t=0) vs Crisis Day (Handbrake Shattered!)
+  // ---------------------------------------------------------------------------
+  function drawCoiledSpring(ctx, x1, x2, y, coils, amp, color, lw, glowAlpha) {
+    var len = Math.max(18, x2 - x1);
+    ctx.save();
+    if (glowAlpha > 0.02) {
+      ctx.strokeStyle = color;
+      ctx.globalAlpha *= glowAlpha;
+      ctx.lineWidth = lw + 4.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      for (var i = 1; i < coils; i++) {
+        ctx.lineTo(x1 + (i / coils) * len, y + (i % 2 === 0 ? -amp : amp));
+      }
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    for (var j = 1; j < coils; j++) {
+      ctx.lineTo(x1 + (j / coils) * len, y + (j % 2 === 0 ? -amp : amp));
+    }
+    ctx.lineTo(x2, y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawRatchetJaws(ctx, cx, cy, sep, tilt, alpha) {
+    if (alpha <= 0.01) return;
+    function oneJaw(side) {
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.translate(cx, cy + side * (15 + sep));
+      ctx.rotate(-side * tilt);
       ctx.fillStyle = side < 0 ? 'rgba(247,183,49,0.26)' : 'rgba(251,146,60,0.26)';
       ctx.strokeStyle = side < 0 ? C.gold : C.amber;
-      ctx.lineWidth = 2.1;
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
-      var jawL = -26;
-      var jawR = 26;
-      var backY = side * 14;
-      ctx.moveTo(jawL, backY);
-      ctx.lineTo(jawR, backY);
+      var jawL = -24;
+      var jawR = 24;
+      ctx.moveTo(jawL, side * 12);
+      ctx.lineTo(jawR, side * 12);
       ctx.lineTo(jawR, 0);
-      // Curved concave jagged bite profile wrapping tightly around the circular marble
       var teeth = 5;
       var step = (jawR - jawL) / teeth;
       for (var ti = teeth - 1; ti >= 0; ti--) {
         var xMid = jawL + (ti + 0.5) * step;
         var xLeft = jawL + ti * step;
-        var biteDepth = (ti === 2) ? 6 : 10; // deeper outer fangs hugging marble rim
-        ctx.lineTo(xMid, -side * biteDepth);
+        var depth = ti === 2 ? 5.5 : 9;
+        ctx.lineTo(xMid, -side * depth);
         ctx.lineTo(xLeft, 0);
       }
       ctx.closePath();
@@ -776,141 +617,248 @@
       ctx.stroke();
       ctx.restore();
     }
-    drawClampingJaw(-1);
-    drawClampingJaw(1);
+    oneJaw(-1);
+    oneJaw(1);
+  }
 
-    // Left Crimson Winch Post
-    drawGlowAura(ctx, winchX, trackY, 26 + 18 * tension, C.crimson, 0.25 + 0.30 * tension);
-    ctx.strokeStyle = C.crimsonBright;
-    ctx.lineWidth = 3.4;
-    ctx.beginPath();
-    ctx.moveTo(winchX, trackY - 28);
-    ctx.lineTo(winchX, trackY + 28);
-    ctx.stroke();
-
-    // Taut Red Coiled Elastic Spring Rope (winchX -> puckX - 18)
-    var spStartX = winchX + 4;
-    var spEndX = puckX - 18;
-    var spLen = Math.max(24, spEndX - spStartX);
-    var coils = 13;
-    var amp = lerp(15, 7.2, tension) + breakout * 5.0;
-    var vib = (snapU <= 0.02 ? Math.sin(t * 54) * 1.5 * tension : Math.sin(t * 24) * 1.8 * (1 - breakout));
+  function drawAct2HandbrakeContrast(ctx, p, t, alpha) {
+    if (alpha <= 0.01) return;
 
     ctx.save();
-    ctx.strokeStyle = C.crimson;
-    ctx.globalAlpha = alpha * (0.28 + 0.36 * tension);
-    ctx.lineWidth = 7.5;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(spStartX, trackY);
-    for (var ci = 1; ci < coils; ci++) {
-      var cxS = spStartX + (ci / coils) * spLen;
-      var cyS = trackY + ((ci % 2 === 0 ? -1 : 1) * amp) + vib;
-      ctx.lineTo(cxS, cyS);
-    }
-    ctx.lineTo(spEndX, trackY);
-    ctx.stroke();
+    ctx.globalAlpha *= alpha;
 
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = tension > 0.72 ? '#ff9e80' : C.crimsonBright;
-    ctx.lineWidth = 2.4 + 0.9 * tension;
-    ctx.beginPath();
-    ctx.moveTo(spStartX, trackY);
-    for (var cj = 1; cj < coils; cj++) {
-      var cx2 = spStartX + (cj / coils) * spLen;
-      var cy2 = trackY + ((cj % 2 === 0 ? -1 : 1) * amp) + vib;
-      ctx.lineTo(cx2, cy2);
-    }
-    ctx.lineTo(spEndX, trackY);
-    ctx.stroke();
-    ctx.restore();
+    var clampX = 372;
+    var rightWallX = 636;
 
-    // Motion wake trail behind marble after tearing free
-    if (breakout > 0.04) {
+    // -------------------------------------------------------------------------
+    // UPPER LANE: 平静日 (Active 0.39..0.52, stays calmly anchored at 0.78 alpha)
+    // -------------------------------------------------------------------------
+    var calmIn = easeOutCubic(seg(p, 0.39, 0.45));
+    var calmY = 166;
+    var calmDim = p > 0.52 ? lerp(1.0, 0.76, easeOutCubic(seg(p, 0.52, 0.57))) : 1.0;
+
+    if (calmIn > 0.01) {
       ctx.save();
-      var trailG = typeof ctx.createLinearGradient === 'function'
-        ? ctx.createLinearGradient(puckX, trackY, clampX, trackY)
-        : C.crimson;
-      if (typeof trailG !== 'string') {
-        trailG.addColorStop(0, 'rgba(255,121,97,0.75)');
-        trailG.addColorStop(1, 'rgba(239,83,80,0)');
-      }
-      ctx.strokeStyle = trailG;
-      ctx.lineWidth = 10 * (1 - breakout * 0.30);
-      ctx.lineCap = 'round';
+      ctx.globalAlpha *= calmIn * calmDim;
+
+      drawTag(ctx, '平静日', 56, calmY, { size: 12.5, color: C.emeraldBright, align: 'center', weight: '700' });
+
+      // Horizontal guide rail
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(puckX + 10, trackY);
-      ctx.lineTo(clampX, trackY);
+      ctx.moveTo(116, calmY);
+      ctx.lineTo(rightWallX, calmY);
       ctx.stroke();
+
+      // Gentle small crimson risk pull spring (0.018 — weak!)
+      var calmWinchX = 248;
+      ctx.strokeStyle = C.crimson;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(calmWinchX, calmY - 16);
+      ctx.lineTo(calmWinchX, calmY + 16);
+      ctx.stroke();
+
+      var gentleTug = Math.sin(t * 7.5) * 1.2;
+      drawCoiledSpring(ctx, calmWinchX + 3, clampX - 16 + gentleTug, calmY, 8, 7.5, C.crimsonBright, 2.0, 0.14);
+
+      // Right handbrake anchor strut
+      ctx.strokeStyle = C.amber;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(clampX + 24, calmY);
+      ctx.lineTo(rightWallX, calmY);
+      ctx.stroke();
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(rightWallX, calmY - 18);
+      ctx.lineTo(rightWallX, calmY + 18);
+      ctx.stroke();
+
+      // Golden ratchet handbrake tightly clamped around x_t = 0
+      drawRatchetJaws(ctx, clampX, calmY, 0, 0, 1.0);
+
+      // Locked x_t marble
+      drawGlowAura(ctx, clampX, calmY, 22, C.gold, 0.30);
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      ctx.arc(clampX, calmY, 14.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      drawMathSafe(ctx, '$x_t$', clampX, calmY, { size: 11.5, color: C.ivory, align: 'center' });
+
+      // Crisp novice annotations (zero collision)
+      drawTag(ctx, '微弱拉力 0.018', 240, calmY - 34, { size: 11, color: C.crimsonBright, align: 'center' });
+      drawTag(ctx, '手刹阻力 0.062', 494, calmY - 34, { size: 11, color: C.goldBright, align: 'center' });
+      drawMathSafe(ctx, '$(\\rho + \\alpha c)$', 576, calmY - 34, { size: 10.5, color: C.amberBright, align: 'left' });
+
+      // Calm verdict line cleanly below track
+      var calmVerdictA = easeOutCubic(seg(p, 0.43, 0.48));
+      drawTag(ctx, '平静日躺平', 300, calmY + 42, { size: 11.5, color: C.emeraldBright, align: 'right', alpha: calmVerdictA });
+      drawMathSafe(ctx, '$x_t = 0$', 342, calmY + 42, { size: 12, color: C.ivory, align: 'center', alpha: calmVerdictA });
+      drawTag(ctx, '（零手续费 ✓）', 382, calmY + 42, { size: 11.5, color: C.emeraldBright, align: 'left', alpha: calmVerdictA });
+
       ctx.restore();
     }
 
-    // ONE-SHOT Shockwave Ring + drawImpactFlash + Flying Shards ONLY at the exact jaw shatter moment!
-    if (flashU > 0.005 && flashU < 0.995) {
-      var sEase = easeOutCubic(flashU);
-      var fade = Math.sin(flashU * Math.PI);
+    // Subtle open horizontal separator between Calm Day & Crisis Day
+    ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+    ctx.lineWidth = 1;
+    setDashSafe(ctx, [4, 6]);
+    ctx.beginPath();
+    ctx.moveTo(40, 232);
+    ctx.lineTo(680, 232);
+    ctx.stroke();
+    setDashSafe(ctx, []);
 
-      // Single crisp one-shot shockwave ring
+    // -------------------------------------------------------------------------
+    // LOWER LANE: 暴跌日 (Charges 0.50..0.535, shatters jaws at 0.535..0.64!)
+    // -------------------------------------------------------------------------
+    var crisisIn = easeOutCubic(seg(p, 0.49, 0.53));
+    var crisisY = 324;
+
+    if (crisisIn > 0.01) {
+      var tension = easeInOutCubic(seg(p, 0.50, 0.538));
+      var snapU = seg(p, 0.535, 0.64);
+      var breakout = easeOutCubic(snapU);
+      var flashU = seg(p, 0.532, 0.605);
+      var jawBlow = easeOutCubic(seg(p, 0.535, 0.60));
+
+      var tremble = snapU <= 0.01 ? Math.sin(t * 50) * 2.5 * tension : 0;
+      var puckX = clampX - Math.pow(breakout, 1.3) * 136 + tremble;
+
       ctx.save();
-      ctx.strokeStyle = C.goldBright;
-      ctx.globalAlpha = alpha * fade * 0.92;
-      ctx.lineWidth = lerp(3.4, 0.8, sEase);
+      ctx.globalAlpha *= crisisIn;
+
+      drawTag(ctx, '暴跌日', 56, crisisY, { size: 12.5, color: C.crimsonBright, align: 'center', weight: '700' });
+
+      // Horizontal guide rail
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(clampX, trackY, lerp(18, 96, sEase), 0, Math.PI * 2);
+      ctx.moveTo(116, crisisY);
+      ctx.lineTo(rightWallX, crisisY);
       ctx.stroke();
-      ctx.restore();
 
-      if (typeof root.drawImpactFlash === 'function') {
-        root.drawImpactFlash(ctx, clampX, trackY, 54, flashU, { color: C.crimsonBright, sparks: 10 });
-      }
+      // Left blazing crimson crisis winch
+      var crisisWinchX = 116;
+      drawGlowAura(ctx, crisisWinchX, crisisY, 26 + 14 * tension, C.crimson, 0.30 + 0.25 * tension);
+      ctx.strokeStyle = C.crimsonBright;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(crisisWinchX, crisisY - 22);
+      ctx.lineTo(crisisWinchX, crisisY + 22);
+      ctx.stroke();
 
-      // Flying golden teeth shards
-      for (var k = 0; k < BREAK_SPARKS.length; k++) {
-        var spk = BREAK_SPARKS[k];
-        var sx = clampX + spk.vx * spk.dist * sEase;
-        var sy = trackY + spk.vy * spk.dist * sEase;
+      // Thick blazing red spring ripping x_t leftward!
+      drawCoiledSpring(ctx, crisisWinchX + 4, puckX - 16, crisisY, 12, lerp(12, 7.5, tension) + breakout * 4, C.crimsonBright, 3.0, 0.36);
+
+      // Right handbrake anchor strut
+      ctx.strokeStyle = 'rgba(251,146,60,' + lerp(0.85, 0.30, breakout).toFixed(2) + ')';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(clampX + 24, crisisY);
+      ctx.lineTo(rightWallX, crisisY);
+      ctx.stroke();
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(rightWallX, crisisY - 18);
+      ctx.lineTo(rightWallX, crisisY + 18);
+      ctx.stroke();
+
+      // Golden jagged handbrake jaws violently blowing apart around clampX!
+      drawRatchetJaws(ctx, clampX, crisisY, jawBlow * 34, jawBlow * 0.46, lerp(1.0, 0.40, seg(p, 0.59, 0.65)));
+
+      // Motion wake behind marble after tearing free
+      if (breakout > 0.04) {
         ctx.save();
-        ctx.globalAlpha = alpha * (1 - flashU);
-        ctx.fillStyle = spk.gold ? C.goldBright : C.crimsonBright;
+        var tg = typeof ctx.createLinearGradient === 'function'
+          ? ctx.createLinearGradient(puckX, crisisY, clampX, crisisY)
+          : C.crimsonBright;
+        if (typeof tg !== 'string') {
+          tg.addColorStop(0, 'rgba(255,121,97,0.75)');
+          tg.addColorStop(1, 'rgba(239,83,80,0)');
+        }
+        ctx.strokeStyle = tg;
+        ctx.lineWidth = 8.5 * (1 - breakout * 0.25);
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.arc(sx, sy, lerp(2.8, 0.8, sEase), 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(puckX + 10, crisisY);
+        ctx.lineTo(clampX, crisisY);
+        ctx.stroke();
         ctx.restore();
       }
-    } else if (tension > 0.25 && snapU <= 0.005) {
-      // Strain sparks grinding directly on marble rim inside jaws
-      drawSpark(ctx, clampX - 15, trackY - 11, 6.5 * tension, C.goldBright, 0.78 * tension, t * 5);
-      drawSpark(ctx, clampX - 15, trackY + 11, 6.5 * tension, C.amberBright, 0.78 * tension, -t * 5);
-    }
 
-    // Central x_t Metallic Marble
-    var marbleColor = snapU > 0.02 ? C.crimsonBright : C.gold;
-    drawGlowAura(ctx, puckX, trackY, 30, marbleColor, 0.42 + 0.24 * tension);
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = marbleColor;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.arc(puckX, trackY, 16.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    drawMathSafe(ctx, '$x_t$', puckX, trackY, { size: 13, color: C.ivory });
+      // One-shot shatter shockwave + drawImpactFlash + flying golden shards
+      if (flashU > 0.005 && flashU < 0.995) {
+        var sEase = easeOutCubic(flashU);
+        var fade = Math.sin(flashU * Math.PI);
+        ctx.save();
+        ctx.strokeStyle = C.goldBright;
+        ctx.globalAlpha *= fade * 0.90;
+        ctx.lineWidth = lerp(3.2, 0.8, sEase);
+        ctx.beginPath();
+        ctx.arc(clampX, crisisY, lerp(16, 86, sEase), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        if (typeof root.drawImpactFlash === 'function') {
+          root.drawImpactFlash(ctx, clampX, crisisY, 52, flashU, { color: C.crimsonBright, sparks: 10 });
+        }
+
+        for (var k = 0; k < SHARDS.length; k++) {
+          var sh = SHARDS[k];
+          ctx.save();
+          ctx.globalAlpha *= (1 - flashU);
+          ctx.fillStyle = sh.gold ? C.goldBright : C.crimsonBright;
+          ctx.beginPath();
+          ctx.arc(clampX + sh.vx * sh.dist * sEase, crisisY + sh.vy * sh.dist * sEase, lerp(2.6, 0.8, sEase), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Active x_t marble tearing out of shattered jaws
+      drawGlowAura(ctx, puckX, crisisY, 28, C.crimsonBright, 0.45);
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = C.crimsonBright;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(puckX, crisisY, 15.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      drawMathSafe(ctx, '$x_t$', puckX, crisisY, { size: 12, color: C.ivory, align: 'center' });
+
+      // Crisp non-overlapping crisis labels (strictly clear of flying jaws!)
+      drawTag(ctx, '暴跌拉力 0.072 > 0.062', 206, 268, { size: 11.5, color: C.crimsonBright, align: 'center' });
+      if (snapU > 0.04) {
+        drawTag(ctx, '手刹掰开！', 524, 268, { size: 11.5, color: C.goldBright, align: 'center', alpha: clamp01(snapU * 4) });
+        drawTag(ctx, '弹出防御仓位', 348, 396, { size: 12, color: C.crimsonBright, align: 'right', alpha: clamp01(snapU * 3) });
+        drawMathSafe(ctx, '$x_t \\neq 0$', 390, 396, { size: 12, color: C.ivory, align: 'center', alpha: clamp01(snapU * 3) });
+      }
+
+      ctx.restore();
+    }
 
     ctx.restore();
   }
 
   // ---------------------------------------------------------------------------
-  // Beat 3: Staggered 3-Piece Feasible Sculptor -> Clean Multi-Colored Contour
-  //         -> Particle Pour into 616/608 Sparse Matrix -> Laser -> x_t^{raw}
+  // Act 3: 守住 3 条红线 -> 3 Glowing Walls Carve Smooth Convex Bowl -> Marble -> x_t^{raw}
   // ---------------------------------------------------------------------------
-  function drawMiniConstraintGlyph(ctx, kind, cx, cy, alpha) {
+  function drawMiniWallGlyph(ctx, kind, cx, cy, alpha) {
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalAlpha *= alpha;
     if (kind === 'margin') {
       ctx.fillStyle = 'rgba(251,146,60,0.20)';
       ctx.strokeStyle = C.amber;
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(cx - 7, cy + 7);
       ctx.lineTo(cx + 7, cy + 7);
@@ -923,14 +871,14 @@
     } else if (kind === 'cone') {
       ctx.fillStyle = 'rgba(247,183,49,0.22)';
       ctx.strokeStyle = C.gold;
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.arc(cx, cy, 7.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else {
       ctx.strokeStyle = C.crimsonBright;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 1.7;
       ctx.beginPath();
       ctx.moveTo(cx - 7, cy + 6);
       ctx.lineTo(cx - 1, cy + 6);
@@ -940,420 +888,310 @@
     ctx.restore();
   }
 
-  /**
-   * Staggered 3-piece feasible assembly:
-   *   p = 0.69..0.84: 3 distinct geometric pieces appear one-by-one clearly separated,
-   *                   then slide inward sequentially while dissolving inner lines.
-   *   p = 0.84..1.00: Cleanly resolves into ONE razor-sharp multi-colored feasible contour
-   *                   (amber cut edge + gold SOCP arc + crimson hinge floor — ZERO blob!).
-   */
-  function drawStaggeredFeasibleSculptor(ctx, cx, cy, p, t, alpha) {
-    if (alpha <= 0.01) return;
+  function drawAct3ThreeWallsAndBowl(ctx, p, t) {
+    var actU = seg(p, 0.62, 1.00);
+    if (actU <= 0.005) return;
 
-    var piece1In = easeOutCubic(seg(p, 0.69, 0.75));
-    var piece2In = easeOutCubic(seg(p, 0.73, 0.79));
-    var piece3In = easeOutCubic(seg(p, 0.77, 0.83));
-    var mergeU = easeInOutCubic(seg(p, 0.80, 0.88));
-    var contourU = easeOutCubic(seg(p, 0.83, 0.90));
-    var rawFade = 1 - easeInOutCubic(seg(p, 0.82, 0.88));
+    var appearU = easeOutCubic(seg(p, 0.62, 0.66));
+    var w1U = easeOutCubic(seg(p, 0.63, 0.67));
+    var w2U = easeOutCubic(seg(p, 0.65, 0.69));
+    var w3U = easeOutCubic(seg(p, 0.69, 0.75));
+    var bowlU = easeOutCubic(seg(p, 0.65, 0.72));
+    var rollU = seg(p, 0.75, 0.87);
+    var lockFlashU = seg(p, 0.85, 0.93);
+    var outU = easeOutBack(seg(p, 0.84, 0.93));
 
     ctx.save();
-    ctx.globalAlpha *= alpha;
 
-    // 1. Staggered Raw Pieces (clearly separated horizontally before smoothly merging & fading out)
-    if (rawFade > 0.01) {
-      var sepX = lerp(74, 0, mergeU);
+    // -------------------------------------------------------------------------
+    // LEFT COLUMN: 守住 3 条红线 (Uniformly bright >= 0.92 at p=0.90, exact 0.12|x_fut| notation)
+    // -------------------------------------------------------------------------
+    drawTag(ctx, '守住 3 条红线', 34, 112, { size: 13, color: C.goldBright, align: 'left', alpha: appearU });
+    ctx.strokeStyle = 'rgba(247,183,49,' + (0.50 * appearU).toFixed(2) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(36, 130);
+    ctx.lineTo(36, lerp(130, 326, appearU));
+    ctx.stroke();
 
-      // Piece 1 (Left): Amber Margin Half-Plane / Cut-Corner Polygon
-      if (piece1In > 0.01) {
-        ctx.save();
-        ctx.globalAlpha *= piece1In * rawFade;
-        ctx.translate(cx - sepX, cy);
-        ctx.fillStyle = 'rgba(251,146,60,0.18)';
-        ctx.strokeStyle = C.amber;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(-22, 19);
-        ctx.lineTo(20, 19);
-        ctx.lineTo(20, -19);
-        ctx.lineTo(-2, -19);
-        ctx.lineTo(-22, -1);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = C.amberBright;
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.moveTo(-24, 1);
-        ctx.lineTo(0, -21);
-        ctx.stroke();
-        ctx.restore();
-      }
+    // Wall ①: 押金 ≤ 30%
+    drawMiniWallGlyph(ctx, 'margin', 56, 162, w1U);
+    drawTag(ctx, '① 押金 ≤ 30%', 74, 152, { size: 12, color: C.amberBright, align: 'left', alpha: w1U });
+    drawMathSafe(ctx, '$0.12\\,|x_k^{\\text{fut}}| + \\frac{P_t}{S_t}\\,x_k^{\\text{put}} \\le 0.30$', 74, 176, {
+      size: 10.4, color: C.text, align: 'left', alpha: w1U * 0.94
+    });
 
-      // Piece 2 (Center): Golden SOCP Disk
-      if (piece2In > 0.01) {
-        ctx.save();
-        ctx.globalAlpha *= piece2In * rawFade;
-        ctx.translate(cx, cy + lerp(8, 0, mergeU));
-        ctx.fillStyle = 'rgba(247,183,49,0.18)';
-        ctx.strokeStyle = C.gold;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(0, 0, 20, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
+    // Wall ②: 鲁棒蛋筒
+    drawMiniWallGlyph(ctx, 'cone', 56, 232, w2U);
+    drawTag(ctx, '② 鲁棒蛋筒', 74, 222, { size: 12, color: C.goldBright, align: 'left', alpha: w2U });
+    drawMathSafe(ctx, '$\\|x_k\\|_2 \\le t_k$', 74, 244, {
+      size: 11.0, color: C.text, align: 'left', alpha: w2U * 0.94
+    });
 
-      // Piece 3 (Right): Crimson ReLU Hinge Ramp
-      if (piece3In > 0.01) {
-        ctx.save();
-        ctx.globalAlpha *= piece3In * rawFade;
-        ctx.translate(cx + sepX, cy);
-        ctx.fillStyle = 'rgba(239,83,80,0.16)';
-        ctx.strokeStyle = C.crimsonBright;
-        ctx.lineWidth = 1.9;
-        ctx.beginPath();
-        ctx.moveTo(-20, 18);
-        ctx.lineTo(-2, 18);
-        ctx.lineTo(20, -16);
-        ctx.stroke();
-        ctx.restore();
-      }
+    // Wall ③: 切尾记账
+    if (w3U > 0.01) {
+      drawMiniWallGlyph(ctx, 'hinge', 56, 300, w3U);
+      drawTag(ctx, '③ 切尾记账', 74, 290, { size: 12, color: C.crimsonBright, align: 'left', alpha: w3U });
+      drawMathSafe(ctx, '$z_{k,s} \\ge (L_{k,s} - \\eta_k)^+,\\; z \\ge 0$', 74, 312, {
+        size: 10.4, color: C.text, align: 'left', alpha: w3U * 0.94
+      });
     }
 
-    // 2. Final Razor-Sharp Multi-Colored Feasible Silhouette (ONE crisp non-overlapping contour!)
-    if (contourU > 0.01) {
-      var sc = lerp(0.86, 1.0, contourU);
-      var pulse = 0.88 + 0.12 * Math.sin(t * 4.0);
+    // -------------------------------------------------------------------------
+    // CENTER HERO: 1:1 Geometry Mapping:
+    //   ① = BOTH left & right vertical amber margin walls
+    //   ② = The glowing curved golden-emerald convex bowl / cone shell itself
+    //   ③ = The crimson horizontal floor plane at the base
+    // -------------------------------------------------------------------------
+    var bowlCx = 424;
+    var bowlBotY = 304;
+    var bowlHalfW = 92;
+    var bowlH = 128;
+    var bowlRimY = bowlBotY - bowlH; // 176
+
+    function bowlYAt(u) {
+      return bowlBotY - bowlH * u * u;
+    }
+
+    // ① BOTH Symmetric Vertical Amber Margin Walls (押金 ≤ 30% 左右红线墙)
+    if (w1U > 0.01) {
+      var lxWall = lerp(bowlCx - bowlHalfW - 34, bowlCx - bowlHalfW - 10, w1U);
+      var rxWall = lerp(bowlCx + bowlHalfW + 34, bowlCx + bowlHalfW + 10, w1U);
       ctx.save();
-      ctx.translate(cx, cy);
-      ctx.scale(sc, sc);
-      ctx.globalAlpha *= contourU;
-
-      drawGlowAura(ctx, 0, 0, 44, C.gold, 0.24 * pulse);
-
-      // Clean translucent interior fill (single polygon with curved SOCP right edge)
-      ctx.fillStyle = 'rgba(247,183,49,0.13)';
+      ctx.globalAlpha *= w1U;
+      ctx.strokeStyle = C.amber;
+      ctx.lineWidth = 2.4;
+      setDashSafe(ctx, [5, 4]);
       ctx.beginPath();
-      ctx.moveTo(-28, 22);       // bottom-left
-      ctx.lineTo(24, 22);        // bottom-right (crimson hinge floor)
-      ctx.quadraticCurveTo(36, 0, 12, -22); // curved golden SOCP arc
-      ctx.lineTo(-6, -22);       // top flat edge
-      ctx.lineTo(-28, -2);       // amber diagonal 30% margin cut
+      ctx.moveTo(lxWall, bowlRimY - 12);
+      ctx.lineTo(lxWall, bowlBotY + 12);
+      ctx.moveTo(rxWall, bowlRimY - 12);
+      ctx.lineTo(rxWall, bowlBotY + 12);
+      ctx.stroke();
+      setDashSafe(ctx, []);
+      drawTag(ctx, '①', lxWall, bowlRimY - 22, { size: 10.8, color: C.amberBright });
+      drawTag(ctx, '①', rxWall, bowlRimY - 22, { size: 10.8, color: C.amberBright });
+      ctx.restore();
+    }
+
+    // ③ Bottom Crimson Horizontal Floor Plane (切尾记账 z >= 0)
+    if (w3U > 0.01) {
+      var byWall = lerp(bowlBotY + 40, bowlBotY + 16, w3U);
+      ctx.save();
+      ctx.globalAlpha *= w3U;
+      ctx.strokeStyle = C.crimson;
+      ctx.lineWidth = 2.3;
+      setDashSafe(ctx, [5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(bowlCx - bowlHalfW - 14, byWall);
+      ctx.lineTo(bowlCx + bowlHalfW + 14, byWall);
+      ctx.stroke();
+      setDashSafe(ctx, []);
+      drawTag(ctx, '③', bowlCx + bowlHalfW + 24, byWall, { size: 10.8, color: C.crimsonBright });
+      ctx.restore();
+    }
+
+    // ② Smooth Luminous Convex Bowl / SOCP Cone Shell itself!
+    if (bowlU > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= bowlU;
+
+      // Soft translucent bowl interior fill (golden-emerald SOCP cone interior)
+      var bowlGrad = typeof ctx.createLinearGradient === 'function'
+        ? ctx.createLinearGradient(bowlCx, bowlRimY, bowlCx, bowlBotY)
+        : 'rgba(247,183,49,0.14)';
+      if (typeof bowlGrad !== 'string') {
+        bowlGrad.addColorStop(0, 'rgba(56,189,248,0.06)');
+        bowlGrad.addColorStop(0.55, 'rgba(38,166,154,0.14)');
+        bowlGrad.addColorStop(1, 'rgba(247,183,49,0.24)');
+      }
+      ctx.fillStyle = bowlGrad;
+      ctx.beginPath();
+      for (var bi = -24; bi <= 24; bi++) {
+        var bu = bi / 24;
+        var bx = bowlCx + bu * bowlHalfW;
+        var by = bowlYAt(bu);
+        if (bi === -24) ctx.moveTo(bx, by);
+        else ctx.lineTo(bx, by);
+      }
       ctx.closePath();
       ctx.fill();
 
-      // Segment A (Amber): Slanted 30% Margin Cut + Left Edge
-      ctx.strokeStyle = C.amberBright;
-      ctx.lineWidth = 2.6;
+      // Subtle conical horizontal cross-section ring (visually linking to ② 鲁棒蛋筒!)
+      var midBowlY = bowlYAt(0.62);
+      ctx.strokeStyle = 'rgba(247,183,49,0.36)';
+      ctx.lineWidth = 1.2;
+      setDashSafe(ctx, [3, 3]);
+      ctx.beginPath();
+      drawEllipseSafe(ctx, bowlCx, midBowlY, bowlHalfW * 0.62, 6.5, 0, Math.PI * 2);
+      ctx.stroke();
+      setDashSafe(ctx, []);
+
+      // Outer glowing bowl curve
+      ctx.strokeStyle = 'rgba(247,183,49,0.28)';
+      ctx.lineWidth = 7.0;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(-28, 22);
-      ctx.lineTo(-28, -2);
-      ctx.lineTo(-6, -22);
+      for (var bi2 = -24; bi2 <= 24; bi2++) {
+        var bu2 = bi2 / 24;
+        var bx2 = bowlCx + bu2 * bowlHalfW;
+        var by2 = bowlYAt(bu2);
+        if (bi2 === -24) ctx.moveTo(bx2, by2);
+        else ctx.lineTo(bx2, by2);
+      }
       ctx.stroke();
 
-      // Segment B (Gold): Curved SOCP Cone Arc Boundary
+      // Crisp inner golden-emerald convex shell curve
       ctx.strokeStyle = C.goldBright;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.moveTo(-6, -22);
-      ctx.lineTo(12, -22);
-      ctx.quadraticCurveTo(36, 0, 24, 22);
+      ctx.lineWidth = 2.4;
       ctx.stroke();
 
-      // Segment C (Crimson): Hinge Non-Negativity Floor + Corner Node
-      ctx.strokeStyle = C.crimsonBright;
-      ctx.lineWidth = 2.6;
+      // Top rim ellipse accent for 3D cone/bowl depth
+      ctx.strokeStyle = 'rgba(253,230,138,0.40)';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(-28, 22);
-      ctx.lineTo(24, 22);
+      drawEllipseSafe(ctx, bowlCx, bowlRimY, bowlHalfW, 10, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Glowing feasible optimum star vertex inside contour
-      ctx.fillStyle = C.ivory;
-      ctx.beginPath();
-      ctx.arc(-8, 4, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-      drawGlowAura(ctx, -8, 4, 12, C.emeraldBright, 0.72);
+      drawTag(ctx, '合法凸碗', bowlCx, bowlRimY - 22, { size: 11.5, color: C.emeraldBright });
 
-      // Brief impact flash when the 3 pieces snap into the clean silhouette
-      var lockFlashU = seg(p, 0.85, 0.91);
-      if (lockFlashU > 0.01 && lockFlashU < 0.99 && typeof root.drawImpactFlash === 'function') {
-        root.drawImpactFlash(ctx, 0, 0, 34, lockFlashU, { color: C.goldBright, sparks: 6 });
-      }
-
-      ctx.restore();
-    }
-
-    ctx.restore();
-  }
-
-  function drawSparseMatrixWithLaser(ctx, x, y, w, h, appearU, scanU, alpha) {
-    if (appearU <= 0.01 || alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= appearU * alpha;
-
-    ctx.fillStyle = 'rgba(15,23,42,0.56)';
-    ctx.fillRect(x, y, w, h);
-
-    var coreW = w * 0.34;
-    var coreH = h * 0.32;
-    var zW = w - coreW;
-    var zH = h - coreH;
-    var halfZW = zW * 0.5;
-    var halfZH = zH * 0.5;
-
-    ctx.fillStyle = 'rgba(56,189,248,0.24)';
-    ctx.fillRect(x + 2, y + 2, coreW - 3, coreH * 0.42);
-    ctx.fillStyle = 'rgba(251,146,60,0.38)';
-    ctx.fillRect(x + 2, y + coreH * 0.46, coreW * 0.58, coreH * 0.22);
-    ctx.fillStyle = 'rgba(247,183,49,0.46)';
-    ctx.fillRect(x + 2, y + coreH * 0.72, coreW - 3, coreH * 0.24);
-
-    for (var i = 0; i < MINI_STRIPS.length; i++) {
-      var ry = y + coreH + (i / MINI_STRIPS.length) * zH;
-      var rh = zH / MINI_STRIPS.length - 0.8;
-      ctx.fillStyle = 'rgba(56,189,248,' + (MINI_STRIPS[i] * 0.65).toFixed(2) + ')';
-      ctx.fillRect(x + 3, ry, coreW * 0.28, rh);
-      if (i >= MINI_STRIPS.length / 2) {
-        ctx.fillStyle = 'rgba(192,132,252,' + (MINI_STRIPS[i] * 0.62).toFixed(2) + ')';
-        ctx.fillRect(x + 3 + coreW * 0.32, ry, coreW * 0.28, rh);
-      }
-    }
-
-    var seg1Bright = clamp01(scanU * 2.2);
-    var seg2Bright = clamp01((scanU - 0.42) * 2.2);
-
-    ctx.strokeStyle = seg1Bright > 0.15 ? C.emeraldBright : 'rgba(38,166,154,0.65)';
-    ctx.lineWidth = 2.0 + 1.0 * seg1Bright;
-    ctx.beginPath();
-    ctx.moveTo(x + coreW + 2, y + coreH + 2);
-    ctx.lineTo(x + coreW + halfZW - 2, y + coreH + halfZH - 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = seg2Bright > 0.15 ? C.goldBright : 'rgba(38,166,154,0.65)';
-    ctx.lineWidth = 2.0 + 1.0 * seg2Bright;
-    ctx.beginPath();
-    ctx.moveTo(x + coreW + halfZW + 2, y + coreH + halfZH + 2);
-    ctx.lineTo(x + w - 3, y + h - 3);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(148,163,184,0.22)';
-    ctx.lineWidth = 0.85;
-    ctx.beginPath();
-    ctx.moveTo(x + coreW, y + 2);
-    ctx.lineTo(x + coreW, y + h - 2);
-    ctx.moveTo(x + 2, y + coreH);
-    ctx.lineTo(x + w - 2, y + coreH);
-    ctx.stroke();
-
-    if (scanU > 0.01 && scanU < 0.995) {
-      var lx = lerp(x + 12, x + w - 8, scanU);
-      var ly = lerp(y + 12, y + h - 8, scanU);
-      var barHalf = 22;
-      var bx1 = Math.max(x + 2, lx - barHalf);
-      var by1 = Math.min(y + h - 2, ly + barHalf);
-      var bx2 = Math.min(x + w - 2, lx + barHalf);
-      var by2 = Math.max(y + 2, ly - barHalf);
-
-      drawGlowAura(ctx, lx, ly, 26, C.goldBright, 0.72);
-      ctx.strokeStyle = 'rgba(247,183,49,0.34)';
-      ctx.lineWidth = 8.0;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(bx1, by1);
-      ctx.lineTo(bx2, by2);
-      ctx.stroke();
-
-      ctx.strokeStyle = C.ivory;
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      ctx.moveTo(bx1, by1);
-      ctx.lineTo(bx2, by2);
-      ctx.stroke();
-    }
-
-    var lip = 7;
-    ctx.strokeStyle = C.ivory;
-    ctx.lineWidth = 2.0;
-    ctx.beginPath();
-    ctx.moveTo(x + lip, y);
-    ctx.lineTo(x, y);
-    ctx.lineTo(x, y + h);
-    ctx.lineTo(x + lip, y + h);
-    ctx.moveTo(x + w - lip, y);
-    ctx.lineTo(x + w, y);
-    ctx.lineTo(x + w, y + h);
-    ctx.lineTo(x + w - lip, y + h);
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
-  function drawBeat3Pipeline(ctx, p, t, slots, railY) {
-    var b3 = seg(p, 0.67, 1.00);
-    if (b3 <= 0.005) return;
-
-    var appearU = easeOutCubic(seg(p, 0.67, 0.74));
-    var pourU = seg(p, 0.76, 0.89);
-    var laserU = easeInOutCubic(seg(p, 0.80, 0.93));
-    var ejectU = easeOutBack(seg(p, 0.86, 0.95));
-
-    ctx.save();
-
-    // 1. Minimal Left-Column Constraints + Tiny Distinct Micro-Glyphs
-    var cX = 78;
-    drawMathSafe(ctx, '$\\text{s.t.}$', 26, 186, { size: 12, color: C.goldBright, alpha: appearU });
-    ctx.strokeStyle = 'rgba(247,183,49,' + (0.45 * appearU).toFixed(2) + ')';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(42, 140);
-    ctx.lineTo(42, lerp(140, 232, appearU));
-    ctx.stroke();
-
-    var r1A = easeOutCubic(seg(p, 0.68, 0.75));
-    var r2A = easeOutCubic(seg(p, 0.72, 0.79));
-    var r3A = easeOutCubic(seg(p, 0.76, 0.83));
-
-    drawMiniConstraintGlyph(ctx, 'margin', 58, 152, r1A);
-    drawMathSafe(ctx, '$-0.12\\,x_k^{\\text{fut}} + \\frac{P_t}{S_t}\\,x_k^{\\text{put}} \\le 0.30$', cX, 152, {
-      size: 11.4, color: C.amberBright, align: 'left', alpha: r1A
-    });
-
-    drawMiniConstraintGlyph(ctx, 'cone', 58, 188, r2A);
-    drawMathSafe(ctx, '$\\|x_k\\|_2 \\le t_k$', cX, 188, {
-      size: 11.8, color: C.goldBright, align: 'left', alpha: r2A
-    });
-
-    drawMiniConstraintGlyph(ctx, 'hinge', 58, 222, r3A);
-    drawMathSafe(ctx, '$z_{k,s} \\ge (L_{k,s} - \\eta_k)^+$', cX, 222, {
-      size: 11.2, color: C.crimsonBright, align: 'left', alpha: r3A
-    });
-
-    // 2. Staggered 3-Piece Feasible Sculptor -> ONE Clean Multi-Colored Feasible Contour
-    drawStaggeredFeasibleSculptor(ctx, 182, 326, p, t, appearU);
-
-    // 3. Sparse 616 / 608 Matrix
-    var matX = 384;
-    var matY = 198;
-    var matW = 128;
-    var matH = 128;
-    var matCy = matY + matH * 0.5;
-
-    if (pourU > 0.01) {
-      var streams = [];
-      if (slots && slots.length === 4) {
-        for (var si2 = 0; si2 < 4; si2++) {
-          streams.push({
-            p0: { x: slots[si2].cx, y: railY + 18 },
-            p1: { x: slots[si2].cx, y: 146 },
-            p2: { x: matX + 24 + si2 * 24, y: 154 },
-            p3: { x: matX + 22 + si2 * 26, y: matY + 2 },
-            color: slots[si2].term.lineColor
-          });
-        }
-      }
-      streams.push({
-        p0: { x: 256, y: 186 },
-        p1: { x: 324, y: 186 },
-        p2: { x: 334, y: matCy - 24 },
-        p3: { x: matX - 2, y: matCy - 24 },
-        color: C.amber
-      });
-      streams.push({
-        p0: { x: 222, y: 326 },
-        p1: { x: 306, y: 326 },
-        p2: { x: 328, y: matCy + 20 },
-        p3: { x: matX - 2, y: matCy + 20 },
-        color: C.gold
-      });
-
-      for (var stIdx = 0; stIdx < streams.length; stIdx++) {
-        var sm = streams[stIdx];
-        ctx.save();
-        ctx.strokeStyle = sm.color;
-        ctx.globalAlpha = 0.24 * pourU;
-        ctx.lineWidth = 1.25;
+      // Explicit ② callout pointing directly onto the curved bowl/cone shell (strictly above output stream)!
+      if (w2U > 0.05) {
+        var shellPtX = bowlCx + bowlHalfW * 0.84;
+        var shellPtY = bowlYAt(0.84);
+        var tag2X = bowlCx + bowlHalfW + 30;
+        var tag2Y = shellPtY - 10;
+        ctx.strokeStyle = C.goldBright;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.moveTo(sm.p0.x, sm.p0.y);
-        ctx.bezierCurveTo(sm.p1.x, sm.p1.y, sm.p2.x, sm.p2.y, sm.p3.x, sm.p3.y);
+        ctx.moveTo(shellPtX + 2, shellPtY);
+        ctx.lineTo(tag2X - 10, tag2Y);
         ctx.stroke();
-
-        for (var pk = 0; pk < 4; pk++) {
-          var pu = (t * 0.95 + stIdx * 0.17 + pk * 0.25) % 1;
-          var ppt = evalCubicBezier(sm.p0, sm.p1, sm.p2, sm.p3, pu);
-          ctx.globalAlpha = Math.sin(pu * Math.PI) * 0.95 * pourU;
-          ctx.fillStyle = sm.color;
-          ctx.beginPath();
-          ctx.arc(ppt.x, ppt.y, 2.6, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = C.ivory;
-          ctx.beginPath();
-          ctx.arc(ppt.x, ppt.y, 1.2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
+        ctx.fillStyle = C.goldBright;
+        ctx.beginPath();
+        ctx.arc(shellPtX, shellPtY, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        drawTag(ctx, '②', tag2X, tag2Y, { size: 11, color: C.goldBright });
       }
+      ctx.restore();
     }
 
-    drawSparseMatrixWithLaser(ctx, matX, matY, matW, matH, appearU, laserU, 1.0);
+    // Glowing Marble Rolling Smoothly to Unique Global Bottom!
+    if (rollU > 0.005) {
+      // Damped harmonic roll settling cleanly at u = 0 by rollU = 0.85
+      var uCur = rollU >= 0.85 ? 0 : (-0.82 * Math.exp(-4.6 * rollU) * Math.cos(5.4 * rollU));
+      var mx = bowlCx + uCur * bowlHalfW;
+      var my = bowlYAt(uCur) - 8;
 
-    drawTag(ctx, '616', matX + matW * 0.5, matY - 14, {
-      size: 11.5, color: C.fut, mono: true, alpha: appearU
-    });
-    drawTag(ctx, '608', matX + matW * 0.5, matY + matH + 15, {
-      size: 11.5, color: C.emeraldBright, mono: true, alpha: appearU
-    });
-
-    // 4. Eject Glowing x_t^{raw} Orb Out the Right Edge!
-    var outA = clamp01(ejectU);
-    if (outA > 0.01) {
-      var startOrbX = matX + matW + 8;
-      var endOrbX = 648;
-      var orbX = lerp(startOrbX, endOrbX, clamp01(ejectU));
-      var orbY = matCy;
-      var orbR = 26 * lerp(0.55, 1.0, outA);
-
+      // Glowing roll trail along bowl interior
       ctx.save();
-      var beamG = typeof ctx.createLinearGradient === 'function'
-        ? ctx.createLinearGradient(startOrbX, orbY, orbX, orbY)
-        : C.emeraldBright;
-      if (typeof beamG !== 'string') {
-        beamG.addColorStop(0, 'rgba(94,234,212,0.12)');
-        beamG.addColorStop(1, 'rgba(94,234,212,0.85)');
-      }
-      ctx.strokeStyle = beamG;
-      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = C.goldBright;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.moveTo(startOrbX, orbY);
-      ctx.lineTo(orbX - orbR + 2, orbY);
+      var trailSteps = 16;
+      for (var ts = 0; ts <= trailSteps; ts++) {
+        var su = Math.max(0, rollU - (1 - ts / trailSteps) * 0.22);
+        var tu = su >= 0.85 ? 0 : (-0.82 * Math.exp(-4.6 * su) * Math.cos(5.4 * su));
+        var tx = bowlCx + tu * bowlHalfW;
+        var ty = bowlYAt(tu) - 8;
+        if (ts === 0) ctx.moveTo(tx, ty);
+        else ctx.lineTo(tx, ty);
+      }
       ctx.stroke();
       ctx.restore();
 
-      var ejectFlashU = seg(p, 0.87, 0.96);
+      // Lock flash when marble settles at unique global bottom
+      if (lockFlashU > 0.01 && lockFlashU < 0.99 && typeof root.drawImpactFlash === 'function') {
+        root.drawImpactFlash(ctx, bowlCx, bowlBotY - 8, 44, lockFlashU, { color: C.goldBright, sparks: 8 });
+      }
+
+      // Luminous rolling marble
+      drawGlowAura(ctx, mx, my, 22, C.goldBright, 0.58);
+      ctx.fillStyle = C.ivory;
+      ctx.strokeStyle = C.gold;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(mx, my, 8.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (rollU >= 0.72) {
+        var botA = clamp01((rollU - 0.72) / 0.16);
+        drawTag(ctx, '唯一谷底', bowlCx, bowlBotY + 38, { size: 11, color: C.goldBright, alpha: botA });
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // RIGHT OUTPUT: Spits Out Today's Clean Order Orb x_t^{raw}
+    // -------------------------------------------------------------------------
+    var outA = clamp01(outU);
+    if (outA > 0.01) {
+      var orbX = 640;
+      var orbY = 238;
+      var orbR = 28 * lerp(0.55, 1.0, outA);
+
+      // Curved luminous ejection stream from unique bottom -> x_t^{raw} orb
+      ctx.save();
+      var p0 = { x: bowlCx + 10, y: bowlBotY - 8 };
+      var p1 = { x: 540, y: bowlBotY - 8 };
+      var p2 = { x: 556, y: orbY };
+      var p3 = { x: orbX - orbR - 4, y: orbY };
+
+      ctx.strokeStyle = 'rgba(94,234,212,0.34)';
+      ctx.lineWidth = 6.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(p0.x, p0.y);
+      ctx.bezierCurveTo(p1.x, p1.y, p2.x, p2.y, p3.x, p3.y);
+      ctx.stroke();
+
+      ctx.strokeStyle = C.emeraldBright;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      drawArrow(ctx, p3.x - 10, orbY, p3.x + 2, orbY, C.emeraldBright, 2.2, 7.5);
+      ctx.restore();
+
+      var ejectFlashU = seg(p, 0.88, 0.96);
       if (ejectFlashU > 0.01 && ejectFlashU < 0.99 && typeof root.drawImpactFlash === 'function') {
         root.drawImpactFlash(ctx, orbX, orbY, 44, ejectFlashU, { color: C.emeraldBright, sparks: 8 });
       }
 
-      drawGlowAura(ctx, orbX, orbY, orbR * 2.2, C.emerald, 0.48 * outA);
-      drawGlowAura(ctx, orbX, orbY, orbR * 1.3, C.gold, 0.28 * outA);
+      drawGlowAura(ctx, orbX, orbY, orbR * 2.1, C.emerald, 0.48 * outA);
+      drawGlowAura(ctx, orbX, orbY, orbR * 1.25, C.gold, 0.25 * outA);
 
       ctx.save();
       ctx.globalAlpha *= outA;
       ctx.fillStyle = 'rgba(15,23,42,0.92)';
       ctx.strokeStyle = C.emeraldBright;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.3;
       ctx.beginPath();
       ctx.arc(orbX, orbY, orbR, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
 
-      drawMathSafe(ctx, '$x_t^{\\text{raw}}$', orbX, orbY, {
-        size: 14.5, color: C.ivory, alpha: outA
+      drawMathSafe(ctx, '$x_t^{\\text{raw}}$', orbX, orbY, { size: 15, color: C.ivory, align: 'center', alpha: outA });
+      drawTag(ctx, '今日建议仓位', orbX, orbY + 42, { size: 11, color: C.emeraldBright, align: 'center', alpha: outA });
+    }
+
+    // -------------------------------------------------------------------------
+    // SUBTLE BOTTOM ENGINE BADGE (NO alien striped matrix, NO bordered box!)
+    // -------------------------------------------------------------------------
+    var footA = easeOutCubic(seg(p, 0.82, 0.90));
+    if (footA > 0.01) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148,163,184,' + (0.18 * footA).toFixed(2) + ')';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(154, 384);
+      ctx.lineTo(566, 384);
+      ctx.stroke();
+      ctx.restore();
+
+      drawTag(ctx, '616 变量 · 608 规则 · 毫秒出唯一解 ✓', WORLD_W * 0.5, 404, {
+        size: 11.5, color: C.goldBright, align: 'center', alpha: footA * 0.92
       });
     }
 
@@ -1369,19 +1207,14 @@
     return root.createStudioStage(el, {
       title: '完整两期 DRO-CVaR 目标函数总装配',
       height: WORLD_H,
-      duration: 12.5,
+      duration: 24.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
         if (st && typeof st.setSubtitle === 'function') {
-          if (p < 0.40) {
-            st.setSubtitle('四大物理组件逐一飞落至色标下划线，磁吸拼装唯一两期主目标（$\\text{CVaR}_5/\\text{CVaR}_{10}$、$L_1$ 换手、$T-5$ 展期与 $\\rho$ 二阶锥）。');
-          } else if (p < 0.68) {
-            st.setSubtitle('顶部图标收起、焦点落于力平衡弹簧：锯齿摩擦钳咬住 $x_t$ 弹珠，危机尾部张力破阈瞬间崩开钳口并炸出一次性冲击波！');
-          } else {
-            st.setSubtitle('多面体、二阶锥与折线斜坡依次拼合收成清晰可行域轮廓，目标与约束化成粒子灌入 $616 \\times 608$ 稀疏矩阵，激光扫过即弹出 $x_t^{\\text{raw}}$！');
-          }
+          st.setSubtitle(getSubtitle(p));
         }
 
         // Uniform zoom = 1.0 fit inside viewport (zero pan clipping)
@@ -1393,23 +1226,24 @@
         ctx.translate(ox, oy);
         ctx.scale(sc, sc);
 
-        // Deterministic micro camera shake right at Beat 2 jaw-shatter peak (p = 0.532..0.595)
+        // Deterministic micro camera shake right at Act 2 Crisis handbrake shatter peak
         var shatterShakeU = seg(p, 0.532, 0.595);
         var shakeImpulse = (shatterShakeU > 0 && shatterShakeU < 1) ? Math.sin(shatterShakeU * Math.PI) : 0;
         var shakeHandle = (shakeImpulse > 0.01 && typeof root.applyImpactShake === 'function')
-          ? root.applyImpactShake(ctx, shakeImpulse, t, { maxAmp: 3.8, freq: 48 })
+          ? root.applyImpactShake(ctx, shakeImpulse, t, { maxAmp: 3.6, freq: 46 })
           : null;
 
         // =====================================================================
-        // 1. MASTER EQUATION RAIL (Ascends from y=282 -> y=68 once icons dock!)
+        // MASTER OBJECTIVE RAIL (Starts at y=306 in Act 1 -> Glides up to y=52!)
         // =====================================================================
-        var ascendU = easeInOutCubic(seg(p, 0.38, 0.46));
-        var railY = lerp(282, 68, ascendU);
-        var layout = computeRailLayout(ctx, railY);
+        var ascendU = easeInOutCubic(seg(p, 0.36, 0.42));
+        var railY = lerp(306, 52, ascendU);
+        var layout = computeMasterRailLayout(ctx, railY);
 
-        var focusY = p < 0.40 ? 196 : (p < 0.68 ? 268 : 262);
-        drawGlowAura(ctx, WORLD_W * 0.5, focusY, 270, C.gold, 0.045);
+        var focusY = p < 0.38 ? 200 : (p < 0.68 ? 245 : 250);
+        drawGlowAura(ctx, WORLD_W * 0.5, focusY, 270, C.gold, 0.042);
 
+        // Subtle horizontal guide rail under master equation
         ctx.save();
         var railGrad = typeof ctx.createLinearGradient === 'function'
           ? ctx.createLinearGradient(24, railY, WORLD_W - 24, railY)
@@ -1423,121 +1257,73 @@
         ctx.strokeStyle = railGrad;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(24, railY + 18);
-        ctx.lineTo(WORLD_W - 24, railY + 18);
+        ctx.moveTo(24, railY + 17);
+        ctx.lineTo(WORLD_W - 24, railY + 17);
         ctx.stroke();
         ctx.restore();
 
-        var eqDim = p < 0.40 ? 1.0 : (p < 0.68 ? lerp(1.0, 0.80, ascendU) : 0.88);
+        var eqDim = p < 0.38 ? 1.0 : 0.80;
 
         drawMathSafe(ctx, '$\\min$', layout.minCx, railY, {
           size: layout.sz + 0.6,
           color: C.ivory,
-          alpha: eqDim * lerp(0.55, 1.0, easeOutCubic(seg(p, 0.04, 0.14)))
+          align: 'center',
+          alpha: eqDim * lerp(0.45, 1.0, easeOutCubic(seg(p, 0.02, 0.09)))
         });
-
-        // =====================================================================
-        // 2. FLYING PHYSICAL ICONS -> DOCK STRICTLY ABOVE RAIL -> UNDERLINE FLARE
-        // =====================================================================
-        var dockFadeOut = 1 - easeInOutCubic(seg(p, 0.38, 0.44));
 
         for (var i = 0; i < layout.slots.length; i++) {
           var sl = layout.slots[i];
-          var ic = sl.icon;
-          var flyU = seg(p, ic.t0, ic.t1);
-          var easeFly = easeInOutCubic(flyU);
+          var b = sl.bill;
+          var litU = seg(p, b.t1 - 0.02, b.t1 + 0.03);
 
-          // Landing point sits strictly ABOVE the equation text (railY - 40),
-          // so flying icons NEVER collide with CVaR_5 or alpha*c at any p!
-          var p0 = { x: ic.x, y: ic.y };
-          var p3 = { x: sl.cx, y: railY - 40 };
-          var midY = lerp(p0.y, p3.y, 0.50);
-          var p1 = { x: ic.x, y: midY };
-          var p2 = { x: sl.cx, y: midY };
-
-          if (flyU > 0.01 && flyU < 1.0) {
+          if (litU <= 0.01) {
+            // Subtle dashed waiting underline slot
             ctx.save();
-            ctx.strokeStyle = ic.color;
-            ctx.globalAlpha = 0.28 * Math.sin(flyU * Math.PI);
-            ctx.lineWidth = 5.5;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            var tStart = Math.max(0, easeFly - 0.36);
-            for (var s1 = 0; s1 <= 12; s1++) {
-              var pt1 = evalCubicBezier(p0, p1, p2, p3, lerp(tStart, easeFly, s1 / 12));
-              if (s1 === 0) ctx.moveTo(pt1.x, pt1.y);
-              else ctx.lineTo(pt1.x, pt1.y);
-            }
-            ctx.stroke();
-
-            ctx.strokeStyle = ic.bright;
-            ctx.globalAlpha = 0.90;
-            ctx.lineWidth = 1.7;
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          if (dockFadeOut > 0.01) {
-            var curPt = flyU <= 0 ? p0 : (flyU >= 1 ? p3 : evalCubicBezier(p0, p1, p2, p3, easeFly));
-            var iconScale = flyU < 1 ? lerp(1.10, 0.44, easeFly) : 0.44;
-            var iconAlpha = flyU < 1 ? 1.0 : lerp(0.88, 0.0, seg(p, ic.t1, ic.t1 + 0.045)) * dockFadeOut;
-            var floatY = flyU <= 0 ? Math.sin(t * 2.4 + i * 1.1) * 2.8 : 0;
-            var boost = flyU > 0 && flyU < 1 ? 1.0 : 0.2;
-            if (iconAlpha > 0.01) {
-              drawApparatusById(ctx, ic.id, curPt.x, curPt.y + floatY, iconScale, t, boost, iconAlpha);
-            }
-          }
-
-          // Horizontal underline flare strictly BELOW the formula (y = railY + 18) -> zero text cover!
-          var flareAge = seg(p, ic.t1 - 0.005, ic.t1 + 0.065);
-          if (flareAge > 0 && flareAge < 1) {
-            drawUnderlineFlare(ctx, sl.cx, railY + 18, lerp(12, sl.w * 0.48, easeOutCubic(flareAge)), ic.bright, Math.sin(flareAge * Math.PI));
-          }
-
-          // Equation term appears cleanly right after icon docks above it
-          var termIn = seg(p, ic.t1, ic.t1 + 0.04);
-          if (termIn <= 0.01) {
-            ctx.save();
-            ctx.strokeStyle = sl.term.lineColor;
-            ctx.globalAlpha = 0.30;
-            ctx.lineWidth = 1.3;
+            ctx.strokeStyle = b.color;
+            ctx.globalAlpha = 0.28;
+            ctx.lineWidth = 1.2;
             setDashSafe(ctx, [3, 3]);
             ctx.beginPath();
-            ctx.moveTo(sl.xL + 4, railY + 18);
-            ctx.lineTo(sl.xR - 4, railY + 18);
+            ctx.moveTo(sl.xL + 4, railY + 17);
+            ctx.lineTo(sl.xR - 4, railY + 17);
             ctx.stroke();
             setDashSafe(ctx, []);
             ctx.restore();
           } else {
-            var termEase = easeOutBack(termIn);
-            var termA = clamp01(termIn * 1.5) * eqDim;
-            var popY = (1 - clamp01(termEase)) * 8;
-
-            drawGlowAura(ctx, sl.cx, railY, sl.w * 0.46, sl.term.lineColor, 0.11 * termA);
-            drawMathSafe(ctx, sl.term.expr, sl.cx, railY + popY, {
+            var termA = clamp01(litU * 1.4) * eqDim;
+            drawGlowAura(ctx, sl.cx, railY, sl.w * 0.45, b.color, 0.10 * termA);
+            drawMathSafe(ctx, b.expr, sl.cx, railY, {
               size: layout.sz,
-              color: sl.term.color,
+              color: b.bright,
+              align: 'center',
               alpha: termA
             });
 
             ctx.save();
-            ctx.strokeStyle = sl.term.lineColor;
+            ctx.strokeStyle = b.color;
             ctx.globalAlpha = 0.88 * termA;
-            ctx.lineWidth = 2.2;
+            ctx.lineWidth = 2.1;
             ctx.beginPath();
-            ctx.moveTo(sl.xL + 2, railY + 18);
-            ctx.lineTo(sl.xR - 2, railY + 18);
+            ctx.moveTo(sl.xL + 2, railY + 17);
+            ctx.lineTo(sl.xR - 2, railY + 17);
             ctx.stroke();
             ctx.restore();
+
+            // Sleek horizontal underline flare strictly on y = railY + 17 at snap moment
+            var flareAge = seg(p, b.t1 - 0.01, b.t1 + 0.045);
+            if (flareAge > 0 && flareAge < 1) {
+              drawUnderlineFlare(ctx, sl.cx, railY + 17, lerp(10, sl.w * 0.46, easeOutCubic(flareAge)), b.bright, Math.sin(flareAge * Math.PI));
+            }
           }
 
           if (i < layout.plusXs.length) {
-            var nextIc = layout.slots[i + 1].icon;
-            var plusA = easeOutCubic(seg(p, nextIc.t1, nextIc.t1 + 0.035)) * eqDim;
+            var nextBill = layout.slots[i + 1].bill;
+            var plusA = easeOutCubic(seg(p, nextBill.t1 - 0.02, nextBill.t1 + 0.02)) * eqDim;
             if (plusA > 0.02) {
               drawMathSafe(ctx, '$+$', layout.plusXs[i], railY, {
                 size: layout.sz,
                 color: C.slate,
+                align: 'center',
                 alpha: plusA
               });
             }
@@ -1545,20 +1331,25 @@
         }
 
         // =====================================================================
-        // 3. BEAT 2: SPRING + CLAMPING JAWS BREAKOUT
+        // ACT 1: 4 BILL BLOCKS DROP ONE BY ONE
         // =====================================================================
-        var beat2In = easeOutCubic(seg(p, 0.39, 0.46));
-        var beat2Out = 1 - easeInOutCubic(seg(p, 0.64, 0.70));
-        drawSpringAndFrictionMachine(ctx, p, t, beat2In * beat2Out, layout.slots, railY);
+        var act1Out = 1 - easeInOutCubic(seg(p, 0.35, 0.40));
+        drawAct1FourBills(ctx, p, t, layout, act1Out);
 
         // =====================================================================
-        // 4. BEAT 3: STAGGERED SCULPTOR -> CLEAN CONTOUR -> 616/608 -> x_t^{raw}
+        // ACT 2: CALM HANDBRAKE LOCK vs CRISIS HANDBRAKE SHATTER
         // =====================================================================
-        drawBeat3Pipeline(ctx, p, t, layout.slots, railY);
+        var act2In = easeOutCubic(seg(p, 0.38, 0.43));
+        var act2Out = 1 - easeInOutCubic(seg(p, 0.60, 0.64));
+        drawAct2HandbrakeContrast(ctx, p, t, act2In * act2Out);
+
+        // =====================================================================
+        // ACT 3: 3 RED-LINE WALLS CARVE SMOOTH CONVEX BOWL -> MARBLE -> x_t^{raw}
+        // =====================================================================
+        drawAct3ThreeWallsAndBowl(ctx, p, t);
 
         if (shakeHandle) shakeHandle.restore(ctx);
 
-        // Subtle crimson vignette pulse right at jaw-shatter breakout peak
         if (shakeImpulse > 0.01 && typeof root.drawVignettePulse === 'function') {
           root.drawVignettePulse(ctx, WORLD_W, WORLD_H, shakeImpulse * 0.85, C.crimson);
         }

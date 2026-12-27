@@ -1,19 +1,24 @@
 /**
- * Scene 34 (#w-wasserstein-socp): 搬土距离与蛋筒
- * Pure 3Blue1Brown Text-to-Motion Cinema Overhaul (zoom = 1.0, ZERO text boxes)
+ * Scene 34 (#w-wasserstein-socp): 静摩擦圆盘与二阶锥蛋筒
+ * Section 3.3 Part 2 — 32s (2x Length) 5-Act Deep-Dive 3Blue1Brown Masterclass
+ * (zoom = 1.0, ZERO PPT boxes, ZERO canvas title bar, clean KaTeX only)
  *
- * Beat 1 (0.00 -> 0.34): Sand blocks arc from blue P_hat into red-orange left tail Q, depleting
- *                        the vertical budget bar to rho = 0.05; that EXACT budget bar physically
- *                        rotates 90 deg to BECOME the circle's radius (visual duality!). Orbiting
- *                        gold delta casts a live orthogonal shadow onto blue x, flashing at delta || x.
- * Beat 2 (0.34 -> 0.65): The EXACT 2D plane + circle + rho = 0.05 radius smoothly tilt from 90 deg
- *                        to 26 deg isometric; the circle physically lofts upward ring-by-ring along
- *                        the rising t axis to weave the translucent 3D SOCP Ice-Cream Cone.
- * Beat 3 (0.65 -> 1.00): Cone wireframe dims to ~15% so ONLY the glowing gold V-slice stands out
- *                        against a dashed purple smooth x^2 parabola. As g grows from 0: the purple
- *                        ghost marble immediately slides off x^2, while the real marble jitters stuck
- *                        at the sharp V-tip until g pierces the rho = 0.05 rim with an expanding
- *                        shockwave, launching the real marble up the 3D cone wall!
+ * Act 1 (0.00 -> 0.22): 1D Anti-Example — Full-screen spotlight on smooth parabola y = (rho/2)x^2;
+ *                       horizontal tangent (slope = 0) lets calm g = 0.018 roll marble off zero,
+ *                       dropping red wear coins (micro-positions & basis bleed)
+ * Act 2 (0.22 -> 0.44): 1D Hero — Smooth parabola docks top-left via tweenTransform (alpha=0.16);
+ *                       center spotlights sharp golden V-tip y = rho|x| with slopes -0.05 / +0.05,
+ *                       opening static-friction fan [-0.05, +0.05] + rough-surface friction teeth;
+ *                       calm g = 0.018 < 0.05 jitters locked at x* = 0 vs crisis g = 0.072 > 0.05 catapults up right wall
+ * Act 3 (0.44 -> 0.68): 2D Lift — 1D interval [-0.05, +0.05] sweeps 360 deg into golden KKT disk ||g||_2 <= 0.05
+ *                       (with subtle Period-2 inner ring beta_cost2*rho = 0.04); slow-motion Pythagorean verification
+ *                       of calm (-0.0144, +0.0108) -> 0.0180 < 0.05 vs crisis (-0.0576, +0.0432) -> 0.0720 > 0.05
+ * Act 4 (0.68 -> 0.86): 3D Lift — Continuous 2D -> 3D camera tilt (elev: 90 deg -> 26 deg), rising t_1 >= 0 axis,
+ *                       linearization bridge rho*sqrt(x1^2+x2^2) => rho*t_1, layer-by-layer horizontal disk lofting
+ *                       at t_1 = 0.2, 0.4, 0.6, 0.8, 1.0 weaving the crystalline 3D Ice-Cream Cone
+ * Act 5 (0.86 -> 1.00): 3D Grand Unification — Golden vertical light blade slices cone (vertical slice = Act 2 V-tip),
+ *                       cyan horizontal disk lights up (horizontal section = Act 3 disk), crimson marble climbs outer
+ *                       wall to t_1 = ||x_t*||_2 -> SOCP interior-point millisecond global optimum
  *
  * Registers: window.SCENE_STUDIO['w-wasserstein-socp']
  */
@@ -24,20 +29,81 @@
 
   var C = {
     bg: '#0b0f19',
-    pillBg: 'rgba(11,15,25,0.82)',
+    backdrop: 'rgba(11,15,25,0.86)',
     grid: 'rgba(148,163,184,0.09)',
-    axis: 'rgba(148,163,184,0.46)',
+    axis: 'rgba(148,163,184,0.48)',
     gold: '#f7b731',
     blue: '#38bdf8',
+    cyan: '#22d3ee',
     purple: '#a78bfa',
     emerald: '#26a69a',
     red: '#ef5350',
     orange: '#fb923c',
-    cyan: '#22d3ee',
-    text: '#e2e8f0'
+    text: '#e2e8f0',
+    muted: '#94a3b8'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+
+  var SUBTITLES = [
+    {
+      p0: 0.00,
+      p1: 0.10,
+      text: '接续上一幕的 $+\\rho\\|x_t\\|_2$：为什么必须用一次范数，而不能用常见的平方惩罚 $y = \\frac{\\rho}{2}x^2$？先看一维光滑抛物线——它在原点 $x=0$ 处切线完全水平，斜率为 $0$。'
+    },
+    {
+      p0: 0.10,
+      p1: 0.22,
+      text: '正因原点毫无阻力，平静期哪怕只有 $g = 0.018$ 的微弱风力，紫色弹珠也会立刻顺坡滚离原点——机器天天持有微弱仓位，持续承受期货贴水与期权 Theta 磨损！'
+    },
+    {
+      p0: 0.22,
+      p1: 0.30,
+      text: '将失败的抛物线收至左上，换上一次范数尖角 $y = \\rho|x|$：左壁斜率 $-0.05$、右壁斜率 $+0.05$，在尖底撑开一片完整的「静摩擦扇区」$[-0.05, +0.05]$。'
+    },
+    {
+      p0: 0.30,
+      p1: 0.37,
+      text: '施加同样的平静拉力 $g = 0.018 < 0.05$：金色弹珠像粗糙桌面上的木块，在 V 字尖底微微颤动，却被静摩擦扇区死死锁在 $x^* = 0$ 纹丝不动！'
+    },
+    {
+      p0: 0.37,
+      p1: 0.44,
+      text: '直到危机狂风把拉力拉高到 $g = 0.072 > 0.05$，才瞬间冲破 $0.05$ 临界斜率，弹珠一跃冲出 V 尖、立刻启动对冲！'
+    },
+    {
+      p0: 0.44,
+      p1: 0.58,
+      text: '升维到二维 $(g_{\\text{fut}}, g_{\\text{put}})$：把一维线段 $[-0.05, +0.05]$ 旋转 $360°$，扫出金色 KKT 静摩擦圆盘 $\\|g\\|_2 \\le 0.05$。平静期 $g=(-0.0144,+0.0108)$ 经勾股定理算得模长 $0.0180 < 0.05$，稳稳关在圆内、逾八成交易日零对冲！'
+    },
+    {
+      p0: 0.58,
+      p1: 0.68,
+      text: '危机期梯度放大至 $g=(-0.0576,+0.0432)$，模长飙升至 $0.0720 > 0.05$，一举刺穿圆盘边界、瞬间激活期货空头与看跌期权联合防御（次期门控半径 $\\beta_{\\text{cost2}}\\rho = 0.04$）。'
+    },
+    {
+      p0: 0.68,
+      p1: 0.77,
+      text: '如何把带根号的非线性惩罚 $\\rho\\sqrt{x_1^2+x_2^2}$ 交给凸优化求解器？只需引入标量上界轴 $t_1 \\ge 0$，将目标线性化为 $\\rho t_1$，同时加上锥约束 $\\sqrt{x_{\\text{fut}}^2+x_{\\text{put}}^2} \\le t_1$！'
+    },
+    {
+      p0: 0.77,
+      p1: 0.86,
+      text: '随着高度 $t_1$ 从 $0.2$ 逐层升至 $1.0$，每一层都是半径等于 $t_1$ 的水平圆盘——层层托举，丝滑编织出一只尖端朝下的三维二阶锥「冰激凌蛋筒」！'
+    },
+    {
+      p0: 0.86,
+      p1: 1.01,
+      text: '三维大统一顿悟：金色光刃纵切蛋筒，剖面正是 Act 2 的 1D 尖角 V 字；青色水平横截面正是 Act 3 的 2D 静摩擦圆盘！危机红球沿外壁锁定 $t_1 = \\|x_t^*\\|_2$，SOCP 内点法毫秒级求得唯一全局最优。'
+    }
+  ];
+
+  function getSubtitle(p) {
+    for (var i = 0; i < SUBTITLES.length; i++) {
+      if (p >= SUBTITLES[i].p0 && p < SUBTITLES[i].p1) return SUBTITLES[i].text;
+    }
+    return SUBTITLES[SUBTITLES.length - 1].text;
+  }
 
   function clamp01(v) {
     return v < 0 ? 0 : (v > 1 ? 1 : v);
@@ -62,59 +128,83 @@
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   }
 
-  function drawMathBare(ctx, expr, x, y, opts) {
+  function drawMathClean(ctx, expr, x, y, opts) {
     var o = opts || {};
     var sz = o.size || 12;
+    var align = o.align || 'center';
+    var baseline = o.baseline || 'middle';
     ctx.save();
     if (typeof o.alpha === 'number') ctx.globalAlpha *= o.alpha;
-    if (o.softBackdrop) {
-      var wEst = sz * 2.2;
+
+    if (o.backdrop) {
+      var wEst = sz * 3.0;
+      var hEst = sz * 1.35;
       if (typeof root.measureMath === 'function') {
         var m = root.measureMath(ctx, expr, { size: sz });
-        if (m && typeof m.width === 'number') wEst = m.width;
+        if (m && typeof m.width === 'number') {
+          wEst = m.width;
+          hEst = Math.max(hEst, (m.ascent || sz * 0.8) + (m.descent || sz * 0.3));
+        }
       }
-      var padX = 4;
-      var padY = 2;
-      var align = o.align || 'center';
+      var padX = 5;
+      var padY = 3;
       var bx = align === 'left' ? x - padX : (align === 'right' ? x - wEst - padX : x - wEst * 0.5 - padX);
-      ctx.fillStyle = C.pillBg;
-      ctx.beginPath();
-      ctx.roundRect
-        ? ctx.roundRect(bx, y - sz * 0.65 - padY, wEst + padX * 2, sz * 1.3 + padY * 2, 4)
-        : ctx.rect(bx, y - sz * 0.65 - padY, wEst + padX * 2, sz * 1.3 + padY * 2);
-      ctx.fill();
+      var by = y - hEst * 0.5 - padY;
+      ctx.fillStyle = C.backdrop;
+      if (ctx.roundRect) {
+        ctx.beginPath();
+        ctx.roundRect(bx, by, wEst + padX * 2, hEst + padY * 2, 4);
+        ctx.fill();
+      } else {
+        ctx.fillRect(bx, by, wEst + padX * 2, hEst + padY * 2);
+      }
     }
+
     if (typeof root.drawMath === 'function') {
       root.drawMath(ctx, expr, x, y, {
         size: sz,
         color: o.color || C.text,
-        align: o.align || 'center',
-        baseline: o.baseline || 'middle',
+        align: align,
+        baseline: baseline,
         weight: o.weight || 'normal'
       });
     } else {
-      ctx.font = '700 ' + sz + 'px ' + SANS;
+      ctx.font = (o.weight || '700') + ' ' + sz + 'px ' + SANS;
       ctx.fillStyle = o.color || C.text;
-      ctx.textAlign = o.align || 'center';
-      ctx.textBaseline = o.baseline || 'middle';
+      ctx.textAlign = align;
+      ctx.textBaseline = baseline;
       ctx.fillText(String(expr).replace(/[$\\{}]/g, ''), x, y);
     }
     ctx.restore();
   }
 
-  function drawRoundRect(ctx, x, y, w, h, r) {
-    var rad = Math.min(r || 4, w * 0.5, h * 0.5);
-    ctx.beginPath();
-    ctx.moveTo(x + rad, y);
-    ctx.lineTo(x + w - rad, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-    ctx.lineTo(x + w, y + h - rad);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-    ctx.lineTo(x + rad, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-    ctx.lineTo(x, y + rad);
-    ctx.quadraticCurveTo(x, y, x + rad, y);
-    ctx.closePath();
+  function drawTextClean(ctx, text, x, y, opts) {
+    var o = opts || {};
+    var sz = o.size || 12;
+    var align = o.align || 'center';
+    var baseline = o.baseline || 'middle';
+    ctx.save();
+    if (typeof o.alpha === 'number') ctx.globalAlpha *= o.alpha;
+    ctx.font = (o.weight || '700') + ' ' + sz + 'px ' + SANS;
+    if (o.backdrop) {
+      var w = ctx.measureText(text).width;
+      var padX = 5;
+      var padY = 3;
+      var bx = align === 'left' ? x - padX : (align === 'right' ? x - w - padX : x - w * 0.5 - padX);
+      ctx.fillStyle = C.backdrop;
+      if (ctx.roundRect) {
+        ctx.beginPath();
+        ctx.roundRect(bx, y - sz * 0.65 - padY, w + padX * 2, sz * 1.3 + padY * 2, 4);
+        ctx.fill();
+      } else {
+        ctx.fillRect(bx, y - sz * 0.65 - padY, w + padX * 2, sz * 1.3 + padY * 2);
+      }
+    }
+    ctx.fillStyle = o.color || C.text;
+    ctx.textAlign = align;
+    ctx.textBaseline = baseline;
+    ctx.fillText(text, x, y);
+    ctx.restore();
   }
 
   function drawArrow(ctx, x1, y1, x2, y2, color, lw, headLen, dash) {
@@ -151,19 +241,19 @@
     ctx.save();
     var gs = glowStrength !== undefined ? glowStrength : 1;
     if (gs > 0.02) {
-      var halo = ctx.createRadialGradient(cx, cy, r * 0.15, cx, cy, r * 3.2);
+      var halo = ctx.createRadialGradient(cx, cy, r * 0.15, cx, cy, r * 3.1);
       halo.addColorStop(0, color);
       halo.addColorStop(1, 'rgba(11,15,25,0)');
-      ctx.globalAlpha = 0.48 * gs;
+      ctx.globalAlpha = 0.46 * gs;
       ctx.fillStyle = halo;
       ctx.beginPath();
-      ctx.arc(cx, cy, r * 3.2, 0, Math.PI * 2);
+      ctx.arc(cx, cy, r * 3.1, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
     var body = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.12, cx, cy, r);
     body.addColorStop(0, '#ffffff');
-    body.addColorStop(0.40, color);
+    body.addColorStop(0.42, color);
     body.addColorStop(1, '#0f172a');
     ctx.fillStyle = body;
     ctx.beginPath();
@@ -175,59 +265,25 @@
     ctx.restore();
   }
 
-  function drawSpark(ctx, cx, cy, r, color, alpha, rot) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(cx, cy);
-    ctx.rotate(rot || 0);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.9;
-    ctx.lineCap = 'round';
-    for (var i = 0; i < 8; i++) {
-      var a = (i * Math.PI) / 4;
-      var inner = i % 2 === 0 ? r * 0.32 : r * 0.52;
-      var outer = i % 2 === 0 ? r * 1.18 : r * 0.85;
+  function fireFlash(ctx, x, y, r, prog, color, sparks) {
+    if (prog <= 0.005 || prog >= 0.995) return;
+    if (typeof root.drawImpactFlash === 'function') {
+      root.drawImpactFlash(ctx, x, y, r, prog, { color: color, sparks: sparks || 10 });
+    } else {
+      var e = easeOutCubic(prog);
+      ctx.save();
+      ctx.globalAlpha = (1 - prog) * 0.88;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1.2, 3.4 * (1 - prog));
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
-      ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
+      ctx.arc(x, y, 4 + e * r * 1.2, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
     }
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(0, 0, Math.max(1.8, r * 0.22), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  function drawShockwave(ctx, cx, cy, progress, maxR, color) {
-    if (progress <= 0.005 || progress >= 1.0) return;
-    var e = easeOutCubic(progress);
-    var rad = 4 + e * maxR;
-    var a = (1 - progress) * 0.92;
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(1.2, 3.8 * (1 - progress));
-    ctx.beginPath();
-    ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Inner secondary wave
-    if (progress > 0.12) {
-      var e2 = easeOutCubic(seg(progress, 0.12, 1.0));
-      ctx.globalAlpha = (1 - progress) * 0.55;
-      ctx.strokeStyle = C.gold;
-      ctx.lineWidth = Math.max(1.0, 2.2 * (1 - progress));
-      ctx.beginPath();
-      ctx.arc(cx, cy, 2 + e2 * maxR * 0.72, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.restore();
   }
 
   /**
-   * Continuous 3D orthographic projector.
+   * True continuous 3D orthographic projector.
    * Reduces identically to 2D Cartesian when elev = PI/2, yaw = 0.
    */
   function makeProjector(originX, originY, scale, elev, yaw) {
@@ -248,165 +304,151 @@
     };
   }
 
-  // Conserved 16-block empirical distribution (blue P_hat -> crimson-orange left tail Q)
-  var BASE_BINS = [0, 1, 3, 5, 4, 2, 1];
-  var MOVES = [
-    { fromBin: 6, fromRow: 0, toBin: 0, toRow: 0, t0: 0.02, t1: 0.42, work: 0.014 },
-    { fromBin: 5, fromRow: 1, toBin: 0, toRow: 1, t0: 0.14, t1: 0.54, work: 0.012 },
-    { fromBin: 4, fromRow: 3, toBin: 1, toRow: 1, t0: 0.28, t1: 0.68, work: 0.009 },
-    { fromBin: 4, fromRow: 2, toBin: 1, toRow: 2, t0: 0.42, t1: 0.82, work: 0.009 },
-    { fromBin: 3, fromRow: 4, toBin: 2, toRow: 3, t0: 0.56, t1: 0.96, work: 0.006 }
-  ];
-
   /**
-   * Pure visual Earth-Mover histogram (ZERO text labels; blue vs red-orange carries meaning).
-   * Returns { budgetUsedRatio, barCenterX, barCenterY, barLen } for the 90-deg rotating budget bar.
+   * Draws the Act 1 smooth parabola inside an arbitrary rect (so tweenTransform can dock it seamlessly in Act 2!).
    */
-  function drawSandHistogram(ctx, rect, pMove, alpha, rodDetachedFrac) {
-    if (alpha <= 0.012) return { usedRatio: 1, barX: rect.x + rect.w, barY: rect.y + rect.h * 0.5 };
+  function drawSmoothParabolaUnit(ctx, rect, p, alpha, isDocked) {
+    if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    var rx = rect.x;
-    var ry = rect.y;
-    var rw = rect.w;
-    var rh = rect.h;
+    var cx = rect.x + rect.w * 0.5;
+    var baseY = rect.y + rect.h - (isDocked ? 12 : 16);
+    var spanX = rect.w * 0.44;
+    var maxH = Math.max(24, rect.h - (isDocked ? 22 : 30));
 
-    var histW = rw - 28;
-    var baseY = ry + rh - 14;
-    var topY = ry + 14;
-    var plotH = Math.max(40, baseY - topY);
-
-    var nBins = BASE_BINS.length;
-    var slotW = histW / nBins;
-    var blockW = Math.max(6, slotW - 5);
-    var blockH = Math.min(22, plotH / 6.2);
-    var gapY = 2.5;
-
-    function binX(bi) {
-      return rx + bi * slotW + (slotW - blockW) * 0.5;
+    // Open axes
+    drawArrow(ctx, cx - spanX - 10, baseY, cx + spanX + 12, baseY, C.axis, isDocked ? 1.0 : 1.4, isDocked ? 4.5 : 7);
+    drawArrow(ctx, cx, baseY + 10, cx, baseY - maxH - 12, C.axis, isDocked ? 1.0 : 1.4, isDocked ? 4.5 : 7);
+    if (!isDocked) {
+      drawMathClean(ctx, '$x$', cx + spanX + 22, baseY, { size: 12, color: C.muted, align: 'left', alpha: alpha });
+      drawMathClean(ctx, '$y$', cx + 14, baseY - maxH - 12, { size: 12, color: C.muted, align: 'left', alpha: alpha });
     }
 
-    function rowY(ri) {
-      return baseY - (ri + 1) * (blockH + gapY) + gapY;
-    }
-
-    // Minimal baseline (zero box)
-    ctx.strokeStyle = C.axis;
-    ctx.lineWidth = 1.3;
+    // Purple smooth parabola y = 0.84 * x^2
+    ctx.strokeStyle = C.purple;
+    ctx.lineWidth = isDocked ? 2.0 : 3.0;
     ctx.beginPath();
-    ctx.moveTo(rx - 4, baseY + 1);
-    ctx.lineTo(rx + histW + 6, baseY + 1);
+    for (var i = 0; i <= 68; i++) {
+      var u = lerp(-1.04, 1.04, i / 68);
+      var px = cx + u * spanX;
+      var py = baseY - (0.84 * u * u) * maxH;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
     ctx.stroke();
 
-    // Subtle crimson left-tail glow rising as mass accumulates on the left
-    var tailGlow = clamp01(pMove * 1.25);
-    if (tailGlow > 0.02) {
-      var tg = ctx.createLinearGradient(rx, baseY, rx, topY);
-      tg.addColorStop(0, 'rgba(239,83,80,' + (0.20 * tailGlow).toFixed(3) + ')');
-      tg.addColorStop(1, 'rgba(239,83,80,0)');
-      ctx.fillStyle = tg;
-      ctx.fillRect(rx - 2, topY, slotW * 2.2, baseY - topY);
+    // Horizontal tangent at x = 0 (slope = 0)
+    var pTan = easeOutCubic(seg(p, 0.01, 0.07));
+    var tanHalf = spanX * 0.58 * pTan;
+    if (tanHalf > 4) {
+      ctx.strokeStyle = C.cyan;
+      ctx.lineWidth = isDocked ? 1.1 : 2.0;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx - tanHalf, baseY);
+      ctx.lineTo(cx + tanHalf, baseY);
+      ctx.stroke();
+      ctx.setLineDash([]);
     }
 
-    var departed = {};
-    var currentWork = 0;
-    for (var mi = 0; mi < MOVES.length; mi++) {
-      var mv = MOVES[mi];
-      var u = seg(pMove, mv.t0, mv.t1);
-      if (u > 0.01) departed[mv.fromBin + ':' + mv.fromRow] = u;
-      currentWork += mv.work * easeInOutCubic(u);
-    }
-    var usedRatio = clamp01(currentWork / 0.05);
+    // Gentle calm wind pull g = 0.018 rolls marble immediately off zero + drops wear coins!
+    var pPull = easeInOutCubic(seg(p, 0.065, 0.11));
+    var pRoll = easeInOutCubic(seg(p, 0.085, 0.195));
+    var mU = -0.78 * pRoll;
+    var mX = cx + mU * spanX;
+    var mY = baseY - (0.84 * mU * mU) * maxH;
 
-    // Stationary blue P_hat blocks (plus faint dashed footprints where sand was lifted)
-    for (var b = 0; b < nBins; b++) {
-      for (var r = 0; r < BASE_BINS[b]; r++) {
-        var bx = binX(b);
-        var by = rowY(r);
-        if (departed[b + ':' + r] !== undefined) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(56,189,248,0.25)';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([2, 2]);
-          drawRoundRect(ctx, bx, by, blockW, blockH, 3);
-          ctx.stroke();
-          ctx.restore();
-          continue;
-        }
-        drawRoundRect(ctx, bx, by, blockW, blockH, 3);
-        ctx.fillStyle = b <= 1 ? 'rgba(251,146,60,0.72)' : 'rgba(56,189,248,0.62)';
-        ctx.fill();
-        ctx.strokeStyle = b <= 1 ? 'rgba(251,146,60,0.95)' : 'rgba(125,211,252,0.80)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-    }
-
-    // Arcing gold sand blocks landing into crimson-orange left tail Q
-    for (var k = 0; k < MOVES.length; k++) {
-      var m = MOVES[k];
-      var mu = seg(pMove, m.t0, m.t1);
-      if (mu <= 0.005) continue;
-      var me = easeInOutCubic(mu);
-      var sx = binX(m.fromBin);
-      var sy = rowY(m.fromRow);
-      var tx = binX(m.toBin);
-      var ty = rowY(m.toRow);
-      var arcPeakY = Math.min(sy, ty) - Math.min(72, plotH * 0.44) - k * 4;
-      var ctrlX = (sx + tx) * 0.5;
-
-      var inv = 1 - me;
-      var cx = inv * inv * sx + 2 * inv * me * ctrlX + me * me * tx;
-      var cy = inv * inv * sy + 2 * inv * me * arcPeakY + me * me * ty;
-
-      if (mu > 0.02 && mu < 0.99) {
-        ctx.save();
-        ctx.strokeStyle = C.gold;
-        ctx.globalAlpha = alpha * Math.sin(mu * Math.PI) * 0.78;
-        ctx.lineWidth = 1.7;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.moveTo(sx + blockW * 0.5, sy + blockH * 0.5);
-        ctx.quadraticCurveTo(ctrlX + blockW * 0.5, arcPeakY + blockH * 0.5, cx + blockW * 0.5, cy + blockH * 0.5);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      var landed = mu >= 0.98;
+    // Luminous wake
+    if (pRoll > 0.02) {
       ctx.save();
-      if (!landed) {
-        ctx.shadowColor = C.gold;
-        ctx.shadowBlur = 11;
+      ctx.strokeStyle = C.purple;
+      ctx.lineWidth = isDocked ? 2.5 : 4.8;
+      ctx.globalAlpha = alpha * 0.36;
+      ctx.beginPath();
+      for (var w = 0; w <= 26; w++) {
+        var wu = lerp(0, mU, w / 26);
+        var wx = cx + wu * spanX;
+        var wy = baseY - (0.84 * wu * wu) * maxH;
+        if (w === 0) ctx.moveTo(wx, wy);
+        else ctx.lineTo(wx, wy);
       }
-      drawRoundRect(ctx, cx, cy, blockW, blockH, 3);
-      ctx.fillStyle = landed ? 'rgba(239,83,80,0.86)' : C.gold;
-      ctx.fill();
-      ctx.strokeStyle = landed ? '#fca5a5' : '#fef08a';
-      ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.restore();
     }
 
-    // Empty vertical glass budget slot (remains faintly behind once the gold rod detaches & swings 90 deg!)
-    var barX = rx + histW + 16;
-    var barY = 232;
-    var slotH = 84.24; // Exact pixel length of R_RHO * scale_beat1 (0.78 * 108 = 84.24px)!
-    var slotTop = barY - slotH * 0.5;
-    ctx.save();
-    ctx.globalAlpha = alpha * lerp(0.85, 0.22, rodDetachedFrac);
-    drawRoundRect(ctx, barX - 5, slotTop, 10, slotH, 5);
-    ctx.fillStyle = 'rgba(148,163,184,0.12)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(247,183,49,0.38)';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
+    // 4 tiny crimson wear-bleed coins dropping off the rolling marble in Act 1
+    if (!isDocked && pRoll > 0.16) {
+      var coinThresholds = [0.22, 0.42, 0.62, 0.80];
+      for (var ci = 0; ci < coinThresholds.length; ci++) {
+        var ct = coinThresholds[ci];
+        if (pRoll < ct) continue;
+        var age = clamp01((pRoll - ct) / 0.28);
+        var cU = -0.78 * ct;
+        var coinX = cx + cU * spanX;
+        var coinY = baseY - (0.84 * cU * cU) * maxH + 14 + age * 28;
+        ctx.save();
+        ctx.globalAlpha = alpha * (1 - age * 0.35);
+        ctx.fillStyle = C.red;
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(coinX, coinY, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Tiny minus mark inside wear coin
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(coinX - 2.4, coinY);
+        ctx.lineTo(coinX + 2.4, coinY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Calm pull arrow g = 0.018
+    if (!isDocked && pPull > 0.02) {
+      var aLen = 48 * pPull;
+      drawArrow(ctx, mX - 10, mY - 12, mX - 10 - aLen, mY - 12, C.blue, 2.4, 7.5);
+      drawMathClean(ctx, '$g = 0.018$', mX - 10 - aLen * 0.5, mY - 30, {
+        size: 11.5, color: C.blue, align: 'center', alpha: alpha, backdrop: true
+      });
+    }
+
+    // Origin departure ghost ring
+    if (pRoll > 0.12) {
+      ctx.strokeStyle = 'rgba(167,139,250,0.48)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, baseY, isDocked ? 3 : 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Purple glass marble
+    drawGlowOrb(ctx, mX, mY, isDocked ? 4.2 : 7.4, C.purple, isDocked ? 0.6 : 1.05);
+
+    if (!isDocked) {
+      drawMathClean(ctx, '$y = \\frac{\\rho}{2}x^2$', cx + spanX * 0.72, baseY - maxH + 18, {
+        size: 14, color: C.purple, align: 'center', alpha: alpha, backdrop: true
+      });
+      if (pTan > 0.4) {
+        drawTextClean(ctx, '原点斜率 = 0 · 无阻力', cx, baseY + 30, {
+          size: 12, color: C.cyan, align: 'center', alpha: alpha * seg(pTan, 0.4, 1.0), backdrop: true
+        });
+      }
+      if (pRoll > 0.35) {
+        drawTextClean(ctx, '平静期天天持微仓 · 贴水磨损 ✕', cx, baseY + 62, {
+          size: 12.5, color: C.red, align: 'center', alpha: alpha * seg(pRoll, 0.35, 0.85), backdrop: true
+        });
+      }
+    } else {
+      drawMathClean(ctx, '$\\frac{\\rho}{2}x^2\\;\\text{✕}$', cx, rect.y + 8, {
+        size: 10, color: C.purple, align: 'center', alpha: alpha
+      });
+    }
 
     ctx.restore();
-    return { usedRatio: usedRatio, barX: barX, barY: barY, slotH: slotH };
   }
 
   root.SCENE_STUDIO['w-wasserstein-socp'] = function (el) {
@@ -420,23 +462,16 @@
     ];
 
     return root.createStudioStage(el, {
-      title: '搬土距离与蛋筒',
+      title: '静摩擦圆盘与二阶锥蛋筒',
       height: H,
-      duration: 12.0,
+      duration: 32.0,
+      subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        if (st && st.setSubtitle) {
-          if (p < 0.34) {
-            st.setSubtitle('搬土耗尽 $\\rho = 0.05$ 预算条，预算条旋转 $90^\\circ$ 化作欧氏球半径；$\\delta$ 绕球投影到 $x$，平行时触达最坏上界 $\\rho\\|x\\|_2$。');
-          } else if (p < 0.65) {
-            st.setSubtitle('同一个圆沿 $t$ 轴逐圈放样拉伸，织出尖端朝下的三维二阶锥（蛋筒）$\\|x\\|_2 \\le t$。');
-          } else if (p < 0.83) {
-            st.setSubtitle('激光纵切锥尖露出尖角 V 形，对比紫色光滑抛物线 $x^2$：梯度 $g$ 未破圆盘时，幽灵球立刻滑走，实球被尖角静摩擦死死卡在原点。');
-          } else {
-            st.setSubtitle('梯度 $g$ 刺破 $\\rho = 0.05$ 圆盘瞬间炸出冲击波，实球挣脱尖角锁零并沿三维锥壁攀升激活对冲。');
-          }
+        if (st && typeof st.setSubtitle === 'function') {
+          st.setSubtitle(getSubtitle(p));
         }
 
         var cam = typeof root.applyTrackCamera === 'function'
@@ -444,793 +479,933 @@
           : { apply: function () {}, reset: function () {} };
         cam.apply(ctx);
 
-        // Deep-space subtle vignette
-        var vig = ctx.createRadialGradient(360, 220, 40, 360, 220, 430);
+        // Deep-space radial ambient wash (zero bordered boxes)
+        var vig = ctx.createRadialGradient(360, 220, 45, 360, 220, 430);
         vig.addColorStop(0, 'rgba(30,41,59,0.22)');
         vig.addColorStop(1, 'rgba(11,15,25,0)');
         ctx.fillStyle = vig;
         ctx.fillRect(0, 0, W, H);
 
         // -------------------------------------------------------------------
-        // Master Choreography Timelines
+        // Deterministic Impact FX Triggers (Act 2 breakout @ 0.382..0.435, Act 3 breakout @ 0.605..0.67)
         // -------------------------------------------------------------------
-        var pSand = seg(p, 0.01, 0.17);
-        var pRodSwing = easeInOutCubic(seg(p, 0.13, 0.24));
-        var pHistFade = 1 - easeInOutCubic(seg(p, 0.31, 0.41));
-        var pHistDock = seg(p, 0.31, 0.41);
+        var pAct2Break = seg(p, 0.382, 0.436);
+        var pAct3Break = seg(p, 0.605, 0.672);
 
-        var pOrbit = easeInOutCubic(seg(p, 0.05, 0.29));
-        var pAlignFlash = seg(p, 0.27, 0.34);
-        var beat1VecAlpha = 1 - easeInOutCubic(seg(p, 0.34, 0.42));
-
-        // Continuous 2D -> 3D Camera Morph
-        var pTilt = easeInOutCubic(seg(p, 0.34, 0.48));
-        var pSliceAlign = easeInOutCubic(seg(p, 0.63, 0.72));
-
-        var originX = lerp(485, 360, pTilt);
-        var originY = lerp(232, 326, pTilt);
-        var scale = lerp(108, 112, pTilt);
-        var elev = lerp(Math.PI * 0.5, 26 * Math.PI / 180, pTilt);
-
-        var beat2Yaw = -0.34 + 0.14 * Math.sin(seg(p, 0.48, 0.64) * Math.PI * 2.0);
-        var yaw = lerp(0, beat2Yaw, pTilt);
-        yaw = lerp(yaw, 0.48, pSliceAlign);
-
-        var P = makeProjector(originX, originY, scale, elev, yaw);
-
-        // Beat 2: t-axis rise + circle lofting upward + sliding orb
-        var pAxisRise = easeOutCubic(seg(p, 0.36, 0.47));
-        var pLoft = easeInOutCubic(seg(p, 0.39, 0.57));
-        var pSlideDown = easeInOutCubic(seg(p, 0.50, 0.64));
-        var slideOrbAlpha = easeOutCubic(seg(p, 0.49, 0.53)) * (1 - easeInOutCubic(seg(p, 0.64, 0.69)));
-
-        // Beat 3: Cone dims to ~15% -> Glowing V-slice + smooth x^2 -> Stuck jitter vs ghost marble -> Shockwave breakout!
-        var pLaser = easeInOutCubic(seg(p, 0.65, 0.72));
-        var pParabola = easeInOutCubic(seg(p, 0.67, 0.73));
-        var pCalmPull = easeInOutCubic(seg(p, 0.71, 0.79));
-        var pCrisisSurge = easeInOutCubic(seg(p, 0.81, 0.89));
-        var pShock = seg(p, 0.855, 0.965);
-        var pWallClimb = easeInOutCubic(seg(p, 0.855, 0.935));
-
-        // Deterministic Cinematic Impact FX: micro camera shake right at rho=0.05 rim breakout!
-        var shakeImp = (pShock > 0.005 && pShock < 0.85) ? Math.pow(1 - pShock / 0.85, 2.0) * 0.82 : 0;
+        var shakeImp = 0;
+        if (pAct2Break > 0.005 && pAct2Break < 0.72) {
+          shakeImp = Math.max(shakeImp, Math.pow(1 - pAct2Break / 0.72, 2.0) * 0.58);
+        }
+        if (pAct3Break > 0.005 && pAct3Break < 0.78) {
+          shakeImp = Math.max(shakeImp, Math.pow(1 - pAct3Break / 0.78, 2.0) * 0.78);
+        }
         var shake = (shakeImp > 0.005 && typeof root.applyImpactShake === 'function')
-          ? root.applyImpactShake(ctx, shakeImp, t, { maxAmp: 3.8, freq: 44 })
+          ? root.applyImpactShake(ctx, shakeImp, t, { maxAmp: 3.6, freq: 44 })
           : null;
 
-        var R_RHO = 0.78;
-        var CONE_SLOPE = 0.62;
-        var CONE_TMAX = 2.00;
-        var T_AXIS_TOP = 2.72;
+        // ===================================================================
+        // ACT 1 (0.00 -> 0.22): Full-Screen Smooth Parabola -> Docks Top-Left in Act 2!
+        // ===================================================================
+        var pParDock = seg(p, 0.21, 0.26);
+        var parExit = 1 - easeInOutCubic(seg(p, 0.425, 0.465));
+        var parAlpha = lerp(1.0, 0.16, easeInOutCubic(pParDock)) * parExit;
 
-        // -------------------------------------------------------------------
-        // 1. Beat 1 Left: Sand Blocks Moving P_hat (blue) -> Q (crimson-orange)
-        // -------------------------------------------------------------------
-        var histInfo = { usedRatio: 1, barX: 252, barY: 232, slotH: R_RHO * 108 };
-        if (pHistFade > 0.012) {
-          var fromRect = { x: 26, y: 102, w: 238, h: 224 };
-          var toRect = { x: 6, y: 120, w: 180, h: 170 };
+        // Top minimal stage anchor: Act 1 = "反例：光滑抛物线" (purple), Act 2 = "+ rho||x_t||_2" (gold V-tip only!)
+        var act1TopA = 1 - easeInOutCubic(seg(p, 0.205, 0.245));
+        if (act1TopA > 0.01) {
+          drawTextClean(ctx, '反例：光滑抛物线', 360, 24, {
+            size: 13.5, color: C.purple, align: 'center', alpha: act1TopA
+          });
+        }
+
+        if (parAlpha > 0.01) {
+          var parFrom = { x: 140, y: 78, w: 440, h: 256 };
+          var parTo = { x: 20, y: 46, w: 146, h: 96 };
           if (typeof root.tweenTransform === 'function') {
-            root.tweenTransform(ctx, pHistDock, fromRect, toRect, function (c2, rect) {
-              histInfo = drawSandHistogram(c2, rect, pSand, pHistFade, pRodSwing);
+            root.tweenTransform(ctx, pParDock, parFrom, parTo, function (c2, rect, dp) {
+              drawSmoothParabolaUnit(c2, rect, p, parAlpha, dp > 0.45);
             });
           } else {
-            histInfo = drawSandHistogram(ctx, fromRect, pSand, pHistFade, pRodSwing);
+            drawSmoothParabolaUnit(ctx, pParDock > 0.5 ? parTo : parFrom, p, parAlpha, pParDock > 0.5);
           }
         }
 
-        // -------------------------------------------------------------------
-        // 2. Unified (x_1, x_2) Coordinate Floor Grid & Bare Axes (2D -> 3D)
-        // -------------------------------------------------------------------
-        var gridHalf = 1.25;
-        ctx.save();
-        ctx.strokeStyle = C.grid;
-        ctx.lineWidth = 1;
-        var gVals = [-1.0, -0.5, 0, 0.5, 1.0];
-        for (var gi = 0; gi < gVals.length; gi++) {
-          var gv = gVals[gi];
-          var ga = P.proj(gv, -gridHalf, 0);
-          var gb = P.proj(gv, gridHalf, 0);
-          ctx.beginPath(); ctx.moveTo(ga.x, ga.y); ctx.lineTo(gb.x, gb.y); ctx.stroke();
+        // ===================================================================
+        // ACT 2 (0.22 -> 0.44): Center-Stage Golden Sharp V-Tip y = rho|x| + Subdifferential Fan
+        // ===================================================================
+        var act2Enter = easeOutCubic(seg(p, 0.22, 0.265));
+        var act2Exit = 1 - easeInOutCubic(seg(p, 0.43, 0.47));
+        var act2Alpha = act2Enter * act2Exit;
 
-          var gc = P.proj(-gridHalf, gv, 0);
-          var gd = P.proj(gridHalf, gv, 0);
-          ctx.beginPath(); ctx.moveTo(gc.x, gc.y); ctx.lineTo(gd.x, gd.y); ctx.stroke();
-        }
-        ctx.restore();
-
-        var axExt = lerp(1.38, 1.48, pTilt);
-        var x1Neg = P.proj(-axExt, 0, 0);
-        var x1Pos = P.proj(axExt, 0, 0);
-        var x2Neg = P.proj(0, -axExt, 0);
-        var x2Pos = P.proj(0, axExt, 0);
-        drawArrow(ctx, x1Neg.x, x1Neg.y, x1Pos.x, x1Pos.y, C.axis, 1.35, 7);
-        drawArrow(ctx, x2Neg.x, x2Neg.y, x2Pos.x, x2Pos.y, C.axis, 1.35, 7);
-
-        // Bare single-symbol axis tips (in Beat 3, x_2 cross-fades cleanly to the open front tip of the x_2 axis: >= 68px clear of ALL curves & drop-lines!)
-        var x1Lbl = P.proj(axExt + 0.16, 0, 0);
-        drawMathBare(ctx, '$x_1$', Math.min(700, x1Lbl.x), x1Lbl.y, { size: 12, color: C.blue });
-
-        var x2BackLbl = P.proj(0, axExt + 0.14, 0);
-        var x2FrontLbl = P.proj(0, -(axExt + 0.14), 0);
-        if (1 - pSliceAlign > 0.02) {
-          drawMathBare(ctx, '$x_2$', x2BackLbl.x, Math.max(20, x2BackLbl.y), {
-            size: 12, color: C.purple, alpha: 1 - pSliceAlign
+        if (act2Alpha > 0.01) {
+          drawMathClean(ctx, '$+\\,\\rho\\|x_t\\|_2$', 360, 24, {
+            size: 14.5, color: C.gold, align: 'center', alpha: act2Alpha
           });
-        }
-        if (pSliceAlign > 0.02) {
-          drawMathBare(ctx, '$x_2$', x2FrontLbl.x, Math.min(422, x2FrontLbl.y), {
-            size: 12, color: C.purple, alpha: pSliceAlign
-          });
-        }
+          var cxV = 398;
+          var baseYV = 324;
+          var spanXV = 172;
+          var maxHV = 204;
+          var vSlope = 0.88;
+          var barHalfV = 76;
 
-        // -------------------------------------------------------------------
-        // 3. Base Circle (swept into focus as the rotated budget rod docks as its radius!)
-        // -------------------------------------------------------------------
-        var circleReveal = lerp(0.32, 1.0, easeOutCubic(seg(p, 0.16, 0.25)));
-        var circleSteps = 72;
-        ctx.save();
-        ctx.beginPath();
-        for (var ci = 0; ci <= circleSteps; ci++) {
-          var ca = (ci / circleSteps) * Math.PI * 2;
-          var cp = P.proj(Math.cos(ca) * R_RHO, Math.sin(ca) * R_RHO, 0);
-          if (ci === 0) ctx.moveTo(cp.x, cp.y);
-          else ctx.lineTo(cp.x, cp.y);
-        }
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(247,183,49,' + (lerp(0.05, 0.15, pLaser) * circleReveal).toFixed(3) + ')';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(247,183,49,' + (lerp(0.75, 0.95, pLaser) * circleReveal).toFixed(3) + ')';
-        ctx.lineWidth = lerp(1.8, 2.2, pLaser);
-        ctx.setLineDash([5, 4]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
+          ctx.save();
+          ctx.globalAlpha = act2Alpha;
 
-        // -------------------------------------------------------------------
-        // 4. HERO MOTION: Vertical Budget Bar PHYSICALLY ROTATES 90 deg -> BECOMES Circle Radius!
-        //    Carries the SINGLE "rho = 0.05" label across the ENTIRE 12-second animation!
-        // -------------------------------------------------------------------
-        var origPt = P.proj(0, 0, 0);
-        var radTip3D = P.proj(R_RHO, 0, 0);
+          // Clean open coordinate axes (zero PPT box)
+          drawArrow(ctx, cxV - spanXV - 14, baseYV, cxV + spanXV + 16, baseYV, C.axis, 1.4, 7);
+          drawArrow(ctx, cxV, baseYV + 14, cxV, baseYV - maxHV - 14, C.axis, 1.4, 7);
+          drawMathClean(ctx, '$x$', cxV + spanXV + 24, baseYV, { size: 12, color: C.muted, align: 'left', alpha: act2Alpha });
+          drawMathClean(ctx, '$y$', cxV + 14, baseYV - maxHV - 14, { size: 12, color: C.muted, align: 'left', alpha: act2Alpha });
 
-        if (pRodSwing < 0.995) {
-          // Stage 1 -> Transition: Vertical budget bar at (barX, barY) rotating +90 deg into horizontal radius!
-          var startCx = histInfo.barX;
-          var startCy = histInfo.barY;
-          var endCx = (origPt.x + radTip3D.x) * 0.5;
-          var endCy = (origPt.y + radTip3D.y) * 0.5;
-          var rodLen = Math.hypot(radTip3D.x - origPt.x, radTip3D.y - origPt.y);
+          // Glowing Static-Friction Fan [-0.05, +0.05] opening at V-tip (p = 0.24..0.30)
+          var pFan = easeOutCubic(seg(p, 0.24, 0.30));
+          var maxAng = Math.atan2(vSlope * maxHV, spanXV);
+          if (pFan > 0.02) {
+            var fanR = 104 * pFan;
+            var curAng = maxAng * pFan;
 
-          // Parabolic lift while swinging 90 deg from vertical (-PI/2) to horizontal (0)
-          var curCx = lerp(startCx, endCx, pRodSwing);
-          var curCy = lerp(startCy, endCy, pRodSwing) - Math.sin(pRodSwing * Math.PI) * 34;
-          var curAng = lerp(-Math.PI * 0.5, 0, pRodSwing);
-
-          // Curved golden motion arc showing the 90-degree physical transfer (replaces the word "对偶"!)
-          if (pRodSwing > 0.03) {
             ctx.save();
-            ctx.strokeStyle = C.gold;
-            ctx.globalAlpha = Math.sin(pRodSwing * Math.PI) * 0.65;
-            ctx.lineWidth = 1.6;
-            ctx.setLineDash([4, 4]);
+            ctx.fillStyle = 'rgba(247,183,49,0.14)';
             ctx.beginPath();
-            ctx.moveTo(startCx, startCy);
-            ctx.quadraticCurveTo((startCx + endCx) * 0.5, startCy - 68, endCx, endCy);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.restore();
-          }
-
-          // Draw the physical glowing budget-bar / radius rod
-          ctx.save();
-          ctx.translate(curCx, curCy);
-          ctx.rotate(curAng);
-
-          var halfL = rodLen * 0.5;
-          var barThick = lerp(8.5, 3.6, pRodSwing);
-
-          if (pRodSwing < 0.05) {
-            // While docked at histogram: show glowing energy depleting smoothly down to 0.05 budget spent!
-            var remFrac = 1 - histInfo.usedRatio;
-            drawRoundRect(ctx, -halfL, -barThick * 0.5, rodLen, barThick, barThick * 0.5);
-            ctx.fillStyle = 'rgba(247,183,49,0.20)';
+            ctx.moveTo(cxV, baseYV);
+            ctx.arc(cxV, baseYV, fanR, -curAng, curAng);
+            ctx.closePath();
             ctx.fill();
-            // Remaining unspent energy at top (positive x in -PI/2 rotated frame is UP)
-            if (remFrac > 0.01) {
-              var remW = rodLen * remFrac;
-              drawRoundRect(ctx, halfL - remW, -barThick * 0.5, remW, barThick, barThick * 0.5);
-              ctx.fillStyle = C.blue;
-              ctx.fill();
-            }
-            // Spent budget growing solid gold from bottom up to full 0.05 length
-            if (histInfo.usedRatio > 0.01) {
-              var usedW = rodLen * histInfo.usedRatio;
-              drawRoundRect(ctx, -halfL, -barThick * 0.5, usedW, barThick, barThick * 0.5);
-              ctx.fillStyle = C.gold;
-              ctx.fill();
-            }
-            ctx.strokeStyle = C.gold;
-            ctx.lineWidth = 1.4;
-            drawRoundRect(ctx, -halfL, -barThick * 0.5, rodLen, barThick, barThick * 0.5);
-            ctx.stroke();
-          } else {
-            // Mid-air 90-deg rotation: solid glowing golden radius bar with caliper end-caps!
-            ctx.shadowColor = C.gold;
-            ctx.shadowBlur = 12;
-            drawRoundRect(ctx, -halfL, -barThick * 0.5, rodLen, barThick, barThick * 0.5);
-            ctx.fillStyle = C.gold;
-            ctx.fill();
-            ctx.shadowBlur = 0;
 
-            // End-cap ticks so length invariance is unmistakable
-            ctx.strokeStyle = '#fef08a';
-            ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.moveTo(-halfL, -5); ctx.lineTo(-halfL, 5);
-            ctx.moveTo(halfL, -5); ctx.lineTo(halfL, 5);
-            ctx.stroke();
-          }
-          ctx.restore();
+            ctx.moveTo(cxV, baseYV);
+            ctx.arc(cxV, baseYV, fanR, Math.PI - curAng, Math.PI + curAng);
+            ctx.closePath();
+            ctx.fill();
 
-          // THE ONLY "rho = 0.05" label in the entire scene — rides directly on this bar!
-          var lblX = pRodSwing < 0.15 ? startCx + 4 : curCx;
-          var lblY = pRodSwing < 0.15 ? startCy - halfL - 15 : curCy + 19;
-          drawMathBare(ctx, '$\\rho = 0.05$', lblX, lblY, {
-            size: 11.5, color: C.gold, softBackdrop: true
-          });
-        } else {
-          // Permanently docked as the exact circle radius (0,0,0) -> (R_RHO, 0, 0), morphing seamlessly into 3D!
-          ctx.save();
-          ctx.strokeStyle = C.gold;
-          ctx.lineWidth = 2.6;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(origPt.x, origPt.y);
-          ctx.lineTo(radTip3D.x, radTip3D.y);
-          ctx.stroke();
-
-          // Crisp endpoint dot on rim
-          ctx.fillStyle = C.gold;
-          ctx.beginPath();
-          ctx.arc(radTip3D.x, radTip3D.y, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-
-          // THE SINGLE "rho = 0.05" label riding cleanly just below the radius midpoint
-          var rMidX = (origPt.x + radTip3D.x) * 0.5 + lerp(0, 12, pSliceAlign);
-          var rMidY = (origPt.y + radTip3D.y) * 0.5 + lerp(16, 17, pTilt);
-          drawMathBare(ctx, '$\\rho = 0.05$', rMidX, rMidY, {
-            size: 11.5, color: C.gold, softBackdrop: true
-          });
-        }
-
-        // -------------------------------------------------------------------
-        // 5. Beat 1: Orbiting Gold delta + Live Orthogonal Shadow Projection onto Blue x
-        // -------------------------------------------------------------------
-        if (beat1VecAlpha > 0.015) {
-          ctx.save();
-          ctx.globalAlpha = beat1VecAlpha;
-
-          var xAng = 0.54;
-          var xLen = 1.18;
-          var xU = Math.cos(xAng) * xLen;
-          var xV = Math.sin(xAng) * xLen;
-          var ux = Math.cos(xAng);
-          var uy = Math.sin(xAng);
-
-          // Orbit delta smoothly around the circle from 2.25 rad to align parallel with x (0.54 rad)
-          var dAng = lerp(2.25, xAng, pOrbit);
-          var dU = Math.cos(dAng) * R_RHO;
-          var dV = Math.sin(dAng) * R_RHO;
-
-          var projScalar = dU * ux + dV * uy;
-          var pU = projScalar * ux;
-          var pV = projScalar * uy;
-
-          var xEnd = P.proj(xU, xV, 0);
-          var dEnd = P.proj(dU, dV, 0);
-          var pEnd = P.proj(pU, pV, 0);
-
-          // Subtle guide line along x axis
-          var xBack = P.proj(-0.62 * ux, -0.62 * uy, 0);
-          ctx.strokeStyle = 'rgba(56,189,248,0.26)';
-          ctx.lineWidth = 1.1;
-          ctx.setLineDash([3, 3]);
-          ctx.beginPath(); ctx.moveTo(xBack.x, xBack.y); ctx.lineTo(xEnd.x, xEnd.y); ctx.stroke();
-          ctx.setLineDash([]);
-
-          // Orthogonal projection drop-line + crisp right-angle square
-          var perpDist = Math.hypot(dU - pU, dV - pV);
-          if (perpDist > 0.04) {
-            ctx.strokeStyle = 'rgba(247,183,49,0.68)';
-            ctx.lineWidth = 1.4;
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath(); ctx.moveTo(dEnd.x, dEnd.y); ctx.lineTo(pEnd.x, pEnd.y); ctx.stroke();
-            ctx.setLineDash([]);
-
-            var sq = 0.085;
-            var nU = (dU - pU) / perpDist;
-            var nV = (dV - pV) / perpDist;
-            var sSign = projScalar >= 0 ? -1 : 1;
-            var ra1 = P.proj(pU + sSign * sq * ux, pV + sSign * sq * uy, 0);
-            var ra2 = P.proj(pU + sSign * sq * ux + sq * nU, pV + sSign * sq * uy + sq * nV, 0);
-            var ra3 = P.proj(pU + sq * nU, pV + sq * nV, 0);
-            ctx.strokeStyle = 'rgba(247,183,49,0.78)';
+            // 7 supporting subgradient tangent lines spanning [-rho, +rho]
+            ctx.strokeStyle = 'rgba(247,183,49,0.42)';
             ctx.lineWidth = 1.1;
-            ctx.beginPath(); ctx.moveTo(ra1.x, ra1.y); ctx.lineTo(ra2.x, ra2.y); ctx.lineTo(ra3.x, ra3.y); ctx.stroke();
-          }
-
-          // Live glowing gold shadow segment on x (grows to full rho as delta aligns with x!)
-          var flashBoost = pAlignFlash > 0.01 ? Math.sin(pAlignFlash * Math.PI) : 0;
-          ctx.save();
-          ctx.strokeStyle = projScalar >= 0 ? C.gold : C.orange;
-          ctx.lineWidth = 6.0 + 4.0 * flashBoost;
-          ctx.lineCap = 'round';
-          ctx.globalAlpha = beat1VecAlpha * (0.42 + 0.35 * flashBoost);
-          ctx.beginPath(); ctx.moveTo(origPt.x, origPt.y); ctx.lineTo(pEnd.x, pEnd.y); ctx.stroke();
-          ctx.lineWidth = 2.8;
-          ctx.globalAlpha = beat1VecAlpha;
-          ctx.stroke();
-          ctx.restore();
-
-          // Blue position vector x
-          drawArrow(ctx, origPt.x, origPt.y, xEnd.x, xEnd.y, C.blue, 2.8, 9);
-          var xLbl = P.proj(xU + 0.13, xV + 0.11, 0);
-          drawMathBare(ctx, '$x$', xLbl.x, xLbl.y, { size: 13, color: C.blue, alpha: beat1VecAlpha });
-
-          // Gold adversary vector delta
-          drawArrow(ctx, origPt.x, origPt.y, dEnd.x, dEnd.y, C.gold, 2.6, 8.5);
-          var dLbl = P.proj(dU * 1.18 - 0.04, dV * 1.18 + 0.13, 0);
-          drawMathBare(ctx, '$\\delta$', dLbl.x, dLbl.y, { size: 13, color: C.gold, alpha: beat1VecAlpha });
-
-          // Alignment flash spark at delta || x
-          if (flashBoost > 0.02) {
-            drawSpark(ctx, dEnd.x, dEnd.y, 13 + 8 * flashBoost, C.gold, beat1VecAlpha * flashBoost, p * 7);
-          }
-
-          ctx.restore();
-        }
-
-        // -------------------------------------------------------------------
-        // 6. Beat 2 & 3: Translucent 3D Ice-Cream Cone Lofted Upward Ring-by-Ring
-        //    Dims to ~15% in Beat 3 so ONLY the glowing gold V-slice stands out!
-        // -------------------------------------------------------------------
-        var coneDim = lerp(1.0, 0.15, pLaser);
-
-        function strokeConeRingHalf(zVal, rVal, isBack, color, lw, dash) {
-          var steps = 64;
-          ctx.save();
-          ctx.strokeStyle = color;
-          ctx.lineWidth = lw;
-          if (dash) ctx.setLineDash(dash);
-          var drawing = false;
-          ctx.beginPath();
-          for (var i = 0; i <= steps; i++) {
-            var a = (i / steps) * Math.PI * 2;
-            var pt = P.proj(Math.cos(a) * rVal, Math.sin(a) * rVal, zVal);
-            var ryNorm = Math.sin(a + yaw);
-            var keep = isBack ? (ryNorm >= -0.02) : (ryNorm <= 0.02);
-            if (keep) {
-              if (!drawing) { ctx.moveTo(pt.x, pt.y); drawing = true; }
-              else ctx.lineTo(pt.x, pt.y);
-            } else {
-              drawing = false;
+            ctx.setLineDash([3, 3]);
+            for (var ri = 0; ri < 7; ri++) {
+              var frac = lerp(-1, 1, ri / 6);
+              var rAng = frac * curAng;
+              var dxR = Math.cos(rAng) * fanR;
+              var dyR = Math.sin(rAng) * fanR;
+              ctx.beginPath();
+              ctx.moveTo(cxV - dxR, baseYV + dyR);
+              ctx.lineTo(cxV + dxR, baseYV - dyR);
+              ctx.stroke();
             }
-          }
-          ctx.stroke();
-          ctx.restore();
-        }
+            ctx.setLineDash([]);
 
-        // 6a. Back translucent cone shell, back meridians, and lofted back rings
-        if (pLoft > 0.01) {
-          var curTopT = CONE_TMAX * pLoft;
-          var curTopR = CONE_SLOPE * curTopT;
-          var apex = P.proj(0, 0, 0);
-          var leftRim = P.proj(-Math.cos(yaw) * curTopR, Math.sin(yaw) * curTopR, curTopT);
-          var rightRim = P.proj(Math.cos(yaw) * curTopR, -Math.sin(yaw) * curTopR, curTopT);
-
-          // Translucent body gradient (fades down cleanly to ~15% in Beat 3)
-          ctx.save();
-          ctx.beginPath();
-          ctx.moveTo(apex.x, apex.y);
-          ctx.lineTo(leftRim.x, leftRim.y);
-          for (var bi = 0; bi <= 32; bi++) {
-            var ba = Math.PI - yaw - (bi / 32) * Math.PI;
-            var bp = P.proj(Math.cos(ba) * curTopR, Math.sin(ba) * curTopR, curTopT);
-            ctx.lineTo(bp.x, bp.y);
-          }
-          ctx.lineTo(apex.x, apex.y);
-          ctx.closePath();
-          var bodyGrad = ctx.createLinearGradient(leftRim.x, leftRim.y, rightRim.x, rightRim.y);
-          bodyGrad.addColorStop(0, 'rgba(56,189,248,' + (0.14 * coneDim).toFixed(3) + ')');
-          bodyGrad.addColorStop(0.5, 'rgba(34,211,238,' + (0.06 * coneDim).toFixed(3) + ')');
-          bodyGrad.addColorStop(1, 'rgba(167,139,250,' + (0.14 * coneDim).toFixed(3) + ')');
-          ctx.fillStyle = bodyGrad;
-          ctx.fill();
-          ctx.restore();
-
-          // Back meridians
-          var nMer = 12;
-          for (var mi2 = 0; mi2 < nMer; mi2++) {
-            var ma = (mi2 / nMer) * Math.PI * 2;
-            if (Math.sin(ma + yaw) < 0) continue;
-            var mp = P.proj(Math.cos(ma) * curTopR, Math.sin(ma) * curTopR, curTopT);
-            ctx.save();
-            ctx.strokeStyle = 'rgba(56,189,248,' + (0.18 * coneDim).toFixed(3) + ')';
-            ctx.lineWidth = 1;
-            ctx.beginPath(); ctx.moveTo(apex.x, apex.y); ctx.lineTo(mp.x, mp.y); ctx.stroke();
+            // Rough-surface static-friction micro-teeth right underneath the V-tip (wooden-block metaphor!)
+            ctx.strokeStyle = 'rgba(247,183,49,0.62)';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            var teethSpan = barHalfV * pFan;
+            var nTeeth = 14;
+            for (var ti = 0; ti <= nTeeth; ti++) {
+              var tx = cxV - teethSpan + (2 * teethSpan * ti) / nTeeth;
+              var ty = baseYV + (ti % 2 === 0 ? 2 : 7);
+              if (ti === 0) ctx.moveTo(tx, ty);
+              else ctx.lineTo(tx, ty);
+            }
+            ctx.stroke();
             ctx.restore();
           }
 
-          // Lofted concentric rings (BACK halves)
-          var ringTs = [0.34, 0.68, 1.02, 1.36, 1.70, 2.00];
-          for (var ri2 = 0; ri2 < ringTs.length; ri2++) {
-            var rt = ringTs[ri2];
-            if (rt > curTopT + 0.01) continue;
-            var rApp = clamp01((curTopT - rt + 0.16) / 0.16);
-            strokeConeRingHalf(rt, CONE_SLOPE * rt, true,
-              'rgba(56,189,248,' + (0.24 * rApp * coneDim).toFixed(3) + ')', 1.0);
-          }
-
-          // Active glowing lofting wavefront ring rising along t!
-          if (pLoft > 0.02 && pLoft < 0.995) {
-            strokeConeRingHalf(curTopT, curTopR, true, 'rgba(247,183,49,0.55)', 2.0);
-          }
-        }
-
-        // 6b. Vertical t axis shooting upward from origin
-        if (pAxisRise > 0.01) {
-          var tTop = P.proj(0, 0, T_AXIS_TOP * pAxisRise);
-          drawArrow(ctx, origPt.x, origPt.y, tTop.x, tTop.y, 'rgba(226,232,240,0.72)', 1.6, 8);
-          if (pAxisRise > 0.55) {
-            drawMathBare(ctx, '$t$', tTop.x, Math.max(18, tTop.y - 14), {
-              size: 13, color: C.text, alpha: seg(pAxisRise, 0.55, 1.0)
-            });
-          }
-        }
-
-        // -------------------------------------------------------------------
-        // 7. Beat 3: Glowing Gold V-Slice vs Dashed Purple Smooth Parabola (x^2)
-        // -------------------------------------------------------------------
-        var dUx = -0.8;
-        var dUy = 0.6;
-
-        if (pLaser > 0.01) {
-          var sliceHalf = 1.24;
-          var sliceTopZ = CONE_TMAX;
-
-          var qBL = P.proj(dUx * sliceHalf, dUy * sliceHalf, 0);
-          var qBR = P.proj(-dUx * sliceHalf, -dUy * sliceHalf, 0);
-          var qTR = P.proj(-dUx * sliceHalf, -dUy * sliceHalf, sliceTopZ * pLaser);
-          var qTL = P.proj(dUx * sliceHalf, dUy * sliceHalf, sliceTopZ * pLaser);
-
-          // Ultra-clean translucent vertical laser sheet
-          ctx.save();
-          ctx.globalAlpha = pLaser * 0.90;
-          var laserGrad = ctx.createLinearGradient(0, qTL.y, 0, qBL.y);
-          laserGrad.addColorStop(0, 'rgba(247,183,49,0.03)');
-          laserGrad.addColorStop(0.55, 'rgba(247,183,49,0.10)');
-          laserGrad.addColorStop(1, 'rgba(247,183,49,0.04)');
-          ctx.fillStyle = laserGrad;
-          ctx.beginPath();
-          ctx.moveTo(qBL.x, qBL.y); ctx.lineTo(qBR.x, qBR.y);
-          ctx.lineTo(qTR.x, qTR.y); ctx.lineTo(qTL.x, qTL.y);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-
-          // HERO GLOWING SHARP V-SLICE (stands brightly over the 15% cone ghost!)
-          var vSpan = sliceHalf * pLaser;
-          var vLeft = P.proj(dUx * vSpan, dUy * vSpan, vSpan / CONE_SLOPE);
-          var vRight = P.proj(-dUx * vSpan, -dUy * vSpan, vSpan / CONE_SLOPE);
+          // Blazing golden V-curve y = rho|x|
+          var vLX = cxV - 1.02 * spanXV;
+          var vLY = baseYV - (vSlope * 1.02) * maxHV;
+          var vRX = cxV + 1.02 * spanXV;
+          var vRY = baseYV - (vSlope * 1.02) * maxHV;
 
           ctx.save();
           ctx.strokeStyle = C.gold;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'miter';
           ctx.lineWidth = 8.0;
-          ctx.globalAlpha = 0.25 * pLaser;
-          ctx.beginPath(); ctx.moveTo(vLeft.x, vLeft.y); ctx.lineTo(origPt.x, origPt.y); ctx.lineTo(vRight.x, vRight.y); ctx.stroke();
-
+          ctx.globalAlpha = act2Alpha * 0.22;
+          ctx.beginPath(); ctx.moveTo(vLX, vLY); ctx.lineTo(cxV, baseYV); ctx.lineTo(vRX, vRY); ctx.stroke();
           ctx.lineWidth = 3.0;
-          ctx.globalAlpha = 0.98 * pLaser;
+          ctx.globalAlpha = act2Alpha;
           ctx.stroke();
           ctx.restore();
 
-          // Dashed purple smooth parabola (z = 0.52 * s^2, clearly flatter & lower than steep V-wall z = |s|/0.62!)
-          if (pParabola > 0.01) {
-            var pSpan = 1.24 * pParabola;
-            var pSteps = 56;
-            ctx.save();
-            ctx.strokeStyle = C.purple;
-            ctx.lineWidth = 2.4;
-            ctx.setLineDash([6, 4]);
-            ctx.globalAlpha = 0.92 * pParabola;
-            ctx.beginPath();
-            for (var pi = 0; pi <= pSteps; pi++) {
-              var s = lerp(-pSpan, pSpan, pi / pSteps);
-              var zPar = 0.52 * s * s;
-              if (zPar > CONE_TMAX + 0.06) continue;
-              var pp = P.proj(dUx * s, dUy * s, zPar);
-              if (pi === 0) ctx.moveTo(pp.x, pp.y);
-              else ctx.lineTo(pp.x, pp.y);
+          // Equation & left/right slopes
+          drawMathClean(ctx, '$y = \\rho|x|$', cxV + 132, baseYV - maxHV + 14, {
+            size: 14, color: C.gold, align: 'center', alpha: act2Alpha, backdrop: true
+          });
+          if (pFan > 0.25) {
+            var slA = act2Alpha * seg(pFan, 0.25, 0.85);
+            drawMathClean(ctx, '$-\\rho = -0.05$', cxV - 112, baseYV - 128, {
+              size: 11.8, color: C.gold, align: 'right', alpha: slA, backdrop: true
+            });
+            drawMathClean(ctx, '$+\\rho = +0.05$', cxV + 112, baseYV - 128, {
+              size: 11.8, color: C.gold, align: 'left', alpha: slA, backdrop: true
+            });
+
+            // Highlighted golden 1D static-friction bar [-0.05, +0.05] (glides into Act 3 at p >= 0.435!)
+            if (p < 0.435) {
+              ctx.save();
+              ctx.strokeStyle = C.gold;
+              ctx.lineWidth = 4.4;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(cxV - barHalfV * pFan, baseYV);
+              ctx.lineTo(cxV + barHalfV * pFan, baseYV);
+              ctx.stroke();
+              ctx.restore();
             }
+
+            drawMathClean(ctx, '$[-\\rho, +\\rho] = [-0.05, +0.05]$', cxV, baseYV + 30, {
+              size: 11.8, color: C.gold, align: 'center', alpha: slA, backdrop: true
+            });
+          }
+
+          // Slow-motion dual force tests (pushing RIGHTWARD: calm 0.018 < 0.05 locked vs crisis 0.072 > 0.05 catapults right!)
+          var pCalm1D = easeInOutCubic(seg(p, 0.295, 0.34));
+          var pCrisis1D = easeInOutCubic(seg(p, 0.365, 0.405));
+          var pLaunch1D = easeInOutCubic(seg(p, 0.384, 0.432));
+
+          if (pCalm1D > 0.01) {
+            var g1DVal = lerp(0, 0.018, pCalm1D) + lerp(0, 0.054, pCrisis1D);
+            var g1DPx = (g1DVal / 0.05) * barHalfV;
+            var isBreak1D = g1DVal > 0.05;
+            var g1DCol = isBreak1D ? C.red : C.blue;
+
+            // Rightward force arrow from origin
+            var arrY = baseYV - 16;
+            drawArrow(ctx, cxV + 8, arrY, cxV + 8 + g1DPx, arrY, g1DCol, isBreak1D ? 3.2 : 2.4, isBreak1D ? 9 : 7.5);
+
+            var g1DExpr = isBreak1D
+              ? '$g = ' + g1DVal.toFixed(3) + ' > 0.05$'
+              : '$g = ' + g1DVal.toFixed(3) + ' < 0.05$';
+            drawMathClean(ctx, g1DExpr, cxV + 22 + g1DPx * 0.55, arrY - 22, {
+              size: 11.5, color: g1DCol, align: 'center', alpha: act2Alpha, backdrop: true
+            });
+
+            if (pLaunch1D <= 0.02) {
+              // Calm jitter trapped against right wall of V-tip at x* = 0!
+              var jAmp = (pCalm1D + pCrisis1D * 1.4) * 2.2;
+              var jX = Math.sin(p * Math.PI * 130) * jAmp + 0.8 * pCalm1D;
+              var jY = Math.abs(Math.sin(p * Math.PI * 130)) * 0.9;
+
+              var lp = 0.5 + 0.5 * Math.sin(p * Math.PI * 22);
+              ctx.save();
+              ctx.strokeStyle = C.emerald;
+              ctx.lineWidth = 2.2;
+              ctx.globalAlpha = act2Alpha * (0.5 + 0.4 * lp);
+              ctx.beginPath();
+              ctx.arc(cxV, baseYV, 11 + 5 * lp, 0, Math.PI * 2);
+              ctx.stroke();
+              ctx.restore();
+
+              drawGlowOrb(ctx, cxV + jX, baseYV - jY, 7.2, C.gold, 1.15);
+
+              if (pCalm1D > 0.45) {
+                drawTextClean(ctx, '静摩擦锁零 ✓', cxV, baseYV + 60, {
+                  size: 12.5, color: C.emerald, align: 'center', alpha: act2Alpha * seg(pCalm1D, 0.45, 0.9), backdrop: true
+                });
+              }
+            } else {
+              // Crisis breakout! Marble catapults up the RIGHT V-slope with crimson wake + ImpactFlash!
+              var bU = 0.78 * pLaunch1D;
+              var bX = cxV + bU * spanXV;
+              var bY = baseYV - (vSlope * bU) * maxHV;
+
+              ctx.save();
+              ctx.strokeStyle = C.red;
+              ctx.lineWidth = 4.4;
+              ctx.globalAlpha = act2Alpha * 0.92;
+              ctx.beginPath();
+              ctx.moveTo(cxV, baseYV);
+              ctx.lineTo(bX, bY);
+              ctx.stroke();
+              ctx.restore();
+
+              fireFlash(ctx, cxV, baseYV, 40, pAct2Break, '#ef4444', 10);
+              drawGlowOrb(ctx, bX, bY, 7.5, C.red, 1.25);
+
+              drawTextClean(ctx, '冲破锁零！', cxV, baseYV + 60, {
+                size: 12.8, color: C.red, align: 'center', alpha: act2Alpha * seg(pLaunch1D, 0.12, 0.60), backdrop: true
+              });
+            }
+          } else {
+            drawGlowOrb(ctx, cxV, baseYV, 6.8, C.gold, 0.95);
+          }
+
+          ctx.restore();
+        }
+
+        // ===================================================================
+        // ACT 2 -> ACT 3 MORPH: 1D interval [-0.05, +0.05] glides to center & sweeps 360 deg into 2D Disk!
+        // ===================================================================
+        var pMorphGlide = seg(p, 0.435, 0.475);
+        var pDiskSweep = easeInOutCubic(seg(p, 0.465, 0.51));
+        var act345Vis = easeOutCubic(seg(p, 0.455, 0.495));
+
+        if (p >= 0.432 && p < 0.512) {
+          var fromBar = { x: 398 - 76, y: 324 - 4, w: 152, h: 8 };
+          var toBar = { x: 360 - 104, y: 232 - 4, w: 208, h: 8 };
+          var drawSweep = function (c2, rect) {
+            var bcx = rect.x + rect.w * 0.5;
+            var bcy = rect.y + rect.h * 0.5;
+            var halfW = rect.w * 0.5;
+            var rotAng = pDiskSweep * Math.PI * 2;
+            c2.save();
+            c2.globalAlpha = 1 - seg(pDiskSweep, 0.85, 1.0);
+
+            if (pDiskSweep > 0.01) {
+              c2.fillStyle = 'rgba(247,183,49,0.16)';
+              c2.beginPath();
+              c2.moveTo(bcx, bcy);
+              c2.arc(bcx, bcy, halfW, 0, rotAng);
+              c2.closePath();
+              c2.fill();
+
+              c2.strokeStyle = C.gold;
+              c2.lineWidth = 2.2;
+              c2.beginPath();
+              c2.arc(bcx, bcy, halfW, 0, rotAng);
+              c2.stroke();
+            }
+
+            c2.translate(bcx, bcy);
+            c2.rotate(rotAng);
+            c2.strokeStyle = C.gold;
+            c2.lineWidth = 3.8;
+            c2.lineCap = 'round';
+            c2.shadowColor = C.gold;
+            c2.shadowBlur = 10;
+            c2.beginPath();
+            c2.moveTo(-halfW, 0);
+            c2.lineTo(halfW, 0);
+            c2.stroke();
+            c2.restore();
+          };
+          if (typeof root.tweenTransform === 'function') {
+            root.tweenTransform(ctx, pMorphGlide, fromBar, toBar, drawSweep);
+          } else {
+            drawSweep(ctx, toBar);
+          }
+        }
+
+        // ===================================================================
+        // ACT 3 (0.44 -> 0.68), ACT 4 (0.68 -> 0.86), ACT 5 (0.86 -> 1.00):
+        // Unified Continuous 2D -> 3D Perspective Stage!
+        // ===================================================================
+        if (act345Vis > 0.01) {
+          // Continuous 2D -> 3D tilt (elev: 90 deg -> 26 deg) across p = 0.68..0.74
+          var pTilt3D = easeInOutCubic(seg(p, 0.68, 0.745));
+          var originX = lerp(360, 268, pTilt3D);
+          var originY = lerp(232, 336, pTilt3D);
+          var scale = lerp(104, 92, pTilt3D); // 1.0 world unit = rho = 0.05 in Act 3
+          var elev = lerp(Math.PI * 0.5, 26 * Math.PI / 180, pTilt3D);
+          var yaw = lerp(0, 0.46, pTilt3D);
+
+          var P = makeProjector(originX, originY, scale, elev, yaw);
+          var origPt = P.proj(0, 0, 0);
+
+          var act3OnlyA = act345Vis * (1 - easeInOutCubic(seg(p, 0.675, 0.715)));
+          var act4AxisA = easeOutCubic(seg(p, 0.71, 0.76));
+          var pConeLoft = easeInOutCubic(seg(p, 0.745, 0.85));
+          var pLinearBridge = easeOutCubic(seg(p, 0.72, 0.77)) * (1 - easeInOutCubic(seg(p, 0.855, 0.89)));
+
+          // Act 5 sequential Aha illumination: Golden V-slice -> Cyan horizontal disk -> Crisis wall climb -> End-game SOCP
+          var pVSlice = easeInOutCubic(seg(p, 0.86, 0.905));
+          var pHorizAha = easeInOutCubic(seg(p, 0.895, 0.935));
+          var pConeClimb = easeInOutCubic(seg(p, 0.905, 0.965));
+          var pFinalFormula = easeOutCubic(seg(p, 0.92, 0.97));
+
+          var R_RHO = 1.0;
+          var CONE_SLOPE = 0.56;
+          var CONE_TMAX = 2.20;
+          var T_AXIS_TOP = 2.76;
+
+          ctx.save();
+          ctx.globalAlpha = act345Vis;
+
+          // -----------------------------------------------------------------
+          // 3A. Floor Grid & Coordinate Axes (Continuously Morphs 2D -> 3D)
+          // -----------------------------------------------------------------
+          ctx.strokeStyle = C.grid;
+          ctx.lineWidth = 1;
+          var gHalf = 1.45;
+          var gSteps = [-1.0, -0.5, 0, 0.5, 1.0];
+          for (var gi = 0; gi < gSteps.length; gi++) {
+            var gv = gSteps[gi];
+            var ga = P.proj(gv, -gHalf, 0);
+            var gb = P.proj(gv, gHalf, 0);
+            ctx.beginPath(); ctx.moveTo(ga.x, ga.y); ctx.lineTo(gb.x, gb.y); ctx.stroke();
+            var gc = P.proj(-gHalf, gv, 0);
+            var gd = P.proj(gHalf, gv, 0);
+            ctx.beginPath(); ctx.moveTo(gc.x, gc.y); ctx.lineTo(gd.x, gd.y); ctx.stroke();
+          }
+
+          var axExt = lerp(1.60, 1.56, pTilt3D);
+          var x1Neg = P.proj(-axExt, 0, 0);
+          var x1Pos = P.proj(axExt, 0, 0);
+          var x2Neg = P.proj(0, -axExt, 0);
+          var x2Pos = P.proj(0, axExt, 0);
+          drawArrow(ctx, x1Neg.x, x1Neg.y, x1Pos.x, x1Pos.y, C.axis, 1.4, 7);
+          drawArrow(ctx, x2Neg.x, x2Neg.y, x2Pos.x, x2Pos.y, C.axis, 1.4, 7);
+
+          var x1LblPos = P.proj(axExt + 0.16, 0, 0);
+          var x2BackPos = P.proj(0, axExt + 0.15, 0);
+          var x2FrontPos = P.proj(0, -(axExt + 0.18), 0);
+          if (act3OnlyA > 0.02) {
+            drawMathClean(ctx, '$g_{\\text{fut}}$', x1LblPos.x + 8, x1LblPos.y, {
+              size: 12, color: C.blue, align: 'left', alpha: act3OnlyA
+            });
+            drawMathClean(ctx, '$g_{\\text{put}}$', x2BackPos.x, Math.max(46, x2BackPos.y - 4), {
+              size: 12, color: C.purple, align: 'center', alpha: act3OnlyA
+            });
+          }
+          if (pTilt3D > 0.18) {
+            var a45Lbl = seg(pTilt3D, 0.18, 0.85);
+            drawMathClean(ctx, '$x_{\\text{fut}}$', x1LblPos.x + 6, x1LblPos.y, {
+              size: 11.8, color: C.blue, align: 'left', alpha: a45Lbl
+            });
+            drawMathClean(ctx, '$x_{\\text{put}}$', x2FrontPos.x, Math.min(420, x2FrontPos.y + 4), {
+              size: 11.8, color: C.purple, align: 'center', alpha: a45Lbl
+            });
+          }
+
+          // -----------------------------------------------------------------
+          // 3B. Golden Static-Friction Disk (rho = 0.05) + Subtle Inner Period-2 Ring (0.04)
+          // -----------------------------------------------------------------
+          var diskAlpha = easeOutCubic(seg(p, 0.49, 0.515)) * act345Vis;
+          if (diskAlpha > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = diskAlpha;
+            ctx.beginPath();
+            for (var ci = 0; ci <= 72; ci++) {
+              var ca = (ci / 72) * Math.PI * 2;
+              var cp = P.proj(Math.cos(ca) * R_RHO, Math.sin(ca) * R_RHO, 0);
+              if (ci === 0) ctx.moveTo(cp.x, cp.y);
+              else ctx.lineTo(cp.x, cp.y);
+            }
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(247,183,49,' + lerp(0.14, 0.10, pTilt3D).toFixed(3) + ')';
+            ctx.fill();
+            ctx.strokeStyle = C.gold;
+            ctx.lineWidth = lerp(2.2, 1.8, pTilt3D);
+            ctx.stroke();
+
+            // Subtle inner dashed ring for Period 2 gate beta_cost2*rho = 0.04 (Act 3)
+            if (act3OnlyA > 0.02) {
+              ctx.save();
+              ctx.globalAlpha = diskAlpha * act3OnlyA * 0.44;
+              ctx.strokeStyle = C.cyan;
+              ctx.lineWidth = 1.25;
+              ctx.setLineDash([4, 4]);
+              ctx.beginPath();
+              for (var c2i = 0; c2i <= 64; c2i++) {
+                var c2a = (c2i / 64) * Math.PI * 2;
+                var c2p = P.proj(Math.cos(c2a) * 0.80, Math.sin(c2a) * 0.80, 0);
+                if (c2i === 0) ctx.moveTo(c2p.x, c2p.y);
+                else ctx.lineTo(c2p.x, c2p.y);
+              }
+              ctx.closePath();
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.restore();
+            }
+
+            // Golden radius bar along +u with rho = 0.05 label
+            var radEnd = P.proj(R_RHO, 0, 0);
+            ctx.strokeStyle = C.gold;
+            ctx.lineWidth = 2.0;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(origPt.x, origPt.y);
+            ctx.lineTo(radEnd.x, radEnd.y);
             ctx.stroke();
             ctx.setLineDash([]);
-            ctx.restore();
-          }
-        }
 
-        // -------------------------------------------------------------------
-        // 8. Front Half of Translucent Cone (dimmed cleanly to ~15% in Beat 3!)
-        // -------------------------------------------------------------------
-        if (pLoft > 0.01) {
-          var curTopT2 = CONE_TMAX * pLoft;
-          var curTopR2 = CONE_SLOPE * curTopT2;
-          var apex2 = P.proj(0, 0, 0);
+            ctx.fillStyle = C.gold;
+            ctx.beginPath(); ctx.arc(radEnd.x, radEnd.y, 3.0, 0, Math.PI * 2); ctx.fill();
 
-          var nMer2 = 12;
-          for (var mf = 0; mf < nMer2; mf++) {
-            var mfa = (mf / nMer2) * Math.PI * 2;
-            if (Math.sin(mfa + yaw) >= 0) continue;
-            var mfp = P.proj(Math.cos(mfa) * curTopR2, Math.sin(mfa) * curTopR2, curTopT2);
-            ctx.save();
-            ctx.strokeStyle = 'rgba(125,211,252,' + (0.30 * coneDim).toFixed(3) + ')';
-            ctx.lineWidth = 1.1;
-            ctx.beginPath(); ctx.moveTo(apex2.x, apex2.y); ctx.lineTo(mfp.x, mfp.y); ctx.stroke();
+            var rMidX = (origPt.x + radEnd.x) * 0.5 + lerp(2, 6, pTilt3D);
+            var rMidY = (origPt.y + radEnd.y) * 0.5 + 16;
+            drawMathClean(ctx, '$\\rho = 0.05$', rMidX, rMidY, {
+              size: 11.2, color: C.gold, align: 'center', alpha: diskAlpha, backdrop: true
+            });
             ctx.restore();
           }
 
-          var sLeft = P.proj(-Math.cos(yaw) * curTopR2, Math.sin(yaw) * curTopR2, curTopT2);
-          var sRight = P.proj(Math.cos(yaw) * curTopR2, -Math.sin(yaw) * curTopR2, curTopT2);
-          ctx.save();
-          ctx.strokeStyle = 'rgba(56,189,248,' + (0.78 * coneDim).toFixed(3) + ')';
-          ctx.lineWidth = 1.9;
-          ctx.beginPath(); ctx.moveTo(sLeft.x, sLeft.y); ctx.lineTo(apex2.x, apex2.y); ctx.lineTo(sRight.x, sRight.y); ctx.stroke();
-          ctx.restore();
+          // -----------------------------------------------------------------
+          // 3C. ACT 3 SLOW-MOTION PYTHAGOREAN DUAL WALKTHROUGH
+          // -----------------------------------------------------------------
+          if (act3OnlyA > 0.01) {
+            var pCalm2D = easeInOutCubic(seg(p, 0.50, 0.55));
+            var pCrisis2D = easeInOutCubic(seg(p, 0.58, 0.64));
 
-          var ringTs2 = [0.34, 0.68, 1.02, 1.36, 1.70, 2.00];
-          for (var rf = 0; rf < ringTs2.length; rf++) {
-            var rtf = ringTs2[rf];
-            if (rtf > curTopT2 + 0.01) continue;
-            var rApp2 = clamp01((curTopT2 - rtf + 0.16) / 0.16);
-            var isTop2 = rf === ringTs2.length - 1;
-            strokeConeRingHalf(rtf, CONE_SLOPE * rtf, false,
-              isTop2
-                ? 'rgba(125,211,252,' + (0.85 * rApp2 * coneDim).toFixed(3) + ')'
-                : 'rgba(56,189,248,' + (0.45 * rApp2 * coneDim).toFixed(3) + ')',
-              isTop2 ? 1.8 : 1.15);
-          }
+            drawMathClean(ctx, '$\\|g\\|_2 \\le \\rho = 0.05$', 360, 22, {
+              size: 13.5, color: C.gold, align: 'center', alpha: act3OnlyA
+            });
 
-          // Active glowing lofting wavefront ring (front half)
-          if (pLoft > 0.02 && pLoft < 0.995) {
-            strokeConeRingHalf(curTopT2, curTopR2, false, 'rgba(247,183,49,0.95)', 2.4);
-          }
-        }
-
-        // -------------------------------------------------------------------
-        // 9. Beat 2: Feasible Orb Spiraling Down the Cone Wall to the Sharp Tip (ZERO text!)
-        // -------------------------------------------------------------------
-        if (slideOrbAlpha > 0.015) {
-          var sT = lerp(1.74, 0.10, pSlideDown);
-          var sR = CONE_SLOPE * sT;
-          var sAng = lerp(-0.52, -2.15, pSlideDown);
-          var sU = Math.cos(sAng) * sR;
-          var sV = Math.sin(sAng) * sR;
-
-          var sOrb = P.proj(sU, sV, sT);
-          var sFloor = P.proj(sU, sV, 0);
-          var sCenter = P.proj(0, 0, sT);
-
-          ctx.save();
-          ctx.globalAlpha = slideOrbAlpha;
-
-          // Luminous spiral wake
-          ctx.strokeStyle = C.gold;
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          for (var ti = 0; ti <= 28; ti++) {
-            var tf = lerp(0, pSlideDown, ti / 28);
-            var tt = lerp(1.74, 0.10, tf);
-            var tr = CONE_SLOPE * tt;
-            var ta = lerp(-0.52, -2.15, tf);
-            var tp = P.proj(Math.cos(ta) * tr, Math.sin(ta) * tr, tt);
-            if (ti === 0) ctx.moveTo(tp.x, tp.y);
-            else ctx.lineTo(tp.x, tp.y);
-          }
-          ctx.globalAlpha = slideOrbAlpha * 0.48;
-          ctx.stroke();
-
-          ctx.globalAlpha = slideOrbAlpha;
-          strokeConeRingHalf(sT, sR, true, 'rgba(247,183,49,0.35)', 1.3);
-          strokeConeRingHalf(sT, sR, false, 'rgba(247,183,49,0.88)', 1.9);
-
-          ctx.strokeStyle = C.gold;
-          ctx.lineWidth = 1.4;
-          ctx.setLineDash([4, 3]);
-          ctx.beginPath();
-          ctx.moveTo(sCenter.x, sCenter.y);
-          ctx.lineTo(sOrb.x, sOrb.y);
-          ctx.lineTo(sFloor.x, sFloor.y);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          ctx.fillStyle = C.gold;
-          ctx.beginPath(); ctx.arc(sFloor.x, sFloor.y, 3.2, 0, Math.PI * 2); ctx.fill();
-          drawGlowOrb(ctx, sOrb.x, sOrb.y, 6.4, C.gold, 1.05);
-          ctx.restore();
-        }
-
-        // -------------------------------------------------------------------
-        // 10. Beat 3: Two-Marble Physical Proof (ZERO text boxes!)
-        //     - Purple ghost marble slides EARLY along the RIGHT smooth x^2 branch (leaving ghost beads!)
-        //     - Real emerald marble stays visibly locked/jittering in the sharp V-tip while |g| <= rho
-        //     - Growing crimson arrow g pierces rho = 0.05 on the LEFT with ImpactFlash + Shake + VignettePulse,
-        //       launching the real marble up the LEFT V-wall!
-        // -------------------------------------------------------------------
-        if (pCalmPull > 0.005) {
-          // Single continuous gradient arrow g growing leftward from 0 -> 0.018/0.05 -> 0.072/0.05
-          var gMagRatio = (0.018 / 0.05) * pCalmPull + ((0.072 - 0.018) / 0.05) * pCrisisSurge;
-          var gR = gMagRatio * R_RHO;
-          var gEnd = P.proj(dUx * gR, dUy * gR, 0);
-          var gPierced = gR >= R_RHO;
-          var gColor = gPierced ? C.red : (pCrisisSurge > 0.05 ? C.orange : C.blue);
-
-          // Faint calm-pull reference ghost inside the rho=0.05 disk (so 0.018 < 0.05 history stays readable)
-          if (pCrisisSurge > 0.05) {
-            var calmRefPt = P.proj(dUx * (0.018 / 0.05) * R_RHO, dUy * (0.018 / 0.05) * R_RHO, 0);
-            ctx.save();
-            ctx.globalAlpha = 0.45;
-            drawArrow(ctx, origPt.x, origPt.y, calmRefPt.x, calmRefPt.y, C.blue, 2.0, 6.5);
-            ctx.restore();
-          }
-
-          // Draw growing arrow g
-          ctx.save();
-          if (gPierced) {
-            ctx.shadowColor = C.red;
-            ctx.shadowBlur = 12;
-          }
-          drawArrow(ctx, origPt.x, origPt.y, gEnd.x, gEnd.y, gColor, gPierced ? 3.4 : 2.8, gPierced ? 10 : 8.5);
-          ctx.restore();
-
-          // Tiny bare symbol 'g' right at arrow tip
-          var gLblPt = P.proj(dUx * (gR + 0.14), dUy * (gR + 0.14), 0);
-          drawMathBare(ctx, '$g$', Math.max(18, gLblPt.x), gLblPt.y - 10, {
-            size: 13, color: gColor
-          });
-
-          // 10a. Purple ghost marble slides EARLY in the EXACT SAME LEFTWARD direction of g (+dUx, +dUy)
-          //      along the lower smooth x^2 parabola (z = 0.52 s^2) — cleanly separated vertically below the steep V-wall!
-          var ghostS = clamp01(pCalmPull * 0.72 + pCrisisSurge * 0.30) * 1.14;
-          var ghostZ = 0.52 * ghostS * ghostS;
-          var ghostPt = P.proj(dUx * ghostS, dUy * ghostS, ghostZ);
-
-          ctx.save();
-          // Luminous purple wake curving smoothly LEFT out of (0,0) along the flat x^2 branch
-          ctx.strokeStyle = C.purple;
-          ctx.lineWidth = 2.8;
-          ctx.globalAlpha = 0.80;
-          ctx.beginPath();
-          for (var gi2 = 0; gi2 <= 24; gi2++) {
-            var gs2 = (gi2 / 24) * ghostS;
-            var gp2 = P.proj(dUx * gs2, dUy * gs2, 0.52 * gs2 * gs2);
-            if (gi2 === 0) ctx.moveTo(gp2.x, gp2.y);
-            else ctx.lineTo(gp2.x, gp2.y);
-          }
-          ctx.stroke();
-
-          // Faint motion-echo ghost beads along the smooth leftward x^2 curve showing early effortless slide
-          var echoFracs = [0.26, 0.52, 0.76];
-          for (var ei = 0; ei < echoFracs.length; ei++) {
-            var es = ghostS * echoFracs[ei];
-            if (es < 0.08) continue;
-            var ep = P.proj(dUx * es, dUy * es, 0.52 * es * es);
-            ctx.globalAlpha = 0.18 + ei * 0.12;
-            ctx.fillStyle = C.purple;
-            ctx.beginPath();
-            ctx.arc(ep.x, ep.y, 3.0 + ei * 0.6, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          // Glowing purple ghost marble on the lower LEFT smooth x^2 curve
-          ctx.globalAlpha = 0.94;
-          drawGlowOrb(ctx, ghostPt.x, ghostPt.y, 6.0, C.purple, 0.92);
-          ctx.restore();
-
-          // 10b. Piercing Cinematic Impact Flash + Shockwave right on the LEFT rho = 0.05 rim!
-          if (pShock > 0.005 && pShock < 0.995) {
-            var rimHit = P.proj(dUx * R_RHO, dUy * R_RHO, 0);
-            if (typeof root.drawImpactFlash === 'function') {
-              root.drawImpactFlash(ctx, rimHit.x, rimHit.y, 46, pShock, {
-                color: '#ef4444',
-                sparks: 10
+            var p2NoteA = act3OnlyA * easeOutCubic(seg(p, 0.53, 0.58));
+            if (p2NoteA > 0.02) {
+              drawMathClean(ctx, '次期门控 $\\beta_{\\text{cost2}}\\rho = 0.04$', 696, 412, {
+                size: 10.8, color: C.cyan, align: 'right', alpha: p2NoteA * 0.85, backdrop: true
               });
-            } else {
-              drawShockwave(ctx, rimHit.x, rimHit.y, pShock, 54, C.red);
-              var spA = Math.max(0, 1 - pShock * 1.15);
-              if (spA > 0.02) drawSpark(ctx, rimHit.x, rimHit.y, 14 + 8 * pShock, C.gold, spA, p * 9);
+            }
+
+            // 1) Calm Period: g = (-0.0144, +0.0108) -> ||g||_2 = 0.0180 < 0.05 + Pythagorean right triangle!
+            if (pCalm2D > 0.01) {
+              var cU = -0.288 * pCalm2D;
+              var cV = 0.216 * pCalm2D;
+              var cPt = P.proj(cU, cV, 0);
+              var cFootU = P.proj(cU, 0, 0);
+              var calmSoft = lerp(1.0, 0.22, pCrisis2D);
+
+              ctx.save();
+              ctx.globalAlpha = act3OnlyA * calmSoft;
+              // Right-triangle legs + right-angle square (Pythagorean visual proof!)
+              ctx.strokeStyle = C.cyan;
+              ctx.lineWidth = 1.4;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(origPt.x, origPt.y);
+              ctx.lineTo(cFootU.x, cFootU.y);
+              ctx.lineTo(cPt.x, cPt.y);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              if (pCalm2D > 0.45) {
+                var sqC = 6;
+                ctx.strokeStyle = C.cyan;
+                ctx.lineWidth = 1.1;
+                ctx.beginPath();
+                ctx.moveTo(cFootU.x + sqC, cFootU.y);
+                ctx.lineTo(cFootU.x + sqC, cFootU.y - sqC);
+                ctx.lineTo(cFootU.x, cFootU.y - sqC);
+                ctx.stroke();
+              }
+
+              drawArrow(ctx, origPt.x, origPt.y, cPt.x, cPt.y, C.emerald, 3.0, 8.5);
+              ctx.restore();
+
+              // Left-flank Pythagorean readout (y <= 200, cleanly above g_fut axis at y=232 and left of disk rim x=256!)
+              var calmTxtA = act3OnlyA * seg(pCalm2D, 0.25, 0.85) * lerp(1.0, 0.22, pCrisis2D);
+              if (calmTxtA > 0.02) {
+                drawMathClean(ctx, '$g = (-0.0144,\\; +0.0108)$', 238, 114, {
+                  size: 11.2, color: C.cyan, align: 'right', alpha: calmTxtA, backdrop: true
+                });
+                drawMathClean(ctx, '$\\sqrt{0.0144^2 + 0.0108^2} = 0.0180$', 238, 144, {
+                  size: 10.8, color: C.text, align: 'right', alpha: calmTxtA, backdrop: true
+                });
+                drawMathClean(ctx, '$\\|g\\|_2 = 0.0180 < 0.05$', 238, 174, {
+                  size: 11.8, color: C.emerald, align: 'right', alpha: calmTxtA, backdrop: true
+                });
+                drawTextClean(ctx, '>80% 交易日零对冲 ✓', 238, 202, {
+                  size: 11.4, color: C.emerald, align: 'right', alpha: calmTxtA, backdrop: true
+                });
+              }
+
+              // Emerald origin lock x_t* = 0 while inside disk
+              if (pCrisis2D < 0.45) {
+                var lockA = act3OnlyA * (1 - seg(pCrisis2D, 0.22, 0.45));
+                var lp2 = 0.5 + 0.5 * Math.sin(p * Math.PI * 20);
+                ctx.save();
+                ctx.globalAlpha = lockA;
+                ctx.strokeStyle = C.emerald;
+                ctx.lineWidth = 2.0;
+                ctx.beginPath();
+                ctx.arc(origPt.x, origPt.y, 10 + 5 * lp2, 0, Math.PI * 2);
+                ctx.stroke();
+                drawGlowOrb(ctx, origPt.x, origPt.y, 6.2, C.emerald, 1.05);
+                drawMathClean(ctx, '$x_t^* = 0$', origPt.x - 14, origPt.y + 22, {
+                  size: 11.2, color: C.emerald, align: 'right', alpha: lockA, backdrop: true
+                });
+                ctx.restore();
+              }
+            }
+
+            // 2) Crisis Period: g = (-0.0576, +0.0432) -> ||g||_2 = 0.0720 > 0.05 + Expanded Pythagorean Triangle!
+            if (pCrisis2D > 0.01) {
+              var kU = lerp(-0.288, -1.152, pCrisis2D);
+              var kV = lerp(0.216, 0.864, pCrisis2D);
+              var kNorm = Math.hypot(kU, kV);
+              var kPt = P.proj(kU, kV, 0);
+              var kFootU = P.proj(kU, 0, 0);
+              var kPierced = kNorm >= 1.0;
+
+              // Expanded crimson Pythagorean legs + right-angle square
+              ctx.save();
+              ctx.globalAlpha = act3OnlyA * 0.62;
+              ctx.strokeStyle = C.red;
+              ctx.lineWidth = 1.5;
+              ctx.setLineDash([4, 3]);
+              ctx.beginPath();
+              ctx.moveTo(origPt.x, origPt.y);
+              ctx.lineTo(kFootU.x, kFootU.y);
+              ctx.lineTo(kPt.x, kPt.y);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              if (pCrisis2D > 0.35) {
+                var sqK = 8;
+                ctx.beginPath();
+                ctx.moveTo(kFootU.x + sqK, kFootU.y);
+                ctx.lineTo(kFootU.x + sqK, kFootU.y - sqK);
+                ctx.lineTo(kFootU.x, kFootU.y - sqK);
+                ctx.stroke();
+              }
+              ctx.restore();
+
+              // Blazing crimson crisis vector piercing rho = 0.05 rim!
+              ctx.save();
+              ctx.globalAlpha = act3OnlyA;
+              if (kPierced) {
+                ctx.shadowColor = C.red;
+                ctx.shadowBlur = 12;
+              }
+              drawArrow(ctx, origPt.x, origPt.y, kPt.x, kPt.y, kPierced ? C.red : C.orange, 3.4, 10);
+              ctx.restore();
+
+              if (pAct3Break > 0.005 && pAct3Break < 0.995) {
+                var rimPt = P.proj(-0.8, 0.6, 0);
+                fireFlash(ctx, rimPt.x, rimPt.y, 48, pAct3Break, '#ef4444', 10);
+              }
+
+              if (kPierced) {
+                drawGlowOrb(ctx, kPt.x, kPt.y, 6.8, C.red, 1.18);
+              }
+
+              // Right-flank crisis Pythagorean readout (x >= 488, zero overlap with disk x<=464 or Quadrant II vector!)
+              var crTxtA = act3OnlyA * seg(pCrisis2D, 0.30, 0.85);
+              if (crTxtA > 0.02) {
+                drawMathClean(ctx, '$g = (-0.0576,\\; +0.0432)$', 488, 100, {
+                  size: 11.4, color: C.red, align: 'left', alpha: crTxtA, backdrop: true
+                });
+                drawMathClean(ctx, '$\\sqrt{0.0576^2 + 0.0432^2} = 0.0720$', 488, 130, {
+                  size: 10.6, color: C.text, align: 'left', alpha: crTxtA, backdrop: true
+                });
+                drawMathClean(ctx, '$\\|g\\|_2 = 0.0720 > 0.05$', 488, 160, {
+                  size: 12.2, color: C.red, align: 'left', alpha: crTxtA, backdrop: true
+                });
+                drawTextClean(ctx, '期货空头 + 看跌期权联合防御！', 488, 190, {
+                  size: 11.4, color: C.gold, align: 'left', alpha: crTxtA, backdrop: true
+                });
+              }
             }
           }
 
-          // 10c. Real marble: visibly locked/jittering at sharp V-tip while |g| <= rho ->
-          //      breaks free up LEFT V-wall after piercing rim (leaving emerald/gold V-tip lock halo behind!)
-          var lockHaloPulse = 0.5 + 0.5 * Math.sin(p * Math.PI * 14);
-          ctx.save();
-          // Golden-emerald sharp V-tip lock halo (bright while locked, soft lingering proof-halo after breakout!)
-          var haloAlpha = pWallClimb <= 0.02 ? (0.55 + 0.35 * lockHaloPulse) : 0.42;
-          ctx.strokeStyle = C.emerald;
-          ctx.lineWidth = pWallClimb <= 0.02 ? 2.2 : 1.6;
-          ctx.globalAlpha = haloAlpha;
-          ctx.beginPath();
-          ctx.arc(origPt.x, origPt.y, pWallClimb <= 0.02 ? (11 + 5 * lockHaloPulse) : 10, 0, Math.PI * 2);
-          ctx.stroke();
+          // -----------------------------------------------------------------
+          // 4 & 5. ACT 4 (Layer-by-Layer Lofting t_1 = 0.2..1.0) & ACT 5 (3D Grand Unification!)
+          // -----------------------------------------------------------------
+          function strokeConeRingHalf(zVal, rVal, isBack, color, lw) {
+            var steps = 64;
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = lw;
+            var drawing = false;
+            ctx.beginPath();
+            for (var i = 0; i <= steps; i++) {
+              var a = (i / steps) * Math.PI * 2;
+              var pt = P.proj(Math.cos(a) * rVal, Math.sin(a) * rVal, zVal);
+              var ryNorm = Math.sin(a + yaw);
+              var keep = isBack ? (ryNorm >= -0.02) : (ryNorm <= 0.02);
+              if (keep) {
+                if (!drawing) { ctx.moveTo(pt.x, pt.y); drawing = true; }
+                else ctx.lineTo(pt.x, pt.y);
+              } else {
+                drawing = false;
+              }
+            }
+            ctx.stroke();
+            ctx.restore();
+          }
 
-          // Tiny golden V-notch wedge accent hugging the sharp apex
-          ctx.strokeStyle = C.gold;
-          ctx.lineWidth = 1.8;
-          ctx.globalAlpha = haloAlpha * 0.9;
-          ctx.beginPath();
-          ctx.moveTo(origPt.x - 8, origPt.y - 12);
-          ctx.lineTo(origPt.x, origPt.y);
-          ctx.lineTo(origPt.x + 8, origPt.y - 12);
-          ctx.stroke();
-          ctx.restore();
+          var ringLayers = [
+            { tVal: 0.2, z: 0.44 },
+            { tVal: 0.4, z: 0.88 },
+            { tVal: 0.6, z: 1.32 },
+            { tVal: 0.8, z: 1.76 },
+            { tVal: 1.0, z: 2.20 }
+          ];
 
-          if (pWallClimb <= 0.02) {
-            // High-frequency tension jitter pushing leftward against the sharp V-wall, trapped at (0,0)!
-            var strain = clamp01(pCalmPull + pCrisisSurge * 1.6);
-            var jitterX = Math.sin(p * Math.PI * 64) * 2.4 * strain - 1.2 * strain;
-            var jitterY = Math.abs(Math.sin(p * Math.PI * 64)) * 1.0 * strain;
-            drawGlowOrb(ctx, origPt.x + jitterX, origPt.y - jitterY, 6.8, C.emerald, 1.15);
-          } else {
-            // Broken free! Real crimson marble climbs cleanly up the LEFT illuminated V-wall (no unexplained inner red cone ring!)
-            var climbR = 0.92 * pWallClimb;
-            var climbZ = climbR / CONE_SLOPE;
-            var activePt = P.proj(dUx * climbR, dUy * climbR, climbZ);
-            var activeFloor = P.proj(dUx * climbR, dUy * climbR, 0);
+          // 4A. Back translucent cone shell, back meridians, & 5 layer-by-layer lofted back rings
+          if (pConeLoft > 0.01) {
+            var curTopT = CONE_TMAX * pConeLoft;
+            var curTopR = CONE_SLOPE * curTopT;
+            var coneDim = lerp(1.0, 0.44, pVSlice);
+
+            var leftRim = P.proj(-Math.cos(yaw) * curTopR, Math.sin(yaw) * curTopR, curTopT);
+            var rightRim = P.proj(Math.cos(yaw) * curTopR, -Math.sin(yaw) * curTopR, curTopT);
 
             ctx.save();
-            // Blazing crimson wake along the left V-wall from apex -> activePt
+            ctx.beginPath();
+            ctx.moveTo(origPt.x, origPt.y);
+            ctx.lineTo(leftRim.x, leftRim.y);
+            for (var bi = 0; bi <= 32; bi++) {
+              var ba = Math.PI - yaw - (bi / 32) * Math.PI;
+              var bp = P.proj(Math.cos(ba) * curTopR, Math.sin(ba) * curTopR, curTopT);
+              ctx.lineTo(bp.x, bp.y);
+            }
+            ctx.lineTo(origPt.x, origPt.y);
+            ctx.closePath();
+            var bodyGrad = ctx.createLinearGradient(leftRim.x, leftRim.y, rightRim.x, rightRim.y);
+            bodyGrad.addColorStop(0, 'rgba(56,189,248,' + (0.16 * coneDim).toFixed(3) + ')');
+            bodyGrad.addColorStop(0.5, 'rgba(34,211,238,' + (0.07 * coneDim).toFixed(3) + ')');
+            bodyGrad.addColorStop(1, 'rgba(167,139,250,' + (0.16 * coneDim).toFixed(3) + ')');
+            ctx.fillStyle = bodyGrad;
+            ctx.fill();
+            ctx.restore();
+
+            for (var mbi = 0; mbi < 12; mbi++) {
+              var mba = (mbi / 12) * Math.PI * 2;
+              if (Math.sin(mba + yaw) < 0) continue;
+              var mbp = P.proj(Math.cos(mba) * curTopR, Math.sin(mba) * curTopR, curTopT);
+              ctx.save();
+              ctx.strokeStyle = 'rgba(56,189,248,' + (0.18 * coneDim).toFixed(3) + ')';
+              ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.moveTo(origPt.x, origPt.y); ctx.lineTo(mbp.x, mbp.y); ctx.stroke();
+              ctx.restore();
+            }
+
+            for (var rbi = 0; rbi < ringLayers.length; rbi++) {
+              var rz = ringLayers[rbi].z;
+              if (rz > curTopT + 0.01) continue;
+              var rApp = clamp01((curTopT - rz + 0.16) / 0.16);
+              strokeConeRingHalf(rz, CONE_SLOPE * rz, true,
+                'rgba(56,189,248,' + (0.28 * rApp * coneDim).toFixed(3) + ')', 1.05);
+            }
+
+            if (pConeLoft > 0.02 && pConeLoft < 0.99) {
+              strokeConeRingHalf(curTopT, curTopR, true, 'rgba(247,183,49,0.58)', 1.9);
+            }
+          }
+
+          // 4B. Vertical upper-bound axis t_1 >= 0 + live layer ticks (0.2..1.0 in Act 4!)
+          if (act4AxisA > 0.01) {
+            var tTop = P.proj(0, 0, T_AXIS_TOP * act4AxisA);
+            drawArrow(ctx, origPt.x, origPt.y, tTop.x, tTop.y, 'rgba(226,232,240,0.80)', 1.65, 8);
+            if (act4AxisA > 0.55) {
+              drawMathClean(ctx, '$t_1 \\ge 0$', tTop.x, Math.max(20, tTop.y - 16), {
+                size: 12.5, color: C.text, align: 'center', alpha: seg(act4AxisA, 0.55, 1.0)
+              });
+            }
+
+            // Show subtle glowing height ticks 0.2, 0.6, 1.0 as rings pass during Act 4 lofting
+            var tickA = pLinearBridge;
+            if (tickA > 0.02 && pConeLoft > 0.05) {
+              var curTopZ = CONE_TMAX * pConeLoft;
+              var showTicks = [0, 2, 4]; // 0.2, 0.6, 1.0 cleanly spaced along t_1 axis!
+              for (var sti = 0; sti < showTicks.length; sti++) {
+                var rl = ringLayers[showTicks[sti]];
+                if (rl.z > curTopZ + 0.02) continue;
+                var tp = P.proj(0, 0, rl.z);
+                ctx.save();
+                ctx.globalAlpha = tickA * 0.85;
+                ctx.strokeStyle = C.cyan;
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.moveTo(tp.x - 4, tp.y);
+                ctx.lineTo(tp.x + 4, tp.y);
+                ctx.stroke();
+                ctx.restore();
+                drawMathClean(ctx, '$' + rl.tVal.toFixed(1) + '$', tp.x + 12, tp.y, {
+                  size: 9.8, color: C.cyan, align: 'left', alpha: tickA * 0.85, backdrop: true
+                });
+              }
+            }
+          }
+
+          // 5A. Act 5 Stage 1: Golden Light Blade Vertically Slices Cone (Vertical Slice = Act 2 V-Tip!)
+          var dUx = -0.8;
+          var dUy = 0.6;
+          if (pVSlice > 0.01) {
+            var vMaxR = CONE_SLOPE * CONE_TMAX * pVSlice;
+            var vMaxZ = CONE_TMAX * pVSlice;
+            var vLeft = P.proj(dUx * vMaxR, dUy * vMaxR, vMaxZ);
+            var vRight = P.proj(-dUx * vMaxR, -dUy * vMaxR, vMaxZ);
+            var vTopMid = P.proj(0, 0, vMaxZ);
+
+            ctx.save();
+            ctx.globalAlpha = pVSlice * 0.92;
+            var slGrad = ctx.createLinearGradient(0, vTopMid.y, 0, origPt.y);
+            slGrad.addColorStop(0, 'rgba(247,183,49,0.06)');
+            slGrad.addColorStop(0.55, 'rgba(247,183,49,0.16)');
+            slGrad.addColorStop(1, 'rgba(247,183,49,0.24)');
+            ctx.fillStyle = slGrad;
+            ctx.beginPath();
+            ctx.moveTo(origPt.x, origPt.y);
+            ctx.lineTo(vLeft.x, vLeft.y);
+            ctx.lineTo(vRight.x, vRight.y);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = C.gold;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'miter';
+            ctx.lineWidth = 8.0;
+            ctx.globalAlpha = 0.26 * pVSlice;
+            ctx.beginPath(); ctx.moveTo(vLeft.x, vLeft.y); ctx.lineTo(origPt.x, origPt.y); ctx.lineTo(vRight.x, vRight.y); ctx.stroke();
+
+            ctx.lineWidth = 3.0;
+            ctx.globalAlpha = 0.98 * pVSlice;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 5B. Act 5 Stage 2: Cyan Horizontal Circular Cross-Section Disk Pulses Bright (= Act 3 2D Disk!)
+          var ahaZ = 1.62;
+          var ahaR = CONE_SLOPE * ahaZ;
+          if (pHorizAha > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = pHorizAha;
+            ctx.beginPath();
+            for (var hi = 0; hi <= 64; hi++) {
+              var ha = (hi / 64) * Math.PI * 2;
+              var hp = P.proj(Math.cos(ha) * ahaR, Math.sin(ha) * ahaR, ahaZ);
+              if (hi === 0) ctx.moveTo(hp.x, hp.y);
+              else ctx.lineTo(hp.x, hp.y);
+            }
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(34,211,238,0.20)';
+            ctx.fill();
+            ctx.strokeStyle = C.cyan;
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 4C. Front translucent cone shell, front meridians, & 5 front horizontal rings
+          if (pConeLoft > 0.01) {
+            var curTopT2 = CONE_TMAX * pConeLoft;
+            var curTopR2 = CONE_SLOPE * curTopT2;
+            var coneDim2 = lerp(1.0, 0.44, pVSlice);
+
+            for (var mfi = 0; mfi < 12; mfi++) {
+              var mfa = (mfi / 12) * Math.PI * 2;
+              if (Math.sin(mfa + yaw) >= 0) continue;
+              var mfp = P.proj(Math.cos(mfa) * curTopR2, Math.sin(mfa) * curTopR2, curTopT2);
+              ctx.save();
+              ctx.strokeStyle = 'rgba(125,211,252,' + (0.30 * coneDim2).toFixed(3) + ')';
+              ctx.lineWidth = 1.1;
+              ctx.beginPath(); ctx.moveTo(origPt.x, origPt.y); ctx.lineTo(mfp.x, mfp.y); ctx.stroke();
+              ctx.restore();
+            }
+
+            var sLeft = P.proj(-Math.cos(yaw) * curTopR2, Math.sin(yaw) * curTopR2, curTopT2);
+            var sRight = P.proj(Math.cos(yaw) * curTopR2, -Math.sin(yaw) * curTopR2, curTopT2);
+            ctx.save();
+            ctx.strokeStyle = 'rgba(56,189,248,' + (0.82 * coneDim2).toFixed(3) + ')';
+            ctx.lineWidth = 1.9;
+            ctx.beginPath(); ctx.moveTo(sLeft.x, sLeft.y); ctx.lineTo(origPt.x, origPt.y); ctx.lineTo(sRight.x, sRight.y); ctx.stroke();
+            ctx.restore();
+
+            for (var rfi = 0; rfi < ringLayers.length; rfi++) {
+              var rzf = ringLayers[rfi].z;
+              if (rzf > curTopT2 + 0.01) continue;
+              var rApp2 = clamp01((curTopT2 - rzf + 0.16) / 0.16);
+              var isTopRing = rfi === ringLayers.length - 1;
+              strokeConeRingHalf(rzf, CONE_SLOPE * rzf, false,
+                isTopRing
+                  ? 'rgba(125,211,252,' + (0.88 * rApp2 * coneDim2).toFixed(3) + ')'
+                  : 'rgba(56,189,248,' + (0.50 * rApp2 * coneDim2).toFixed(3) + ')',
+                isTopRing ? 1.9 : 1.2);
+            }
+
+            if (pConeLoft > 0.02 && pConeLoft < 0.99) {
+              strokeConeRingHalf(curTopT2, curTopR2, false, 'rgba(247,183,49,0.95)', 2.4);
+            }
+          }
+
+          // 5C. Crisis Crimson Marble Climbs Outer Cone Wall & Locks at t_1 = ||x_t*||_2!
+          if (pConeClimb > 0.01) {
+            var climbZ = ahaZ * pConeClimb;
+            var climbR = CONE_SLOPE * climbZ;
+            var orbPt = P.proj(dUx * climbR, dUy * climbR, climbZ);
+            var floorPt = P.proj(dUx * climbR, dUy * climbR, 0);
+            var axisPt = P.proj(0, 0, climbZ);
+
+            ctx.save();
             ctx.strokeStyle = C.red;
-            ctx.lineWidth = 4.2;
+            ctx.lineWidth = 3.8;
             ctx.globalAlpha = 0.92;
             ctx.beginPath();
             ctx.moveTo(origPt.x, origPt.y);
-            ctx.lineTo(activePt.x, activePt.y);
+            ctx.lineTo(orbPt.x, orbPt.y);
             ctx.stroke();
 
-            // Crisp vertical drop-line to active base projection
-            ctx.strokeStyle = 'rgba(252,165,165,0.85)';
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = 'rgba(252,165,165,0.82)';
+            ctx.lineWidth = 1.4;
             ctx.setLineDash([4, 3]);
             ctx.beginPath();
-            ctx.moveTo(activePt.x, activePt.y);
-            ctx.lineTo(activeFloor.x, activeFloor.y);
+            ctx.moveTo(axisPt.x, axisPt.y);
+            ctx.lineTo(orbPt.x, orbPt.y);
+            ctx.lineTo(floorPt.x, floorPt.y);
             ctx.stroke();
             ctx.setLineDash([]);
 
             ctx.fillStyle = C.red;
-            ctx.beginPath(); ctx.arc(activeFloor.x, activeFloor.y, 3.8, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(floorPt.x, floorPt.y, 3.4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = C.gold;
+            ctx.beginPath(); ctx.arc(axisPt.x, axisPt.y, 3.0, 0, Math.PI * 2); ctx.fill();
 
-            // Soft emerald ghost core at (0,0) showing the locked zero state that was just broken
-            ctx.globalAlpha = 0.36;
-            drawGlowOrb(ctx, origPt.x, origPt.y, 4.2, C.emerald, 0.5);
-            ctx.globalAlpha = 1;
-
-            // Active glowing crimson marble climbing the LEFT V-wall
-            var pulseGlow = 1.15 + 0.25 * Math.sin(p * Math.PI * 14);
-            drawGlowOrb(ctx, activePt.x, activePt.y, 7.4, C.red, pulseGlow);
+            var pulse = 1.1 + 0.22 * Math.sin(p * Math.PI * 18);
+            drawGlowOrb(ctx, orbPt.x, orbPt.y, 7.2, C.red, pulse);
             ctx.restore();
+
+            if (pConeClimb > 0.45) {
+              var orbLblA = seg(pConeClimb, 0.45, 0.90);
+              drawMathClean(ctx, '$t_1 = \\|x_t^*\\|_2$', Math.max(118, orbPt.x - 22), orbPt.y - 4, {
+                size: 12, color: C.red, align: 'right', alpha: orbLblA, backdrop: true
+              });
+            }
           }
+
+          // -----------------------------------------------------------------
+          // Right-Flank Clean Math Annotations (ZERO PPT boxes!)
+          // Act 4: Linearization Bridge -> Act 5: Grand Unification + SOCP End-Game Formula
+          // -----------------------------------------------------------------
+          if (pLinearBridge > 0.02) {
+            drawTextClean(ctx, '线性化桥梁', 432, 92, {
+              size: 12, color: C.gold, align: 'left', alpha: pLinearBridge
+            });
+            drawMathClean(ctx, '$\\rho\\sqrt{x_1^2 + x_2^2} \\;\\Rightarrow\\; \\rho\\,t_1$', 432, 126, {
+              size: 13.2, color: C.cyan, align: 'left', alpha: pLinearBridge
+            });
+            drawMathClean(ctx, '$\\sqrt{x_{\\text{fut}}^2 + x_{\\text{put}}^2} \\le t_1$', 432, 166, {
+              size: 13.2, color: C.text, align: 'left', alpha: pLinearBridge
+            });
+            drawMathClean(ctx, '半径 $r = t_1$ 逐层托举成锥', 432, 206, {
+              size: 11.5, color: C.muted, align: 'left', alpha: pLinearBridge * seg(pConeLoft, 0.15, 0.55)
+            });
+          }
+
+          if (pVSlice > 0.30) {
+            drawTextClean(ctx, '纵切面 = Act 2 一维尖角 V 字', 432, 114, {
+              size: 12.2, color: C.gold, align: 'left', alpha: seg(pVSlice, 0.30, 0.85)
+            });
+          }
+          if (pHorizAha > 0.25) {
+            drawTextClean(ctx, '横截面 = Act 3 二维静摩擦圆盘', 432, 146, {
+              size: 12.2, color: C.cyan, align: 'left', alpha: seg(pHorizAha, 0.25, 0.85)
+            });
+          }
+          if (pFinalFormula > 0.02) {
+            drawMathClean(ctx, '$\\|x_t\\|_2 \\le t_1,\\; \\|x_{t+1}\\|_2 \\le t_2$', 432, 206, {
+              size: 12.8, color: C.text, align: 'left', alpha: pFinalFormula
+            });
+            drawMathClean(ctx, '$\\Rightarrow\\;\\text{SOCP 内点法毫秒全局最优 ✓}$', 432, 240, {
+              size: 12.8, color: C.emerald, align: 'left', alpha: pFinalFormula
+            });
+          }
+
+          ctx.restore();
         }
 
         if (shake && typeof shake.restore === 'function') shake.restore();
 
-        // Subtle crimson edge-vignette pulse right at rim breakout
-        if (pShock > 0.005 && pShock < 0.995 && typeof root.drawVignettePulse === 'function') {
-          var vigInt = Math.sin(pShock * Math.PI) * 0.80;
+        // Subtle crimson edge-vignette pulse right at Act 2 & Act 3 breakouts
+        var vigInt = 0;
+        if (pAct2Break > 0.005 && pAct2Break < 0.995) {
+          vigInt = Math.max(vigInt, Math.sin(pAct2Break * Math.PI) * 0.58);
+        }
+        if (pAct3Break > 0.005 && pAct3Break < 0.995) {
+          vigInt = Math.max(vigInt, Math.sin(pAct3Break * Math.PI) * 0.78);
+        }
+        if (vigInt > 0.01 && typeof root.drawVignettePulse === 'function') {
           root.drawVignettePulse(ctx, W, H, vigInt, '#ef4444');
         }
 

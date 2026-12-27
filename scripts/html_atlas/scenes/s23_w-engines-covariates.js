@@ -225,7 +225,7 @@
         } else if (p < 0.68) {
           st.setSubtitle('第二站：同步时间游标扫过 510880 与 IV、Skew、Basis 子图，在 t0 前触发 11 路光粒子发射。');
         } else {
-          st.setSubtitle('第三站：11 路信号注入 Chronos-2 LoRA，预测线在 t0 前提前剥离抬升，QLIKE 滑升至首位 0.591。');
+          st.setSubtitle('第三站：11 路信号注入 Chronos-2 LoRA，高波提前抬升，预测误差降至最低（0.591）。');
         }
 
         var cam = root.applyTrackCamera(ctx, w, h, 2600, 420, keyframes, p);
@@ -370,7 +370,8 @@
           ctx.restore();
         }
 
-        // Clean single-label QLIKE bars (NO ①②!)
+        // Clean single-label error bars (NO ①②, no premature QLIKE!)
+        drawTag(ctx, '预测误差 ↓', bx1, 66, { size: 10.5, color: C.title, align: 'left' });
         drawTag(ctx, 'Bolt-Tiny', bx1, 92, { size: 10.5, color: C.ivory, align: 'left', mono: true });
         ctx.fillStyle = C.up;
         roundRectPath(ctx, bx1, 108, bar1W, 16, 4);
@@ -692,6 +693,7 @@
         // Far-right 3-engine QLIKE bars: 1 true linear scale (0..0.70) + top-to-bottom sort:
         // Chronos-2 LoRA (0.591) -> 历史抽样 (SAA) (0.594) -> Bolt-Tiny (0.648)
         var fx = 2354, fw = 188;
+        drawTag(ctx, '预测误差最低 ↓', fx, 66, { size: 10.5, color: C.spot, align: 'left' });
         var pReorder = easeInOutCubic(seg(p, 0.78, 0.90));
         var slotY = [98, 158, 218];
 

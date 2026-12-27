@@ -190,11 +190,11 @@
         if (p < 0.28) {
           st.setSubtitle('临近到期最后 $5$ 天，时间价值按 $1/\\sqrt{\\tau}$ 加速坍塌形成 $T\\text{-}5$ 悬崖，必须提前接力展期。');
         } else if (p < 0.54) {
-          st.setSubtitle('非换月日 ($r_j=0$)：持仓沿时间轴平滑延续，$x^{\\text{eff}} = x_{t-1}$，零换仓损耗。');
+          st.setSubtitle('正常交易日 ($t \\notin \\mathcal{R}$)：持仓沿时间轴平滑延续，$x^{\\text{eff}} = x_{t-1}$，零换仓损耗。');
         } else if (p < 0.76) {
-          st.setSubtitle('$T\\text{-}5$ 换月日 ($r_j=1$)：旧约持仓垂直归零 $x^{\\text{eff}} = 0$，并剥离换仓摩擦 $-c\\|u\\|_1$。');
+          st.setSubtitle('$T\\text{-}5$ 强制换月日 ($t \\in \\mathcal{R}$)：旧约持仓垂直归零 $x^{\\text{eff}} = 0$，并剥离换仓摩擦 $-c_t |x_{t-1}|$。');
         } else {
-          st.setSubtitle('扣除成本后，立即在 $T\\text{-}5$ 按新价 $K=S_t$ 向上建起次月新约 $u^+$，平滑跨越到期悬崖。');
+          st.setSubtitle('扣除成本后，立即在 $T\\text{-}5$ 按新价 $K_{\\text{new}}=S_t$ 向上建起次月新约，平滑跨越到期悬崖。');
         }
 
         var cam = root.applyTrackCamera(ctx, w, h, 720, 430, keyframes, p);
@@ -345,9 +345,9 @@
           { norm: 1.0, label: '1.0' }
         ];
 
-        // --- BOTTOM-LEFT: r_j = 0 非换月日 ---
-        drawMathSafe(ctx, 'r_j = 0', leftX, 224, { size: 12, color: C.down, align: 'left' });
-        drawTag(ctx, '非换月日', leftX + 54, 224, { size: 11, color: C.down, align: 'left' });
+        // --- BOTTOM-LEFT: 正常交易日 t \notin R ---
+        drawTag(ctx, '正常交易日', leftX, 224, { size: 11, color: C.down, align: 'left' });
+        drawMathSafe(ctx, 't \\notin \\mathcal{R}', leftX + 64, 224, { size: 12, color: C.down, align: 'left' });
         drawOpenAxes(ctx, leftX, bY, panW, bH, bYTicks, bDays);
 
         // T-5 subtle reference line on left
@@ -432,9 +432,9 @@
           ctx.restore();
         }
 
-        // --- BOTTOM-RIGHT: r_j = 1 T-5 换月日 ---
-        drawMathSafe(ctx, 'r_j = 1', rightX, 224, { size: 12, color: C.spot, align: 'left' });
-        drawTag(ctx, 'T-5 换月日', rightX + 54, 224, { size: 11, color: C.spot, align: 'left' });
+        // --- BOTTOM-RIGHT: 强制换月日 t \in R ---
+        drawTag(ctx, '强制换月日', rightX, 224, { size: 11, color: C.spot, align: 'left' });
+        drawMathSafe(ctx, 't \\in \\mathcal{R}', rightX + 64, 224, { size: 12, color: C.spot, align: 'left' });
         drawOpenAxes(ctx, rightX, bY, panW, bH, bYTicks, bDays);
 
         var rT5X = rightX + 2.5 * slotW;
@@ -584,7 +584,7 @@
             ctx.stroke();
             ctx.setLineDash([]);
 
-            drawMathSafe(ctx, '-c\\|u\\|_1', lblX, lblY, {
+            drawMathSafe(ctx, '-c_t |x_{t-1}|', lblX, lblY, {
               size: 11, color: C.up, align: 'right', pill: true
             });
 
@@ -610,8 +610,8 @@
 
           if (pGrow > 0.55) {
             ctx.globalAlpha = easeOutCubic(seg(p, 0.78, 0.88));
-            drawMathSafe(ctx, 'u^+\\,(K=S_t)', rightX + 3.5 * slotW, barTopY - 14, {
-              size: 12, color: C.spot, align: 'center', pill: true
+            drawMathSafe(ctx, '\\text{新约建仓}\\,(K_{\\text{new}}=S_t)', rightX + panW, barTopY - 14, {
+              size: 11, color: C.spot, align: 'right', pill: true
             });
           }
           ctx.restore();

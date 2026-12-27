@@ -438,7 +438,7 @@
     var PRICE_MIN = 3.06;
     var PRICE_MAX = 3.76;
     var EQ_MIN = 97500000;
-    var EQ_MAX = 102000000;
+    var EQ_MAX = 102300000;
     var WF_MIN = -3.60;
     var WF_MAX = 2.65;
 
@@ -827,8 +827,8 @@
         // -----------------------------------------------------------------
         // 4. Top-Right Open Sub-Pane: Glowing Ivory 3-Day Equity Curve V_0..V_3
         // -----------------------------------------------------------------
-        drawTag(ctx, '净值曲线', eqPane.x + 6, eqPane.y + 9, {
-          size: 9.5, color: C.title, align: 'left'
+        drawTag(ctx, '净值曲线', eqPane.x + eqPane.w - 2, eqPane.y + 8, {
+          size: 9.5, color: C.title, align: 'right'
         });
 
         function eqX(stepIdx) {
@@ -882,10 +882,10 @@
         }
         ctx.restore();
 
-        // Compact value readout at active equity node (in 亿)
+        // Compact value readout at active equity node (in 亿), strictly 14px ABOVE peak dot
         if (!inMorph && lastVisibleNode) {
           var yiStr = (lastVisibleNode.v / 100000000).toFixed(3) + '亿';
-          var nLblY = clamp(lastVisibleNode.y - 12, eqPane.y + 20, eqPane.y + eqPane.h - 10);
+          var nLblY = clamp(lastVisibleNode.y - 14, eqPane.y + 6, eqPane.y + eqPane.h - 10);
           drawTag(ctx, yiStr, clamp(lastVisibleNode.x, eqPane.x + 26, eqPane.x + eqPane.w - 22), nLblY, {
             size: 9.2, mono: true, color: C.spot, align: 'center'
           });
@@ -1138,6 +1138,7 @@
 
               if (it.costBps > 0.001) {
                 var peelShift = (1 - pCostPeel) * -10;
+                var totalChipH = 7;
                 if (it.isRoll && it.rollBps > 0 && it.rebalBps > 0) {
                   var pChip1 = easeOutCubic(seg(dp, 0.58, 0.70));
                   var pChip2 = easeOutCubic(seg(dp, 0.68, 0.80));
@@ -1145,12 +1146,15 @@
                   if (pChip2 > 0.01) {
                     drawFrictionChip(ctx, xCost, yL3 + 7 + (1 - pChip2) * -6, wCost, 5 * pChip2, wfAlpha * pChip2);
                   }
+                  totalChipH = 12;
                 } else {
                   var chipH = clamp(4 + it.costBps * 5, 5, 10);
                   drawFrictionChip(ctx, xCost, yL3 + peelShift, wCost, chipH * pCostPeel, wfAlpha * pCostPeel);
+                  totalChipH = chipH;
                 }
-                var cLblY = lvl3 >= 0 ? (yL3 + 19) : (yL3 - 11);
-                cLblY = clamp(cLblY, botPane.y + 10, botPane.y + botPane.h - 10);
+                // Always place friction bps label cleanly BELOW the friction chip (matching Day 1),
+                // leaving the sky ABOVE yL3 completely clear for Put (+0.25 / +0.14) labels!
+                var cLblY = clamp(yL3 + totalChipH + 10, botPane.y + 10, botPane.y + botPane.h - 8);
                 drawMathSafe(ctx, '-' + it.costBps.toFixed(2) + '\\text{bp}', xCost + wCost * 0.5, cLblY, {
                   size: 8.2, color: C.ivory, align: 'center', baseline: 'middle', mathMode: true,
                   alpha: wfAlpha * pCostPeel

@@ -174,49 +174,58 @@
   // Authentic 6-day 510880 (红利 ETF) daily targets paired with exact §3.4 raw signals:
   // Each A-share trading day (4 hours) renders 4 tight 60m GBM candles via
   // window.genBrownianCandles (24 shoulder-to-shoulder TV candles across D1..D6).
+  // Non-uniform beat windows across 20s give Day 5's slow-reduce breakout its own spotlight.
   var BARS_PER_DAY = 4;
+  var DAY_BEATS = [
+    { start: 0.00, end: 0.14 }, // D1: 休眠锁零 (0.10 < 0.15)
+    { start: 0.14, end: 0.28 }, // D2: 严进开仓 (0.22 >= 0.15)
+    { start: 0.28, end: 0.42 }, // D3: 快加增援 (+0.06 >= +0.03)
+    { start: 0.42, end: 0.58 }, // D4: 死区锁仓 (0.08 < 0.20)
+    { start: 0.58, end: 0.78 }, // D5: 慢减触发 (0.22 >= 0.20 breakout!)
+    { start: 0.78, end: 1.00 }  // D6: 净退清仓 (0.02 <= 0.03) + hold
+  ];
   var RAW_DAYS = [
     {
       day: 'D1',
       start: 3.160, end: 3.136, vol: 0.0065, seed: 3601, rv: 0.011,
       xRaw: -0.10,
       calExpr: '$0.10 < 0.15$',
-      sub: '$D1$ 空仓试探：$x_1^{\\text{raw}}=-0.10$，$|x_1^{\\text{raw}}|=0.10 < \\theta_{\\text{enter}}(0.15)$，严进拦截维持 $x_1^{\\text{exec}}=0.00$。'
+      sub: '$D1$ 空仓试探：裸建议 $|x_1^{\\text{raw}}|=0.10$ 没过入场红线 $0.15$，空调滞回带挡掉噪音，维持空仓 $0.00$！'
     },
     {
       day: 'D2',
       start: 3.136, end: 3.054, vol: 0.0115, seed: 3602, rv: 0.026,
       xRaw: -0.22,
       calExpr: '$0.22 \\ge 0.15$',
-      sub: '$D2$ 急跌破位：$x_2^{\\text{raw}}=-0.22$，$|x_2^{\\text{raw}}|=0.22 \\ge \\theta_{\\text{enter}}(0.15)$，达标果断进场 $x_2^{\\text{exec}}=-0.22$。'
+      sub: '$D2$ 急跌破位：裸建议 $|x_2^{\\text{raw}}|=0.22$ 冲破入场红线 $0.15$，果断严进开仓至 $0.22$！'
     },
     {
       day: 'D3',
       start: 3.054, end: 2.968, vol: 0.0145, seed: 3603, rv: 0.036,
       xRaw: -0.28,
-      calExpr: '$+0.06 \\ge 0.03$',
-      sub: '$D3$ 恐慌探底：$x_3^{\\text{raw}}=-0.28$，增幅 $0.28-0.22=0.06 \\ge \\delta_{\\text{inc}}(0.03)$，快加增援至 $x_3^{\\text{exec}}=-0.28$。'
+      calExpr: '$+0.06 \\ge +0.03$',
+      sub: '$D3$ 恐慌探底：相对昨日持仓 $0.22$ 拟增 $+0.06 \\ge$ 快加卡尺 $+0.03$，迅速加仓增援至 $0.28$！'
     },
     {
       day: 'D4',
       start: 2.968, end: 2.998, vol: 0.0105, seed: 3604, rv: 0.022,
       xRaw: -0.20,
       calExpr: '$0.08 < 0.20$',
-      sub: '$D4$ 底部弱弹：$x_4^{\\text{raw}}=-0.20$，拟减 $0.28-0.20=0.08 < \\delta_{\\text{dec}}(0.20)$，落入死区锁仓维持 $x_4^{\\text{exec}}=-0.28$。'
+      sub: '$D4$ 底部弱弹：相对持仓 $0.28$ 仅拟减 $0.08 <$ 慢减卡尺 $0.20$，落入宽死区锁仓不动（再省 $1$ 次噪音换手）！'
     },
     {
       day: 'D5',
       start: 2.998, end: 3.092, vol: 0.0110, seed: 3605, rv: 0.019,
       xRaw: -0.06,
       calExpr: '$0.22 \\ge 0.20$',
-      sub: '$D5$ 强势反弹：$x_5^{\\text{raw}}=-0.06$，拟减 $0.28-0.06=0.22 \\ge \\delta_{\\text{dec}}(0.20)$ 且 $0.06>0.03$，慢减触发降至 $x_5^{\\text{exec}}=-0.06$！'
+      sub: '$D5$ 强势反弹：拟减 $0.28-0.06=0.22 \\ge$ 慢减卡尺 $0.20$，击穿 $0.08$ 下沿触发慢减，仓位骤降至 $0.06$！'
     },
     {
       day: 'D6',
       start: 3.092, end: 3.144, vol: 0.0072, seed: 3606, rv: 0.012,
       xRaw: -0.02,
       calExpr: '$0.02 \\le 0.03$',
-      sub: '$D6$ 危机解除：$x_6^{\\text{raw}}=-0.02$，$|x_6^{\\text{raw}}|=0.02 \\le \\theta_{\\text{exit}}(0.03)$，净退清仓归零 $x_6^{\\text{exec}}=0.00$。'
+      sub: '$D6$ 危机解除：$|x_6^{\\text{raw}}|=0.02$ 跌破清仓绿线 $0.03$ 净退归零——$6$ 日灰线天天动 $6$ 次，滞回蓝梯仅动 $4$ 次！'
     }
   ];
 
@@ -322,6 +331,12 @@
     return v.toFixed(2);
   }
 
+  function fmtAbs(v) {
+    var a = Math.abs(v);
+    if (a < 1e-6) return '0.00';
+    return a.toFixed(2);
+  }
+
   function drawRegimeBracket(ctx, x1, x2, y, color, label) {
     ctx.save();
     ctx.strokeStyle = color;
@@ -376,7 +391,7 @@
     var state = root.createStudioStage(el, {
       title: '非对称滞回卡尺与 6 日执行轨迹',
       height: WORLD_H,
-      duration: 12.0,
+      duration: 20.0,
       buildControls: function (stage, st, renderNow) {
         var bar = document.createElement('div');
         bar.style.cssText = [
@@ -417,7 +432,8 @@
         sliderEl.addEventListener('input', function () {
           st.paused = true;
           userDay = clamp(parseInt(sliderEl.value, 10) - 1, 0, N - 1);
-          st.t = ((userDay + 0.92) / N) * st.duration;
+          var bt = DAY_BEATS[userDay];
+          st.t = lerp(bt.start, bt.end, 0.86) * st.duration;
           syncControlDisplay(userDay);
           renderNow();
         });
@@ -434,17 +450,23 @@
         }
 
         // Determine active day index (0..5) and intra-day sub-progress localP in [0, 1]
-        var activeIdx, localP;
+        var activeIdx = N - 1;
+        var localP = 1.0;
         if (userDay !== null) {
           activeIdx = userDay;
           localP = 1.0;
-        } else if (p >= 0.92) {
-          activeIdx = N - 1;
-          localP = 1.0;
         } else {
-          var scaled = seg(p, 0.00, 0.92) * N;
-          activeIdx = Math.min(N - 1, Math.floor(scaled));
-          localP = scaled - activeIdx;
+          for (var bi = 0; bi < N; bi++) {
+            var bWin = DAY_BEATS[bi];
+            if (p < bWin.end || bi === N - 1) {
+              activeIdx = bi;
+              var spanB = Math.max(1e-6, bWin.end - bWin.start);
+              localP = bi === N - 1
+                ? clamp01((p - bWin.start) / (spanB * 0.72))
+                : clamp01((p - bWin.start) / spanB);
+              break;
+            }
+          }
         }
 
         var cur = DAYS[activeIdx];
@@ -609,7 +631,7 @@
           ctx.lineTo(botPane.x + botPane.w, ty);
           ctx.stroke();
 
-          var lblTxt = tv === 0 ? '0.00' : ('-' + tv.toFixed(2));
+          var lblTxt = tv.toFixed(2);
           drawTag(ctx, lblTxt, botPane.x - 7, ty, {
             size: 10, color: C.muted, align: 'right', mono: true, weight: '600'
           });
@@ -624,47 +646,86 @@
         ctx.stroke();
         ctx.restore();
 
-        // Global static threshold dashed lines: θ_enter = 0.15 & θ_exit = 0.03
+        // Global static threshold dashed lines ONLY for the 2 absolute thresholds:
+        // 入场红线 15% (θ_enter) & 清仓绿线 3% (θ_exit)
         var yEnter = mapPosY(THETA_ENTER);
         var yExit = mapPosY(THETA_EXIT);
 
         ctx.save();
         // Subtle flat-zone shading below θ_exit
-        ctx.fillStyle = 'rgba(38, 166, 154, 0.06)';
+        ctx.fillStyle = 'rgba(38, 166, 154, 0.065)';
         ctx.fillRect(botPane.x, yExit, botPane.w, botPane.y + botPane.h - yExit);
 
         ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = 'rgba(247, 183, 49, 0.65)';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = 'rgba(239, 83, 80, 0.78)';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(botPane.x, yEnter);
         ctx.lineTo(botPane.x + botPane.w, yEnter);
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(38, 166, 154, 0.72)';
-        ctx.lineWidth = 1.3;
+        ctx.strokeStyle = 'rgba(38, 166, 154, 0.80)';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(botPane.x, yExit);
         ctx.lineTo(botPane.x + botPane.w, yExit);
         ctx.stroke();
         ctx.restore();
 
-        // Right-rail threshold labels (cleanly outside plot area, zero overlap)
-        var railX = botPane.x + botPane.w + 10;
-        drawTag(ctx, '快加 3%', railX, botPane.y + 14, { size: 10.5, color: C.up, align: 'left' });
-        drawMathSafe(ctx, '$\\delta_{\\text{inc}}=0.03$', railX, botPane.y + 29, { size: 10, color: C.slate, align: 'left', baseline: 'middle' });
+        // Right-rail: (1) Clean 2-line thermostat trade counter (top)
+        //             (2) ONLY the 2 absolute threshold lines aligned to Y-axis (middle/bottom)
+        // Relative step sizes (快加 ≥+3%, 慢减 ≥-20%) NEVER appear as Y-axis rail ticks!
+        var railX = botPane.x + botPane.w + 8;
 
-        drawTag(ctx, '慢减 20%', railX, botPane.y + 56, { size: 10.5, color: C.warn, align: 'left' });
-        drawMathSafe(ctx, '$\\delta_{\\text{dec}}=0.20$', railX, botPane.y + 71, { size: 10, color: C.slate, align: 'left', baseline: 'middle' });
+        // Live thermostat trade counter contrasting raw jitter vs hysteresis staircase.
+        // Explicitly count blocked noise days (D1, D4) and active move days (D2, D3, D5, D6)
+        // so execMoves + savedMoves === rawMoves at every instant (never counts D2 as noise!).
+        var rawMoves = activeIdx + 1;
+        var execMoves = 0;
+        var savedMoves = 0;
+        for (var ci = 0; ci <= activeIdx; ci++) {
+          if (DAYS[ci].locked) {
+            savedMoves++;
+          } else {
+            execMoves++;
+          }
+        }
 
-        drawTag(ctx, '严进 15%', railX, yEnter - 6, { size: 10.5, color: C.spot, align: 'left' });
-        drawMathSafe(ctx, '$\\theta_{\\text{enter}}$', railX, yEnter + 9, { size: 10, color: C.muted, align: 'left', baseline: 'middle' });
+        ctx.save();
+        // Subtle vertical accent bar (no PPT card box!)
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(railX, botPane.y + 4);
+        ctx.lineTo(railX, botPane.y + 72);
+        ctx.stroke();
+        ctx.restore();
 
-        drawTag(ctx, '净退 3%', railX, yExit - 6, { size: 10.5, color: C.down, align: 'left' });
-        drawMathSafe(ctx, '$\\theta_{\\text{exit}}$', railX, yExit + 9, { size: 10, color: C.muted, align: 'left', baseline: 'middle' });
+        drawTag(ctx, '空调温控', railX + 6, botPane.y + 11, {
+          size: 10, color: C.spot, align: 'left', weight: '700'
+        });
+        drawTag(ctx, '灰线动 ' + rawMoves + '次', railX + 6, botPane.y + 30, {
+          size: 10, color: C.slate, align: 'left', weight: '600'
+        });
+        drawTag(ctx, '蓝梯动 ' + execMoves + '次', railX + 6, botPane.y + 48, {
+          size: 10.5, color: C.fut, align: 'left', weight: '700'
+        });
+        if (savedMoves > 0) {
+          drawTag(ctx, '省' + savedMoves + '次噪音 ✓', railX + 6, botPane.y + 66, {
+            size: 10, color: C.down, align: 'left', weight: '700'
+          });
+        }
+
+        // Only the 2 absolute Y-axis thresholds aligned directly to their dashed lines
+        drawTag(ctx, '入场红线 15%', railX + 2, yEnter - 6, { size: 10, color: C.up, align: 'left', weight: '700' });
+        drawMathSafe(ctx, '$\\theta_{\\text{enter}}$', railX + 2, yEnter + 9, { size: 10, color: C.muted, align: 'left', baseline: 'middle' });
+
+        drawTag(ctx, '清仓绿线 3%', railX + 2, yExit - 6, { size: 10, color: C.down, align: 'left', weight: '700' });
+        drawMathSafe(ctx, '$\\theta_{\\text{exit}}$', railX + 2, yExit + 9, { size: 10, color: C.muted, align: 'left', baseline: 'middle' });
 
         // ---------------------------------------------------------------------
         // Smooth Animated Thermostat Hysteresis Band around Active Day's x_prev
+        // + Dynamic Relative Step Brackets (快加 ≥+3% / 慢减 ≥-20%) Hugging Held Bar
         // ---------------------------------------------------------------------
         var prevDayObj = activeIdx > 0 ? DAYS[activeIdx - 1] : cur;
         var pBandGlide = easeInOutCubic(seg(localP, 0.00, 0.22));
@@ -682,26 +743,69 @@
         ctx.fillRect(colX0, yBandTop, colW, Math.max(2, yBandBot - yBandTop));
 
         // Top & bottom thermostat jaw walls on active day column
-        ctx.strokeStyle = bandStroke;
+        ctx.strokeStyle = Math.abs(cur.xPrev) > EPS ? 'rgba(239, 83, 80, 0.75)' : bandStroke;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(colX0, yBandTop);
         ctx.lineTo(colX0 + colW, yBandTop);
+        ctx.stroke();
+
+        ctx.strokeStyle = Math.abs(cur.xPrev) > EPS ? 'rgba(251, 146, 60, 0.80)' : bandStroke;
+        ctx.beginPath();
         ctx.moveTo(colX0, yBandBot);
         ctx.lineTo(colX0 + colW, yBandBot);
         ctx.stroke();
 
-        // When holding (|x_prev| > 0), mark the prev reference shelf inside the band
+        // When holding (|x_prev| > 0), mark yesterday's hold shelf + dynamic relative brackets
+        // hugging the active held bar (D3, D4, D5)
         if (Math.abs(cur.xPrev) > EPS) {
           var yPrevShelf = mapPosY(Math.abs(cur.xPrev));
           ctx.setLineDash([3, 3]);
-          ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+          ctx.strokeStyle = 'rgba(248, 250, 252, 0.52)';
           ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.moveTo(colX0, yPrevShelf);
           ctx.lineTo(colX0 + colW, yPrevShelf);
           ctx.stroke();
           ctx.setLineDash([]);
+
+          // Dynamic relative step brackets on D3, D4, D5 (visually attached to yesterday's bar!)
+          if (activeIdx >= 2 && activeIdx <= 4) {
+            var brkX = colX0 + colW;
+            // Upper narrow "+3%" bracket wall
+            ctx.strokeStyle = C.up;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(brkX - 4, yBandTop);
+            ctx.lineTo(brkX + 2, yBandTop);
+            ctx.lineTo(brkX + 2, yPrevShelf);
+            ctx.lineTo(brkX - 4, yPrevShelf);
+            ctx.stroke();
+
+            if (activeIdx === 3 || activeIdx === 4) {
+              var brkLblX = activeIdx === 4 ? (brkX + 12) : (brkX + 6);
+              drawTag(ctx, '快加 ≥+3%', brkLblX, Math.max(botPane.y + 10, (yBandTop + yPrevShelf) * 0.5 - 3), {
+                size: 9.5, color: C.up, align: 'left', weight: '700'
+              });
+
+              // Wide lower "-20%" slow-reduce deadband wall hugging down from yesterday's hold
+              ctx.strokeStyle = C.warn;
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(brkX - 4, yPrevShelf);
+              ctx.lineTo(brkX + 2, yPrevShelf);
+              ctx.lineTo(brkX + 2, yBandBot);
+              ctx.lineTo(brkX - 4, yBandBot);
+              ctx.stroke();
+
+              var decTagText = activeIdx === 4 ? '破慢减 ≥-20%' : '慢减 ≥-20%';
+              var decTagCol = activeIdx === 4 ? C.fut : C.warn;
+              drawTag(ctx, decTagText, brkLblX, yBandBot - 8, {
+                size: 9.5, color: decTagCol, align: 'left', weight: '700',
+                pill: true, pillBg: 'rgba(11,15,25,0.88)', padX: 6
+              });
+            }
+          }
         }
         ctx.restore();
 
@@ -856,23 +960,41 @@
           ctx.stroke();
           ctx.restore();
 
-          // Numeric value label placed smartly to avoid colliding with markers
+          // Non-negative |x_t| label placed clear of vertical step lines, ghost boxes & dots
+          var labelX = mx;
           var labelY = execY - 12;
-          if (Math.abs(dm.xExec) < EPS) {
-            labelY = botPane.y + botPane.h - 11;
-          } else if (dm.kind === 'dec' && isAct) {
+          var labelAlign = 'center';
+          var usePill = false;
+
+          if (m === 4) {
+            // D5 drops vertically down x=mx from 0.28 -> 0.06: always place cleanly to the RIGHT
+            // of the D5 dot/vertical step line so the incoming dashed gray line never slices '0'
+            labelX = mx + 10;
+            labelAlign = 'left';
             labelY = execY - 13;
-          }
-          // Avoid overlapping raw dot if raw and exec differ slightly
-          if (Math.abs(labelY - rawY) < 11) {
+            usePill = true;
+          } else if (m === 5) {
+            // D6 drops from 0.06 -> 0.00: lift cleanly above the 0.06 ghost box, 0.03 line & D6 dot
+            labelY = mapPosY(Math.abs(dm.xPrev)) - 13;
+            usePill = true;
+          } else if (Math.abs(dm.xExec) < EPS) {
+            labelY = botPane.y + botPane.h - 12;
+            if (Math.abs(labelY - rawY) < 11) {
+              labelY = Math.min(execY, rawY) - 12;
+            }
+          } else if (Math.abs(labelY - rawY) < 11) {
             labelY = Math.min(execY, rawY) - 12;
           }
-          drawTag(ctx, fmtPos(dm.xExec), mx, labelY, {
+
+          drawTag(ctx, fmtAbs(dm.xExec), labelX, labelY, {
             size: isAct ? 10.5 : 9.5,
             color: isAct ? C.ivory : C.fut,
-            align: 'center',
+            align: labelAlign,
             mono: true,
-            weight: '700'
+            weight: '700',
+            pill: usePill,
+            pillBg: 'rgba(11,15,25,0.90)',
+            padX: 6
           });
         }
 
@@ -904,7 +1026,9 @@
           }
 
           var calSide = (activeIdx === N - 1) ? 'left' : 'right';
-          var calX = dayCenterX(activeIdx) + (calSide === 'right' ? 19 : -19);
+          var calX = activeIdx === 4
+            ? (colX0 + colW)
+            : (dayCenterX(activeIdx) + (calSide === 'right' ? 19 : -19));
           var calColor = cur.locked ? C.warn : cur.color;
           var showLockedBadge = cur.locked && (localP >= 0.24 || activeIdx === 0);
 
@@ -918,22 +1042,68 @@
             alpha: clamp01(pCal * 1.4)
           });
 
-          // Crisp math pill for caliper inequality (never collides with right rail)
+          // Crisp math pill for caliper inequality (never collides with adjacent bars or right rail)
           var calLblX = calX + (calSide === 'right' ? (showLockedBadge ? 30 : 14) : -14);
           var calLblY = clamp((yTopCal + yBotCal) * 0.5, botPane.y + 16, botPane.y + botPane.h - 14);
-          if (activeIdx === 4) {
-            // D5: place caliper badge cleanly centered on the huge 0.22 span
+          var calLblAlign = calSide === 'right' ? 'left' : 'right';
+          if (activeIdx === 2) {
+            // D3: place fast-add pill cleanly in open right space with explicit 快加 tag above
             calLblY = (yTopCal + yBotCal) * 0.5;
+            drawTag(ctx, '快加 ≥+3%', calLblX, calLblY - 18, {
+              size: 9.5, color: C.up, align: 'left', weight: '700'
+            });
+          } else if (activeIdx === 4) {
+            // D5: place slow-reduce breakout pill cleanly right of the caliper spine at colX0+colW
+            calLblX = calX + 12;
+            calLblY = (yTopCal + yBotCal) * 0.5 - 8;
+          } else if (activeIdx === N - 1) {
+            // D6: lift 0.02 <= 0.03 generously above D6's 0.00 label, wide clear of D5 bar
+            calLblX = dayCenterX(activeIdx) - 2;
+            calLblY = mapPosY(Math.abs(cur.xPrev)) - 48;
+            calLblAlign = 'center';
+            ctx.save();
+            ctx.strokeStyle = 'rgba(38, 166, 154, 0.55)';
+            ctx.lineWidth = 1.1;
+            ctx.setLineDash([2, 2]);
+            ctx.beginPath();
+            ctx.moveTo(calX, yTopCal);
+            ctx.lineTo(calX, calLblY + 10);
+            ctx.stroke();
+            ctx.restore();
           }
           drawMathSafe(ctx, cur.calExpr, calLblX, calLblY, {
             size: 10.5,
             color: calColor,
-            align: calSide === 'right' ? 'left' : 'right',
+            align: calLblAlign,
             baseline: 'middle',
             pill: true,
             pillBg: 'rgba(11,15,25,0.92)',
             pillBorder: calColor
           });
+        }
+
+        // Guarded cinematic impact flash on physical threshold breakouts (D2 entry, D5 slow-reduce, D6 exit)
+        if (typeof root.drawImpactFlash === 'function' && localP > 0.28 && localP < 0.80) {
+          var flashP = seg(localP, 0.28, 0.80);
+          if (activeIdx === 4) {
+            // D5 slow-reduce breakout smashing through the 0.08 lower jaw wall!
+            root.drawImpactFlash(ctx, dayCenterX(4), mapPosY(0.08), 38, flashP, {
+              color: C.fut,
+              sparks: 10
+            });
+          } else if (activeIdx === 1) {
+            // D2 breaching 入场红线 15%
+            root.drawImpactFlash(ctx, dayCenterX(1), yEnter, 30, flashP, {
+              color: C.spot,
+              sparks: 8
+            });
+          } else if (activeIdx === 5) {
+            // D6 crossing 清仓绿线 3% to zero
+            root.drawImpactFlash(ctx, dayCenterX(5), yExit, 28, flashP, {
+              color: C.down,
+              sparks: 8
+            });
+          }
         }
 
         // ---------------------------------------------------------------------

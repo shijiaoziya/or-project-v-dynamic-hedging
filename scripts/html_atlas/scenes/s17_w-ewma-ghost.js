@@ -157,7 +157,7 @@
         ctx.fillRect(0, 0, w, h);
 
         if (t < 2.4) {
-          st.setSubtitle('85 个交易日：上方 $510880$ K线，下方白色 20 日均线与金色 EWMA ($\\lambda=0.94$) 同步追踪');
+          st.setSubtitle('85 个交易日：上方 $510880$ K线，下方白色 20 日等权波动率与金色 EWMA ($\\lambda=0.94$) 同步追踪');
         } else if (t < 4.4) {
           st.setSubtitle('2020-02-03 单日暴跌 $-8.97\\%$，两条波动率曲线同步跳升，白框锁住暴跌柱');
         } else if (t < 7.8) {
@@ -381,7 +381,7 @@
         // Sub-pane legend (top-left of Vol sub-pane)
         ctx.fillStyle = C.ivory;
         ctx.fillRect(padL + 8, vTop + 9, 14, 2.2);
-        drawMathSafe(ctx, '20日均线', padL + 26, vTop + 10, { size: 10, color: C.ivory, align: 'left' });
+        drawMathSafe(ctx, '20日等权', padL + 26, vTop + 10, { size: 10, color: C.ivory, align: 'left' });
 
         ctx.fillStyle = C.gold;
         ctx.fillRect(padL + 84, vTop + 9, 14, 2.5);
@@ -421,7 +421,7 @@
           // Cleanly to the RIGHT of the Day-20 vertical dashed line (align: 'left' + dark pill)
           var labelX = gx + 10;
           var ewLabelY = Math.min(yEw - 4, yMa - 30);
-          var maLabelY = Math.max(yMa + 10, ewLabelY + 32);
+          var maLabelY = Math.max(yMa + 16, ewLabelY + 38);
 
           drawPillCallout(ctx, 'EWMA 29.05%', labelX, ewLabelY, {
             size: 10.5,

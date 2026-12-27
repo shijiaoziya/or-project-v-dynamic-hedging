@@ -37,12 +37,12 @@
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
 
   // Verified Full-Sample (1,995d) SR Ablation Ladder (study_guide.md §5.3 + champion_v3_summary.csv)
-  // FHS滞回 finishes lifting by p=0.27 & OOS 0.887 locks by p=0.32, holding cleanly before shrinking at p=0.39..0.445
+  // All 4 bars complete cleanly by p=0.165 (+ OOS 0.887 by p=0.175) so Frame 1 (p=0.18) shows the full 4-bar step-up
   var ABLATION_STEPS = [
-    { tag: '裸现货', sr: 0.4124, prevSr: 0.0, col: C.spot, a: 0.00, b: 0.055, litEnd: 0.085 },
-    { tag: '基准EV', sr: 0.4124, prevSr: 0.4124, col: '#94a3b8', a: 0.085, b: 0.12, litEnd: 0.145 },
-    { tag: 'DRO', sr: 0.4609, prevSr: 0.4124, col: C.fut, a: 0.145, b: 0.17, litEnd: 0.23 },
-    { tag: 'FHS滞回', sr: 0.6137, prevSr: 0.4609, col: C.model, a: 0.23, b: 0.27, litEnd: 0.39 }
+    { tag: '裸现货', sr: 0.4124, prevSr: 0.0, col: C.spot, a: 0.00, b: 0.04, litEnd: 0.04 },
+    { tag: '基准EV', sr: 0.4124, prevSr: 0.4124, col: '#94a3b8', a: 0.04, b: 0.08, litEnd: 0.08 },
+    { tag: 'DRO', sr: 0.4609, prevSr: 0.4124, col: C.fut, a: 0.08, b: 0.12, litEnd: 0.12 },
+    { tag: 'FHS滞回', sr: 0.6137, prevSr: 0.4609, col: C.model, a: 0.12, b: 0.165, litEnd: 0.39 }
   ];
 
   // Verified 4-Regime cumulative returns & max drawdowns (study_guide.md §5.3 + screenplay)
@@ -206,18 +206,20 @@
 
       var slotW = rw / ABLATION_STEPS.length;
       var barW = Math.min(78, slotW * 0.52);
+      var allDone = p >= 0.165;
 
       for (var i = 0; i < ABLATION_STEPS.length; i++) {
         var stp = ABLATION_STEPS[i];
         var cx = x0 + (i + 0.5) * slotW;
         var bx = cx - barW * 0.5;
         var isLit = (i === activeIdx);
+        var isBuilt = (p >= stp.b);
 
-        // X-axis micro-tags visible from t = 0 (dimmed for inactive, bright for active)
+        // X-axis micro-tags visible from t = 0; once all 4 complete, every bar label is crisp
         drawTag(ctx, stp.tag, cx, baseY + 20, {
           size: 12,
-          color: isLit ? (i === 3 ? C.model : stp.col) : 'rgba(148,163,184,0.28)',
-          weight: isLit ? '700' : '500'
+          color: (isLit || allDone) ? (i === 3 ? C.model : stp.col) : (isBuilt ? 'rgba(226,232,240,0.55)' : 'rgba(148,163,184,0.28)'),
+          weight: (isLit || (allDone && i === 3)) ? '700' : '600'
         });
 
         if (p < stp.a && i > 0) continue;
@@ -233,17 +235,17 @@
         var totalH = baseH + liftH;
         var topY = baseY - totalH;
 
-        // ONE lit focal point per beat: inactive bars strictly dimmed to 0.14 opacity!
-        var barAlpha = isLit ? 1.0 : 0.14;
+        // Sequential build spotlight -> complete 4-bar Sharpe step-up once all 4 finish at p=0.165
+        var barAlpha = isLit ? 1.0 : (allDone ? (i === 2 ? 0.86 : (i === 0 ? 0.80 : 0.72)) : 0.45);
 
         ctx.save();
         ctx.globalAlpha *= barAlpha;
 
-        // Step connector hairline from previous bar into the currently lit bar
-        if (i > 0 && isLit && pRise > 0.2) {
+        // Step connector hairline from previous bar into current bar
+        if (i > 0 && (isLit || allDone) && pRise > 0.2) {
           var prevCx = x0 + (i - 0.5) * slotW + barW * 0.5;
           var prevY = baseY - (stp.prevSr / maxSR) * rh;
-          ctx.strokeStyle = 'rgba(148,163,184,0.40)';
+          ctx.strokeStyle = isLit ? 'rgba(148,163,184,0.45)' : 'rgba(148,163,184,0.26)';
           ctx.lineWidth = 1.1;
           ctx.setLineDash([4, 3]);
           ctx.beginPath();
@@ -278,8 +280,8 @@
           ctx.stroke();
         }
 
-        // Ghost OOS 0.887 crown atop Stage 3 during Beat 1d (locks by 0.32, holds cleanly until 0.39)
-        var pOos = i === 3 ? easeOutCubic(seg(p, 0.28, 0.32)) : 0;
+        // Ghost OOS 0.887 crown atop Stage 3 (locks cleanly by p=0.175 before Frame 1 p=0.18!)
+        var pOos = i === 3 ? easeOutCubic(seg(p, 0.155, 0.175)) : 0;
         if (i === 3 && pOos > 0.02) {
           var oosY = baseY - (0.8867 / maxSR) * rh;
           var curOosY = lerp(topY, oosY, pOos);
@@ -307,10 +309,10 @@
           }
         }
 
-        // Live running SR readout on the currently lit bar (tracks bar height smoothly, locks cleanly to final SR)
+        // Crisp SR readout on every built/active bar (live during rise, locked at true final SR once complete)
         var lblA = (p > 0.005) ? clamp01(pRise / 0.15) : 0;
         var liveSr = pRise >= 0.98 ? stp.sr : ((totalH / rh) * maxSR);
-        if (isLit && lblA > 0.02) {
+        if ((isLit || isBuilt || allDone) && lblA > 0.02) {
           ctx.save();
           ctx.globalAlpha *= lblA;
           if (i === 3 && pOos > 0.05) {
@@ -324,7 +326,7 @@
             });
           } else {
             drawMathSafe(ctx, liveSr.toFixed(3), cx, topY - 14, {
-              size: 14,
+              size: isLit ? 14 : 12,
               color: i === 3 ? C.model : stp.col,
               align: 'center',
               baseline: 'middle',

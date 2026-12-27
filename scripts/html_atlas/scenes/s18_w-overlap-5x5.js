@@ -194,16 +194,24 @@
         cam.apply(ctx);
 
         // =================================================================
-        // Beat timings (calibrated so p=0.18, 0.55, 0.90 show distinct motion!)
+        // Beat timings & Strict Single-Focal-Point Dimming
         // =================================================================
         var pSlide = easeInOutCubic(seg(p, 0.04, 0.34)); // at p=0.18 -> ~0.44 (mid-slide!)
         var pDrop  = seg(p, 0.32, 0.66);                 // at p=0.55 -> ~0.68 (2 landed, 2 in mid-flight!)
         var pMatrixDone = easeOutCubic(seg(p, 0.52, 0.70));
         var pPurge = easeInOutCubic(seg(p, 0.66, 0.88)); // at p=0.90 -> 1.0 (sliced & isolated!)
 
+        var tB1toB2 = easeInOutCubic(seg(p, 0.28, 0.34));
+        var tB2toB3 = easeInOutCubic(seg(p, 0.63, 0.69));
+        var alphaTop = lerp(lerp(1.0, 0.22, tB1toB2), 0.15, tB2toB3);
+        var alphaMat = lerp(lerp(0.14, 1.0, tB1toB2), 0.15, tB2toB3);
+        var alphaBot = lerp(0.14, 1.0, tB2toB3);
+
         // =================================================================
         // 1. TOP-LEFT PANE: TV K-Line Sliding 5-Day Windows (t & t+1)
         // =================================================================
+        ctx.save();
+        ctx.globalAlpha *= alphaTop;
         var kx = 52, ky = 30, kw = 360, kh = 160;
         var kBot = ky + kh;
         var minP = topBounds.minP, maxP = topBounds.maxP;
@@ -303,10 +311,13 @@
           ctx.stroke();
         }
         ctx.restore();
+        ctx.restore(); // end TOP-LEFT PANE
 
         // =================================================================
         // 2. RIGHT COLUMN: 5x5 Covariance Matrix (visible from t=0)
         // =================================================================
+        ctx.save();
+        ctx.globalAlpha *= alphaMat;
         var gx = 510, gy = 58, cell = 46;
         var rowLabels = ['r_t', 'r_{t-1}', 'r_{t-2}', 'r_{t-3}', 'r_{t-4}'];
         var colLabels = ['r_{t+1}', 'r_t', 'r_{t-1}', 'r_{t-2}', 'r_{t-3}'];
@@ -332,10 +343,10 @@
             var cy = gy + r * cell;
             var isOffDiag = (c === r + 1); // 4 shared cells: (0,1),(1,2),(2,3),(3,4)
 
-            // Individual cell arrival progress when flying candle lands
-            var cellOrder = 3 - r; // r=3 (candle 2) .. r=0 (candle 5)
-            var flightT = isOffDiag ? easeInOutCubic(seg(pDrop, cellOrder * 0.14, cellOrder * 0.14 + 0.52)) : 0;
-            var landed = isOffDiag ? clamp01((flightT - 0.80) / 0.20) : 0;
+            // Individual cell arrival progress when flying candle lands (dissolves BEFORE σ_0^2 appears!)
+            var cellOrder = 3 - r; // r=3 (candle 15) .. r=0 (candle 18)
+            var localCellT = isOffDiag ? seg(pDrop, cellOrder * 0.14, cellOrder * 0.14 + 0.52) : 0;
+            var landed = isOffDiag ? clamp01((localCellT - 0.72) / 0.20) : 0;
 
             ctx.save();
             ctx.fillStyle = isOffDiag
@@ -350,12 +361,12 @@
             ctx.strokeRect(cx + 1.5, cy + 1.5, cell - 3, cell - 3);
 
             if (isOffDiag && landed > 0.05) {
-              ctx.globalAlpha = landed;
+              ctx.globalAlpha *= landed;
               drawMathSafe(ctx, '\\sigma_0^2', cx + cell * 0.5, cy + cell * 0.5, {
                 size: 12, color: C.gold, align: 'center', mathMode: true, weight: 'bold'
               });
             } else if (!isOffDiag && pMatrixDone > 0.05) {
-              ctx.globalAlpha = pMatrixDone * 0.65;
+              ctx.globalAlpha *= pMatrixDone * 0.65;
               drawTag(ctx, '0', cx + cell * 0.5, cy + cell * 0.5, {
                 size: 10.5, color: C.muted, mono: true
               });
@@ -385,12 +396,13 @@
             var dstX = gx + (targetC + 0.5) * cell;
             var dstY = gy + (targetR + 0.5) * cell;
 
-            // Smooth parabolic arc across the gap
+            // Smooth parabolic arc across the gap; dissolves into σ_0^2 BEFORE landing (at localT=0.72)
             var curX = lerp(srcX, dstX, eT);
             var arcLift = Math.sin(eT * Math.PI) * 34;
             var curY = lerp(srcY, dstY, eT) - arcLift;
             var curScale = lerp(1.0, 0.42, eT);
-            var alpha = localT < 0.82 ? 0.95 : clamp01((1 - localT) / 0.18);
+            var alpha = localT < 0.52 ? 0.95 : clamp01((0.72 - localT) / 0.20);
+            if (alpha <= 0.01) continue;
 
             // Faint trajectory guide
             ctx.save();
@@ -408,7 +420,7 @@
             var col = isUp ? C.up : C.down;
             var cw = Math.max(4, stepX * 0.5 * curScale);
             var ch = Math.max(6, srcH * curScale);
-            ctx.globalAlpha = alpha;
+            ctx.globalAlpha *= alpha;
             ctx.strokeStyle = C.gold;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
@@ -426,15 +438,18 @@
 
         // Formula below 5x5 matrix (no extra text tags)
         ctx.save();
-        ctx.globalAlpha = 0.25 + 0.75 * pMatrixDone;
+        ctx.globalAlpha *= 0.25 + 0.75 * pMatrixDone;
         drawMathSafe(ctx, '\\rho_1 = \\frac{4\\sigma_0^2}{5\\sigma_0^2} = \\frac{4}{5} = 0.80', gx + cell * 2.5, 344, {
           size: 15.5, color: pMatrixDone > 0.4 ? C.gold : C.muted, align: 'center', mathMode: true, weight: 'bold'
         });
         ctx.restore();
+        ctx.restore(); // end RIGHT COLUMN
 
         // =================================================================
         // 4. BOTTOM-LEFT PANE: Aligned TV Purge + Embargo Sub-Pane (28 tight bars)
         // =================================================================
+        ctx.save();
+        ctx.globalAlpha *= alphaBot;
         var px = 52, py = 244, pw = 360, ph = 148;
         var pBot = py + ph;
         var nBot = BOT_CANDLES.length; // 28
@@ -481,7 +496,7 @@
           });
           // Purged & Embargoed candles physically drop & fade when sliced
           ctx.save();
-          ctx.globalAlpha = lerp(1.0, 0.22, pPurge);
+          ctx.globalAlpha *= lerp(1.0, 0.22, pPurge);
           ctx.translate(0, lerp(0, 14, pPurge));
           root.drawTVCandles(ctx, BOT_CANDLES.slice(13, 19), px + 13 * bStep, py + 12, 6 * bStep, ph - 16, {
             minPrice: botBounds.minP, maxPrice: botBounds.maxP, gridLines: 0, upColor: C.up, downColor: C.down
@@ -542,7 +557,7 @@
         drawTag(ctx, '测试集', px + 23.5 * bStep, py - 10, { size: 10, color: C.cyan, weight: 'bold' });
         if (pPurge > 0.35) {
           ctx.save();
-          ctx.globalAlpha = clamp01((pPurge - 0.35) / 0.45);
+          ctx.globalAlpha *= clamp01((pPurge - 0.35) / 0.45);
           drawTag(ctx, 'Purge', splitX - 2.0 * bStep, pBot + 11, { size: 9.5, color: C.up, mono: true, weight: 'bold' });
           drawTag(ctx, 'Embargo', splitX + 1.2 * bStep, pBot + 11, { size: 9.5, color: C.label, mono: true, weight: 'bold' });
           ctx.restore();
@@ -550,6 +565,7 @@
           drawTag(ctx, '切分边界', splitX, pBot + 11, { size: 9.5, color: C.muted });
         }
 
+        ctx.restore(); // end BOTTOM-LEFT PANE
         cam.reset(ctx);
       }
     });

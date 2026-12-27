@@ -226,48 +226,53 @@
         var curWidth = 2.0;
         var curNLabel = 'n=1';
 
-        if (p < 0.06) {
-          sweepMax = easeOutCubic(seg(p, 0.00, 0.06));
+        if (p < 0.05) {
+          sweepMax = easeOutCubic(seg(p, 0.00, 0.05));
           nA = 1; nB = 1; morphU = 0;
           curCol = C.muted;
           curNLabel = 'n=1';
-        } else if (p < 0.13) {
+        } else if (p < 0.10) {
           nA = 1; nB = 2;
-          morphU = easeInOutCubic(seg(p, 0.06, 0.13));
+          morphU = easeInOutCubic(seg(p, 0.05, 0.10));
           curCol = lerpColor(C.muted, C.put, morphU);
-          curNLabel = morphU < 0.5 ? 'n=1 \\to 2' : 'n=2';
-        } else if (p < 0.20) {
+          curNLabel = morphU < 0.95 ? 'n=1 \\to 2' : 'n=2';
+        } else if (p < 0.16) {
           nA = 2; nB = 4;
-          morphU = easeInOutCubic(seg(p, 0.13, 0.20));
+          morphU = easeInOutCubic(seg(p, 0.10, 0.16));
           curCol = C.put;
-          curNLabel = morphU < 0.5 ? 'n=2 \\to 4' : 'n=4';
-        } else if (p < 0.26) {
+          curNLabel = morphU < 0.95 ? 'n=2 \\to 4' : 'n=4';
+        } else if (p < 0.21) {
+          // Settle cleanly at exact n=4 (1.040604) across p=0.18
+          nA = 4; nB = 4; morphU = 1.0;
+          curCol = C.put;
+          curNLabel = 'n=4';
+        } else if (p < 0.27) {
           nA = 4; nB = 8;
-          morphU = easeInOutCubic(seg(p, 0.20, 0.26));
+          morphU = easeInOutCubic(seg(p, 0.21, 0.27));
           curCol = lerpColor(C.put, C.fut, morphU);
-          curNLabel = morphU < 0.5 ? 'n=4 \\to 8' : 'n=8';
+          curNLabel = morphU < 0.95 ? 'n=4 \\to 8' : 'n=8';
         } else if (p < 0.32) {
           nA = 8; nB = 16;
-          morphU = easeInOutCubic(seg(p, 0.26, 0.32));
+          morphU = easeInOutCubic(seg(p, 0.27, 0.32));
           curCol = C.fut;
-          curNLabel = morphU < 0.5 ? 'n=8 \\to 16' : 'n=16';
+          curNLabel = morphU < 0.95 ? 'n=8 \\to 16' : 'n=16';
         } else if (p < 0.38) {
           nA = 16; nB = 64;
           morphU = easeInOutCubic(seg(p, 0.32, 0.38));
           curCol = lerpColor(C.fut, C.text, morphU);
-          curNLabel = morphU < 0.5 ? 'n=16 \\to 64' : 'n=64';
+          curNLabel = morphU < 0.95 ? 'n=16 \\to 64' : 'n=64';
         } else if (p < 0.46) {
           nA = 64; nB = 252;
           morphU = easeInOutCubic(seg(p, 0.38, 0.46));
           curCol = C.text;
           curWidth = 1.7;
-          curNLabel = morphU < 0.5 ? 'n=64 \\to 252' : 'n=252';
+          curNLabel = morphU < 0.95 ? 'n=64 \\to 252' : 'n=252';
         } else {
           nA = 252; nB = 252; morphU = 1.0;
           meltToExp = easeInOutCubic(seg(p, 0.46, 0.56));
           curCol = lerpColor(C.text, C.spot, meltToExp);
           curWidth = lerp(1.7, 2.8, meltToExp);
-          curNLabel = meltToExp < 0.6 ? 'n=252 \\to \\infty' : 'e^{0.04\\tau}';
+          curNLabel = meltToExp < 0.95 ? 'n=252 \\to \\infty' : 'e^{0.04\\tau}';
         }
 
         var curveAlpha = p < 0.68 ? 0.96 : lerp(0.96, 0.42, easeInOutCubic(seg(p, 0.68, 0.76)));

@@ -384,7 +384,7 @@
               ctx.stroke();
 
               ctx.globalAlpha = lblAlpha;
-              var rStr = 'r_' + (s + 1) + ' ' + (isPos ? '+' : '') + rPct[s].toFixed(2) + '\\%';
+              var rStr = 'r_' + (s + 1) + ' = ' + (isPos ? '+' : '') + rPct[s].toFixed(2) + '\\%';
               drawPillMath(ctx, rStr, midX, envY, {
                 size: 9, color: arrowCol, border: arrowCol, mathMode: true
               });
@@ -420,109 +420,115 @@
         ctx.stroke();
 
         // Physical flight + unfolding of each return segment into its r_i^2 square
-        for (var q = 0; q < 5; q++) {
-          var g = sqGeom[q];
-          var fullSide = g.side;
-          var isPosQ = rPct[q] >= 0;
-          var strokeCol = q === 0 ? C.gold : (isPosQ ? C.up : C.down);
-          var fillCol = q === 0
-            ? 'rgba(247, 183, 49, 0.28)'
-            : (isPosQ ? 'rgba(239, 83, 80, 0.36)' : 'rgba(38, 166, 154, 0.42)');
+        // Hidden (alpha = 0) until Beat 2 (pSq > 0.01) to prevent Frame 1 spoiler
+        if (pSq > 0.01) {
+          for (var q = 0; q < 5; q++) {
+            var g = sqGeom[q];
+            var fullSide = g.side;
+            var isPosQ = rPct[q] >= 0;
+            var strokeCol = q === 0 ? C.gold : (isPosQ ? C.up : C.down);
+            var fillCol = q === 0
+              ? 'rgba(247, 183, 49, 0.28)'
+              : (isPosQ ? 'rgba(239, 83, 80, 0.36)' : 'rgba(38, 166, 154, 0.42)');
 
-          // Staggered launch per day i=0..4
-          var tLocal = clamp((pSq * 1.45) - q * 0.11, 0, 1);
-          var flyT = clamp(tLocal / 0.45, 0, 1);
-          var unfoldT = clamp((tLocal - 0.35) / 0.65, 0, 1);
+            // Staggered launch per day i=0..4
+            var tLocal = clamp((pSq * 1.45) - q * 0.11, 0, 1);
+            var flyT = clamp(tLocal / 0.45, 0, 1);
+            var unfoldT = clamp((tLocal - 0.35) / 0.65, 0, 1);
 
-          // Flying parcel from arrow midpoint to square center
-          if (pSq > 0.01 && flyT > 0 && flyT < 1) {
-            var srcX = (pts[q].x + pts[q + 1].x) * 0.5;
-            var srcY = (pts[q].y + pts[q + 1].y) * 0.5;
-            var dstX = g.x + fullSide * 0.5;
-            var dstY = sqBaseY - fullSide * 0.5;
-            var ctrlX = (srcX + dstX) * 0.5;
-            var ctrlY = Math.min(srcY, dstY) - 42;
-            var u = 1 - flyT;
-            var fx = u * u * srcX + 2 * u * flyT * ctrlX + flyT * flyT * dstX;
-            var fy = u * u * srcY + 2 * u * flyT * ctrlY + flyT * flyT * dstY;
+            // Flying parcel from arrow midpoint to square center
+            if (flyT > 0 && flyT < 1) {
+              var srcX = (pts[q].x + pts[q + 1].x) * 0.5;
+              var srcY = (pts[q].y + pts[q + 1].y) * 0.5;
+              var dstX = g.x + fullSide * 0.5;
+              var dstY = sqBaseY - fullSide * 0.5;
+              var ctrlX = (srcX + dstX) * 0.5;
+              var ctrlY = Math.min(srcY, dstY) - 42;
+              var u = 1 - flyT;
+              var fx = u * u * srcX + 2 * u * flyT * ctrlX + flyT * flyT * dstX;
+              var fy = u * u * srcY + 2 * u * flyT * ctrlY + flyT * flyT * dstY;
+
+              ctx.save();
+              ctx.strokeStyle = strokeCol;
+              ctx.globalAlpha = 0.35;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(srcX, srcY);
+              ctx.quadraticCurveTo(ctrlX, ctrlY, fx, fy);
+              ctx.stroke();
+              ctx.globalAlpha = 0.95;
+              ctx.fillStyle = strokeCol;
+              ctx.beginPath();
+              ctx.arc(fx, fy, 3.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+
+            // Unfold: width grows first as 1D bar, then extrudes vertically into 2D square
+            var curW = fullSide * clamp(unfoldT * 1.4, 0, 1);
+            var curH = fullSide * clamp((unfoldT - 0.2) / 0.8, 0.06, 1);
 
             ctx.save();
-            ctx.strokeStyle = strokeCol;
-            ctx.globalAlpha = 0.35;
-            ctx.setLineDash([3, 3]);
-            ctx.beginPath();
-            ctx.moveTo(srcX, srcY);
-            ctx.quadraticCurveTo(ctrlX, ctrlY, fx, fy);
-            ctx.stroke();
-            ctx.globalAlpha = 0.95;
-            ctx.fillStyle = strokeCol;
-            ctx.beginPath();
-            ctx.arc(fx, fy, 3.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          }
-
-          // Unfold: width grows first as 1D bar, then extrudes vertically into 2D square
-          var curW = pSq > 0.01 ? fullSide * clamp(unfoldT * 1.4, 0, 1) : fullSide;
-          var curH = pSq > 0.01 ? fullSide * clamp((unfoldT - 0.2) / 0.8, 0.06, 1) : fullSide;
-
-          ctx.save();
-          ctx.globalAlpha = pSq > 0.01 ? clamp(unfoldT * 1.5, 0.16, 1) : 0.16;
-          if (curW > 0.5) {
-            ctx.fillStyle = fillCol;
-            ctx.strokeStyle = strokeCol;
-            ctx.lineWidth = 1.4;
-            ctx.fillRect(g.x, sqBaseY - curH, curW, curH);
-            ctx.strokeRect(g.x, sqBaseY - curH, curW, curH);
-          }
-          if (q === 0 && unfoldT > 0.5) {
-            var share = (r2[0] / sumR2 * 100).toFixed(1) + '%';
-            drawMathSafe(ctx, share, g.x + fullSide * 0.5, sqBaseY - fullSide * 0.5, {
-              size: 11, color: C.gold, weight: 'bold', align: 'center'
-            });
-          }
-          drawMathSafe(ctx, 'r_' + (q + 1) + '^2', g.x + fullSide * 0.5, sqBaseY + 13, {
-            size: 10, color: strokeCol, weight: 'bold', align: 'center', mathMode: true
-          });
-          ctx.restore();
-
-          if (q < 4 && unfoldT > 0.3) {
-            ctx.save();
-            ctx.globalAlpha = unfoldT * 0.7;
-            drawMathSafe(ctx, '+', g.x + fullSide + gapSq * 0.5, sqBaseY - 10, {
-              size: 11, color: C.muted, align: 'center'
+            ctx.globalAlpha = clamp(unfoldT * 1.5, 0, 1);
+            if (curW > 0.5) {
+              ctx.fillStyle = fillCol;
+              ctx.strokeStyle = strokeCol;
+              ctx.lineWidth = 1.4;
+              ctx.fillRect(g.x, sqBaseY - curH, curW, curH);
+              ctx.strokeRect(g.x, sqBaseY - curH, curW, curH);
+            }
+            if (q === 0 && unfoldT > 0.5) {
+              var share = (r2[0] / sumR2 * 100).toFixed(1) + '%';
+              drawMathSafe(ctx, share, g.x + fullSide * 0.5, sqBaseY - fullSide * 0.5, {
+                size: 11, color: C.gold, weight: 'bold', align: 'center'
+              });
+            }
+            drawMathSafe(ctx, 'r_' + (q + 1) + '^2', g.x + fullSide * 0.5, sqBaseY + 13, {
+              size: 10, color: strokeCol, weight: 'bold', align: 'center', mathMode: true
             });
             ctx.restore();
+
+            if (q < 4 && unfoldT > 0.3) {
+              ctx.save();
+              ctx.globalAlpha = unfoldT * 0.7;
+              drawMathSafe(ctx, '+', g.x + fullSide + gapSq * 0.5, sqBaseY - 10, {
+                size: 11, color: C.muted, align: 'center'
+              });
+              ctx.restore();
+            }
           }
         }
 
         // 3B. Explicit sqrt radical step: sum(r_i^2) = 0.00282817 -> sqrt(...) -> 5.3181%
-        var sumY = 172;
-        var radY = 209;
-        var rv5Y = 246;
+        // >= 20px vertical clearance between r_1^2 (y=147), sum (y=176), sqrt (y=224), and RV_5 (y=272)
+        var sumY = 176;
+        var radY = 224;
+        var rv5Y = 272;
 
-        ctx.save();
-        ctx.globalAlpha = pSq > 0.01 ? clamp(pSq * 1.3, 0, 1) : 0.18;
-        drawMathSafe(ctx, '\\sum_{i=1}^{5} r_i^2 = ' + sumR2.toFixed(8), rightX, sumY, {
-          size: 12, color: C.ivory, weight: 'bold', align: 'left', mathMode: true
-        });
-        ctx.restore();
+        if (pSq > 0.25) {
+          ctx.save();
+          ctx.globalAlpha = clamp((pSq - 0.25) / 0.45, 0, 1);
+          drawMathSafe(ctx, '\\sum_{i=1}^{5} r_i^2 = ' + sumR2.toFixed(8), rightX, sumY, {
+            size: 12, color: C.ivory, weight: 'bold', align: 'left', mathMode: true
+          });
+          ctx.restore();
+        }
 
-        // Downward arrow placed at rightX + 152 (under 0.00282817, NEVER colliding with i=1 under sum!)
+        // Golden downward arrows aligned squarely with sqrt(0.00282817) -> RV_5, clear of i=1 under sum
         if (pRad > 0.01) {
           ctx.save();
           ctx.globalAlpha = clamp(pRad * 1.5, 0, 1);
 
-          var arrX = rightX + 152;
+          var arrX = rightX + 54;
           ctx.strokeStyle = C.gold;
           ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.moveTo(arrX, sumY + 14);
-          ctx.lineTo(arrX, rv5Y - 14);
+          ctx.moveTo(arrX, sumY + 12);
+          ctx.lineTo(arrX, radY - 15);
           ctx.stroke();
-          drawArrowHead(ctx, arrX, sumY + 14, arrX, rv5Y - 13, 5.5, C.gold);
+          drawArrowHead(ctx, arrX, sumY + 12, arrX, radY - 14, 5.0, C.gold);
 
-          // Explicit sqrt radical step clearly to the left of the arrow
+          // Explicit sqrt radical step
           drawMathSafe(ctx, '\\sqrt{\\,' + sumR2.toFixed(8) + '\\,}', rightX, radY, {
             size: 13, color: C.cyan, weight: 'bold', align: 'left', mathMode: true
           });
@@ -531,6 +537,14 @@
           var rv5Reveal = clamp((pRad - 0.35) / 0.65, 0, 1);
           if (rv5Reveal > 0.01) {
             ctx.globalAlpha = rv5Reveal;
+            ctx.strokeStyle = C.gold;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(arrX, radY + 14);
+            ctx.lineTo(arrX, rv5Y - 15);
+            ctx.stroke();
+            drawArrowHead(ctx, arrX, radY + 14, arrX, rv5Y - 14, 5.0, C.gold);
+
             drawMathSafe(ctx, '\\text{RV}_5 = ' + rv5Pct.toFixed(4) + '\\%', rightX, rv5Y, {
               size: 13.5, color: C.gold, weight: 'bold', align: 'left', mathMode: true
             });

@@ -54,11 +54,26 @@
   }
 
   function drawMathSafe(ctx, expr, x, y, opts) {
+    var o = opts || {};
+    if (!o.align) o.align = 'center';
     if (typeof root.drawMath === 'function') {
-      root.drawMath(ctx, expr, x, y, opts);
+      root.drawMath(ctx, expr, x, y, o);
     } else {
-      drawTag(ctx, expr.replace(/[$\\{}]/g, ''), x, y, opts);
+      drawTag(ctx, expr.replace(/[$\\{}]/g, ''), x, y, o);
     }
+  }
+
+  function drawPill(ctx, x, y, w, h, r, fill) {
+    ctx.save();
+    ctx.fillStyle = fill || 'rgba(11,15,25,0.88)';
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x, y, w, h, r || 4);
+    } else {
+      ctx.rect(x, y, w, h);
+    }
+    ctx.fill();
+    ctx.restore();
   }
 
   function drawArrowHead(ctx, x1, y1, x2, y2, size, color) {
@@ -74,8 +89,32 @@
     ctx.restore();
   }
 
+  function drawHatchRect(ctx, x, y, w, h, step, color) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.1;
+    var span = w + h;
+    ctx.beginPath();
+    for (var d = -h; d < span; d += step) {
+      ctx.moveTo(x + d, y);
+      ctx.lineTo(x + d - h, y + h);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   root.SCENE_STUDIO['w-constraint-sculptor'] = function (el) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
+
+    var subtitles = [
+      '第一刀：红色激光封锁做多期货与裸卖认沽禁区，仅留第 II 象限纯防守矩形 $[-1,0]\\times[0,1]$。',
+      '常态市场（$P/S = 3\\%$）：推满防角点 $(-1,+1)$，右侧 $3{,}000$ 万资金槽仅占 $12\\%+3\\%=15\\%$，矩形完好无损。',
+      '危机爆发（$P/S: 3\\% \\to 24\\%$）：期权费暴涨 $8$ 倍冲破 $30\\%$ 红线（$36\\%$ 爆红），$C_3$ 激光铡刀一刀切飞左上角形成五边形！',
+      '沿新切斜边 $(-1,0.75)\\leftrightarrow(-0.50,1)$ 滑动，蓝紫液面此消彼长而总高度死死贴平 $30.0\\%$，随后锚定 $x_{t-1}^{\\text{eff}}=-0.20$ 交棒下一幕。'
+    ];
 
     var keyframes = [
       { p: 0.00, cx: 360, cy: 220, zoom: 1.0 },
@@ -83,21 +122,15 @@
     ];
 
     var state = root.createStudioStage(el, {
-      title: '庖丁解牛可行域',
       height: 440,
-      duration: 10.0,
+      duration: 16.0,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
         if (st && st.setSubtitle) {
-          if (p < 0.28) {
-            st.setSubtitle('第一、二刀：$C_1$ 限制期货纯做空（$-1 \\le x_{\\text{fut}} \\le 0$），$C_2$ 限制期权纯多头（$0 \\le x_{\\text{put}} \\le 1$），切出单位正方形。');
-          } else if (p < 0.64) {
-            st.setSubtitle('第三刀 $C_3$：危机期权利金升至 $P/S=0.24$，保证金线 $0.12|x_{\\text{fut}}|+0.24x_{\\text{put}}\\le 0.30$ 切掉左上角形成五边形。');
-          } else {
-            st.setSubtitle('$C_8$ 刻出 $L_1$ 换手菱形，$C_{11}$ 在原点浮现静摩擦圆盘 $\\|g\\|_2 \\le \\rho$：微弱梯度向量 $g$ 滑入盘内即自动锁零。');
-          }
+          var subIdx = p < 0.28 ? 0 : (p < 0.52 ? 1 : (p < 0.76 ? 2 : 3));
+          st.setSubtitle(subtitles[subIdx]);
         }
 
         var cam = typeof root.applyTrackCamera === 'function'
@@ -105,19 +138,28 @@
           : { apply: function () {}, reset: function () {} };
         cam.apply(ctx);
 
-        // Plot box inside 720x440 logical stage (zoom = 1.0, full feasible region & axes visible from t=0)
-        var pL = 68, pR = 40, pT = 32, pB = 48;
-        var pw = 720 - pL - pR;
-        var ph = 440 - pT - pB;
+        // Guarded impact shake during tank burst & C3 slice (p in 0.58..0.72)
+        var shakeImp = 0;
+        if (p > 0.58 && p < 0.72) {
+          shakeImp = Math.sin(seg(p, 0.58, 0.72) * Math.PI) * 0.75;
+        }
+        var shake = (shakeImp > 0.01 && typeof root.applyImpactShake === 'function')
+          ? root.applyImpactShake(ctx, shakeImp, t, { maxAmp: 3.2, freq: 38 })
+          : null;
 
-        // Asymmetric domain gives clean upper-right quadrant for C11 callout
-        var xMin = -1.35, xMax = 0.58;
-        var yMin = -0.32, yMax = 1.32;
+        // Left/Center 4-quadrant plane (x: 56..496, y: 36..396)
+        var pL = 56, pR = 224, pT = 36, pB = 44;
+        var pw = 720 - pL - pR; // 440
+        var ph = 440 - pT - pB; // 360
+        var xMin = -1.35, xMax = 0.65;
+        var yMin = -0.45, yMax = 1.35;
 
         function mapX(x) { return pL + ((x - xMin) / (xMax - xMin)) * pw; }
         function mapY(y) { return pT + ph - ((y - yMin) / (yMax - yMin)) * ph; }
 
-        // Subtle background grid
+        var ox = mapX(0), oy = mapY(0);
+
+        // Subtle grid
         ctx.save();
         ctx.strokeStyle = 'rgba(148,163,184,0.08)';
         ctx.lineWidth = 1;
@@ -131,59 +173,83 @@
         });
         ctx.restore();
 
-        // Main coordinate axes (visible from t=0)
+        // Main axes (visible from t=0)
         ctx.save();
-        ctx.strokeStyle = 'rgba(148,163,184,0.42)';
+        ctx.strokeStyle = 'rgba(148,163,184,0.45)';
         ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.moveTo(pL, mapY(0)); ctx.lineTo(pL + pw, mapY(0));
-        ctx.moveTo(mapX(0), pT); ctx.lineTo(mapX(0), pT + ph);
+        ctx.moveTo(pL, oy); ctx.lineTo(pL + pw, oy);
+        ctx.moveTo(ox, pT); ctx.lineTo(ox, pT + ph);
         ctx.stroke();
 
-        // Axis arrow tips
-        drawArrowHead(ctx, pL, mapY(0), pL + pw, mapY(0), 6, 'rgba(148,163,184,0.55)');
-        drawArrowHead(ctx, mapX(0), pT + ph, mapX(0), pT, 6, 'rgba(148,163,184,0.55)');
+        drawArrowHead(ctx, pL, oy, pL + pw, oy, 6, 'rgba(148,163,184,0.6)');
+        drawArrowHead(ctx, ox, pT + ph, ox, pT, 6, 'rgba(148,163,184,0.6)');
 
-        // Axis tick marks & minimal labels
-        drawMathSafe(ctx, '$-1$', mapX(-1), mapY(0) + 15, { size: 10.5, color: C.muted, align: 'center' });
-        drawMathSafe(ctx, '$+1$', mapX(0) - 10, mapY(1), { size: 10.5, color: C.muted, align: 'right', baseline: 'middle' });
-        drawMathSafe(ctx, '$x_{\\text{fut}}$', pL + pw - 4, mapY(0) + 16, { size: 12, color: C.fut, align: 'right' });
-        drawMathSafe(ctx, '$x_{\\text{put}}$', mapX(0) + 10, pT + 10, { size: 12, color: C.put, align: 'left' });
+        drawMathSafe(ctx, '$-1$', mapX(-1), oy + 14, { size: 10, color: C.muted, align: 'center' });
+        drawMathSafe(ctx, '$0$', ox + 9, oy + 14, { size: 10, color: C.muted, align: 'left' });
+        drawMathSafe(ctx, '$+1$', ox + 10, mapY(1), { size: 10, color: C.muted, align: 'left', baseline: 'middle' });
+        drawMathSafe(ctx, '$x_{\\text{fut}}$', pL + pw - 2, oy - 12, { size: 11.5, color: C.fut, align: 'right' });
+        drawMathSafe(ctx, '$x_{\\text{put}}$', ox - 10, pT + 10, { size: 11.5, color: C.put, align: 'right' });
         ctx.restore();
 
-        // Animation progress variables
-        var pC12 = easeOutCubic(seg(p, 0.00, 0.16));
-        var pKnife = easeInOutCubic(seg(p, 0.22, 0.46));
-        var pDetach = seg(p, 0.43, 0.66);
-        var pL1 = easeOutCubic(seg(p, 0.62, 0.74));
-        var pDisk = easeOutCubic(seg(p, 0.65, 0.76));
-        var pTug = seg(p, 0.68, 0.92);
-        var pSnap = clamp01((pTug - 0.35) / 0.65);
+        // Act progress variables
+        var pLaser = easeOutCubic(seg(p, 0.02, 0.20));
+        var pCarve = easeOutCubic(seg(p, 0.08, 0.26));
+        var pTankIn = easeOutCubic(seg(p, 0.26, 0.34));
+        var pPush = easeInOutCubic(seg(p, 0.30, 0.46));
+        var pSurge = easeInOutCubic(seg(p, 0.52, 0.64));
+        var pKnife = easeInOutCubic(seg(p, 0.62, 0.72));
+        var pDetach = seg(p, 0.70, 0.80);
+        var pGlide = easeInOutCubic(seg(p, 0.76, 0.92));
+        var pCoda = easeOutCubic(seg(p, 0.93, 0.99));
 
-        // Origin '0' tick fades cleanly as C11 disk blooms so zero labels overlap the disk
-        if (1 - pDisk > 0.02) {
+        // Act 1: Forbidden quadrant hatching (bright in Act 1, dimmed cleanly in Acts 2-3)
+        var hatchAlpha = p < 0.28 ? pLaser : lerp(1.0, 0.16, seg(p, 0.26, 0.36));
+        if (hatchAlpha > 0.01) {
           ctx.save();
-          ctx.globalAlpha = 1 - pDisk;
-          drawMathSafe(ctx, '$0$', mapX(0) + 10, mapY(0) + 15, { size: 10.5, color: C.muted, align: 'left' });
+          ctx.globalAlpha = hatchAlpha;
+          var sweepW = (pL + pw - ox) * pLaser;
+          var sweepH = (pT + ph - oy) * pLaser;
+
+          // Quadrant I + IV (x_fut > 0: 做多期货 ✕)
+          drawHatchRect(ctx, ox + 2, pT, Math.max(0, sweepW - 2), ph, 12, 'rgba(239,83,80,0.22)');
+          // Quadrant III (x_put < 0, x_fut < 0: 裸卖认沽 ✕)
+          drawHatchRect(ctx, pL, oy + 2, Math.max(0, ox - pL - 2), Math.max(0, sweepH - 2), 12, 'rgba(239,83,80,0.22)');
+
+          // Laser boundary beams on x=0 and y=0
+          ctx.strokeStyle = 'rgba(239,83,80,0.75)';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(ox, pT); ctx.lineTo(ox, pT + ph * pLaser);
+          ctx.moveTo(pL, oy); ctx.lineTo(pL + pw * pLaser, oy);
+          ctx.stroke();
+
+          if (p < 0.36) {
+            drawTag(ctx, '做多期货 ✕', (ox + pL + pw) * 0.5, mapY(0.50), { size: 11, color: C.up, align: 'center' });
+            drawTag(ctx, '裸卖认沽 ✕', mapX(-0.55), (oy + pT + ph) * 0.5, { size: 11, color: C.up, align: 'center' });
+          }
           ctx.restore();
         }
 
-        // C3 linear half-plane sweep: P/S rises from 0.12 (outside) -> 0.24 (slices (-1,1) corner)
-        var ps = lerp(0.12, 0.24, pKnife);
-        var yAtNeg1 = Math.min(1.0, (0.30 - 0.12) / ps);
-        var xAt1 = Math.max(-1.0, -(0.30 - ps) / 0.12);
-        var isSliced = yAtNeg1 < 0.999 && xAt1 > -0.999;
+        // Dynamic P/S & C3 cut geometry
+        var ps = lerp(0.03, 0.24, pSurge);
+        var knifeProg = pKnife;
+        // Effective C3 cut line sweeps from outside down to 0.12(-x) + 0.24 y = 0.30
+        var psCut = lerp(0.12, 0.24, knifeProg);
+        var yAtNeg1 = Math.min(1.0, (0.30 - 0.12) / psCut);
+        var xAt1 = Math.max(-1.0, -(0.30 - psCut) / 0.12);
+        var isSliced = knifeProg > 0.01 && yAtNeg1 < 0.999 && xAt1 > -0.999;
 
-        // 1. Feasible Region Polygon (visible from t=0, morphs from unit square to pentagon)
+        // Feasible Region (Quadrant II square -> pentagon)
         ctx.save();
-        ctx.globalAlpha = lerp(0.45, 1.0, pC12);
-        ctx.fillStyle = 'rgba(247,183,49,0.13)';
+        ctx.globalAlpha = lerp(0.35, 1.0, pCarve);
+        ctx.fillStyle = 'rgba(247,183,49,0.14)';
         ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.3;
         ctx.beginPath();
-        ctx.moveTo(mapX(-1), mapY(0));
-        ctx.lineTo(mapX(0), mapY(0));
-        ctx.lineTo(mapX(0), mapY(1));
+        ctx.moveTo(mapX(-1), oy);
+        ctx.lineTo(ox, oy);
+        ctx.lineTo(ox, mapY(1));
         if (isSliced) {
           ctx.lineTo(mapX(xAt1), mapY(1));
           ctx.lineTo(mapX(-1), mapY(yAtNeg1));
@@ -195,67 +261,51 @@
         ctx.stroke();
         ctx.restore();
 
-        // Discarded upper-left triangle physically detaches, rotates, tumbles downward & fades
+        // C1 & C2 micro-tags (above top edge & left of left edge, clear of forbidden quadrants)
+        ctx.save();
+        ctx.globalAlpha = p < 0.28 ? pCarve : (knifeProg > 0.4 ? 0.25 : 0.45);
+        drawMathSafe(ctx, '$C_1:\\,-1 \\le x_{\\text{fut}} \\le 0$', mapX(-0.50), mapY(1) - 24, {
+          size: 10, color: C.fut, align: 'center'
+        });
+        drawMathSafe(ctx, '$C_2:\\,0 \\le x_{\\text{put}} \\le 1$', mapX(-1) - 10, mapY(0.50), {
+          size: 10, color: C.put, align: 'right', baseline: 'middle'
+        });
+        ctx.restore();
+
+        // Discarded corner detaching & tumbling away
         if (isSliced && (1 - pDetach) > 0.01) {
           var tx0 = mapX(-1), ty0 = mapY(1);
           var tx1 = mapX(xAt1), ty1 = mapY(1);
           var tx2 = mapX(-1), ty2 = mapY(yAtNeg1);
           var tcx = (tx0 + tx1 + tx2) / 3;
           var tcy = (ty0 + ty1 + ty2) / 3;
-          var fallX = -38 * pDetach;
-          var fallY = 44 * pDetach * pDetach + 14 * pDetach;
-          var fallAng = -0.36 * pDetach;
-
           ctx.save();
-          ctx.globalAlpha = clamp01(1.15 - pDetach * 1.15);
-          ctx.translate(tcx + fallX, tcy + fallY);
-          ctx.rotate(fallAng);
+          ctx.globalAlpha = clamp01(1.1 - pDetach * 1.1);
+          ctx.translate(tcx - 34 * pDetach, tcy + 42 * pDetach * pDetach + 12 * pDetach);
+          ctx.rotate(-0.34 * pDetach);
           ctx.translate(-tcx, -tcy);
           ctx.fillStyle = 'rgba(239,83,80,0.34)';
-          ctx.strokeStyle = 'rgba(239,83,80,0.75)';
+          ctx.strokeStyle = 'rgba(239,83,80,0.8)';
           ctx.lineWidth = 1.6;
           ctx.setLineDash([4, 3]);
           ctx.beginPath();
-          ctx.moveTo(tx0, ty0);
-          ctx.lineTo(tx1, ty1);
-          ctx.lineTo(tx2, ty2);
+          ctx.moveTo(tx0, ty0); ctx.lineTo(tx1, ty1); ctx.lineTo(tx2, ty2);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
           ctx.restore();
         }
 
-        // Beat 1 micro-tags: C1 & C2 (C1 cleanly below X-axis at y = axisY + 26)
-        ctx.save();
-        ctx.globalAlpha = lerp(0.55, 1.0, pC12) * lerp(1.0, 0.55, pKnife);
-        drawMathSafe(ctx, '$C_1:\\,-1 \\le x_{\\text{fut}} \\le 0$', mapX(-0.52), mapY(0) + 26, {
-          size: 10.5, color: C.fut, align: 'center'
-        });
-        drawMathSafe(ctx, '$C_2:\\,0 \\le x_{\\text{put}} \\le 1$', mapX(0) + 14, mapY(0.88), {
-          size: 10.5, color: C.put, align: 'left'
-        });
-        ctx.restore();
-
-        // Beat 2: C3 linear half-plane knife + pentagon vertices
-        if (pKnife > 0.01) {
+        // C3 Laser Guillotine & Pentagon Vertices
+        if (knifeProg > 0.01) {
           ctx.save();
-          ctx.globalAlpha = clamp01(pKnife * 2.2);
-
-          // Draw C3 knife line across viewport
-          var xLineA = -1.28;
-          var yLineA = (0.30 - 0.12 * Math.abs(xLineA)) / ps;
-          var xLineB = 0.06;
-          var yLineB = (0.30 - 0.12 * Math.abs(xLineB)) / ps;
-
-          // Clamp line endpoints cleanly inside plot box
-          if (yLineA > yMax) {
-            yLineA = yMax;
-            xLineA = -(0.30 - ps * yLineA) / 0.12;
-          }
-          if (yLineB > yMax) {
-            yLineB = yMax;
-            xLineB = -(0.30 - ps * yLineB) / 0.12;
-          }
+          ctx.globalAlpha = clamp01(knifeProg * 2.0);
+          var xLineA = -1.24;
+          var yLineA = (0.30 - 0.12 * Math.abs(xLineA)) / psCut;
+          var xLineB = 0.08;
+          var yLineB = (0.30 - 0.12 * Math.abs(xLineB)) / psCut;
+          if (yLineA > yMax) { yLineA = yMax; xLineA = -(0.30 - psCut * yLineA) / 0.12; }
+          if (yLineB > yMax) { yLineB = yMax; xLineB = -(0.30 - psCut * yLineB) / 0.12; }
 
           ctx.strokeStyle = C.up;
           ctx.lineWidth = 2.4;
@@ -266,177 +316,199 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          // Active slice spark at the two cut vertices while slicing
+          drawMathSafe(ctx, '$C_3:\\,0.12|x_{\\text{fut}}| + (P/S)x_{\\text{put}} \\le 0.30$', pL + 4, pT + 10, {
+            size: 10.5, color: C.up, align: 'left'
+          });
+
           if (isSliced) {
             ctx.fillStyle = C.spot;
             ctx.beginPath(); ctx.arc(mapX(-1), mapY(yAtNeg1), 4.2, 0, Math.PI * 2); ctx.fill();
             ctx.beginPath(); ctx.arc(mapX(xAt1), mapY(1), 4.2, 0, Math.PI * 2); ctx.fill();
           }
-
-          // C3 equation & tiny (P/S=...) readout in clean upper-left
-          drawMathSafe(ctx, '$C_3:\\,0.12|x_{\\text{fut}}| + (P/S)\\,x_{\\text{put}} \\le 0.30$', pL + 6, pT + 14, {
-            size: 10.5, color: C.up, align: 'left'
-          });
-          drawMathSafe(ctx, '$(P/S = ' + ps.toFixed(2) + ')$', pL + 6, pT + 30, {
-            size: 9.5, color: C.title, align: 'left'
-          });
-
-          if (pKnife > 0.72) {
-            var vAlpha = seg(pKnife, 0.72, 1.0);
-            ctx.globalAlpha = vAlpha;
-            drawMathSafe(ctx, '$(-1,\\,0.75)$', mapX(-1) - 8, mapY(0.75), {
+          if (knifeProg > 0.72) {
+            drawMathSafe(ctx, '$(-1,\\,0.75)$', mapX(-1) - 6, mapY(0.75), {
               size: 10, color: C.spot, align: 'right', baseline: 'middle'
             });
-            drawMathSafe(ctx, '$(-0.50,\\,1)$', mapX(-0.50), mapY(1) - 12, {
+            drawMathSafe(ctx, '$(-0.50,\\,1)$', mapX(-0.50), mapY(1) - 13, {
+              size: 10, color: C.spot, align: 'center'
+            });
+          }
+          ctx.restore();
+
+          if (p > 0.65 && p < 0.76 && typeof root.drawImpactFlash === 'function') {
+            var fCut = seg(p, 0.65, 0.76);
+            root.drawImpactFlash(ctx, mapX(-0.50), mapY(1.0), 30, fCut, { color: C.up, sparks: 7 });
+            root.drawImpactFlash(ctx, mapX(-1.0), mapY(0.75), 26, fCut, { color: C.spot, sparks: 6 });
+          }
+        }
+
+        // Active Cyan Portfolio Bead (Acts 2 & 3)
+        var beadX = -0.40, beadY = 0.40;
+        if (p >= 0.28) {
+          if (p < 0.64) {
+            beadX = lerp(-0.40, -1.0, pPush);
+            beadY = lerp(0.40, 1.0, pPush);
+          } else if (p < 0.76) {
+            var pSnapIn = easeOutCubic(seg(p, 0.64, 0.74));
+            beadX = -1.0;
+            beadY = lerp(1.0, 0.75, pSnapIn);
+          } else {
+            // Glide smoothly along freshly cut edge (-1, 0.75) -> (-0.50, 1) -> (-0.65, 0.925)
+            if (pGlide <= 0.65) {
+              var g1 = pGlide / 0.65;
+              beadX = lerp(-1.0, -0.50, g1);
+              beadY = lerp(0.75, 1.0, g1);
+            } else {
+              var g2 = (pGlide - 0.65) / 0.35;
+              beadX = lerp(-0.50, -0.72, g2);
+              beadY = lerp(1.0, 0.89, g2);
+            }
+          }
+
+          var bxPx = mapX(beadX), byPx = mapY(beadY);
+
+          // Right-Side 3,000万 (30%) Dual-Fluid Margin Tank
+          var tankX = 548, tankY = 76, tankW = 78, tankH = 290;
+          var maxPct = 0.40;
+          function pctToY(pct) { return tankY + tankH - (Math.min(maxPct, Math.max(0, pct)) / maxPct) * tankH; }
+
+          var futCost = 0.12 * Math.abs(beadX);
+          var putCost = ps * beadY;
+          var totCost = futCost + putCost;
+          var overBudget = totCost > 0.305;
+
+          ctx.save();
+          ctx.globalAlpha = pTankIn;
+
+          // Conduit pipe connecting active bead to right tank
+          ctx.strokeStyle = overBudget ? 'rgba(239,83,80,0.65)' : 'rgba(56,189,248,0.45)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(bxPx, byPx);
+          ctx.lineTo(tankX - 8, pctToY(totCost));
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Tank vessel outline
+          ctx.fillStyle = 'rgba(15,23,42,0.82)';
+          ctx.strokeStyle = overBudget ? C.up : 'rgba(148,163,184,0.45)';
+          ctx.lineWidth = overBudget ? 2.0 : 1.4;
+          ctx.fillRect(tankX, tankY, tankW, tankH);
+          ctx.strokeRect(tankX, tankY, tankW, tankH);
+
+          // Blue fluid (Futures 12% margin) at bottom
+          var yBot = pctToY(0);
+          var yFutTop = pctToY(futCost);
+          ctx.fillStyle = 'rgba(56,189,248,0.62)';
+          ctx.fillRect(tankX + 2, yFutTop, tankW - 4, yBot - yFutTop);
+
+          // Purple fluid (Option P/S premium) stacked on top
+          var yTotTop = pctToY(totCost);
+          ctx.fillStyle = overBudget ? 'rgba(239,83,80,0.72)' : 'rgba(167,139,250,0.68)';
+          ctx.fillRect(tankX + 2, yTotTop, tankW - 4, yFutTop - yTotTop);
+
+          // Crisp laser-flat liquid top surface line
+          ctx.strokeStyle = overBudget ? C.up : C.spot;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(tankX + 1, yTotTop);
+          ctx.lineTo(tankX + tankW - 1, yTotTop);
+          ctx.stroke();
+
+          // 30% (3,000万) Red Valve Line
+          var y30 = pctToY(0.30);
+          ctx.strokeStyle = C.up;
+          ctx.lineWidth = 2.0;
+          ctx.setLineDash([5, 3]);
+          ctx.beginPath();
+          ctx.moveTo(tankX - 10, y30);
+          ctx.lineTo(tankX + tankW + 10, y30);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          drawTag(ctx, '30% 红线', tankX + tankW * 0.5, y30 - 12, { size: 10, color: C.up, align: 'center' });
+          drawTag(ctx, '3,000万', tankX + tankW * 0.5, tankY - 14, { size: 10.5, color: C.text, align: 'center' });
+
+          // Live fluid component labels
+          if (yBot - yFutTop > 18) {
+            drawTag(ctx, (futCost * 100).toFixed(0) + '%', tankX + tankW * 0.5, (yBot + yFutTop) * 0.5, {
+              size: 10, color: '#e0f2fe', align: 'center', mono: true
+            });
+          }
+          if (yFutTop - yTotTop > 18) {
+            drawTag(ctx, (putCost * 100).toFixed(0) + '%', tankX + tankW * 0.5, (yFutTop + yTotTop) * 0.5, {
+              size: 10, color: '#f3e8ff', align: 'center', mono: true
+            });
+          }
+
+          // Total percentage & P/S readout below tank
+          var totPctStr = (totCost * 100).toFixed(1) + '%';
+          drawTag(ctx, totPctStr + (overBudget ? ' 超限!' : ''), tankX + tankW * 0.5, tankY + tankH + 16, {
+            size: 11.5, color: overBudget ? C.up : C.spot, align: 'center', mono: true
+          });
+          drawMathSafe(ctx, '$P/S=' + (ps * 100).toFixed(0) + '\\%$', tankX + tankW * 0.5, tankY + tankH + 34, {
+            size: 10, color: C.put, align: 'center'
+          });
+
+          // Guarded Impact Flash on 30% valve when fluid bursts past 30%
+          if (p > 0.58 && p < 0.68 && typeof root.drawImpactFlash === 'function') {
+            root.drawImpactFlash(ctx, tankX + tankW * 0.5, y30, 34, seg(p, 0.58, 0.68), { color: C.up, sparks: 8 });
+          }
+
+          // Draw active cyan bead on top
+          ctx.fillStyle = overBudget ? C.up : C.fut;
+          ctx.strokeStyle = C.bg;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(bxPx, byPx, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          drawPill(ctx, bxPx + 8, byPx - 19, 64, 16, 4);
+          drawMathSafe(ctx, '$(' + beadX.toFixed(2) + ',' + beadY.toFixed(2) + ')$', bxPx + 40, byPx - 11, {
+            size: 9.5, color: overBudget ? C.up : C.fut, align: 'center', baseline: 'middle'
+          });
+
+          ctx.restore();
+        }
+
+        // Coda Baton Pass (0.93..1.00): hidden until p >= 0.93, then drop labeled gold anchor at -0.20
+        if (p >= 0.93 && pCoda > 0.01) {
+          var handX = mapX(-0.20);
+          var handTopY = mapY(0.45);
+          var dropY = lerp(handTopY, oy, pCoda);
+
+          ctx.save();
+          ctx.globalAlpha = pCoda;
+          ctx.strokeStyle = C.spot;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(handX, handTopY);
+          ctx.lineTo(handX, dropY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = C.spot;
+          ctx.strokeStyle = C.bg;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(handX, dropY, 5.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          if (pCoda > 0.10) {
+            drawMathSafe(ctx, '$x_{t-1}^{\\text{eff}}=-0.20$', handX, oy - 16, {
               size: 10, color: C.spot, align: 'center'
             });
           }
           ctx.restore();
         }
 
-        // Beat 3: C8 L1 turnover diamond at (-0.58, 0.20) — strictly above X-axis (y < axisY - 8) & clear of C11
-        if (pL1 > 0.01) {
-          var l1x = -0.58, l1y = 0.20;
-          var cxL1 = mapX(l1x), cyL1 = mapY(l1y);
-          ctx.save();
-          ctx.globalAlpha = pL1 * 0.85;
-          ctx.setLineDash([3, 3]);
-          ctx.strokeStyle = C.thresh;
-          ctx.lineWidth = 1.25;
-          [0.075, 0.15].forEach(function (rL1) {
-            ctx.beginPath();
-            ctx.moveTo(mapX(l1x + rL1), cyL1);
-            ctx.lineTo(cxL1, mapY(l1y + rL1));
-            ctx.lineTo(mapX(l1x - rL1), cyL1);
-            ctx.lineTo(cxL1, mapY(l1y - rL1));
-            ctx.closePath();
-            ctx.stroke();
-          });
-          ctx.setLineDash([]);
-          ctx.fillStyle = C.fut;
-          ctx.beginPath(); ctx.arc(cxL1, cyL1, 3.8, 0, Math.PI * 2); ctx.fill();
-          drawMathSafe(ctx, '$C_8:\\,L_1$', mapX(l1x), mapY(l1y + 0.21), {
-            size: 10.5, color: C.thresh, align: 'center'
-          });
-          ctx.restore();
+        if (shake && typeof shake.restore === 'function') {
+          shake.restore(ctx);
         }
-
-        // C11 origin deadzone disk + gradient vector g tugging blue dot x & snapping back to (0,0)
-        if (pDisk > 0.01) {
-          var ox = mapX(0), oy = mapY(0);
-          var rData = 0.13;
-          var radPx = mapX(rData) - ox;
-
-          ctx.save();
-          ctx.globalAlpha = pDisk;
-
-          // Disk fill & ring
-          ctx.fillStyle = 'rgba(247,183,49,0.16)';
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.arc(ox, oy, radPx, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Gradient vector g grows inside disk (norm = 0.105 < 0.13)
-          var pGReach = easeOutCubic(clamp01(pTug / 0.35));
-          var gxVal = lerp(-0.02, -0.078, pGReach);
-          var gyVal = lerp(0.018, 0.070, pGReach);
-          var gx = mapX(gxVal), gy = mapY(gyVal);
-
-          ctx.strokeStyle = C.up;
-          ctx.lineWidth = 2.4;
-          ctx.beginPath();
-          ctx.moveTo(ox, oy);
-          ctx.lineTo(gx, gy);
-          ctx.stroke();
-          drawArrowHead(ctx, ox, oy, gx, gy, 7, C.up);
-
-          // Dark pill backdrop behind '$g$' so it never collides with lines
-          ctx.save();
-          ctx.fillStyle = 'rgba(11,15,25,0.88)';
-          ctx.beginPath();
-          ctx.roundRect ? ctx.roundRect(gx - 22, gy - 18, 16, 15, 4) : ctx.rect(gx - 22, gy - 18, 16, 15);
-          ctx.fill();
-          ctx.restore();
-          drawMathSafe(ctx, '$g$', gx - 14, gy - 10, {
-            size: 11, color: C.up, align: 'center', baseline: 'middle'
-          });
-
-          // Blue dot x tugged outward along g, then physically snapping/springing back to (0,0)
-          var tugAmp = pTug < 0.35
-            ? easeOutCubic(pTug / 0.35)
-            : Math.exp(-5.5 * pSnap) * Math.cos(13.0 * pSnap);
-          var bxVal = -0.056 * tugAmp;
-          var byVal = 0.050 * tugAmp;
-          var bx = mapX(bxVal), by = mapY(byVal);
-
-          // Elastic spring tether between origin and x while tugged
-          if (Math.abs(tugAmp) > 0.04) {
-            ctx.strokeStyle = 'rgba(56,189,248,0.65)';
-            ctx.lineWidth = 1.4;
-            ctx.setLineDash([2, 2]);
-            ctx.beginPath();
-            ctx.moveTo(ox, oy);
-            ctx.lineTo(bx, by);
-            ctx.stroke();
-            ctx.setLineDash([]);
-          }
-
-          // Clear concentric emerald lock rings when x snaps back to (0,0)
-          if (pSnap > 0.45) {
-            var pLockIn = clamp01((pSnap - 0.45) / 0.40);
-            ctx.save();
-            ctx.globalAlpha = pDisk * pLockIn * 0.90;
-            ctx.strokeStyle = C.down;
-            ctx.lineWidth = 2.0;
-            ctx.beginPath();
-            ctx.arc(ox, oy, radPx * 0.46, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.globalAlpha = pDisk * pLockIn * 0.45;
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.arc(ox, oy, radPx * 0.72, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          // Blue dot x
-          ctx.fillStyle = C.fut;
-          ctx.strokeStyle = '#0b0f19';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(bx, by, 4.6, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          // Upper-right quadrant callout for C11 with crisp leader arrow (no verbose text)
-          var callX = mapX(0.18);
-          var callY = mapY(0.44);
-          var diskEdgeX = ox + radPx * Math.cos(-Math.PI * 0.25);
-          var diskEdgeY = oy + radPx * Math.sin(-Math.PI * 0.25);
-          var leaderStartX = callX - 6;
-          var leaderStartY = callY - 4;
-
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(leaderStartX, leaderStartY);
-          ctx.lineTo(diskEdgeX + 3, diskEdgeY - 3);
-          ctx.stroke();
-          drawArrowHead(ctx, leaderStartX, leaderStartY, diskEdgeX + 2, diskEdgeY - 2, 6, C.spot);
-
-          drawMathSafe(ctx, '$C_{11}:\\,\\|g\\|_2 \\le \\rho$', callX, callY, {
-            size: 11.5, color: C.spot, align: 'left'
-          });
-          drawMathSafe(ctx, '$\\|g\\|_2 = 0.018 < 0.05$', callX, callY + 18, {
-            size: 10, color: C.down, align: 'left'
-          });
-
-          ctx.restore();
-        }
-
         cam.reset(ctx);
       }
     });

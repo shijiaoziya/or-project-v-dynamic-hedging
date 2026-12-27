@@ -36,8 +36,8 @@
   // cx1=360 [64..580], cx2=980 [740..1220], cx3=1600 [1370..1840], cx4=2220 [1990..2450], cx5=2840 [2610..3136]
   var CAM_KEYFRAMES = [
     { p: 0.00, cx: 360,  cy: 220, zoom: 1.0 },
-    { p: 0.18, cx: 360,  cy: 220, zoom: 1.0 },
-    { p: 0.26, cx: 980,  cy: 220, zoom: 1.0 },
+    { p: 0.21, cx: 360,  cy: 220, zoom: 1.0 },
+    { p: 0.27, cx: 980,  cy: 220, zoom: 1.0 },
     { p: 0.46, cx: 980,  cy: 220, zoom: 1.0 },
     { p: 0.52, cx: 1600, cy: 220, zoom: 1.0 },
     { p: 0.65, cx: 1600, cy: 220, zoom: 1.0 },
@@ -164,8 +164,8 @@
   function zoneFocusAlpha(p, pStart, pEnd) {
     var mid = (pStart + pEnd) * 0.5;
     var half = Math.max(0.08, (pEnd - pStart) * 0.5);
-    var dist = Math.max(0, Math.abs(p - mid) - half * 0.65);
-    return clamp(1.0 - dist * 5.0, 0.28, 1.0);
+    var dist = Math.max(0, Math.abs(p - mid) - half * 0.70);
+    return clamp(1.0 - dist * 16.0, 0.0, 1.0);
   }
 
   global.SCENE_STUDIO = global.SCENE_STUDIO || {};
@@ -229,7 +229,7 @@
 
         // Single-focal-point alpha weights per zone
         var aZ1 = zoneFocusAlpha(p, 0.00, 0.22);
-        var aZ2 = zoneFocusAlpha(p, 0.24, 0.48);
+        var aZ2 = zoneFocusAlpha(p, 0.24, 0.48) * smoothstep(0.20, 0.25, p);
         var aZ3 = zoneFocusAlpha(p, 0.50, 0.68);
         var aZ4 = zoneFocusAlpha(p, 0.70, 0.85);
         var aZ5 = zoneFocusAlpha(p, 0.86, 1.00);
@@ -240,7 +240,7 @@
         ctx.save();
         ctx.globalAlpha = aZ1;
 
-        var chartX = 64, chartW = 300;
+        var chartX = 100, chartW = 280;
         var kTopY = 64, kH = 76;
         var rvSubY = 146, rvSubH = 52;
         var nPatch = 6, pGap = 4.8;
@@ -320,7 +320,7 @@
         // 11 Covariate nodes
         var covNames = ['IV 41%', '偏度', '期限', '情绪', '基差', '跨标的', '成交量', 'PCR', '利率', '动量', '日历'];
         var covNodes = [];
-        var covX = 268;
+        var covX = 286;
         for (var cv = 0; cv < 11; cv++) {
           var cy = nY(cv, 11, 230, 366);
           covNodes.push({ x: covX, y: cy });
@@ -334,7 +334,7 @@
         }
 
         // 8-Neuron Embedding column (no "Patch(8)" label)
-        var embX = 550;
+        var embX = 564;
         var embNodes = [];
         for (var e = 0; e < 8; e++) {
           embNodes.push({ x: embX, y: nY(e, 8, 74, 346) });
@@ -397,6 +397,8 @@
 
         ctx.save();
         ctx.globalAlpha = aZ2;
+
+        drawTag(ctx, 'Attention', qkvX, 42, { size: 11, color: C.fut, weight: '700', align: 'left', mono: true });
 
         for (var qk3 = 0; qk3 < 6; qk3++) {
           ctx.fillStyle = C.gold; ctx.beginPath(); ctx.arc(qkvX, qNodes[qk3].y, 4.3, 0, Math.PI * 2); ctx.fill();
@@ -522,6 +524,8 @@
 
         ctx.save();
         ctx.globalAlpha = aZ3;
+
+        drawTag(ctx, 'LoRA (r=8)', w0InX, 42, { size: 11, color: C.gold, weight: '700', align: 'left', mono: true });
 
         // Dim frost-locked W_0 grid (no rounded box, subtle frost lattice)
         ctx.save();
@@ -812,6 +816,8 @@
 
         ctx.save();
         ctx.globalAlpha = aZ5;
+
+        drawTag(ctx, 'Quantile', qOutX, 42, { size: 11, color: C.put, weight: '700', align: 'left', mono: true });
 
         for (var qo3 = 0; qo3 < 9; qo3++) {
           var isMedQ = qo3 === 4;

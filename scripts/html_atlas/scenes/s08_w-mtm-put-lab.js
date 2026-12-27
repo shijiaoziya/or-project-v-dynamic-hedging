@@ -827,44 +827,77 @@
 
         // ---------------------------------------------------------------------
         // Physical Coupling Tether: Links Live Top K-Line Tip -> Bottom Puck
+        // Routed strictly through the open central gutter [290..470] (never
+        // touching the left title formula or right legend) and fades out after
+        // the crash lands in Beat 4 (p >= 0.89) for an unobstructed climax.
         // ---------------------------------------------------------------------
         var puckX = x2(curS);
         var puckY = y2(hockeyPnl);
         var mtmY = y2(mtmPnl);
+        var tetherAlpha = 1.0 - easeOutCubic(seg(p, 0.82, 0.89));
 
-        ctx.save();
-        var tetherColor = isBelowK ? 'rgba(233, 213, 255, 0.52)' : 'rgba(247, 183, 49, 0.42)';
-        ctx.strokeStyle = tetherColor;
-        ctx.lineWidth = 1.4;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(tipX1, tipY1 + 5);
-        ctx.bezierCurveTo(
-          tipX1, P1.y + P1.h + 26,
-          puckX, P2.y - 24,
-          puckX, puckY - 6
-        );
-        ctx.stroke();
-        ctx.setLineDash([]);
+        if (tetherAlpha > 0.01) {
+          var gateX = clamp((tipX1 + puckX) * 0.5, 290, 470);
+          var gateY = P2.y - 13; // 215 (exact open central portal between left title & right legend)
+          var upperChY = P1.y + P1.h + 11; // 195 (strictly above title bbox y=206..224)
+          var lowerChY = Math.max(P2.y + 22, Math.min(P2.y + P2.h - 14, puckY + 4)); // >= 250 (strictly below title & +pnl pill)
 
-        // Animated energy photon gliding down the tether
-        var pulseU = (t * 0.85) % 1;
-        var invU = 1 - pulseU;
-        var cp1x = tipX1, cp1y = P1.y + P1.h + 26;
-        var cp2x = puckX, cp2y = P2.y - 24;
-        var pxT = invU * invU * invU * tipX1 +
-          3 * invU * invU * pulseU * cp1x +
-          3 * invU * pulseU * pulseU * cp2x +
-          pulseU * pulseU * pulseU * puckX;
-        var pyT = invU * invU * invU * (tipY1 + 5) +
-          3 * invU * invU * pulseU * cp1y +
-          3 * invU * pulseU * pulseU * cp2y +
-          pulseU * pulseU * pulseU * (puckY - 6);
-        ctx.fillStyle = isBelowK ? C.putHi : C.spot;
-        ctx.beginPath();
-        ctx.arc(pxT, pyT, 2.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+          ctx.save();
+          ctx.globalAlpha *= tetherAlpha;
+          var tetherColor = isBelowK ? 'rgba(233, 213, 255, 0.52)' : 'rgba(247, 183, 49, 0.42)';
+          ctx.strokeStyle = tetherColor;
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          // Segment A: Top K-line tip -> open central portal (gateX, gateY)
+          ctx.moveTo(tipX1, tipY1 + 5);
+          ctx.bezierCurveTo(
+            tipX1, upperChY,
+            gateX, upperChY,
+            gateX, gateY
+          );
+          // Segment B: Central portal -> lower Pane-2 channel -> side/bottom of puck
+          var entryX = puckX < gateX ? puckX + 6 : puckX - 6;
+          ctx.bezierCurveTo(
+            gateX, lowerChY,
+            entryX, lowerChY,
+            entryX, puckY
+          );
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Animated energy photon gliding smoothly along Segment A -> Segment B
+          var pulseU = (t * 0.85) % 1;
+          var pxT, pyT, uSeg, invSeg;
+          if (pulseU < 0.5) {
+            uSeg = pulseU * 2;
+            invSeg = 1 - uSeg;
+            pxT = invSeg * invSeg * invSeg * tipX1 +
+              3 * invSeg * invSeg * uSeg * tipX1 +
+              3 * invSeg * uSeg * uSeg * gateX +
+              uSeg * uSeg * uSeg * gateX;
+            pyT = invSeg * invSeg * invSeg * (tipY1 + 5) +
+              3 * invSeg * invSeg * uSeg * upperChY +
+              3 * invSeg * uSeg * uSeg * upperChY +
+              uSeg * uSeg * uSeg * gateY;
+          } else {
+            uSeg = (pulseU - 0.5) * 2;
+            invSeg = 1 - uSeg;
+            pxT = invSeg * invSeg * invSeg * gateX +
+              3 * invSeg * invSeg * uSeg * gateX +
+              3 * invSeg * uSeg * uSeg * entryX +
+              uSeg * uSeg * uSeg * entryX;
+            pyT = invSeg * invSeg * invSeg * gateY +
+              3 * invSeg * invSeg * uSeg * lowerChY +
+              3 * invSeg * uSeg * uSeg * lowerChY +
+              uSeg * uSeg * uSeg * puckY;
+          }
+          ctx.fillStyle = isBelowK ? C.putHi : C.spot;
+          ctx.beginPath();
+          ctx.arc(pxT, pyT, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
 
         // ---------------------------------------------------------------------
         // Live Interactive Physical Elements on Bottom Stage

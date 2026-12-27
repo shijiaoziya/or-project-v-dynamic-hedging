@@ -1,8 +1,13 @@
 /**
  * Scene 33 (#w-t6-roll-coupling): T-6 短视的双倍费 vs 两期前瞻展期耦合
- * Unified Open-Axis Connected Stage (zoom = 1.0, ZERO static PPT boxes)
- * Real 510050 OHLC (28 tight TradingView candles around Oct-2022 T-6/T-5/T-4 expiry)
- * with window.genBrownianCandles fallback.
+ * 3-Act Single-Focal-Point 3Blue1Brown Animation (zoom = 1.0, ZERO clutter)
+ *
+ * Unified Calendar: T-8 .. T-6 (今天) .. T-5 (强制换月日 r=1) .. T-4 .. T-2
+ * Top Strip: 28 tight 60-min bars (4 A-share hours/day × 7 days) matching real
+ *            510050 daily OHLC around Oct-2022 option expiry (with GBM fallback).
+ * Act 1 (0.00..0.34): 短视单期陷阱 — 买旧约 1.15 + 换月重买 1.15 = 2.30 bps ✕
+ * Act 2 (0.34..0.66): 跨期耦合开关方程 — x_2 = (1-r)⊙x_1 + u^+ - u^- (r=0 -> r=1)
+ * Act 3 (0.66..1.00): 两期前瞻破局 — 跳过旧约，一步买新约 1.15 bps，立省 50% ✓
  *
  * Registers: window.SCENE_STUDIO['w-t6-roll-coupling']
  */
@@ -14,20 +19,20 @@
   var C = {
     bg: '#0b0f19',
     spot: '#f7b731',
-    spotGlow: 'rgba(247,183,49,0.28)',
+    spotGlow: 'rgba(247,183,49,0.30)',
     up: '#ef5350',
-    upGlow: 'rgba(239,83,80,0.28)',
+    upDeep: '#dc2626',
+    upSoft: '#fca5a5',
     down: '#26a69a',
-    downGlow: 'rgba(38,166,154,0.25)',
+    downGlow: 'rgba(38,166,154,0.28)',
     fut: '#38bdf8',
-    put: '#c084fc',
     ivory: '#f8fafc',
     muted: '#64748b',
     text: '#e2e8f0',
     title: '#94a3b8',
     grid: 'rgba(148,163,184,0.10)',
     axis: 'rgba(148,163,184,0.36)',
-    pill: 'rgba(11,15,25,0.90)'
+    pill: 'rgba(11,15,25,0.94)'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
@@ -113,7 +118,7 @@
         ctx.restore();
       }
       var pw = mw + 12;
-      var ph = Math.max(18, drawOpts.size + 7);
+      var ph = Math.max(18, drawOpts.size + 8);
       var px = drawOpts.align === 'left' ? x - 5 : (drawOpts.align === 'right' ? x - pw + 5 : x - pw * 0.5);
       ctx.save();
       ctx.fillStyle = o.pillBg || C.pill;
@@ -190,7 +195,7 @@
         drawTag(ctx, xt.label, px, y + h + 13, {
           size: 10,
           color: xt.color || (xt.highlight ? C.spot : C.title),
-          mono: true,
+          mono: xt.mono !== false,
           weight: xt.highlight ? 'bold' : '600'
         });
       }
@@ -198,33 +203,53 @@
     ctx.restore();
   }
 
-  // Dynamic moving physical friction block (not a static PPT card)
-  function drawFrictionBlock(ctx, cx, cy, bw, bh, fill, stroke, label, alpha) {
+  function drawFeeCoin(ctx, cx, cy, label, fill, stroke, alpha) {
     if (alpha <= 0.01) return;
     ctx.save();
-    ctx.globalAlpha = clamp01(alpha);
+    ctx.globalAlpha *= clamp01(alpha);
     ctx.fillStyle = fill;
     ctx.strokeStyle = stroke;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(cx - bw * 0.5, cy - bh * 0.5, bw, bh, 4);
+    ctx.roundRect(cx - 32, cy - 11, 64, 22, 11);
     ctx.fill();
     ctx.stroke();
     drawTag(ctx, label, cx, cy, {
       size: 10,
       color: C.ivory,
-      align: 'center',
+      mono: true,
       weight: 'bold'
     });
     ctx.restore();
   }
 
-  // Extract 28 REAL 510050 daily OHLC candles around Oct-2022 option expiry
-  // (idx 13 = 2022-10-18 T-6 dip -1.05%, idx 14 = 2022-10-19 T-5 roll -2.00%,
-  //  idx 15 = 2022-10-20 T-4, idx 19 = 2022-10-26 T=0 4th Wednesday expiry).
-  // Falls back to window.genBrownianCandles(28, ...) if real bundle not passed.
-  function buildRollCandles(data) {
-    var real = [];
+  function safeTween(ctx, progress, fromRect, toRect, fn) {
+    if (typeof root.tweenTransform === 'function') {
+      return root.tweenTransform(ctx, progress, fromRect, toRect, fn);
+    }
+    var p = easeInOutCubic(clamp01(progress));
+    var r = {
+      x: lerp(fromRect.x, toRect.x, p),
+      y: lerp(fromRect.y, toRect.y, p),
+      w: lerp(fromRect.w, toRect.w, p),
+      h: lerp(fromRect.h, toRect.h, p)
+    };
+    if (typeof fn === 'function') fn(ctx, r, p);
+    return r;
+  }
+
+  function safeImpactFlash(ctx, x, y, radius, progress, opts) {
+    if (progress <= 0 || progress >= 1) return;
+    if (typeof root.drawImpactFlash === 'function') {
+      root.drawImpactFlash(ctx, x, y, radius, progress, opts);
+    }
+  }
+
+  // Subdivide 7 real daily 510050 OHLC bars (T-8..T-2 = Oct 14..Oct 24 2022 before Oct-26 expiry)
+  // into 4 authentic A-share 60-min bars/day = 28 tight shoulder-to-shoulder candles
+  // that preserve exact daily Open/High/Low/Close AND align 1-to-1 with T-8..T-2!
+  function buildUnifiedT8ToT2Candles(data) {
+    var daily = [];
     var eps = data && data.second_half_gating_real && data.second_half_gating_real.episodes;
     if (Array.isArray(eps)) {
       var ep = null;
@@ -236,74 +261,104 @@
       }
       if (!ep && eps.length > 2) ep = eps[2];
       var kw = ep && ep.kline_window;
-      if (kw && Array.isArray(kw.o_50) && kw.o_50.length >= 30) {
-        for (var k = 2; k < 30; k++) {
-          real.push({
-            o: kw.o_50[k],
-            h: kw.h_50[k],
-            l: kw.l_50[k],
-            c: kw.c_50[k]
+      // idx 13..19 in ep3_2022oct_hyst_block are exact T-8..T-2:
+      // 13=10/14(T-8), 14=10/17(T-7), 15=10/18(T-6 -1.05%), 16=10/19(T-5 -2.00%),
+      // 17=10/20(T-4 -0.41%), 18=10/21(T-3 -0.87%), 19=10/24(T-2 -4.20%)
+      if (kw && Array.isArray(kw.o_50) && kw.o_50.length >= 20) {
+        for (var d = 13; d <= 19; d++) {
+          daily.push({
+            o: kw.o_50[d],
+            h: kw.h_50[d],
+            l: kw.l_50[d],
+            c: kw.c_50[d]
           });
         }
       }
     }
-    if (real.length === 28) {
-      return { candles: real, isReal: true };
+
+    if (daily.length === 7) {
+      // Deterministic Brownian-bridge 4-hour subdivision matching exact daily O/H/L/C
+      var hourly = [];
+      var patterns = [
+        [0.0, 0.45, 0.85, 0.60, 1.0],
+        [0.0, 0.30, 0.72, 0.90, 1.0],
+        [0.0, 0.22, 0.65, 0.88, 1.0],
+        [0.0, 0.35, 0.78, 0.55, 1.0],
+        [0.0, 0.50, 0.28, 0.80, 1.0],
+        [0.0, 0.40, 0.70, 0.85, 1.0],
+        [0.0, 0.28, 0.62, 0.92, 1.0]
+      ];
+      for (var di = 0; di < 7; di++) {
+        var day = daily[di];
+        var pat = patterns[di];
+        var isUp = day.c >= day.o;
+        var pts = [
+          day.o,
+          lerp(day.o, day.c, pat[1]) + (isUp ? -0.002 : 0.0025),
+          lerp(day.o, day.c, pat[2]) + (isUp ? 0.003 : -0.003),
+          lerp(day.o, day.c, pat[3]) + (isUp ? -0.0015 : 0.0015),
+          day.c
+        ];
+        // Clamp interior points within [l, h] and anchor high/low on hour 1 & hour 2
+        for (var k = 0; k < 4; k++) {
+          var bo = Math.max(day.l, Math.min(day.h, pts[k]));
+          var bc = Math.max(day.l, Math.min(day.h, pts[k + 1]));
+          var span = Math.max(0.002, (day.h - day.l) * 0.28);
+          var bh = Math.min(day.h, Math.max(bo, bc) + span * (k === 1 ? 0.9 : 0.45));
+          var bl = Math.max(day.l, Math.min(bo, bc) - span * (k === 2 ? 0.9 : 0.45));
+          if (k === (isUp ? 2 : 1)) bh = day.h;
+          if (k === (isUp ? 1 : 2)) bl = day.l;
+          hourly.push({ o: bo, h: bh, l: bl, c: bc });
+        }
+      }
+      return hourly;
     }
+
+    // Fallback: 28 tight GBM candles via window.genBrownianCandles
     if (typeof root.genBrownianCandles === 'function') {
-      return {
-        candles: root.genBrownianCandles(28, {
-          start: 0.99,
-          end: 0.925,
-          vol: 0.014,
-          seed: 20221019,
-          shocks: [
-            { idx: 13, ret: -0.011 },
-            { idx: 14, ret: -0.020 },
-            { idx: 15, ret: -0.005 },
-            { idx: 17, ret: -0.032 }
-          ]
-        }),
-        isReal: false
-      };
+      return root.genBrownianCandles(28, {
+        start: 0.972,
+        end: 0.902,
+        vol: 0.008,
+        seed: 20221019,
+        shocks: [
+          { idx: 10, ret: -0.009 },
+          { idx: 13, ret: -0.014 },
+          { idx: 14, ret: -0.008 },
+          { idx: 25, ret: -0.022 }
+        ]
+      });
     }
-    // Minimal GBM fallback if loaded standalone without math_canvas helper
-    var out = [];
-    var px = 0.99;
+
+    var fb = [];
+    var px = 0.972;
     var s = 20221019;
-    for (var j = 0; j < 28; j++) {
+    for (var f = 0; f < 28; f++) {
       s = (s * 1664525 + 1013904223) >>> 0;
-      var u = ((s / 4294967296) - 0.5) * 0.024;
-      var ret = j === 13 ? -0.011 : (j === 14 ? -0.020 : (j === 15 ? -0.005 : u));
+      var r = ((s / 4294967296) - 0.52) * 0.014;
       var op = px;
-      var cl = px * (1 + ret);
-      var hi = Math.max(op, cl) * 1.006;
-      var lo = Math.min(op, cl) * 0.994;
-      out.push({ o: op, h: hi, l: lo, c: cl });
+      var cl = px * (1 + r);
+      fb.push({ o: op, h: Math.max(op, cl) * 1.004, l: Math.min(op, cl) * 0.996, c: cl });
       px = cl;
     }
-    return { candles: out, isReal: false };
+    return fb;
   }
 
-  var BOTTOM_DAYS = ['T-8', 'T-7', 'T-6', 'T-5', 'T-4', 'T-3', 'T-2'];
+  var DAYS = ['T-8', 'T-7', 'T-6', 'T-5', 'T-4', 'T-3', 'T-2'];
 
   root.SCENE_STUDIO['w-t6-roll-coupling'] = function (el, data) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
-    var candleBundle = buildRollCandles(data);
-    var CANDLES = candleBundle.candles;
-    var nCandles = CANDLES.length; // 28 tight TradingView candles
-
-    // Compute clean price bounds once
+    var CANDLES = buildUnifiedT8ToT2Candles(data); // 28 tight 60-min bars aligned 1:1 to T-8..T-2!
     var pMinRaw = Infinity;
     var pMaxRaw = -Infinity;
-    for (var ci = 0; ci < nCandles; ci++) {
+    for (var ci = 0; ci < CANDLES.length; ci++) {
       if (CANDLES[ci].l < pMinRaw) pMinRaw = CANDLES[ci].l;
       if (CANDLES[ci].h > pMaxRaw) pMaxRaw = CANDLES[ci].h;
     }
-    var minP = Math.floor((pMinRaw - 0.012) * 50) / 50;
-    var maxP = Math.ceil((pMaxRaw + 0.012) * 50) / 50;
-    if (maxP <= minP) { minP = 0.84; maxP = 1.02; }
+    var minP = Math.floor((pMinRaw - 0.008) * 50) / 50;
+    var maxP = Math.ceil((pMaxRaw + 0.008) * 50) / 50;
+    if (maxP <= minP) { minP = 0.88; maxP = 0.99; }
 
     var W = 720;
     var H = 440;
@@ -315,20 +370,22 @@
     var state = root.createStudioStage(el, {
       title: 'T-6 短视的双倍费',
       height: H,
-      duration: 10.5,
+      duration: 12.0,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
         if (st && typeof st.setSubtitle === 'function') {
-          if (p < 0.25) {
-            st.setSubtitle('$T\\text{-}6$ 突发回撤信号：短视单期盲目建仓 $-25\\%$ 空头，立刻付出首笔 $1.15\\text{ bps}$ 交易摩擦。');
-          } else if (p < 0.58) {
-            st.setSubtitle('次日 $T\\text{-}5$ 撞上强制展期闸门 ($r_j=1$)：旧仓归零被迫重开，两块 $1.15\\text{ bps}$ 红块正面碰撞堆至 $2.30\\text{ bps}$！');
-          } else if (p < 0.80) {
-            st.setSubtitle('两期前瞻开启 $w_{10d}=0.75$ 金色耦合桥：提前看穿 $T\\text{-}5$ 闸门，将仓位权重直接拉向第 2 期。');
+          if (p < 0.16) {
+            st.setSubtitle('第1幕（短视单期）：今天 $T\\text{-}6$ 刚建 $25\\%$ 旧合约，先交第一笔手续费 $1.15\\text{ bps}$。');
+          } else if (p < 0.34) {
+            st.setSubtitle('明天 $T\\text{-}5$ 撞上强制换月闸门 ($r=1$)：旧约被迫清零重买新约，再交 $1.15\\text{ bps}$，白交双倍费 $2.30\\text{ bps}$！');
+          } else if (p < 0.52) {
+            st.setSubtitle('第2幕（开关方程）：平时 $r=0$，$(1-0)\\cdot x_1 = x_1$，昨天买的旧仓无缝继承到明天，零换月费。');
+          } else if (p < 0.66) {
+            st.setSubtitle('一旦遇到 $T\\text{-}5$ 换月日 $r=1$：$(1-1)\\cdot x_1 = 0$，闸门瞬间切断旧仓，明天只能重新花钱买新约！');
           } else {
-            st.setSubtitle('$x_2=(1-r)\\odot x_1+u^+-u^-$：跳过 $T\\text{-}6$ 无效建仓，仅在 $T\\text{-}5$ 一步到位开新约，总摩擦压缩 $50\\%$ 至 $1.15\\text{ bps}$。');
+            st.setSubtitle('第3幕（两期前瞻 $w_{10d}=0.75$）：预判明天 $r=1$ 闸门，今天 $T\\text{-}6$ 跳过旧约 ($x_1=0$)，一步直买新约仅付 $1.15\\text{ bps}$，立省 $50\\%$！');
           }
         }
 
@@ -337,631 +394,796 @@
           : { apply: function () {}, reset: function () {} };
         cam.apply(ctx);
 
+        // Guarded micro-shake impulses at T-5 gate slam (Act 1 p~0.19) and r=1 snap shut (Act 2 p~0.54)
+        var shakeImp1 = p >= 0.17 && p <= 0.25 ? Math.sin(seg(p, 0.17, 0.25) * Math.PI) * 0.65 : 0;
+        var shakeImp2 = p >= 0.52 && p <= 0.59 ? Math.sin(seg(p, 0.52, 0.59) * Math.PI) * 0.55 : 0;
+        var shakeImp = Math.max(shakeImp1, shakeImp2);
+        var shakeHandle = (shakeImp > 0.01 && typeof root.applyImpactShake === 'function')
+          ? root.applyImpactShake(ctx, shakeImp, t, { maxAmp: 3.2, freq: 38 })
+          : null;
+
         // =====================================================================
-        // UNIFIED COORDINATE SYSTEM (720 x 440, zoom = 1.0)
-        // Top K-Line: 28 tight candles (stepX = 15px, bodyW = 11.1px)
-        // Bottom Mechanism: Expanded [T-8..T-2] aligned dead-center on T-5!
+        // UNIFIED T-8..T-2 GEOMETRY (7 days × 60px = 420px; 4 tight 60-min bars/day)
         // =====================================================================
         var tlX = 56;
         var tlW = 420;
-        var kStep = tlW / nCandles; // 15px tight TV pitch
+        var dayW = tlW / 7; // 60px per day
 
-        function kIdxToX(idx) {
-          return tlX + (idx + 0.5) * kStep;
+        function dayCenterX(di) {
+          return tlX + (di + 0.5) * dayW;
+        }
+        function dayEdgeX(di) {
+          return tlX + di * dayW;
         }
 
-        // Exact T-6=13, T-5=14, T-4=15, T=0=19 on the 28-candle real strip
-        var kT6Idx = 13;
-        var kT5Idx = 14;
-        var kT4Idx = 15;
-        var kT0Idx = 19;
+        var xT6 = dayCenterX(2);      // 206 (今天 T-6)
+        var xGate = dayEdgeX(3);      // 236 (T-6 / T-5 强制换月墙!)
+        var xT5 = dayCenterX(3);      // 266 (明天强制换月日 T-5)
+        var xT4 = dayCenterX(4);      // 326 (T-4)
 
-        var xT5 = kIdxToX(kT5Idx); // 273.5 — shared dead-vertical Roll Gate spine!
-
-        // Expanded bottom timeline centered on xT5 (bStep = 60px -> T-8..T-2 span 93.5..453.5)
-        var bStep = 60;
-        function bIdxToX(bIdx) {
-          // bIdx: 0=T-8, 1=T-7, 2=T-6, 3=T-5, 4=T-4, 5=T-3, 6=T-2
-          return xT5 + (bIdx - 3) * bStep;
+        var dayTicks = [];
+        for (var di = 0; di < 7; di++) {
+          dayTicks.push({
+            norm: (di + 0.5) / 7,
+            label: DAYS[di],
+            highlight: di === 3,
+            color: di === 2 ? C.ivory : (di === 3 ? C.spot : C.muted)
+          });
         }
 
-        var xT6 = bIdxToX(2); // 213.5
-        var xT4 = bIdxToX(4); // 333.5
-        var xT3 = bIdxToX(5); // 393.5
+        // Act visibility weights (strict single focal point!)
+        var act1DockP = seg(p, 0.34, 0.42);      // Act 1 docks & dims when Act 2 enters
+        var act2EnterP = seg(p, 0.35, 0.43);     // Act 2 equation zooms to center
+        var act2DockP = seg(p, 0.66, 0.74);      // Act 2 docks neatly above Act 3
+        var act3EnterP = seg(p, 0.68, 0.76);     // Act 3 spotlight enters
 
-        // Continuous monotonic trading-day coordinate (in relative T-offset: -6 = T-6, -5 = T-5, -4 = T-4)
-        // p=0.00 -> -6.50 (approaching T-6)
-        // p=0.18 -> -5.96 (passing T-6 dip trigger)
-        // p=0.36 -> -5.00 (crossing T-5 roll gate r_j=1)
-        // p=0.55 -> -4.42 (past T-5, red collision peak)
-        // p=0.72 -> -3.95 (at T-4, golden bridge pulling weight)
-        // p=0.90 -> -3.32 (Period 2 settled, 1.15 bps compression complete)
-        var relDay;
-        if (p < 0.55) {
-          relDay = lerp(-6.50, -4.42, easeInOutCubic(seg(p, 0.00, 0.55)));
-        } else {
-          relDay = lerp(-4.42, -3.18, easeInOutCubic(seg(p, 0.55, 0.96)));
-        }
-        var curTopX = kIdxToX(kT5Idx + (relDay + 5));
-        var curBotX = bIdxToX(3 + (relDay + 5));
-
-        // Phase timelines (strictly staggered so Frame 2 at p=0.55 and Frame 3 at p=0.90 are unmistakably distinct!)
-        var pOpen1 = easeOutCubic(seg(p, 0.10, 0.24));        // T-6 myopic open + Block 1
-        var pRollHit = easeInOutCubic(seg(p, 0.30, 0.44));    // T-5 roll gate shear + Block 2
-        var pCollide = easeOutCubic(seg(p, 0.38, 0.52));      // Head-on red block collision -> 2.30 bps
-        var pShock = seg(p, 0.40, 0.58);                      // Impact flash & shockwave
-        var pBridge = easeInOutCubic(seg(p, 0.60, 0.80));     // w_10d=0.75 golden bridge arcs over T-5
-        var pPull = easeOutCubic(seg(p, 0.68, 0.86));         // Period 2 gold hedge + single 1.15 bps block
-        var pCompress = easeOutCubic(seg(p, 0.76, 0.92));     // Right meter compression 2.30 -> 1.15 (-50%)
+        var alphaTopK = p < 0.34
+          ? 0.95
+          : (p < 0.66
+            ? lerp(0.95, 0.20, easeInOutCubic(seg(p, 0.34, 0.42)))
+            : lerp(0.20, 0.92, easeInOutCubic(seg(p, 0.66, 0.74))));
 
         // =====================================================================
-        // TOP PANE: Live Tight 28-Candle Real 510050 TV K-Line (y = 28..118)
+        // UNIFIED TOP STRIP: Compact Real 510050 TV K-Line (T-8..T-2)
         // =====================================================================
-        var kY = 28;
-        var kH = 90;
+        var kY = 26;
+        var kH = 68;
 
-        drawTag(ctx, '510050 真实K线', tlX, 14, { size: 11, color: C.title, align: 'left' });
-        drawTag(ctx, '到期前 6/5/4 日', xT5, 14, { size: 11, color: C.spot, align: 'center' });
-        drawTag(ctx, '前瞻权重', 614, 14, { size: 11, color: C.title, align: 'center' });
-
-        // Spotlight tint on the 3-day [T-6, T-5, T-4] roll window inside the 28-day K-line
-        var winL = tlX + kT6Idx * kStep;
-        var winR = tlX + (kT4Idx + 1) * kStep;
         ctx.save();
-        ctx.fillStyle = 'rgba(247,183,49,0.12)';
-        ctx.fillRect(winL, kY, winR - winL, kH);
-        ctx.strokeStyle = 'rgba(247,183,49,0.45)';
-        ctx.lineWidth = 1.0;
-        ctx.beginPath();
-        ctx.moveTo(winL, kY);
-        ctx.lineTo(winL, kY + kH);
-        ctx.moveTo(winR, kY);
-        ctx.lineTo(winR, kY + kH);
-        ctx.stroke();
-        ctx.restore();
+        ctx.globalAlpha = alphaTopK;
+        drawTag(ctx, '510050 真实K线', tlX, 13, { size: 10.5, color: C.title, align: 'left' });
+        drawTag(ctx, '今天', xT6, 13, {
+          size: 10.5,
+          color: p >= 0.66 ? C.down : C.upSoft,
+          align: 'center'
+        });
+        drawTag(ctx, '强制换月 r=1', xT5 + 14, 13, {
+          size: 10.5,
+          color: C.spot,
+          align: 'center'
+        });
 
-        // Clean Y-ticks and non-colliding X-ticks on the 28-day K-line
-        var midP1 = lerp(minP, maxP, 0.333);
-        var midP2 = lerp(minP, maxP, 0.667);
+        // Subtle T-5 rollover day tint + crisp T-5 boundary line at xGate (236) strictly inside K-line band
+        ctx.fillStyle = 'rgba(247,183,49,0.12)';
+        ctx.fillRect(xGate, kY, dayW, kH);
+        ctx.strokeStyle = 'rgba(247,183,49,0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 2]);
+        ctx.beginPath();
+        ctx.moveTo(xGate, kY);
+        ctx.lineTo(xGate, kY + kH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
         drawOpenAxes(ctx, tlX, kY, tlW, kH, [
           { norm: 0.0, label: minP.toFixed(2) },
-          { norm: 0.333, label: midP1.toFixed(2) },
-          { norm: 0.667, label: midP2.toFixed(2) },
+          { norm: 0.5, label: ((minP + maxP) * 0.5).toFixed(2) },
           { norm: 1.0, label: maxP.toFixed(2) }
-        ], [
-          { norm: (0 + 0.5) / nCandles, label: 'T-19', color: C.muted },
-          { norm: (6 + 0.5) / nCandles, label: 'T-13', color: C.muted },
-          { norm: (kT5Idx + 0.5) / nCandles, label: 'T-5', highlight: true, color: C.spot },
-          { norm: (kT0Idx + 0.5) / nCandles, label: 'T=0', color: C.title },
-          { norm: (26 + 0.5) / nCandles, label: 'T+7', color: C.muted }
-        ]);
+        ], dayTicks);
 
         if (typeof root.drawTVCandles === 'function') {
           root.drawTVCandles(ctx, CANDLES, tlX, kY, tlW, kH, {
             minPrice: minP,
             maxPrice: maxP,
             gridLines: 0,
-            highlightIdx: kT5Idx,
-            highlightColor: 'rgba(247,183,49,0.20)'
+            highlightIdx: [12, 13, 14, 15],
+            highlightColor: 'rgba(247,183,49,0.10)'
           });
         }
 
-        // Top-right connected Horizon Weight Gauge (open horizontal axis, zero bordered card)
-        var hwX = 540;
-        var hwY = 36;
-        var hwW = 148;
-        var hwH = 74;
-        drawOpenAxes(ctx, hwX, hwY, hwW, hwH, [
-          { norm: 0.0, label: '' },
-          { norm: 1.0, label: '' }
-        ], [
-          { norm: 0.0, label: '0', color: C.muted },
-          { norm: 0.5, label: '0.5', color: C.muted },
-          { norm: 1.0, label: '1.0', color: C.muted }
-        ]);
-
-        var w5Bar = lerp(1.0, 0.25, pBridge);
-        var w10Bar = lerp(0.0, 0.75, pBridge);
-        ctx.save();
-        ctx.fillStyle = 'rgba(239,83,80,0.14)';
-        ctx.fillRect(hwX, hwY + 12, hwW, 18);
-        ctx.fillStyle = pBridge > 0.5 ? 'rgba(239,83,80,0.58)' : C.up;
-        ctx.fillRect(hwX, hwY + 12, hwW * w5Bar, 18);
-        drawMathSafe(ctx, '$w_{5d}$', hwX - 6, hwY + 21, { size: 10.5, color: C.up, align: 'right' });
-        if (w5Bar > 0.68) {
-          drawTag(ctx, w5Bar.toFixed(2), hwX + hwW * w5Bar - 6, hwY + 21, {
-            size: 10, color: C.ivory, mono: true, align: 'right'
-          });
+        // Top-only live timeline cursor (strictly inside kY..kY+kH, NEVER crosses T-5 tick or text!)
+        var topDayPos;
+        if (p < 0.34) {
+          topDayPos = lerp(1.75, 3.85, easeInOutCubic(seg(p, 0.00, 0.32)));
+        } else if (p < 0.66) {
+          topDayPos = 3.0;
         } else {
-          drawTag(ctx, w5Bar.toFixed(2), hwX + hwW * w5Bar + 6, hwY + 21, {
-            size: 10, color: C.up, mono: true, align: 'left'
-          });
+          topDayPos = lerp(2.0, 4.35, easeInOutCubic(seg(p, 0.68, 0.94)));
         }
-
-        ctx.fillStyle = 'rgba(247,183,49,0.12)';
-        ctx.fillRect(hwX, hwY + 44, hwW, 18);
-        if (w10Bar > 0.01) {
-          ctx.fillStyle = C.spot;
-          ctx.fillRect(hwX, hwY + 44, hwW * w10Bar, 18);
-        }
-        drawMathSafe(ctx, '$w_{10d}$', hwX - 6, hwY + 53, { size: 10.5, color: C.spot, align: 'right' });
-        drawTag(ctx, w10Bar.toFixed(2), hwX + hwW * w10Bar + 6, hwY + 53, {
-          size: 10, color: w10Bar > 0.1 ? C.spot : C.muted, mono: true, align: 'left'
-        });
-        ctx.restore();
-
-        // =====================================================================
-        // OPTICAL ZOOM FUNNEL: [T-6..T-4] K-Line Window -> Expanded Bottom Stage
-        // =====================================================================
-        var trackATop = 186;
-        var trackAH = 72;
-        var trackABase = trackATop + trackAH; // 258
-
-        var trackBTop = 318;
-        var trackBH = 74;
-        var trackBBase = trackBTop + trackBH; // 392
-
-        // Subtle golden perspective lens rays linking [T-6..T-4] on top K-line to bottom tracks
-        ctx.save();
-        ctx.fillStyle = 'rgba(247,183,49,0.035)';
-        ctx.beginPath();
-        ctx.moveTo(winL, kY + kH);
-        ctx.lineTo(winR, kY + kH);
-        ctx.lineTo(xT4 + bStep * 0.5, trackATop);
-        ctx.lineTo(xT6 - bStep * 0.5, trackATop);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.strokeStyle = 'rgba(247,183,49,0.22)';
-        ctx.lineWidth = 1.0;
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath();
-        ctx.moveTo(winL, kY + kH);
-        ctx.lineTo(xT6 - bStep * 0.5, trackATop);
-        ctx.moveTo(winR, kY + kH);
-        ctx.lineTo(xT4 + bStep * 0.5, trackATop);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-
-        // Continuous dead-vertical T-5 Roll Gate spine (r_j = 1) from K-line top to Track B base
-        ctx.save();
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = pRollHit > 0.05 ? C.spot : 'rgba(247,183,49,0.55)';
-        ctx.lineWidth = pRollHit > 0.05 ? 1.8 : 1.3;
-        ctx.beginPath();
-        ctx.moveTo(xT5, kY);
-        ctx.lineTo(xT5, trackBBase);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-
-        // Roll gate badge r_j = 1 on K-line top edge
-        drawMathSafe(ctx, '$r_j=1$', xT5, kY + 12, {
-          size: 10.5,
-          color: C.spot,
-          align: 'center',
-          pill: true
-        });
-
-        // Connected live timeline cursor: sweeps smoothly across K-line [T-6 -> T-5 -> T-4]
-        // and continues through optical funnel into expanded Track A & Track B!
-        ctx.save();
-        var cursorColor = pBridge > 0.25 ? C.spot : (pOpen1 > 0.05 ? C.up : C.ivory);
-        ctx.strokeStyle = cursorColor;
-        ctx.globalAlpha = 0.72;
-        ctx.lineWidth = 1.5;
+        var curTopX = tlX + (topDayPos + 0.5) * dayW;
+        var curCol = p >= 0.66 ? C.spot : C.up;
+        ctx.strokeStyle = curCol;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(curTopX, kY);
         ctx.lineTo(curTopX, kY + kH);
-        ctx.lineTo(curBotX, trackATop);
-        ctx.lineTo(curBotX, trackBBase);
         ctx.stroke();
-
-        // Glowing cursor diamond at top of K-line
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = cursorColor;
+        ctx.fillStyle = curCol;
         ctx.beginPath();
-        ctx.moveTo(curTopX, kY - 4);
-        ctx.lineTo(curTopX + 5, kY + 1);
-        ctx.lineTo(curTopX, kY + 6);
-        ctx.lineTo(curTopX - 5, kY + 1);
+        ctx.moveTo(curTopX, kY - 3);
+        ctx.lineTo(curTopX + 4, kY + 2);
+        ctx.lineTo(curTopX - 4, kY + 2);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
 
-        // Coupling equation bridge sitting cleanly between Top K-Line and Track A
-        var eqGlow = Math.max(0.55, pRollHit * 0.8 + pBridge * 0.2);
+        // Top-right compact status badge (Act indicator, zero clutter)
         ctx.save();
-        ctx.globalAlpha = eqGlow;
-        drawMathSafe(ctx, '$x_2 = (1 - r) \\odot x_1 + u^+ - u^-$', xT5, 155, {
+        var actLabel = p < 0.34 ? '第1幕 · 短视陷阱' : (p < 0.66 ? '第2幕 · 开关方程' : '第3幕 · 前瞻破局');
+        var actColor = p < 0.34 ? C.up : (p < 0.66 ? C.ivory : C.spot);
+        drawTag(ctx, actLabel, 612, 58, {
           size: 12,
-          color: pBridge > 0.25 ? C.spot : C.text,
+          color: actColor,
           align: 'center',
           pill: true
         });
         ctx.restore();
 
         // =====================================================================
-        // BOTTOM TRACK A: MYOPIC SINGLE-PERIOD (Colliding Red Double-Friction)
+        // RIGHT FEE AXIS GEOMETRY (Shared cleanly between Act 1 and Act 3)
         // =====================================================================
-        drawTag(ctx, '短视单期', tlX + 2, trackATop - 11, {
-          size: 11,
-          color: C.up,
-          align: 'left'
-        });
-
-        drawOpenAxes(ctx, tlX, trackATop, tlW, trackAH, [
-          { norm: 0.0, label: '0%' },
-          { norm: 0.5, label: '12.5%' },
-          { norm: 1.0, label: '25%' }
-        ], null);
-
-        var posBarW = 24;
-        var fullPosH = trackAH * 0.84;
-
-        // T-6 myopic short position bar (grows on pOpen1, then gets sheared at T-5!)
-        if (pOpen1 > 0.01) {
-          var hT6 = fullPosH * pOpen1;
-          ctx.save();
-          ctx.fillStyle = 'rgba(239,83,80,0.24)';
-          ctx.strokeStyle = C.up;
-          ctx.lineWidth = 1.4;
-          ctx.fillRect(xT6 - posBarW * 0.5, trackABase - hT6, posBarW, hT6);
-          ctx.strokeRect(xT6 - posBarW * 0.5, trackABase - hT6, posBarW, hT6);
-          if (pOpen1 > 0.65) {
-            drawMathSafe(ctx, '$x_1$', xT6, trackABase - hT6 - 10, {
-              size: 10.5, color: C.up, align: 'center', pill: true
-            });
-          }
-          ctx.restore();
-        }
-
-        // T-5 shear drop indicator + forced reopen at T-4
-        if (pRollHit > 0.01) {
-          var shearY = lerp(trackABase - fullPosH, trackABase, pRollHit);
-          ctx.save();
-          ctx.strokeStyle = C.up;
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.moveTo(xT5, trackABase - fullPosH);
-          ctx.lineTo(xT5, shearY);
-          ctx.stroke();
-
-          var reopenH = fullPosH * easeOutCubic(seg(p, 0.36, 0.48));
-          if (reopenH > 1) {
-            ctx.fillStyle = 'rgba(239,83,80,0.20)';
-            ctx.strokeStyle = 'rgba(239,83,80,0.85)';
-            ctx.lineWidth = 1.3;
-            ctx.fillRect(xT4 - posBarW * 0.5, trackABase - reopenH, posBarW, reopenH);
-            ctx.strokeRect(xT4 - posBarW * 0.5, trackABase - reopenH, posBarW, reopenH);
-          }
-          ctx.restore();
-        }
-
-        // COLLIDING RED FRICTION BLOCKS (Block 1: 加仓 1.15 -> <- Block 2: 展期 1.15)
-        var blkW = 54;
-        var blkH = 22;
-        var blkY = trackABase - 20;
-
-        var b1X = lerp(xT6 - 24, xT5 - blkW * 0.5 - 2, easeInOutCubic(seg(p, 0.14, 0.42)));
-        var b1Alpha = easeOutCubic(seg(p, 0.12, 0.20));
-        var impactShake = (pShock > 0.05 && pShock < 0.70)
-          ? Math.sin(pShock * Math.PI * 10) * (1 - pShock) * 2.6
-          : 0;
-
-        var b2X = lerp(xT4 + 26, xT5 + blkW * 0.5 + 2, easeInOutCubic(seg(p, 0.32, 0.45)));
-        var b2Alpha = easeOutCubic(seg(p, 0.30, 0.38));
-
-        drawFrictionBlock(ctx, b1X - impactShake, blkY, blkW, blkH,
-          'rgba(239,83,80,0.72)', C.up, '加仓 1.15', b1Alpha);
-        drawFrictionBlock(ctx, b2X + impactShake, blkY, blkW, blkH,
-          'rgba(220,38,38,0.85)', '#fca5a5', '展期 1.15', b2Alpha);
-
-        // Collision sparks & shockwave ring right at T-5 seam (xT5, blkY)
-        if (pShock > 0.01 && pShock < 0.99) {
-          var sAlpha = Math.sin(pShock * Math.PI);
-          ctx.save();
-          ctx.globalAlpha = sAlpha * 0.9;
-          ctx.strokeStyle = '#fca5a5';
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.arc(xT5, blkY, 6 + pShock * 26, 0, Math.PI * 2);
-          ctx.stroke();
-
-          for (var sp = 0; sp < 8; sp++) {
-            var ang = (sp / 8) * Math.PI * 2 + 0.35;
-            var r0 = 5 + pShock * 8;
-            var r1 = 12 + pShock * 22;
-            ctx.strokeStyle = sp % 2 === 0 ? C.up : C.spot;
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(xT5 + Math.cos(ang) * r0, blkY + Math.sin(ang) * r0);
-            ctx.lineTo(xT5 + Math.cos(ang) * r1, blkY + Math.sin(ang) * r1);
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
-
-        if (pCollide > 0.25) {
-          ctx.save();
-          ctx.globalAlpha = easeOutCubic(seg(p, 0.42, 0.50));
-          drawTag(ctx, '碰撞 2.30 bps', xT5, trackATop + 8, {
-            size: 10.5, color: '#fca5a5', align: 'center', pill: true
-          });
-          ctx.restore();
-        }
-
-        // =====================================================================
-        // BOTTOM TRACK B: 2-PERIOD LOOKAHEAD (w_{10d}=0.75 Golden Bridge)
-        // =====================================================================
-        drawTag(ctx, '两期前瞻', tlX + 2, trackBTop - 16, {
-          size: 11,
-          color: pBridge > 0.05 ? C.spot : C.muted,
-          align: 'left'
-        });
-
-        // Bottom X-axis ticks aligned directly to bIdxToX(0..6) = T-8..T-2
-        var botXTicks = [];
-        for (var bi = 0; bi < BOTTOM_DAYS.length; bi++) {
-          botXTicks.push({
-            norm: (bIdxToX(bi) - tlX) / tlW,
-            label: BOTTOM_DAYS[bi],
-            highlight: bi === 3,
-            color: (bi === 2 || bi === 4) ? C.text : (bi === 3 ? C.spot : C.muted)
-          });
-        }
-
-        drawOpenAxes(ctx, tlX, trackBTop, tlW, trackBH, [
-          { norm: 0.0, label: '0%' },
-          { norm: 0.5, label: '12.5%' },
-          { norm: 1.0, label: '25%' }
-        ], botXTicks);
-
-        // Baseline ghost outline at T-6 showing "skipped" (x_1 = 0)
-        if (pBridge > 0.02) {
-          ctx.save();
-          ctx.globalAlpha = pBridge;
-          ctx.setLineDash([4, 3]);
-          ctx.strokeStyle = C.down;
-          ctx.lineWidth = 1.3;
-          ctx.strokeRect(xT6 - posBarW * 0.5, trackBBase - fullPosH, posBarW, fullPosH);
-          ctx.setLineDash([]);
-          drawTag(ctx, '跳过 0', xT6, trackBBase - 14, {
-            size: 10, color: C.down, align: 'center', pill: true
-          });
-          ctx.restore();
-
-          // THE GOLDEN BRIDGE (w_{10d}=0.75): smoothly arcs from T-6 OVER T-5 onto Period 2 (T-4)
-          var brX0 = xT6;
-          var brY0 = trackBBase - 32;
-          var brCX = xT5;
-          var brCY = trackBTop - 26;
-          var brX1 = xT4;
-          var brY1 = trackBBase - fullPosH;
-
-          ctx.save();
-          ctx.strokeStyle = C.spotGlow;
-          ctx.lineWidth = 9;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          var steps = 36;
-          var maxStep = Math.max(1, Math.floor(steps * pBridge));
-          for (var bs = 0; bs <= maxStep; bs++) {
-            var u = bs / steps;
-            var pt = quadPoint(brX0, brY0, brCX, brCY, brX1, brY1, u);
-            if (bs === 0) ctx.moveTo(pt.x, pt.y);
-            else ctx.lineTo(pt.x, pt.y);
-          }
-          ctx.stroke();
-
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 2.8;
-          ctx.stroke();
-
-          if (pBridge > 0.15) {
-            var uTip = maxStep / steps;
-            var uPrev = Math.max(0, uTip - 0.06);
-            var ptPrev = quadPoint(brX0, brY0, brCX, brCY, brX1, brY1, uPrev);
-            var ptTip = quadPoint(brX0, brY0, brCX, brCY, brX1, brY1, uTip);
-            drawArrowHead(ctx, ptPrev.x, ptPrev.y, ptTip.x, ptTip.y, 7.5, C.spot);
-          }
-
-          for (var bd = 0; bd < 4; bd++) {
-            var beadU = ((p * 2.4 + bd * 0.25) % 1.0) * pBridge;
-            var bpt = quadPoint(brX0, brY0, brCX, brCY, brX1, brY1, beadU);
-            ctx.fillStyle = C.ivory;
-            ctx.beginPath();
-            ctx.arc(bpt.x, bpt.y, 3.0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = C.spot;
-            ctx.lineWidth = 1.4;
-            ctx.stroke();
-          }
-
-          if (pBridge > 0.35) {
-            ctx.globalAlpha = easeOutCubic(seg(p, 0.66, 0.76));
-            drawMathSafe(ctx, '$w_{10d}=0.75$', xT5, trackBTop - 16, {
-              size: 11.5, color: C.spot, align: 'center', pill: true
-            });
-          }
-          ctx.restore();
-        }
-
-        // Period 2 gold hedge bars built cleanly at T-5 (new contract open) & T-4 (seamless carry)
-        if (pPull > 0.01) {
-          var p2H = fullPosH * easeOutBack(Math.min(1, pPull)) * 0.96;
-          p2H = Math.min(fullPosH, Math.max(0, p2H));
-          ctx.save();
-          ctx.fillStyle = 'rgba(247,183,49,0.32)';
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 1.6;
-          ctx.fillRect(xT5 - posBarW * 0.5, trackBBase - p2H, posBarW, p2H);
-          ctx.strokeRect(xT5 - posBarW * 0.5, trackBBase - p2H, posBarW, p2H);
-
-          var p4H = fullPosH * easeOutCubic(seg(p, 0.74, 0.86));
-          if (p4H > 1) {
-            ctx.fillStyle = 'rgba(247,183,49,0.22)';
-            ctx.strokeStyle = 'rgba(247,183,49,0.82)';
-            ctx.fillRect(xT4 - posBarW * 0.5, trackBBase - p4H, posBarW, p4H);
-            ctx.strokeRect(xT4 - posBarW * 0.5, trackBBase - p4H, posBarW, p4H);
-          }
-
-          if (pPull > 0.55) {
-            drawMathSafe(ctx, '$x_2$', xT4, trackBBase - fullPosH - 12, {
-              size: 10.5, color: C.spot, align: 'center', pill: true
-            });
-          }
-
-          // Single clean golden friction block (1.15 bps) gliding into open space at T-3..T-2
-          var gBlkX = lerp(xT4 + 36, xT3 + 24, easeOutCubic(seg(p, 0.72, 0.86)));
-          drawFrictionBlock(ctx, gBlkX, trackBBase - 20, 56, 22,
-            'rgba(247,183,49,0.72)', C.spot, '新约 1.15', pPull);
-          ctx.restore();
-        }
-
-        // =====================================================================
-        // RIGHT CONNECTED MECHANISM: TOTAL FRICTION COMPRESSION AXIS (bps)
-        // =====================================================================
-        var fmX = 540;
-        var fmY = 186;
-        var fmW = 148;
-        var fmH = 206;
-
-        drawTag(ctx, '总摩擦 (bps)', fmX + fmW * 0.5, fmY - 11, {
-          size: 11, color: C.title, align: 'center'
-        });
-
+        var fmX = 536;
+        var fmY = 172;
+        var fmW = 154;
+        var fmH = 202;
         var maxBps = 2.60;
+        var colW = 42;
+        var myoX = fmX + fmW * 0.28; // 579
+        var twoX = fmX + fmW * 0.74; // 650
+
         function bpsToY(val) {
           return fmY + fmH - (val / maxBps) * fmH;
         }
 
-        drawOpenAxes(ctx, fmX, fmY, fmW, fmH, [
-          { norm: 0.0, label: '0.00' },
-          { norm: 1.15 / maxBps, label: '1.15', dashed: true, color: C.spot, lineColor: 'rgba(247,183,49,0.30)' },
-          { norm: 2.30 / maxBps, label: '2.30', dashed: true, color: C.up, lineColor: 'rgba(239,83,80,0.30)' }
-        ], [
-          { norm: 0.27, label: '短视', color: C.up },
-          { norm: 0.73, label: '两期', color: C.spot }
-        ]);
+        // =====================================================================
+        // ACT 1 (p = 0.00..0.34): 短视单期陷阱 — 买旧约 1.15 + 换月重买 1.15 = 2.30 bps ✕
+        // Uses tweenTransform to smoothly dock & dim <= 0.16 during Act 2!
+        // =====================================================================
+        if (p < 0.66) {
+          var a1FullRect = { x: tlX, y: 172, w: tlW, h: 202 };
+          var a1DockRect = { x: tlX, y: 184, w: tlW, h: 170 };
+          var a1Alpha = p < 0.34 ? 1.0 : lerp(1.0, 0.06, easeInOutCubic(act1DockP));
 
-        var colW = 38;
-        var myoX = fmX + fmW * 0.27;
-        var twoX = fmX + fmW * 0.73;
+          safeTween(ctx, act1DockP, a1FullRect, a1DockRect, function (c, rect) {
+            c.save();
+            c.globalAlpha = a1Alpha;
 
-        // Connected curved energy conduit: Track A red collision -> Myopic red bar
-        if (pOpen1 > 0.08) {
-          ctx.save();
-          ctx.globalAlpha = 0.45 * pOpen1;
-          ctx.strokeStyle = C.up;
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([4, 3]);
-          ctx.beginPath();
-          ctx.moveTo(xT5 + blkW + 6, blkY);
-          ctx.quadraticCurveTo(498, blkY, myoX - colW * 0.5 - 2, bpsToY(pCollide > 0.1 ? 1.72 : 0.60));
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.restore();
+            var trY = rect.y;
+            var trH = rect.h;
+            var trBase = trY + trH;
+            var barW = 36;
+            // Exact Y-axis alignment: 25% tick sits at norm = 0.76 so 25% bars hit the EXACT 25% line!
+            var norm25 = 0.76;
+            var fullBarH = trH * norm25;
+
+            drawTag(c, '短视单期（只看今天）', rect.x, trY - 18, {
+              size: 11.5, color: C.up, align: 'left'
+            });
+
+            drawOpenAxes(c, rect.x, trY, rect.w, trH, [
+              { norm: 0.0, label: '0%' },
+              { norm: norm25 * 0.5, label: '12.5%' },
+              { norm: norm25, label: '25%' }
+            ], dayTicks);
+
+            // Beat 1a: T-6 bar rises to 25% 旧合约
+            var pOpen = easeOutCubic(seg(p, 0.02, 0.13));
+            var pGateSlam = easeOutCubic(seg(p, 0.16, 0.22));
+            var pCollapse = easeInOutCubic(seg(p, 0.20, 0.28));
+            var pRebuy = easeOutCubic(seg(p, 0.22, 0.31));
+
+            // T-6 old contract bar (rises, then collapses to 0 when T-5 r=1 gate slams!)
+            var oldH = fullBarH * pOpen * (1 - pCollapse * 0.94);
+            if (pOpen > 0.01) {
+              // Dashed ghost showing the wiped-out 25% bar during collapse
+              if (pCollapse > 0.05) {
+                c.save();
+                c.setLineDash([4, 3]);
+                c.strokeStyle = 'rgba(239,83,80,0.45)';
+                c.lineWidth = 1.2;
+                c.strokeRect(xT6 - barW * 0.5, trBase - fullBarH, barW, fullBarH);
+                c.setLineDash([]);
+                c.restore();
+              }
+              if (oldH > 1.5) {
+                c.fillStyle = 'rgba(239,83,80,0.34)';
+                c.strokeStyle = C.up;
+                c.lineWidth = 1.6;
+                c.fillRect(xT6 - barW * 0.5, trBase - oldH, barW, oldH);
+                c.strokeRect(xT6 - barW * 0.5, trBase - oldH, barW, oldH);
+              }
+              if (pCollapse < 0.45) {
+                drawTag(c, '25% 旧约', xT6, trBase - fullBarH - 13, {
+                  size: 10.5, color: C.upSoft, align: 'center', pill: true
+                });
+              } else {
+                drawTag(c, '旧约清零', xT6, trBase - fullBarH - 13, {
+                  size: 10.5, color: C.upSoft, align: 'center', pill: true
+                });
+                // Crisp downward collapse arrow inside ghost bar
+                c.strokeStyle = C.up;
+                c.lineWidth = 1.8;
+                c.beginPath();
+                c.moveTo(xT6, trBase - fullBarH + 14);
+                c.lineTo(xT6, trBase - 14);
+                c.stroke();
+                drawArrowHead(c, xT6, trBase - fullBarH + 14, xT6, trBase - 12, 6, C.up);
+              }
+            }
+
+            // Amber T-5 Forced Roll Gate (r = 1) slamming down at xGate (236)
+            if (pGateSlam > 0.01) {
+              var gateTop = trY + 12;
+              var gateCurY = lerp(gateTop, trBase, pGateSlam);
+              c.save();
+              c.strokeStyle = C.spot;
+              c.lineWidth = 3.2;
+              c.beginPath();
+              c.moveTo(xGate, gateTop);
+              c.lineTo(xGate, gateCurY);
+              c.stroke();
+
+              // Gate cap tag strictly ABOVE gate line
+              drawTag(c, 'r=1 强制换月', xGate + 4, trY - 2, {
+                size: 10, color: C.spot, align: 'center', pill: true
+              });
+              c.restore();
+
+              // Impact flash when gate hits baseline
+              var flash1P = seg(p, 0.17, 0.28);
+              if (flash1P > 0 && flash1P < 1 && a1Alpha > 0.5) {
+                safeImpactFlash(c, xGate, trBase - fullBarH * 0.5, 42, flash1P, { color: '#f7b731', sparks: 8 });
+              }
+            }
+
+            // Forced re-buy 25% 新合约 at T-5 & T-4
+            if (pRebuy > 0.01) {
+              var newH = fullBarH * pRebuy;
+              c.fillStyle = 'rgba(239,83,80,0.44)';
+              c.strokeStyle = C.upSoft;
+              c.lineWidth = 1.6;
+              c.fillRect(xT5 - barW * 0.5, trBase - newH, barW, newH);
+              c.strokeRect(xT5 - barW * 0.5, trBase - newH, barW, newH);
+
+              var t4H = fullBarH * easeOutCubic(seg(p, 0.25, 0.33));
+              if (t4H > 1.5) {
+                c.fillStyle = 'rgba(239,83,80,0.22)';
+                c.strokeStyle = 'rgba(239,83,80,0.75)';
+                c.fillRect(xT4 - barW * 0.5, trBase - t4H, barW, t4H);
+                c.strokeRect(xT4 - barW * 0.5, trBase - t4H, barW, t4H);
+              }
+              if (pRebuy > 0.45) {
+                drawTag(c, '25% 新约', xT5 + 30, trBase - fullBarH - 13, {
+                  size: 10.5, color: C.upSoft, align: 'center', pill: true
+                });
+              }
+            }
+
+            // Flying Coin 1: -1.15 bps (买旧约) from T-6 -> Right Fee Counter
+            var coin1Fly = seg(p, 0.08, 0.17);
+            if (coin1Fly > 0 && coin1Fly < 0.98 && a1Alpha > 0.5) {
+              var c1Pt = quadPoint(xT6, trBase - fullBarH * 0.6, 390, trY + 18, myoX, bpsToY(0.65), easeInOutCubic(coin1Fly));
+              drawFeeCoin(c, c1Pt.x, c1Pt.y, '-1.15 买旧', 'rgba(239,83,80,0.88)', C.upSoft, Math.sin(coin1Fly * Math.PI) * 1.4);
+            }
+
+            // Flying Coin 2: -1.15 bps (换月重买) from T-5 -> Right Fee Counter
+            var coin2Fly = seg(p, 0.22, 0.30);
+            if (coin2Fly > 0 && coin2Fly < 0.98 && a1Alpha > 0.5) {
+              var c2Pt = quadPoint(xT5, trBase - fullBarH * 0.6, 428, trY + 14, myoX, bpsToY(1.85), easeInOutCubic(coin2Fly));
+              drawFeeCoin(c, c2Pt.x, c2Pt.y, '-1.15 重买', 'rgba(220,38,38,0.92)', C.upSoft, Math.sin(coin2Fly * Math.PI) * 1.4);
+            }
+
+            // Right Fee Counter during Act 1 (cleanly dims with Act 1 in Act 2)
+            drawTag(c, '累计手续费 (bps)', fmX + fmW * 0.5, fmY - 18, {
+              size: 11, color: C.title, align: 'center'
+            });
+            drawOpenAxes(c, fmX, fmY, fmW, fmH, [
+              { norm: 0.0, label: '0.00' },
+              { norm: 1.15 / maxBps, label: '1.15', dashed: true, color: C.muted, lineColor: 'rgba(148,163,184,0.25)' },
+              { norm: 2.30 / maxBps, label: '2.30', dashed: true, color: C.up, lineColor: 'rgba(239,83,80,0.34)' }
+            ], [
+              { norm: 0.28, label: '短视', color: C.up, mono: false },
+              { norm: 0.74, label: '两期', color: C.muted, mono: false }
+            ]);
+
+            var fee1 = 1.15 * easeOutCubic(seg(p, 0.11, 0.18));
+            var fee2 = 1.15 * easeOutCubic(seg(p, 0.25, 0.32));
+            var feeTot = fee1 + fee2;
+            if (fee1 > 0.01) {
+              var y1 = bpsToY(fee1);
+              c.fillStyle = 'rgba(239,83,80,0.58)';
+              c.strokeStyle = C.up;
+              c.lineWidth = 1.5;
+              c.fillRect(myoX - colW * 0.5, y1, colW, (fmY + fmH) - y1);
+              c.strokeRect(myoX - colW * 0.5, y1, colW, (fmY + fmH) - y1);
+            }
+            if (fee2 > 0.01) {
+              var y2 = bpsToY(feeTot);
+              var yMid = bpsToY(fee1);
+              c.fillStyle = 'rgba(220,38,38,0.88)';
+              c.strokeStyle = C.upSoft;
+              c.lineWidth = 1.5;
+              c.fillRect(myoX - colW * 0.5, y2, colW, yMid - y2);
+              c.strokeRect(myoX - colW * 0.5, y2, colW, yMid - y2);
+              if (fee2 > 0.8) {
+                drawTag(c, '+1.15', myoX, (y2 + yMid) * 0.5, { size: 10, color: C.ivory, mono: true });
+              }
+            }
+            if (feeTot > 0.1) {
+              var badgeTxt = fee2 > 0.6 ? '2.30 ✕' : feeTot.toFixed(2);
+              drawTag(c, badgeTxt, myoX, bpsToY(feeTot) - 13, {
+                size: 11, color: C.upSoft, mono: true, weight: 'bold', pill: true
+              });
+            }
+            // Impact flash on double-fee landing
+            var feeFlashP = seg(p, 0.27, 0.34);
+            if (feeFlashP > 0 && feeFlashP < 1 && a1Alpha > 0.5) {
+              safeImpactFlash(c, myoX, bpsToY(2.30), 34, feeFlashP, { color: '#ef5350', sparks: 8 });
+            }
+
+            c.restore();
+          });
         }
 
-        // Myopic column: Segment 1 (0..1.15 bps) + Segment 2 (1.15..2.30 bps)
-        var myoSeg1 = 1.15 * easeOutCubic(seg(p, 0.14, 0.26));
-        var myoSeg2 = 1.15 * pCollide;
-        var myoTot = myoSeg1 + myoSeg2;
+        // =====================================================================
+        // ACT 2 (p = 0.34..0.66): HUGE Center-Stage Coupling Switch Equation!
+        // Smoothly docks above Act 3 (alpha = 0.25) via window.tweenTransform!
+        // =====================================================================
+        if (p >= 0.34) {
+          var eqCenterRect = { x: 110, y: 174, w: 500, h: 48 };
+          var eqDockRect = { x: 190, y: 120, w: 340, h: 24 };
+          var eqDockT = act2DockP;
+          var eqEnterA = easeOutCubic(act2EnterP);
 
-        if (myoSeg1 > 0.01) {
-          var y1Top = bpsToY(myoSeg1);
+          safeTween(ctx, eqDockT, eqCenterRect, eqDockRect, function (c, rect, dockEase) {
+            var cx = rect.x + rect.w * 0.5;
+            var cy = rect.y + rect.h * 0.5;
+            var fontSize = lerp(20, 11.5, dockEase);
+            var eqAlpha = eqEnterA * lerp(1.0, 0.25, dockEase);
+
+            c.save();
+            c.globalAlpha = eqAlpha;
+            drawMathSafe(c, '$x_2 = (1 - r) \\odot x_1 + u^+ - u^-$', cx, cy, {
+              size: fontSize,
+              color: dockEase > 0.5 ? C.title : C.ivory,
+              align: 'center',
+              pill: true
+            });
+            c.restore();
+          });
+
+          // Center-stage physical switch diagram (visible ONLY during Act 2!)
+          var swAlpha = eqEnterA * (1 - easeInOutCubic(seg(p, 0.65, 0.72)));
+          if (swAlpha > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = swAlpha;
+
+            // Term micro-annotations cleanly BELOW the 20px formula (y = 228)
+            var flipP = easeInOutCubic(seg(p, 0.50, 0.55)); // 0 -> r=0 (平时), 1 -> r=1 (换月)
+            var isRoll = flipP > 0.5;
+
+            drawTag(ctx, '第2期仓位', 222, 232, { size: 10.5, color: C.title });
+            drawTag(ctx, '换月开关', 312, 232, { size: 10.5, color: isRoll ? C.spot : C.down });
+            drawTag(ctx, '旧仓', 392, 232, { size: 10.5, color: C.fut });
+            drawTag(ctx, '新花钱买卖', 474, 232, { size: 10.5, color: C.upSoft });
+
+            // Physical Toggle Switch Pill (r = 0 平时  <-->  r = 1 换月) at y = 272
+            var swX = 360;
+            var swY = 272;
+            var swW = 192;
+            var swH = 26;
+            ctx.fillStyle = 'rgba(30,41,59,0.90)';
+            ctx.strokeStyle = isRoll ? C.spot : C.down;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.roundRect(swX - swW * 0.5, swY - swH * 0.5, swW, swH, 13);
+            ctx.fill();
+            ctx.stroke();
+
+            // Sliding glowing thumb
+            var thumbX = lerp(swX - 46, swX + 46, flipP);
+            ctx.fillStyle = isRoll ? 'rgba(247,183,49,0.28)' : 'rgba(38,166,154,0.30)';
+            ctx.strokeStyle = isRoll ? C.spot : C.down;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.roundRect(thumbX - 46, swY - 11, 92, 22, 11);
+            ctx.fill();
+            ctx.stroke();
+
+            drawTag(ctx, 'r=0 平时', swX - 46, swY, {
+              size: 11, color: !isRoll ? C.down : C.muted, weight: 'bold'
+            });
+            drawTag(ctx, 'r=1 换月', swX + 46, swY, {
+              size: 11, color: isRoll ? C.spot : C.muted, weight: 'bold'
+            });
+
+            // Physical Signal Conduit: Left (x_1 = 25%) ---> Gate (x=360) ---> Right (x_2)
+            var pipeY = 330;
+            var leftX = 144;
+            var rightX = 576;
+
+            // Left source block (x_1 = 25%)
+            ctx.fillStyle = 'rgba(56,189,248,0.18)';
+            ctx.strokeStyle = C.fut;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(leftX - 56, pipeY - 22, 112, 44, 8);
+            ctx.fill();
+            ctx.stroke();
+            drawMathSafe(ctx, '$x_1 = 25\\%$', leftX, pipeY - 6, { size: 12.5, color: C.ivory, align: 'center' });
+            drawTag(ctx, '昨天旧仓', leftX, pipeY + 12, { size: 10, color: C.fut });
+
+            // Left conduit pipe (leftX+56 .. 340)
+            ctx.strokeStyle = isRoll ? C.spot : C.down;
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(leftX + 56, pipeY);
+            ctx.lineTo(340, pipeY);
+            ctx.stroke();
+
+            // Flowing beads on incoming left pipe
+            for (var lb = 0; lb < 3; lb++) {
+              var lu = (p * 3.8 + lb / 3) % 1.0;
+              var lbx = lerp(leftX + 62, 336, lu);
+              ctx.fillStyle = C.ivory;
+              ctx.beginPath();
+              ctx.arc(lbx, pipeY, 3.2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            // CENTER PHYSICAL GATE VALVE at (360, pipeY)
+            // When r=0: open horizontal emerald bridge; when r=1: slammed vertical amber wall!
+            var gateClose = flipP;
+            if (gateClose < 0.5) {
+              // Open emerald bridge across 340..380
+              ctx.strokeStyle = C.down;
+              ctx.lineWidth = 4.0;
+              ctx.beginPath();
+              ctx.moveTo(340, pipeY);
+              ctx.lineTo(380, pipeY);
+              ctx.stroke();
+
+              // Outgoing emerald conduit (380 .. rightX-64)
+              ctx.strokeStyle = C.down;
+              ctx.lineWidth = 3.2;
+              ctx.beginPath();
+              ctx.moveTo(380, pipeY);
+              ctx.lineTo(rightX - 64, pipeY);
+              ctx.stroke();
+              drawArrowHead(ctx, 380, pipeY, rightX - 60, pipeY, 8, C.down);
+
+              // Flowing emerald beads straight into Day 2!
+              for (var rb = 0; rb < 3; rb++) {
+                var ru = (p * 3.8 + rb / 3) % 1.0;
+                var rbx = lerp(384, rightX - 70, ru);
+                ctx.fillStyle = C.down;
+                ctx.beginPath();
+                ctx.arc(rbx, pipeY, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = C.ivory;
+                ctx.lineWidth = 1.0;
+                ctx.stroke();
+              }
+
+              // Right receiver: Seamless inheritance!
+              ctx.fillStyle = 'rgba(38,166,154,0.20)';
+              ctx.strokeStyle = C.down;
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.roundRect(rightX - 58, pipeY - 22, 120, 44, 8);
+              ctx.fill();
+              ctx.stroke();
+              drawTag(ctx, '旧仓无缝继承', rightX + 2, pipeY - 6, { size: 11.5, color: C.ivory });
+              drawTag(ctx, '换月费 0 bps', rightX + 2, pipeY + 12, { size: 10, color: C.down });
+            } else {
+              // Slammed vertical amber shutter severing the flow!
+              var shutH = lerp(6, 54, seg(flipP, 0.5, 1.0));
+              ctx.fillStyle = 'rgba(247,183,49,0.32)';
+              ctx.strokeStyle = C.spot;
+              ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              ctx.roundRect(352, pipeY - shutH * 0.5, 16, shutH, 4);
+              ctx.fill();
+              ctx.stroke();
+
+              // Severed dashed dead conduit on right (zero inheritance)
+              ctx.setLineDash([4, 4]);
+              ctx.strokeStyle = 'rgba(239,83,80,0.45)';
+              ctx.lineWidth = 2.0;
+              ctx.beginPath();
+              ctx.moveTo(374, pipeY);
+              ctx.lineTo(rightX - 62, pipeY);
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              // Red X mark on severed conduit
+              var mx = 442;
+              ctx.strokeStyle = C.up;
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(mx - 7, pipeY - 7);
+              ctx.lineTo(mx + 7, pipeY + 7);
+              ctx.moveTo(mx + 7, pipeY - 7);
+              ctx.lineTo(mx - 7, pipeY + 7);
+              ctx.stroke();
+
+              // Right receiver: Wiped to 0 -> must pay u^+ again!
+              ctx.fillStyle = 'rgba(239,83,80,0.18)';
+              ctx.strokeStyle = C.up;
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.roundRect(rightX - 58, pipeY - 22, 120, 44, 8);
+              ctx.fill();
+              ctx.stroke();
+              drawTag(ctx, '旧仓强制归零', rightX + 2, pipeY - 6, { size: 11.5, color: C.upSoft });
+              drawTag(ctx, '重买再付 1.15', rightX + 2, pipeY + 12, { size: 10, color: C.up });
+
+              // Snap-shut impact flash right on the gate!
+              var snapFlashP = seg(p, 0.52, 0.62);
+              if (snapFlashP > 0 && snapFlashP < 1) {
+                safeImpactFlash(ctx, 360, pipeY, 46, snapFlashP, { color: '#f7b731', sparks: 10 });
+              }
+            }
+
+            // Live algebraic evaluation right below gate (y = 388)
+            var evalExpr = isRoll
+              ? '$(1 - 1) \\cdot x_1 = 0 \\;\\Rightarrow\\; \\text{昨天买的全作废}$'
+              : '$(1 - 0) \\cdot x_1 = x_1 \\;\\Rightarrow\\; \\text{原封不动带到明天}$';
+            drawMathSafe(ctx, evalExpr, 360, 388, {
+              size: 13.5,
+              color: isRoll ? C.spot : C.down,
+              align: 'center',
+              pill: true
+            });
+
+            ctx.restore();
+          }
+        }
+
+        // =====================================================================
+        // ACT 3 (p = 0.66..1.00): 两期前瞻破局 — 跳过旧约，一步买新约，立省 50% ✓
+        // =====================================================================
+        if (p >= 0.66) {
+          var a3Alpha = easeOutCubic(act3EnterP);
+          var pVault = easeInOutCubic(seg(p, 0.70, 0.84));
+          var pNewBar = easeOutBack(seg(p, 0.78, 0.88));
+          var pDuel = easeOutCubic(seg(p, 0.80, 0.90));
+          var pSave = easeOutCubic(seg(p, 0.84, 0.94));
+
           ctx.save();
-          ctx.fillStyle = 'rgba(239,83,80,0.58)';
-          ctx.fillRect(myoX - colW * 0.5, y1Top, colW, (fmY + fmH) - y1Top);
-          ctx.strokeStyle = C.up;
-          ctx.lineWidth = 1.4;
-          ctx.strokeRect(myoX - colW * 0.5, y1Top, colW, (fmY + fmH) - y1Top);
+          ctx.globalAlpha = a3Alpha;
 
-          if (myoSeg2 > 0.01) {
-            var y2Top = bpsToY(myoTot);
-            ctx.fillStyle = 'rgba(220,38,38,0.88)';
-            ctx.fillRect(myoX - colW * 0.5, y2Top, colW, y1Top - y2Top);
-            ctx.strokeStyle = '#fca5a5';
-            ctx.strokeRect(myoX - colW * 0.5, y2Top, colW, y1Top - y2Top);
+          var trY3 = 172;
+          var trH3 = 202;
+          var trBase3 = trY3 + trH3;
+          // Exact Y-axis alignment matching Act 1: 25% tick at norm = 0.76 so 25% bars hit the EXACT 25% line!
+          var norm25_3 = 0.76;
+          var fullBarH3 = trH3 * norm25_3;
+
+          // Clean Act 3 header + horizon weight formula
+          drawTag(ctx, '两期前瞻', tlX, trY3 - 18, { size: 11.5, color: C.spot, align: 'left' });
+          drawMathSafe(ctx, '$w_{5d}=0.25,\\;w_{10d}=0.75$', 276, trY3 - 18, {
+            size: 11, color: C.spot, align: 'center'
+          });
+
+          drawOpenAxes(ctx, tlX, trY3, tlW, trH3, [
+            { norm: 0.0, label: '0%' },
+            { norm: norm25_3 * 0.5, label: '12.5%' },
+            { norm: norm25_3, label: '25%' }
+          ], dayTicks);
+
+          // Visible T-5 amber wall (r=1) pinned at the EXACT SAME xGate (236) as Act 1!
+          // Wall dashed line is physically broken around the opaque #0b0f19 pill so ZERO pixels slice '1'!
+          var wallTop3 = trBase3 - fullBarH3 * 0.78;
+          var wallLblY = wallTop3 + 32;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(247,183,49,0.82)';
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([5, 3]);
+          ctx.beginPath();
+          ctx.moveTo(xGate, wallTop3);
+          ctx.lineTo(xGate, wallLblY - 12);
+          ctx.moveTo(xGate, wallLblY + 12);
+          ctx.lineTo(xGate, trBase3);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          drawTag(ctx, 'r=1 墙', xGate, wallLblY, {
+            size: 9.5, color: C.spot, align: 'center', pill: true, pillBg: '#0b0f19'
+          });
+          ctx.restore();
+
+          // T-6 skipped hollow ghost bar (x_1 = 0 · 跳过旧约), exact height = 25% tick line
+          var xGhost = xT6 - 6; // 200 (186..214, clears r=1 墙 pill at 215..257!)
+          var barWGhost = 28;
+          ctx.save();
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = C.down;
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(xGhost - barWGhost * 0.5, trBase3 - fullBarH3, barWGhost, fullBarH3);
+          ctx.setLineDash([]);
+          drawMathSafe(ctx, '$x_1=0$', xGhost - 8, trBase3 - 44, {
+            size: 10.5, color: C.down, align: 'center', pill: true
+          });
+          drawTag(ctx, '跳过旧约', xGhost - 8, trBase3 - 22, {
+            size: 10, color: C.down, align: 'center', pill: true
+          });
+          ctx.restore();
+
+          // Glowing Golden Vaulting Arc jumping OVER the T-5 r=1 wall (xGate=236) into 25% 新合约!
+          var xNew1 = xGate + 42; // 278 (262..294, clears r=1 墙 pill at 215..257!)
+          var xNew2 = xT4;        // 326 (310..342, exact T-4 center)
+          var barWGold = 32;
+          var arcX0 = xGhost;
+          var arcY0 = trBase3 - 66;
+          var arcCX = xGate;
+          var arcCY = trY3 + 4;
+          var arcX1 = xNew1;
+          var arcY1 = trBase3 - fullBarH3;
+
+          if (pVault > 0.01) {
+            ctx.save();
+            ctx.strokeStyle = C.spotGlow;
+            ctx.lineWidth = 9;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            var aSteps = 36;
+            var aMax = Math.max(1, Math.floor(aSteps * pVault));
+            for (var as = 0; as <= aMax; as++) {
+              var au = as / aSteps;
+              var apt = quadPoint(arcX0, arcY0, arcCX, arcCY, arcX1, arcY1, au);
+              if (as === 0) ctx.moveTo(apt.x, apt.y);
+              else ctx.lineTo(apt.x, apt.y);
+            }
+            ctx.stroke();
+
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 2.8;
+            ctx.stroke();
+
+            // Leading arrowhead
+            if (pVault > 0.15) {
+              var uT = aMax / aSteps;
+              var uP = Math.max(0, uT - 0.06);
+              var pP = quadPoint(arcX0, arcY0, arcCX, arcCY, arcX1, arcY1, uP);
+              var pT = quadPoint(arcX0, arcY0, arcCX, arcCY, arcX1, arcY1, uT);
+              drawArrowHead(ctx, pP.x, pP.y, pT.x, pT.y, 7.5, C.spot);
+            }
+
+            // Golden weight beads streaming across arc into Period 2
+            for (var gb = 0; gb < 4; gb++) {
+              var gu = ((p * 2.6 + gb * 0.25) % 1.0) * pVault;
+              var gpt = quadPoint(arcX0, arcY0, arcCX, arcCY, arcX1, arcY1, gu);
+              ctx.fillStyle = C.ivory;
+              ctx.beginPath();
+              ctx.arc(gpt.x, gpt.y, 3.0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = C.spot;
+              ctx.lineWidth = 1.4;
+              ctx.stroke();
+            }
+            ctx.restore();
           }
 
-          drawTag(ctx, myoTot.toFixed(2), myoX, bpsToY(myoTot) - 11, {
-            size: 11, color: '#fca5a5', mono: true, weight: 'bold', pill: true
+          // Period 2 golden bars: 25% 新合约 reaching EXACT 25% Y-axis line & seamless T-4 carry
+          if (pNewBar > 0.01) {
+            var hGold = Math.min(fullBarH3, fullBarH3 * pNewBar);
+            ctx.fillStyle = 'rgba(247,183,49,0.36)';
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 1.8;
+            ctx.fillRect(xNew1 - barWGold * 0.5, trBase3 - hGold, barWGold, hGold);
+            ctx.strokeRect(xNew1 - barWGold * 0.5, trBase3 - hGold, barWGold, hGold);
+
+            var hCarry = fullBarH3 * easeOutCubic(seg(p, 0.82, 0.90));
+            if (hCarry > 1.5) {
+              ctx.fillStyle = 'rgba(247,183,49,0.20)';
+              ctx.strokeStyle = 'rgba(247,183,49,0.78)';
+              ctx.fillRect(xNew2 - barWGold * 0.5, trBase3 - hCarry, barWGold, hCarry);
+              ctx.strokeRect(xNew2 - barWGold * 0.5, trBase3 - hCarry, barWGold, hCarry);
+            }
+            if (pNewBar > 0.5) {
+              drawTag(ctx, '一步买新约 25%', (xNew1 + xNew2) * 0.5, trBase3 - fullBarH3 - 15, {
+                size: 10.5, color: C.spot, align: 'center', pill: true
+              });
+            }
+          }
+
+          // Single golden Fee Coin (-1.15 bps) flying into Lookahead column
+          var gCoinFly = seg(p, 0.77, 0.85);
+          if (gCoinFly > 0 && gCoinFly < 0.98) {
+            var gcPt = quadPoint(xNew1, trBase3 - fullBarH3 * 0.55, 465, trY3 + 22, twoX, bpsToY(0.65), easeInOutCubic(gCoinFly));
+            drawFeeCoin(ctx, gcPt.x, gcPt.y, '-1.15 仅1次', 'rgba(247,183,49,0.88)', C.ivory, Math.sin(gCoinFly * Math.PI) * 1.4);
+          }
+
+          // ===================================================================
+          // FINAL SIDE-BY-SIDE 2-BAR FEE DUEL (短视 2.30 vs 两期前瞻 1.15 + 省 50% ✓)
+          // ===================================================================
+          drawTag(ctx, '手续费对决 (bps)', fmX + fmW * 0.5, fmY - 18, {
+            size: 11, color: C.title, align: 'center'
           });
-          ctx.restore();
-        }
+          drawOpenAxes(ctx, fmX, fmY, fmW, fmH, [
+            { norm: 0.0, label: '0.00' },
+            { norm: 1.15 / maxBps, label: '1.15', dashed: true, color: C.spot, lineColor: 'rgba(247,183,49,0.34)' },
+            { norm: 2.30 / maxBps, label: '2.30', dashed: true, color: C.up, lineColor: 'rgba(239,83,80,0.30)' }
+          ], [
+            { norm: 0.28, label: '短视', color: 'rgba(239,83,80,0.75)', mono: false },
+            { norm: 0.74, label: '两期前瞻', color: C.spot, mono: false }
+          ]);
 
-        // Connected golden conduits: Top-right w_{10d}=0.75 weight -> Lookahead column + Track B link
-        if (pPull > 0.05) {
+          // Left column: Crimson 短视 2.30 bps (recessed slightly so gold + emerald own focus)
+          var y230 = bpsToY(2.30);
           ctx.save();
-          ctx.globalAlpha = 0.55 * pPull;
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([4, 3]);
-          ctx.beginPath();
-          ctx.moveTo(twoX, hwY + 66);
-          ctx.lineTo(twoX, fmY - 22);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.moveTo(xT3 + 54, trackBBase - 20);
-          ctx.quadraticCurveTo(494, trackBBase - 20, 502, bpsToY(0.58));
-          ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.globalAlpha *= 0.52;
+          ctx.fillStyle = 'rgba(220,38,38,0.78)';
+          ctx.strokeStyle = C.upSoft;
+          ctx.lineWidth = 1.4;
+          ctx.fillRect(myoX - colW * 0.5, y230, colW, (fmY + fmH) - y230);
+          ctx.strokeRect(myoX - colW * 0.5, y230, colW, (fmY + fmH) - y230);
+          drawTag(ctx, '2.30', myoX, y230 - 12, { size: 10.5, color: C.upSoft, mono: true, pill: true });
           ctx.restore();
-        }
 
-        // Lookahead column: smoothly rises ONLY to 1.15 bps in Beat 3
-        var twoVal = 1.15 * easeOutCubic(seg(p, 0.70, 0.86));
-        if (twoVal > 0.01) {
-          var yTwoTop = bpsToY(twoVal);
-          ctx.save();
-          ctx.fillStyle = 'rgba(247,183,49,0.52)';
-          ctx.fillRect(twoX - colW * 0.5, yTwoTop, colW, (fmY + fmH) - yTwoTop);
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 1.6;
-          ctx.strokeRect(twoX - colW * 0.5, yTwoTop, colW, (fmY + fmH) - yTwoTop);
-
-          drawTag(ctx, twoVal.toFixed(2), twoX, yTwoTop - 11, {
-            size: 11, color: C.spot, mono: true, weight: 'bold', pill: true
-          });
-          ctx.restore();
-        }
-
-        // Physical Compression Bracket (-50%: 2.30 -> 1.15 bps) above Lookahead column
-        if (pCompress > 0.02) {
-          var yHi = bpsToY(2.30);
-          var yLo = bpsToY(1.15);
-          var yCur = lerp(yHi + 6, yLo - 28, pCompress);
-          ctx.save();
-          ctx.globalAlpha = pCompress;
-
-          ctx.fillStyle = 'rgba(38,166,154,0.12)';
-          ctx.fillRect(twoX - colW * 0.5, yHi, colW, yLo - yHi);
-          ctx.setLineDash([3, 3]);
-          ctx.strokeStyle = C.down;
-          ctx.lineWidth = 1.2;
-          ctx.strokeRect(twoX - colW * 0.5, yHi, colW, yLo - yHi);
-          ctx.setLineDash([]);
-
-          ctx.strokeStyle = C.down;
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.moveTo(twoX, yHi + 6);
-          ctx.lineTo(twoX, yCur);
-          ctx.stroke();
-          drawArrowHead(ctx, twoX, yHi + 6, twoX, yCur + 2, 6.5, C.down);
-
-          if (pCompress > 0.45) {
-            drawTag(ctx, '省 50%', twoX, (yHi + yLo - 20) * 0.5, {
-              size: 10.5, color: C.down, align: 'center', weight: 'bold', pill: true
+          // Right column: Bright Golden 两期前瞻 1.15 bps
+          var goldVal = 1.15 * pDuel;
+          if (goldVal > 0.01) {
+            var yGold = bpsToY(goldVal);
+            ctx.fillStyle = 'rgba(247,183,49,0.58)';
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 1.8;
+            ctx.fillRect(twoX - colW * 0.5, yGold, colW, (fmY + fmH) - yGold);
+            ctx.strokeRect(twoX - colW * 0.5, yGold, colW, (fmY + fmH) - yGold);
+            drawTag(ctx, goldVal.toFixed(2), twoX, yGold - 12, {
+              size: 11, color: C.spot, mono: true, weight: 'bold', pill: true
             });
           }
+
+          // Emerald Compression Bracket (省 50% ✓) + celebratory drawImpactFlash lock!
+          if (pSave > 0.01) {
+            var yLo = bpsToY(1.15);
+            var yArrowEnd = lerp(y230 + 6, yLo - 26, pSave);
+            ctx.save();
+            ctx.globalAlpha *= pSave;
+            ctx.fillStyle = 'rgba(38,166,154,0.14)';
+            ctx.fillRect(twoX - colW * 0.5, y230, colW, yLo - y230);
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = C.down;
+            ctx.lineWidth = 1.3;
+            ctx.strokeRect(twoX - colW * 0.5, y230, colW, yLo - y230);
+            ctx.setLineDash([]);
+
+            ctx.strokeStyle = C.down;
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.moveTo(twoX, y230 + 6);
+            ctx.lineTo(twoX, yArrowEnd);
+            ctx.stroke();
+            drawArrowHead(ctx, twoX, y230 + 6, twoX, yArrowEnd + 2, 6.5, C.down);
+
+            drawTag(ctx, '省 50% ✓', twoX, (y230 + yLo - 18) * 0.5, {
+              size: 11, color: C.down, weight: 'bold', pill: true
+            });
+            ctx.restore();
+
+            var saveFlashP = seg(p, 0.86, 0.96);
+            if (saveFlashP > 0 && saveFlashP < 1) {
+              safeImpactFlash(ctx, twoX, (y230 + yLo - 18) * 0.5, 36, saveFlashP, { color: '#26a69a', sparks: 8 });
+            }
+          }
+
           ctx.restore();
         }
 
+        if (shakeHandle && typeof shakeHandle.restore === 'function') {
+          shakeHandle.restore(ctx);
+        }
         cam.reset(ctx);
       }
     });

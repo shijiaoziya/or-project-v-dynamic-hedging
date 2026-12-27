@@ -309,7 +309,7 @@
         } else if (p < 0.68) {
           st.setSubtitle('风格分化时基差反向漂移：$510050$ 上涨 $+10\\%$（空头亏）同时 $510880$ 下跌 $-8\\%$（现货亏），$-18\\%$ 双亏直接抽干保证金跌破追保红线！');
         } else {
-          st.setSubtitle('保证金穿仓触发强平；反观买入虚值认沽期权，最大亏损锁定为权利金限损底线，永不爆仓。');
+          st.setSubtitle('保证金穿仓触发强平；反观买入看跌期权，最大亏损锁定为保费封顶的限损底线，永不爆仓。');
         }
 
         var cam = root.applyTrackCamera(ctx, w, h, 720, 420, keyframes, p);
@@ -586,7 +586,7 @@
           ctx.setLineDash([]);
 
           drawPill(ctx, shPillX, shPillY, 64, 34, 'rgba(11,15,25,0.92)', 'rgba(167,139,250,0.75)', 4);
-          drawTag(ctx, '平值认沽', shPillX + 32, shPillY + 10, { size: 10, color: C.put });
+          drawTag(ctx, '看跌期权', shPillX + 32, shPillY + 10, { size: 10, color: C.put });
           drawTag(ctx, '限损底线', shPillX + 32, shPillY + 24, { size: 9.5, color: '#c4b5fd' });
 
           // Purple shield ripple flash when 平值认沽 catches the tank fluid

@@ -954,7 +954,7 @@
       var fillPct = 11.5 * easeOutCubic(seg(p, 0.66, 0.84));
       var fillH = usableH * (fillPct / 30);
 
-      // Connect cleanly from bar right-bottom -> deep underpass (y=356) -> outer lower shield tip
+      // Connect cleanly from below 保证金 label -> deep underpass (y=366) -> outer lower shield tip
       var tipX = scx + Math.cos(aStart) * rOuter;
       var tipY = scy + Math.sin(aStart) * rOuter;
       ctx.save();
@@ -963,9 +963,9 @@
       ctx.lineWidth = 1.4;
       setDashSafe(ctx, [4, 4]);
       ctx.beginPath();
-      ctx.moveTo(bx + bw * 0.5, by + bh + 28);
-      ctx.quadraticCurveTo(bx + bw * 0.5, 360, 520, 358);
-      ctx.quadraticCurveTo(410, 356, tipX, tipY);
+      ctx.moveTo(bx + bw * 0.5, by + bh + 42);
+      ctx.quadraticCurveTo(bx + bw * 0.5, 368, 520, 366);
+      ctx.quadraticCurveTo(410, 364, tipX, tipY);
       ctx.stroke();
       setDashSafe(ctx, []);
       ctx.restore();
@@ -1001,13 +1001,18 @@
       ctx.lineTo(bx + bw + 5, ceilY);
       ctx.stroke();
 
-      // Single crisp compact readout below bar: "11.5% / 30%"
-      dm(ctx, '$' + fillPct.toFixed(1) + '\\% / 30\\%$', bx + bw * 0.5, by + bh + 16, {
+      // Single crisp compact readout below bar: "11.5% / 30%" + tiny "保证金" anchor
+      dm(ctx, '$' + fillPct.toFixed(1) + '\\% / 30\\%$', bx + bw * 0.5, by + bh + 15, {
         size: 10.5,
         color: C.ivory,
         weight: 'bold',
         align: 'center',
         baseline: 'middle'
+      });
+      drawTag(ctx, '保证金', bx + bw * 0.5, by + bh + 30, {
+        size: 9.5,
+        color: C.slate,
+        weight: '600'
       });
       ctx.restore();
     }

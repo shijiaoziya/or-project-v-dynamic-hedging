@@ -389,7 +389,7 @@
               ctx.save();
               ctx.globalAlpha *= arrowA;
               drawArrow(ctx, pxm, pym - 6, ax2, ay2, C.spot, 2.0, 6);
-              drawMathSafe(ctx, '-\\nabla f', pxm + dir * 14, pym - 24, {
+              drawTag(ctx, '顺坡下滑', pxm + dir * 20, pym - 24, {
                 size: 11, color: C.spot, align: 'center'
               });
               ctx.restore();
@@ -398,9 +398,9 @@
             drawMarble(ctx, pxm, pym - 6, 6.0, C.spot, 0.5 + 0.5 * settle1A);
           }
 
-          // Jensen chord (draws p=0.40..0.52, fully visible at p=0.55)
-          var chordDraw = easeInOutCubic(seg(p, 0.40, 0.50));
-          var chordGap = easeOutCubic(seg(p, 0.47, 0.54));
+          // Jensen chord (draws p=0.36..0.46, gap/labels fully bright by p=0.50)
+          var chordDraw = easeInOutCubic(seg(p, 0.36, 0.46));
+          var chordGap = easeOutCubic(seg(p, 0.43, 0.50));
           if (chordDraw > 0.01) {
             var x1 = -1.25;
             var x2 = 1.10;
@@ -464,11 +464,17 @@
               ctx.beginPath();
               ctx.arc(pxM, pyChord, 4.5, 0, Math.PI * 2);
               ctx.fill();
+              drawTag(ctx, '弦上点', pxM + 14, pyChord - 6, {
+                size: 10.5, color: C.spot, align: 'left'
+              });
 
               ctx.fillStyle = C.good;
               ctx.beginPath();
               ctx.arc(pxM, pyCurve, 4.5, 0, Math.PI * 2);
               ctx.fill();
+              drawTag(ctx, '碗上点', mapX(0.25), mapY(0.08), {
+                size: 10.5, color: C.good, align: 'left'
+              });
 
               drawMathSafe(ctx, 'f(\\lambda x_1+(1-\\lambda)x_2) \\le \\lambda f(x_1)+(1-\\lambda)f(x_2)',
                 mapX(0), pT + 22, {
@@ -491,19 +497,25 @@
           ctx.save();
           ctx.globalAlpha = dropInA;
 
-          // 3 local minimum trap rings
+          // 3 local minimum trap rings: center true global bottom vs two side fake shallow pits
           if (settle2A > 0.01) {
             var traps = [-0.926, 0, 0.926];
             ctx.save();
             ctx.globalAlpha *= settle2A;
             for (var ti = 0; ti < traps.length; ti++) {
+              var isTrueMin = (ti === 1);
               var tx = mapX(traps[ti]);
               var ty = mapY(fWash(traps[ti]));
-              ctx.strokeStyle = C.bad;
-              ctx.lineWidth = 2.0;
+              var ringColor = isTrueMin ? C.good : C.bad;
+              ctx.strokeStyle = ringColor;
+              ctx.lineWidth = isTrueMin ? 2.4 : 1.9;
               ctx.beginPath();
-              ctx.arc(tx, ty - 4, 15 + 2 * Math.sin(p * Math.PI * 8 + ti), 0, Math.PI * 2);
+              ctx.arc(tx, ty - 4, (isTrueMin ? 17 : 15) + 2 * Math.sin(p * Math.PI * 8 + ti), 0, Math.PI * 2);
               ctx.stroke();
+
+              drawTag(ctx, isTrueMin ? '唯一真底 ✓' : '假浅坑 ✕', tx, y0 + 31, {
+                size: 10.5, color: ringColor, align: 'center'
+              });
             }
             ctx.restore();
           }
@@ -513,9 +525,40 @@
             var xEnd2 = washTargets[k];
             var osc2 = Math.sin(roll2Raw * Math.PI * 3.5) * 0.03 * (1 - roll2Raw) * Math.sin(roll2Raw * Math.PI);
             var xm2 = lerp(xStart2, xEnd2, roll2Ease) + osc2;
+
+            // Animate marble k=3 attempting to climb out of left fake pit toward center, then rolling back trapped
+            var isClimber = (k === 3 && p >= 0.84);
+            var climbArc = 0;
+            if (isClimber) {
+              var climbP = seg(p, 0.84, 0.98);
+              climbArc = Math.sin(climbP * Math.PI);
+              xm2 += 0.34 * climbArc;
+            }
+
             var ym2 = fMorph(xm2, morph);
             var pxm2 = mapX(xm2);
             var pym2 = mapY(ym2);
+
+            if (isClimber && climbArc > 0.05) {
+              ctx.save();
+              ctx.strokeStyle = C.bad;
+              ctx.globalAlpha *= 0.65 * climbArc;
+              ctx.setLineDash([3, 3]);
+              ctx.lineWidth = 1.6;
+              ctx.beginPath();
+              for (var cs = 0; cs <= 10; cs++) {
+                var xc = lerp(-0.926, xm2, cs / 10);
+                var pxc = mapX(xc);
+                var pyc = mapY(fMorph(xc, morph)) - 6;
+                if (cs === 0) ctx.moveTo(pxc, pyc);
+                else ctx.lineTo(pxc, pyc);
+              }
+              ctx.stroke();
+              ctx.setLineDash([]);
+              // Rollback arrow showing it sliding right back into the fake pit
+              drawArrow(ctx, pxm2 - 2, pym2 - 16, mapX(-0.926) + 8, mapY(fWash(-0.926)) - 18, C.bad, 1.6, 5);
+              ctx.restore();
+            }
 
             if (roll2Raw > 0.02 && settle2A < 0.95) {
               ctx.save();

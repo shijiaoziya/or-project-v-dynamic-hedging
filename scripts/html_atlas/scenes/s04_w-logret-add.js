@@ -156,8 +156,9 @@
           return R.y + R.h - ((Math.log(val) - lnMin) / (lnMax - lnMin)) * R.h;
         }
 
-        var linAlpha = p < 0.38 ? 1.0 : lerp(1.0, 0.36, easeInOutCubic(seg(p, 0.38, 0.45)));
-        var logAlpha = 1.0;
+        var linAlpha = p < 0.38 ? 1.0 : lerp(1.0, 0.15, easeInOutCubic(seg(p, 0.38, 0.45)));
+        var logAlpha = lerp(0.15, 1.0, easeInOutCubic(seg(p, 0.36, 0.44)));
+        var c6DimInBeat3 = lerp(1.0, 0.16, easeInOutCubic(seg(p, 0.70, 0.76)));
 
         // Vertical divider
         ctx.save();
@@ -229,6 +230,9 @@
           // X ticks C_1 .. C_6
           for (var k = 0; k < 6; k++) {
             var cx = clusterX0 + (k + 0.5) * stepX;
+            var tickAlpha = (isLog && k === 5) ? c6DimInBeat3 : 1.0;
+            ctx.save();
+            ctx.globalAlpha *= tickAlpha;
             ctx.strokeStyle = C.axis;
             ctx.beginPath();
             ctx.moveTo(cx, rect.y + rect.h);
@@ -239,6 +243,7 @@
               color: C.muted,
               align: 'center'
             });
+            ctx.restore();
           }
           ctx.restore();
         }
@@ -249,7 +254,7 @@
         // ---------------------------------------------------------------------
         // Render 6 Alternating TradingView K-Lines simultaneously (0..0.24)
         // ---------------------------------------------------------------------
-        function drawAnimatedCandles(clusterX0, stepX, yFn, bodyW, alpha) {
+        function drawAnimatedCandles(clusterX0, stepX, yFn, bodyW, alpha, isLog) {
           ctx.save();
           ctx.globalAlpha *= alpha;
           for (var k = 0; k < 6; k++) {
@@ -270,6 +275,9 @@
             var yHi = yFn(curH);
             var yLo = yFn(curL);
 
+            ctx.save();
+            if (isLog && k === 5) ctx.globalAlpha *= c6DimInBeat3;
+
             ctx.strokeStyle = col;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
@@ -281,12 +289,13 @@
             var bH = Math.max(2, Math.abs(yCl - yOp));
             ctx.fillStyle = col;
             ctx.fillRect(cx - bodyW * 0.5, bTop, bodyW, bH);
+            ctx.restore();
           }
           ctx.restore();
         }
 
-        drawAnimatedCandles(lClusterX0, lStep, linY, lBodyW, linAlpha);
-        drawAnimatedCandles(rClusterX0, rStep, logY, rBodyW, logAlpha);
+        drawAnimatedCandles(lClusterX0, lStep, linY, lBodyW, linAlpha, false);
+        drawAnimatedCandles(rClusterX0, rStep, logY, rBodyW, logAlpha, true);
 
         // ---------------------------------------------------------------------
         // BEAT 1 (0.16..0.38): Linear Y Unequal Heights + Downward Drift
@@ -349,7 +358,22 @@
             var yrb = logY(cr.c);
             drawCaliper(ctx, cxr + rBodyW * 0.5 + 2, yra, yrb, 'left', C.up, b2Alpha, 3.5);
             if (kr === 0 || kr === 4) {
-              drawMathSafe(ctx, '+0.1823', cxr, Math.min(yra, yrb) - 12, {
+              var topCandleY = Math.min(yra, yrb);
+              var labelY = kr === 0 ? (topCandleY - 14) : (logY(115.2) - 12);
+              if (kr === 4) {
+                ctx.save();
+                ctx.globalAlpha *= b2Alpha * 0.65;
+                ctx.strokeStyle = C.up;
+                ctx.lineWidth = 1;
+                ctx.setLineDash([2, 2]);
+                ctx.beginPath();
+                ctx.moveTo(cxr, topCandleY - 4);
+                ctx.lineTo(cxr, labelY + 8);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+              }
+              drawMathSafe(ctx, '+0.1823', cxr, labelY, {
                 size: 10, color: C.up, align: 'center', alpha: b2Alpha
               });
             }
@@ -365,7 +389,7 @@
               var ygb = logY(cg.c);
               drawCaliper(ctx, cxg + rBodyW * 0.5 + 2, yga, ygb, 'left', C.down, gAlpha, 3.5);
               if (kg === 1 || kg === 5) {
-                drawMathSafe(ctx, '-0.2231', cxg, Math.max(yga, ygb) + 12, {
+                drawMathSafe(ctx, '-0.2231', cxg, Math.max(yga, ygb) + 15, {
                   size: 10, color: C.down, align: 'center', alpha: gAlpha
                 });
               }
@@ -374,7 +398,7 @@
             // Micro-tag: 等比例 = 等高！
             ctx.save();
             ctx.globalAlpha *= gAlpha;
-            drawTag(ctx, '等比例 = 等高！', R.x + R.w - 4, R.y + 14, {
+            drawTag(ctx, '等比例 = 等高！', R.x + R.w - 4, R.y - 2, {
               size: 11.5, color: C.spot, align: 'right'
             });
             ctx.restore();

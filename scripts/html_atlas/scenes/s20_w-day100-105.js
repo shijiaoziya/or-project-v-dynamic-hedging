@@ -274,7 +274,7 @@
         var padR = 24;
         var padT = 38;
         var padB = 34;
-        var gapH = 34;
+        var gapH = 38;
 
         var nDays = DAYS.length; // 12 (D95..D106)
         var maxChartW = 12 * 26; // 312px -> tight 26px/candle TV spacing
@@ -506,7 +506,7 @@
           pillBorder: C.fut
         });
 
-        var gapMidY = topPane.y + topPane.h + gapH * 0.5;
+        var gapMidY = topPane.y + topPane.h + gapH * 0.5 - 3;
         var winCenterX = clamp(slideX + slideW * 0.5, padL + 135, padL + pw - 50);
         if (kInt === 0) {
           drawMathSafe(ctx, '\\text{已知}\\,[96..100]', winCenterX, gapMidY, {
@@ -557,42 +557,44 @@
           pillBorder: slideColor
         });
 
-        // 5 Physical Day-Slots inside the sliding window
-        var slotGap = 6;
-        var slotH = 26;
-        var slotStartY = gaugeY + 24;
-        drawTag(ctx, '窗口 5 日构成', gaugeX + gaugeW * 0.5, gaugeY + 6, {
-          size: 10.5, color: C.title, align: 'center'
+        // 5 Sleek Borderless Color Micro-Bars + 1 Clean Status Tag
+        var slotGap = 8;
+        var slotH = 18;
+        var slotStartY = gaugeY + 26;
+        var statusSummary = kInt === 5
+          ? '窗口 5 日 · 纯未来'
+          : (kInt === 0 ? '窗口 5 日 · 纯历史' : '窗口 5 日 · 重合 ' + overlap + '/5');
+        drawTag(ctx, statusSummary, gaugeX + gaugeW * 0.5, gaugeY + 7, {
+          size: 10.5, color: slideColor, align: 'center'
         });
 
+        var barLeft = gaugeX + 38;
+        var barAvailW = Math.max(48, gaugeW - 42);
         for (var si = 0; si < 5; si++) {
           var sDay = winStartDay + si;
           var sy = slotStartY + si * (slotH + slotGap);
           var sIsHist = sDay <= 100;
           var sCol = sIsHist ? (kInt === 0 ? C.spot : C.warn) : C.fut;
-          var sFill = sIsHist
-            ? (kInt === 0 ? 'rgba(247,183,49,0.18)' : 'rgba(251,113,133,0.22)')
-            : 'rgba(56,189,248,0.18)';
 
           ctx.save();
-          roundRectPath(ctx, gaugeX, sy, gaugeW, slotH, 5);
-          ctx.fillStyle = sFill;
+          drawTag(ctx, 'D' + sDay, gaugeX + 2, sy + slotH * 0.5, {
+            size: 10.5, color: sCol, align: 'left', mono: true
+          });
+          // Track rail
+          roundRectPath(ctx, barLeft, sy + 4, barAvailW, slotH - 8, 5);
+          ctx.fillStyle = 'rgba(148,163,184,0.10)';
           ctx.fill();
-          ctx.strokeStyle = sCol;
-          ctx.lineWidth = 1.3;
-          ctx.stroke();
-
-          drawTag(ctx, 'D' + sDay, gaugeX + 12, sy + slotH * 0.5, {
-            size: 11, color: sCol, align: 'left', mono: true
-          });
-          drawTag(ctx, sIsHist ? (kInt === 0 ? '历史' : '重合泄漏') : '纯未来', gaugeX + gaugeW - 10, sy + slotH * 0.5, {
-            size: 10, color: sIsHist ? sCol : C.ivory, align: 'right'
-          });
+          // Borderless color micro-bar
+          roundRectPath(ctx, barLeft, sy + 4, barAvailW, slotH - 8, 5);
+          ctx.fillStyle = sIsHist
+            ? (kInt === 0 ? 'rgba(247,183,49,0.75)' : 'rgba(251,113,133,0.78)')
+            : 'rgba(56,189,248,0.82)';
+          ctx.fill();
           ctx.restore();
         }
 
         // Bottom Leakage Ratio Bar (drains 100% -> 80% -> 60% -> 40% -> 20% -> 0%)
-        var meterY = slotStartY + 5 * (slotH + slotGap) + 18;
+        var meterY = slotStartY + 5 * (slotH + slotGap) + 22;
         var meterH = 16;
         var leakFrac = clamp01(1 - kPos / 5);
 

@@ -104,7 +104,8 @@ SCENE_TITLES: dict[str, str] = {
     "w-margin-l1-poly": "换手不对倒",
     "w-t6-roll-coupling": "T-6 短视的双倍费",
     "w-two-stage-receding-horizon": "两期滚动规划：当期执行与次期影子",
-    "w-wasserstein-socp": "搬土距离与蛋筒",
+    "w-wasserstein-duality": "搬土距离与最坏方向对偶",
+    "w-wasserstein-socp": "静摩擦圆盘与二阶锥蛋筒",
     "w-master-socp-objective": "完整两期 DRO-CVaR 目标函数总装配",
     "w-socp-616-blueprint": "616 变量蓝图",
     "w-kkt-hysteresis": "静摩擦与滞回带",
@@ -118,7 +119,6 @@ SCENE_TITLES: dict[str, str] = {
     "w-second-half-gating": "后半期逐次拦截解剖",
     "w-ablation-vss-regimes": "消融阶梯与四周期",
     "w-two-asset-synergy-ih-if": "双工具分工与 IH 胜过 IF 的实证",
-    "w-four-gen-and-falsified": "四代凸优化演进与两条证伪路线",
     "w-plateau-capacity": "参数高原与容量",
     "w-vrp-cost-stress": "VRP 溢价自适应替代与双倍成本压测",
 }

@@ -440,9 +440,14 @@
         ctx.stroke();
         ctx.restore();
 
-        // Subtle spotlight balance between Chamber 1 (Beat 1) and Chamber 2 (Beat 2)
-        var leftAlpha = costMult > 0.08 ? 0.90 : 1.0;
-        var rightAlpha = (p > 0.40 || costMult > 0.02 || manual) ? 1.0 : 0.88;
+        // Sequential focus dimming (eliminates 50/50 split-screen sprawl):
+        //   Beat 1 (p = 0.00..0.45): VRP U-Tube spotlighted (1.0), Right dimmed (0.14 <= 0.15)
+        //   Beat 2 (p = 0.45..1.00): Cost Stress spotlighted (1.0), Left dimmed (0.16 <= 0.18)
+        var focusRight = manual
+          ? (costMult > 0.02 ? 1.0 : 0.0)
+          : easeInOutCubic(seg(p, 0.43, 0.48));
+        var leftAlpha = lerp(1.0, 0.16, focusRight);
+        var rightAlpha = lerp(0.14, 1.0, focusRight);
 
         // =====================================================================
         // CHAMBER 1 (LEFT): Hydraulic δ_VRP U-Tube + Coupled Sharpe Dial
@@ -590,7 +595,7 @@
             }
             var beadCol = frac < 0.45 ? C.putBright : (frac > 0.65 ? C.futBright : '#c4b5fd');
             ctx.save();
-            ctx.globalAlpha = 0.78 * clamp01(flowStrength * 1.35);
+            ctx.globalAlpha = leftAlpha * 0.78 * clamp01(flowStrength * 1.35);
             ctx.fillStyle = beadCol;
             ctx.beginPath();
             ctx.arc(bx, by, 2.7, 0, Math.PI * 2);
@@ -941,8 +946,8 @@
           size: 9.5, color: deltaVrp >= 2.0 ? C.emerald : C.muted, weight: '600'
         });
 
-        // Bottom δ_VRP Checkpoint Rail (y = 384, open stage)
-        var railL0 = 64, railL1 = 334, railLY = 384;
+        // Bottom δ_VRP Checkpoint Rail (y = 387, open stage)
+        var railL0 = 64, railL1 = 334, railLY = 387;
         ctx.save();
         ctx.strokeStyle = 'rgba(148,163,184,0.28)';
         ctx.lineWidth = 2;
@@ -974,7 +979,7 @@
           ctx.arc(sx, railLY, 4, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          drawTag(ctx, stItem.lbl, sx, railLY + 13, {
+          drawTag(ctx, stItem.lbl, sx, railLY + 12, {
             size: 9, color: reached ? C.putBright : C.muted, mono: true, weight: '700'
           });
         });
@@ -1187,7 +1192,7 @@
             ctx.strokeStyle = C.leak;
             ctx.lineWidth = jetWidth;
             ctx.lineCap = 'round';
-            ctx.globalAlpha = 0.78;
+            ctx.globalAlpha = rightAlpha * 0.78;
             ctx.beginPath();
             ctx.moveTo(sx, sy);
             ctx.quadraticCurveTo(sx + jetReach * 0.65, sy + 2, ex, ey);
@@ -1196,7 +1201,7 @@
             // Bright emerald core stream
             ctx.strokeStyle = C.leakBright;
             ctx.lineWidth = Math.max(1.2, jetWidth * 0.42);
-            ctx.globalAlpha = 0.92;
+            ctx.globalAlpha = rightAlpha * 0.92;
             ctx.beginPath();
             ctx.moveTo(sx, sy);
             ctx.quadraticCurveTo(sx + jetReach * 0.65, sy + 2, ex, ey);
@@ -1204,7 +1209,7 @@
 
             // Animated parabolic droplets along leak trajectory
             ctx.fillStyle = C.leakBright;
-            ctx.globalAlpha = 0.95;
+            ctx.globalAlpha = rightAlpha * 0.95;
             for (var di = 0; di < numDrops; di++) {
               var u = ((phaseTime * 1.45) + di / numDrops) % 1.0;
               var omt = 1 - u;
@@ -1266,8 +1271,8 @@
         // ---------------------------------------------------------------------
         var chX0 = 414;
         var chX1 = 696;
-        var chTopY = 232;
-        var chBotY = 360;
+        var chTopY = 228;
+        var chBotY = 350;
         var srMinC = -0.10;
         var srMaxC = 0.72;
 
@@ -1428,8 +1433,8 @@
           size: 11.5, color: C.emerald, weight: '700', mono: true
         });
 
-        // Bottom Cost Multiplier Checkpoint Rail (y = 384, aligned with Left Chamber!)
-        var railR0 = 434, railR1 = 648, railRY = 384;
+        // Bottom Cost Multiplier Checkpoint Rail (y = 387, aligned with Left Chamber!)
+        var railR0 = 434, railR1 = 648, railRY = 387;
         ctx.save();
         ctx.strokeStyle = 'rgba(148,163,184,0.28)';
         ctx.lineWidth = 2;
@@ -1460,7 +1465,7 @@
           ctx.arc(sx, railRY, 4, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          drawTag(ctx, cs.lbl, sx, railRY + 13, {
+          drawTag(ctx, cs.lbl, sx, railRY + 12, {
             size: 9, color: reached ? multColor : C.muted, mono: true, weight: '700'
           });
         });

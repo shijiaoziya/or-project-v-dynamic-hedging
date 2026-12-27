@@ -1,21 +1,29 @@
 /**
- * Scene 32 (#w-margin-l1-poly): 30% 保证金可行梯形与 L1 换手正交拆分
- * Pure Connected Interactive Geometry (zoom = 1.0, ZERO PPT boxes/cards, full axes from t = 0)
+ * Scene 32 (#w-margin-l1-poly): 换手不对倒 — u± 线性化拆解与命题 2 几何证明
+ * 3-Act Single-Focal-Point 3Blue1Brown Showpiece (duration = 16.0, zoom = 1.0, ZERO PPT boxes)
  *
- * Left/Main Plane (x_fut in [-1, 0], x_put in [0, 1]):
- *   - 30% margin physical ruler: -0.12 * x_fut + (P/S) * x_put <= 0.30
- *     pivoting downward as option premium P/S rises during panic (0.14 -> 0.24 -> 0.36),
- *     slicing off the upper-left corner of the unit box into the crisp feasible trapezoid.
- *   - Live position step x_{t-1}^{eff} -> x_t inside the trapezoid, physically splitting into
- *     orthogonal u^- (red sell arrow) and u^+ (green buy arrow) whose sum u^+ + u^- = |x_t - x_{t-1}^{eff}|_1
- *     wraps smoothly into the diamond L1 level set.
- *   - Interactive: drag x_t directly inside the feasible polygon & scrub P/S premium ratio.
+ * Strictly teaches docs/study_guide.md §3.2 Item 2 using exact textbook futures rebalancing:
+ *   x_{t-1}^{eff} = -0.20  -->  x_t = -0.35  (net Δx = -0.15)
+ *   Shared visual grammar with #34 (s31):
+ *     Gold dot = x_{t-1}^{eff}, Cyan dot = x_t, Green right = u^+ >= 0 (buy), Red left = u^- >= 0 (sell)
  *
- * Right Connected Physics (open axes, linked by live dashed projection tethers):
- *   - Upper-Right (Δx, u^+ + u^-): V-kink |Δx| linearized via epigraph y >= |Δx|; wash-trade
- *     excess (+2δ) drops vertically onto the V-envelope where u^+ · u^- = 0.
- *   - Lower-Right (u^+, u^-): 45° iso-step rails (u^+ - u^- = Δx) sliding down across -45°
- *     iso-cost lines (u^+ + u^- = R) straight onto the coordinate axes (u^+ · u^- = 0).
+ * Act 1 (p = 0.00..0.28) — |Δx| V-Kink Bounces Off LP Straightedge -> Unzips into u^+, u^- Ratchets:
+ *   Picks up gold anchor x_{t-1}^{eff} = -0.20 handed off from #34 on horizontal x_fut rail.
+ *   Rigid LP linear straightedge strikes the sharp |Δx| apex at 0 and rebounds (尖角非线性 ✕),
+ *   then unzips into green one-way buy ratchet u^+ >= 0 and red one-way sell ratchet u^- >= 0,
+ *   locking pure linear equation x_t = x_{t-1}^{eff} + u^+ - u^-.
+ *
+ * Act 2 (p = 0.28..0.64) — Wash-Trade Counterexample vs Simultaneous Golden Caliper Pinch:
+ *   Steel lock-pin bolts destination x_t = -0.35. First builds wash-trade path (-0.20 -> -0.15 -> -0.35):
+ *   u^+ = 0.05 right, u^- = 0.20 left, double-treaded [-0.20, -0.15] crimson hatched waste ribbons,
+ *   pushing right fee piston to 0.25 (多交 2δ = 0.10 ✕). Then golden calipers pinch δ = 0.05 off BOTH
+ *   u^+ and u^- simultaneously: steel pin -0.35 stays 100% motionless while fee piston drops 0.25 -> 0.15 (立省 2αcδ ✓).
+ *
+ * Act 3 (p = 0.64..1.00) — (u^+, u^-) Quadrant 45° Ramp & Descending Press-Beam Proving Proposition 2:
+ *   window.tweenTransform docks 1D rail top-left (<= 28% width, alpha = 0.22). Main stage opens
+ *   equal-scale (u^+, u^-) quadrant: 45° equal-net-change rail u^+ - u^- = -0.15 carries wash-trade
+ *   marble (0.05, 0.20); descending -45° golden press-beam min(u^+ + u^-) pushes marble down the rail
+ *   until it clanks into solid red u^- wall at (0, 0.15) with guarded Impact FX, locking u^+ · u^- = 0 (绝无对倒 ✓).
  *
  * Registers: window.SCENE_STUDIO['w-margin-l1-poly']
  */
@@ -26,23 +34,20 @@
 
   var C = {
     bg: '#0b0f19',
-    spot: '#f7b731',
-    spotFill: 'rgba(247,183,49,0.13)',
-    spotSoft: 'rgba(247,183,49,0.34)',
-    buy: '#22c55e',        // green buy arrow u^+
-    buySoft: 'rgba(34,197,94,0.22)',
-    sell: '#ef5350',       // red sell arrow u^-
+    spot: '#f7b731',       // Gold: x_{t-1}^{eff}, calipers, press-beam
+    spotSoft: 'rgba(247,183,49,0.22)',
+    fut: '#38bdf8',        // Cyan: target x_t, 45° equal-net-change rail
+    buy: '#22c55e',        // Green: u^+ >= 0 (buy right)
+    buySoft: 'rgba(34,197,94,0.20)',
+    sell: '#ef5350',       // Red: u^- >= 0 (sell left)
     sellSoft: 'rgba(239,83,80,0.22)',
-    fut: '#38bdf8',
-    put: '#c084fc',
-    ruler: '#fb923c',
-    diamond: '#f59e0b',
+    steel: '#94a3b8',      // Rigid LP straightedge & steel lock-pin
     ivory: '#f8fafc',
     text: '#e2e8f0',
     slate: '#94a3b8',
     muted: '#64748b',
     grid: 'rgba(148,163,184,0.09)',
-    axis: 'rgba(148,163,184,0.44)'
+    axis: 'rgba(148,163,184,0.46)'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
@@ -50,31 +55,24 @@
 
   var WORLD_W = 720;
   var WORLD_H = 440;
-  var MARGIN_CAP = 0.30;
-  var FUT_MARGIN = 0.12;
 
-  // Inherited effective position & crisis target step (strictly feasible even at P/S = 0.36)
-  var X_PREV = { fut: -0.28, put: 0.22 };
-  var X_TARGET_DEFAULT = { fut: -0.53, put: 0.42 };
+  // Exact textbook §3.2 Item 2 numbers (docs/study_guide.md L668-680)
+  var X_PREV = -0.20;
+  var X_TARGET = -0.35;
+  var NET_DX = -0.15;         // X_TARGET - X_PREV
+  var NET_SELL = 0.15;        // |NET_DX|
+  var WASH_DELTA = 0.05;      // default wash-trade excess δ
 
-  // Left main plane layout (nearly 1:1 aspect ratio so L1 diamond is a crisp 45 deg diamond)
-  var PLOT = {
-    L: 50, R: 420, T: 38, B: 400,
-    xMin: -1.14, xMax: 0.20,
-    yMin: -0.25, yMax: 1.15
-  };
+  // 1D rail domain & stage rectangles for smooth tweenTransform docking
+  var RAIL_ACT1_RECT = { x: 76, y: 294, w: 568, h: 98 };
+  var RAIL_ACT2_RECT = { x: 52, y: 122, w: 432, h: 204 };
+  var RAIL_DOCK_RECT = { x: 16, y: 42,  w: 174, h: 86 }; // 24.2% <= 28% width
 
-  // Right-top V-epigraph (Δx, u^+ + u^-)
-  var VPLOT = {
-    L: 468, R: 696, T: 50, B: 196,
-    dxMax: 0.50, yMax: 0.60
-  };
-
-  // Right-bottom (u^+, u^-) quadrant (equal px/unit so 45 deg & -45 deg lines are perpendicular)
-  var QPLOT = {
-    ox: 496, oy: 384,
-    scale: 255,
-    uMax: 0.56, vMax: 0.48
+  // Act 3 equal-scale (u^+, u^-) first quadrant (center-right focal stage)
+  var Q3 = {
+    ox: 280, oy: 368,
+    scale: 880,
+    uMax: 0.34, vMax: 0.32
   };
 
   function clamp(v, lo, hi) {
@@ -104,101 +102,20 @@
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   }
 
-  // Coordinate mappers for Left/Main plane
-  function mapX(x) {
-    return PLOT.L + ((x - PLOT.xMin) / (PLOT.xMax - PLOT.xMin)) * (PLOT.R - PLOT.L);
-  }
+  function mapQU(uPlus) { return Q3.ox + uPlus * Q3.scale; }
+  function mapQV(uMinus) { return Q3.oy - uMinus * Q3.scale; }
 
-  function mapY(y) {
-    return PLOT.B - ((y - PLOT.yMin) / (PLOT.yMax - PLOT.yMin)) * (PLOT.B - PLOT.T);
-  }
-
-  function invMapX(px) {
-    return PLOT.xMin + ((px - PLOT.L) / (PLOT.R - PLOT.L)) * (PLOT.xMax - PLOT.xMin);
-  }
-
-  function invMapY(py) {
-    return PLOT.yMin + ((PLOT.B - py) / (PLOT.B - PLOT.T)) * (PLOT.yMax - PLOT.yMin);
-  }
-
-  // Coordinate mappers for Right-Top V-epigraph
-  function mapVX(dx) {
-    var cx = (VPLOT.L + VPLOT.R) * 0.5;
-    return cx + (dx / VPLOT.dxMax) * ((VPLOT.R - VPLOT.L) * 0.5);
-  }
-
-  function mapVY(val) {
-    return VPLOT.B - (val / VPLOT.yMax) * (VPLOT.B - VPLOT.T);
-  }
-
-  // Coordinate mappers for Right-Bottom (u^+, u^-) quadrant
-  function mapQU(uPlus) {
-    return QPLOT.ox + uPlus * QPLOT.scale;
-  }
-
-  function mapQV(uMinus) {
-    return QPLOT.oy - uMinus * QPLOT.scale;
-  }
-
-  // Exact Sutherland-Hodgman polygon clipping of unit box [-1,0] x [0,1]
-  // against half-plane: keepInside ? (a*x + b*y <= c) : (a*x + b*y >= c)
-  function clipPolyHalfPlane(poly, a, b, c, keepLeq) {
-    var out = [];
-    var n = poly.length;
-    if (n === 0) return out;
-    function evalFn(pt) {
-      var val = a * pt.x + b * pt.y - c;
-      return keepLeq ? val : -val;
+  function computeTweenRect(ctx, progress, fromRect, toRect) {
+    if (typeof root.tweenTransform === 'function') {
+      return root.tweenTransform(ctx, progress, fromRect, toRect);
     }
-    for (var i = 0; i < n; i++) {
-      var A = poly[i];
-      var B = poly[(i + 1) % n];
-      var dA = evalFn(A);
-      var dB = evalFn(B);
-      var inA = dA <= 1e-9;
-      var inB = dB <= 1e-9;
-      if (inA && inB) {
-        out.push(B);
-      } else if (inA && !inB) {
-        var t1 = dA / (dA - dB);
-        out.push({ x: A.x + (B.x - A.x) * t1, y: A.y + (B.y - A.y) * t1 });
-      } else if (!inA && inB) {
-        var t2 = dA / (dA - dB);
-        out.push({ x: A.x + (B.x - A.x) * t2, y: A.y + (B.y - A.y) * t2 });
-        out.push(B);
-      }
-    }
-    return out;
-  }
-
-  function getFeasibleAndDiscarded(ps) {
-    var unitBox = [
-      { x: 0, y: 0 },
-      { x: -1, y: 0 },
-      { x: -1, y: 1 },
-      { x: 0, y: 1 }
-    ];
-    // -0.12 * x_fut + ps * x_put <= 0.30
-    var feasible = clipPolyHalfPlane(unitBox, -FUT_MARGIN, ps, MARGIN_CAP, true);
-    var discarded = clipPolyHalfPlane(unitBox, -FUT_MARGIN, ps, MARGIN_CAP, false);
-    return { feasible: feasible, discarded: discarded };
-  }
-
-  // Project arbitrary (fut, put) into unit box + 30% margin half-plane
-  function projectFeasible(fut, put, ps) {
-    var xf = clamp(fut, -1, 0);
-    var xp = clamp(put, 0, 1);
-    var excess = -FUT_MARGIN * xf + ps * xp - MARGIN_CAP;
-    if (excess > 0) {
-      // Orthogonal projection onto -0.12*xf + ps*xp = 0.30, then box clamp
-      var denom = FUT_MARGIN * FUT_MARGIN + ps * ps;
-      xf = clamp(xf + (FUT_MARGIN * excess) / denom, -1, 0);
-      xp = clamp(xp - (ps * excess) / denom, 0, 1);
-      // Final safety clamp on x_put so constraint holds strictly
-      var maxPut = (MARGIN_CAP + FUT_MARGIN * xf) / Math.max(ps, 1e-6);
-      if (xp > maxPut) xp = clamp(maxPut, 0, 1);
-    }
-    return { fut: xf, put: xp };
+    var e = easeInOutCubic(clamp01(progress));
+    return {
+      x: lerp(fromRect.x, toRect.x, e),
+      y: lerp(fromRect.y, toRect.y, e),
+      w: lerp(fromRect.w, toRect.w, e),
+      h: lerp(fromRect.h, toRect.h, e)
+    };
   }
 
   function drawTag(ctx, text, x, y, opts) {
@@ -220,10 +137,17 @@
 
   function drawMathSafe(ctx, expr, x, y, opts) {
     var o = opts || {};
+    var drawOpts = {
+      size: o.size || 11.5,
+      color: o.color || C.text,
+      align: o.align || 'center',
+      baseline: o.baseline || 'middle',
+      weight: o.weight || 'normal'
+    };
     if (typeof root.drawMath === 'function') {
-      root.drawMath(ctx, expr, x, y, o);
+      root.drawMath(ctx, expr, x, y, drawOpts);
     } else {
-      drawTag(ctx, String(expr).replace(/[$\\{}]/g, ''), x, y, o);
+      drawTag(ctx, String(expr).replace(/[$\\{}]/g, ''), x, y, drawOpts);
     }
   }
 
@@ -251,7 +175,7 @@
     var uy = (y2 - y1) / dist;
     ctx.save();
     ctx.strokeStyle = color;
-    ctx.lineWidth = lw || 2.4;
+    ctx.lineWidth = lw || 2.6;
     ctx.lineCap = 'round';
     if (dashed) ctx.setLineDash(dashed);
     ctx.beginPath();
@@ -263,140 +187,155 @@
     ctx.restore();
   }
 
-  function tracePoly(ctx, pts) {
-    if (!pts || pts.length < 3) return;
-    ctx.beginPath();
-    ctx.moveTo(mapX(pts[0].x), mapY(pts[0].y));
-    for (var i = 1; i < pts.length; i++) {
-      ctx.lineTo(mapX(pts[i].x), mapY(pts[i].y));
+  function safeImpactFlash(ctx, x, y, radius, progress, opts) {
+    if (typeof root.drawImpactFlash === 'function' && typeof ctx.createRadialGradient === 'function') {
+      root.drawImpactFlash(ctx, x, y, radius, progress, opts);
     }
-    ctx.closePath();
   }
 
-  // Draw physical graduated 30% margin ruler along -0.12*x + ps*y = 0.30
-  function drawMarginRuler(ctx, ps, alpha) {
-    // Line equation: y(x) = (0.30 + 0.12 * x) / ps
-    var xA = PLOT.xMin + 0.02;
-    var yA = (MARGIN_CAP + FUT_MARGIN * xA) / ps;
-    var xB = PLOT.xMax - 0.02;
-    var yB = (MARGIN_CAP + FUT_MARGIN * xB) / ps;
+  // Draw one-way ratcheted arrow (tiny sawtooth notches along shaft showing >= 0 non-negativity)
+  function drawRatchetArrow(ctx, x1, y1, x2, y2, color, lw, headSize) {
+    var dx = x2 - x1;
+    var dist = Math.abs(dx);
+    if (dist < 3) return;
+    var dir = dx > 0 ? 1 : -1;
+    drawVectorArrow(ctx, x1, y1, x2, y2, color, lw, headSize);
 
-    // Clip segment cleanly to plot rectangle [xMin..xMax] x [yMin..yMax]
-    var segPts = [];
-    function tryAdd(x, y) {
-      if (x >= PLOT.xMin - 1e-6 && x <= PLOT.xMax + 1e-6 &&
-          y >= PLOT.yMin - 1e-6 && y <= PLOT.yMax + 1e-6) {
-        for (var k = 0; k < segPts.length; k++) {
-          if (Math.hypot(segPts[k].x - x, segPts[k].y - y) < 1e-4) return;
-        }
-        segPts.push({ x: x, y: y });
-      }
-    }
-    tryAdd(xA, yA);
-    tryAdd(xB, yB);
-    // Intersections with y = yMax and y = yMin
-    var xAtTop = (ps * PLOT.yMax - MARGIN_CAP) / FUT_MARGIN;
-    var xAtBot = (ps * PLOT.yMin - MARGIN_CAP) / FUT_MARGIN;
-    tryAdd(xAtTop, PLOT.yMax);
-    tryAdd(xAtBot, PLOT.yMin);
-
-    if (segPts.length < 2) return;
-    segPts.sort(function (a, b) { return a.x - b.x; });
-    var p1x = mapX(segPts[0].x), p1y = mapY(segPts[0].y);
-    var p2x = mapX(segPts[1].x), p2y = mapY(segPts[1].y);
-
-    var dx = p2x - p1x;
-    var dy = p2y - p1y;
-    var len = Math.hypot(dx, dy);
-    if (len < 10) return;
-    var ux = dx / len;
-    var uy = dy / len;
-    // Outward normal pointing into infeasible region (up-left in screen coords)
-    var nx = uy;
-    var ny = -ux;
-    if (ny > 0) { nx = -nx; ny = -ny; }
-
+    // Subtle directional ratchet teeth along the shaft
     ctx.save();
-    ctx.globalAlpha = alpha;
-
-    // Translucent caliper blade backing on the infeasible side (physical straightedge look)
-    var bladeW = 10;
-    ctx.fillStyle = 'rgba(251,146,60,0.16)';
-    ctx.beginPath();
-    ctx.moveTo(p1x, p1y);
-    ctx.lineTo(p2x, p2y);
-    ctx.lineTo(p2x + nx * bladeW, p2y + ny * bladeW);
-    ctx.lineTo(p1x + nx * bladeW, p1y + ny * bladeW);
-    ctx.closePath();
-    ctx.fill();
-
-    // Main sharp cutting edge
-    ctx.strokeStyle = C.ruler;
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(p1x, p1y);
-    ctx.lineTo(p2x, p2y);
-    ctx.stroke();
-
-    // Graduated physical ruler ticks along the blade
-    var tickSpacing = 14;
-    var numTicks = Math.floor(len / tickSpacing);
-    ctx.strokeStyle = 'rgba(251,146,60,0.78)';
-    for (var i = 1; i < numTicks; i++) {
-      var dist = i * tickSpacing;
-      var bx = p1x + ux * dist;
-      var by = p1y + uy * dist;
-      var th = (i % 4 === 0) ? 8.5 : 4.5;
-      ctx.lineWidth = (i % 4 === 0) ? 1.4 : 1.0;
+    ctx.strokeStyle = color;
+    ctx.globalAlpha *= 0.72;
+    ctx.lineWidth = 1.25;
+    var teeth = Math.min(5, Math.floor((dist - headSize - 8) / 14));
+    for (var i = 1; i <= teeth; i++) {
+      var tx = x1 + dir * (i * 14);
       ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.lineTo(bx + nx * th, by + ny * th);
+      ctx.moveTo(tx - dir * 4, y1 - 4.5);
+      ctx.lineTo(tx, y1);
+      ctx.lineTo(tx - dir * 4, y1 + 4.5);
       ctx.stroke();
     }
-
-    // Small glowing tilt-direction arrow near right end of ruler showing downward pressure
-    if (ps > 0.15 && ps < 0.355) {
-      var midX = p1x + ux * (len * 0.72);
-      var midY = p1y + uy * (len * 0.72);
-      drawVectorArrow(ctx, midX + nx * 18, midY + ny * 18, midX + nx * 4, midY + ny * 4, C.sell, 1.8, 5.5);
-    }
-
     ctx.restore();
   }
 
-  // Draw diagonal red hatching inside discarded infeasible polygon
-  function drawDiscardedHatch(ctx, poly, alpha) {
-    if (!poly || poly.length < 3 || alpha <= 0.01) return;
+  // Draw steel lock-pin anchored at x_t = -0.35 (bolted motionless during caliper pinch)
+  function drawSteelLockPin(ctx, x, yRail, yTop, alpha) {
     ctx.save();
-    ctx.globalAlpha = alpha;
-    tracePoly(ctx, poly);
+    ctx.globalAlpha *= alpha;
+    // Vertical steel bolt rod
+    ctx.strokeStyle = 'rgba(148,163,184,0.55)';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(x, yTop);
+    ctx.lineTo(x, yRail);
+    ctx.stroke();
+
+    // Metallic bolt head at top
+    ctx.fillStyle = '#334155';
+    ctx.strokeStyle = C.fut;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x - 8, yTop - 6);
+    ctx.lineTo(x + 8, yTop - 6);
+    ctx.lineTo(x + 8, yTop + 2);
+    ctx.lineTo(x, yTop + 6);
+    ctx.lineTo(x - 8, yTop + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing cyan target ring on rail
+    ctx.fillStyle = 'rgba(56,189,248,0.24)';
+    ctx.beginPath(); ctx.arc(x, yRail, 9.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.fut;
+    ctx.strokeStyle = C.ivory;
+    ctx.lineWidth = 1.7;
+    ctx.beginPath(); ctx.arc(x, yRail, 5.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw diagonal crimson hatched waste zone over double-treaded [-0.20, -0.20 + delta]
+  function drawWasteRibbon(ctx, xLeft, xRight, yTop, yBot, alpha) {
+    var w = xRight - xLeft;
+    if (w < 2 || alpha <= 0.01) return;
+    var h = yBot - yTop;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
     ctx.fillStyle = 'rgba(239,83,80,0.16)';
-    ctx.fill();
-    ctx.clip();
+    ctx.fillRect(xLeft, yTop, w, h);
 
-    ctx.strokeStyle = 'rgba(239,83,80,0.34)';
-    ctx.lineWidth = 1.1;
-    var x0 = mapX(-1) - 10;
-    var x1 = mapX(0) + 10;
-    var y0 = mapY(1) - 10;
-    var y1 = mapY(0) + 10;
-    for (var d = x0 - (y1 - y0); d < x1 + (y1 - y0); d += 11) {
+    ctx.beginPath();
+    ctx.rect(xLeft, yTop, w, h);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(239,83,80,0.48)';
+    ctx.lineWidth = 1.2;
+    for (var d = xLeft - h; d < xRight + h; d += 9) {
       ctx.beginPath();
-      ctx.moveTo(d, y1);
-      ctx.lineTo(d + (y1 - y0), y0);
+      ctx.moveTo(d, yBot);
+      ctx.lineTo(d + h, yTop);
       ctx.stroke();
     }
     ctx.restore();
 
     ctx.save();
-    ctx.globalAlpha = alpha * 0.85;
-    tracePoly(ctx, poly);
-    ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = 'rgba(239,83,80,0.55)';
-    ctx.lineWidth = 1.15;
-    ctx.stroke();
+    ctx.globalAlpha *= alpha * 0.8;
+    ctx.strokeStyle = 'rgba(239,83,80,0.62)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([3, 3]);
+    ctx.strokeRect(xLeft, yTop, w, h);
     ctx.restore();
+  }
+
+  // Draw golden caliper jaws pinching off delta from both u^+ and u^-
+  function drawGoldenCalipers(ctx, xLeft, xRight, yTop, yBot, alpha) {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.strokeStyle = C.spot;
+    ctx.fillStyle = C.spot;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    var midY = (yTop + yBot) * 0.5;
+    // Left jaw anchored at x = -0.20
+    ctx.beginPath();
+    ctx.moveTo(xLeft - 5, yTop - 8);
+    ctx.lineTo(xLeft, yTop - 8);
+    ctx.lineTo(xLeft, yBot + 8);
+    ctx.lineTo(xLeft - 5, yBot + 8);
+    ctx.stroke();
+
+    // Right jaw sliding inward from -0.15 toward -0.20
+    ctx.beginPath();
+    ctx.moveTo(xRight + 5, yTop - 8);
+    ctx.lineTo(xRight, yTop - 8);
+    ctx.lineTo(xRight, yBot + 8);
+    ctx.lineTo(xRight + 5, yBot + 8);
+    ctx.stroke();
+
+    // Pinching arrow pressing right jaw inward
+    if (xRight - xLeft > 4) {
+      drawVectorArrow(ctx, xRight + 22, midY, xRight + 3, midY, C.spot, 2.0, 5.5);
+    }
+    ctx.restore();
+  }
+
+  // Subtitle script covering the 3 acts cleanly
+  var SUBTITLES = [
+    { until: 0.14, text: '第一幕：期货从 $-0.20$ 调到 $-0.35$，绝对值 $|\\Delta x|$ 在原点有尖角，线性规划（LP）直尺无法直接处理！' },
+    { until: 0.28, text: '第一幕：把尖角拆成绿色右买 $u^+ \\ge 0$ 与红色左卖 $u^- \\ge 0$ 双单向棘轮，得到纯线性等式 $x_t = x_{t-1}^{\\text{eff}} + u^+ - u^-$。' },
+    { until: 0.42, text: '第二幕（对倒反例）：先右买 $u^+=0.05$ 到 $-0.15$、再左卖 $u^-=0.20$ 到 $-0.35$，重叠区往返踩两遍，总换手飙至 $0.25$（多交 $0.10$ 冤枉费）！' },
+    { until: 0.64, text: '第二幕（同步剪除）：金色卡钳同时从 $u^+,u^-$ 各砍掉 $\\delta=0.05$，目标钉子 $-0.35$ 纹丝不动，换手柱直降至 $0.15$（立省 $2\\alpha c\\delta$）！' },
+    { until: 0.86, text: '第三幕（命题 2 几何证明）：在 $(u^+,u^-)$ 象限沿 45° 等净调仓轨 $u^+-u^-=-0.15$，金色成本压板 $\\min(u^++u^-)$ 将对倒珠 $(0.05,0.20)$ 向下推滑。' },
+    { until: 1.01, text: '第三幕：小珠撞停在红色 $u^-$ 纵轴 $(0,0.15)$，严格锁定互补条件 $u^+ \\cdot u^- = 0$，最优解绝无左手倒右手对倒！' }
+  ];
+
+  function pickSubtitle(p) {
+    for (var i = 0; i < SUBTITLES.length; i++) {
+      if (p < SUBTITLES[i].until) return SUBTITLES[i].text;
+    }
+    return SUBTITLES[SUBTITLES.length - 1].text;
   }
 
   root.SCENE_STUDIO['w-margin-l1-poly'] = function (el) {
@@ -407,30 +346,30 @@
       { p: 1.00, cx: WORLD_W * 0.5, cy: WORLD_H * 0.5, zoom: 1.0 }
     ];
 
-    // Interactive state (null = follow timeline animation)
-    var userPS = null;
-    var userTarget = null;
-    var dragging = false;
-    var psSliderEl = null;
+    // Interactive wash-trade excess δ slider (null = follow 3-act choreography)
+    var userDelta = null;
+    var deltaSliderEl = null;
     var readoutEl = null;
 
-    function syncReadout(ps, xCur, l1Val) {
-      if (psSliderEl && userPS === null) {
-        psSliderEl.value = ps.toFixed(2);
+    function syncControls(deltaVal) {
+      var uP = deltaVal;
+      var uM = NET_SELL + deltaVal;
+      var tot = uP + uM;
+      if (deltaSliderEl && userDelta === null) {
+        deltaSliderEl.value = deltaVal.toFixed(2);
       }
       if (readoutEl) {
-        var marginPct = (-FUT_MARGIN * xCur.fut + ps * xCur.put) * 100;
         readoutEl.textContent =
-          'P/S=' + ps.toFixed(2) +
-          ' | 占用 ' + marginPct.toFixed(1) + '%/30%' +
-          ' | u⁺+u⁻=' + l1Val.toFixed(2);
+          'δ=' + deltaVal.toFixed(2) +
+          ' | u⁺=' + uP.toFixed(2) +
+          ' u⁻=' + uM.toFixed(2) +
+          ' | 换手=' + tot.toFixed(2);
       }
     }
 
     var state = root.createStudioStage(el, {
-      title: '30% 保证金可行梯形与 L1 换手拆分',
       height: WORLD_H,
-      duration: 11.0,
+      duration: 16.0,
       buildControls: function (stage, st, renderNow) {
         if (typeof document === 'undefined' || !stage || typeof stage.appendChild !== 'function') return;
         var bar = document.createElement('div');
@@ -447,712 +386,656 @@
         ].join(';');
 
         var lbl = document.createElement('span');
-        lbl.textContent = '恐慌权利金 P/S';
+        lbl.textContent = '对倒余量 δ';
         lbl.style.cssText = 'color:' + C.slate + ';font-weight:600;font-family:' + SANS + ';white-space:nowrap;';
 
-        psSliderEl = document.createElement('input');
-        psSliderEl.type = 'range';
-        psSliderEl.min = '0.06';
-        psSliderEl.max = '0.40';
-        psSliderEl.step = '0.01';
-        psSliderEl.value = '0.14';
-        psSliderEl.setAttribute('aria-label', '期权权利金比例 P/S');
-        psSliderEl.style.cssText = 'flex:1;max-width:170px;accent-color:#fb923c;cursor:pointer;';
-
-        var hint = document.createElement('span');
-        hint.textContent = '可拖动 xₜ';
-        hint.style.cssText = 'color:' + C.fut + ';font-family:' + SANS + ';font-size:11px;white-space:nowrap;';
+        deltaSliderEl = document.createElement('input');
+        deltaSliderEl.type = 'range';
+        deltaSliderEl.min = '0.00';
+        deltaSliderEl.max = '0.10';
+        deltaSliderEl.step = '0.01';
+        deltaSliderEl.value = '0.05';
+        deltaSliderEl.setAttribute('aria-label', '对倒余量 delta');
+        deltaSliderEl.style.cssText = 'flex:1;max-width:170px;accent-color:#f7b731;cursor:pointer;';
 
         readoutEl = document.createElement('span');
         readoutEl.style.cssText = 'font-weight:700;color:' + C.spot + ';margin-left:auto;white-space:nowrap;';
 
         bar.appendChild(lbl);
-        bar.appendChild(psSliderEl);
-        bar.appendChild(hint);
+        bar.appendChild(deltaSliderEl);
         bar.appendChild(readoutEl);
         stage.appendChild(bar);
 
-        if (typeof psSliderEl.addEventListener === 'function') {
-          psSliderEl.addEventListener('input', function () {
+        if (typeof deltaSliderEl.addEventListener === 'function') {
+          deltaSliderEl.addEventListener('input', function () {
             st.paused = true;
-            userPS = clamp(parseFloat(psSliderEl.value) || 0.24, 0.06, 0.40);
-            if (userTarget) {
-              userTarget = projectFeasible(userTarget.fut, userTarget.put, userPS);
-            }
-            if (st.t < st.duration * 0.58) {
-              st.t = st.duration * 0.90;
+            userDelta = clamp(parseFloat(deltaSliderEl.value) || 0, 0, 0.10);
+            // Snap into Act 2/3 interactive inspection window if currently in Act 1
+            if (st.t < st.duration * 0.32) {
+              st.t = st.duration * 0.45;
             }
             renderNow();
           });
-        }
-
-        // Direct pointer drag for live x_t inside the feasible trapezoid
-        var canvas = st.canvas;
-        if (canvas && typeof canvas.addEventListener === 'function') {
-          function clientToWorld(ev) {
-            var rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: WORLD_W, height: WORLD_H };
-            var scaleX = WORLD_W / Math.max(rect.width || WORLD_W, 1);
-            var scaleY = WORLD_H / Math.max(rect.height || WORLD_H, 1);
-            return {
-              x: (ev.clientX - rect.left) * scaleX,
-              y: (ev.clientY - rect.top) * scaleY
-            };
-          }
-
-          canvas.addEventListener('pointerdown', function (ev) {
-            var pt = clientToWorld(ev);
-            var cur = userTarget || X_TARGET_DEFAULT;
-            var dist = Math.hypot(pt.x - mapX(cur.fut), pt.y - mapY(cur.put));
-            // Also allow clicking anywhere inside the left plot box to jump/drag x_t
-            var inPlot = pt.x >= PLOT.L && pt.x <= PLOT.R && pt.y >= PLOT.T && pt.y <= PLOT.B;
-            if (dist <= 28 || inPlot) {
-              dragging = true;
-              st.paused = true;
-              if (userPS === null) {
-                var pNow = clamp01(st.t / st.duration);
-                userPS = lerp(0.14, 0.36, easeInOutCubic(seg(pNow, 0.02, 0.18)));
-              }
-              if (st.t < st.duration * 0.62) {
-                st.t = st.duration * 0.90;
-              }
-              var rawF = invMapX(pt.x);
-              var rawP = invMapY(pt.y);
-              userTarget = projectFeasible(rawF, rawP, userPS);
-              if (typeof canvas.setPointerCapture === 'function' && ev.pointerId !== undefined) {
-                try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
-              }
-              renderNow();
-            }
-          });
-
-          canvas.addEventListener('pointermove', function (ev) {
-            if (!dragging) return;
-            var pt = clientToWorld(ev);
-            var psCur = userPS !== null ? userPS : 0.36;
-            userTarget = projectFeasible(invMapX(pt.x), invMapY(pt.y), psCur);
-            renderNow();
-          });
-
-          function endDrag() {
-            dragging = false;
-          }
-          canvas.addEventListener('pointerup', endDrag);
-          canvas.addEventListener('pointercancel', endDrag);
         }
       },
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        // Release manual overrides smoothly when auto-play resumes
-        if (st && !st.paused && (userPS !== null || userTarget !== null)) {
-          userPS = null;
-          userTarget = null;
+        if (st && !st.paused && userDelta !== null) {
+          userDelta = null;
         }
 
-        // Beat progress curves (tuned cleanly for checkpoints p = 0, 0.18, 0.55, 0.90)
-        // Lock P/S = 0.36 by p = 0.18 so Frame 1 shows exact trapezoid vertices (-1, 0.50) & (0, 0.83)
-        var pTilt = easeInOutCubic(seg(p, 0.02, 0.18));     // 30% ruler tilts: P/S 0.14 -> 0.36
-        var pStep = easeOutCubic(seg(p, 0.30, 0.46));       // live position steps x_{t-1}^{eff} -> x_t
-        var pSplit = easeOutCubic(seg(p, 0.42, 0.58));      // orthogonal u^- (red) & u^+ (green) split
-        var pDiamond = easeInOutCubic(seg(p, 0.58, 0.78));  // L1 diamond wraps smoothly around step
-        var pWashIn = easeOutCubic(seg(p, 0.60, 0.70));     // wash-trade ghost (+2δ) appears on right
-        var pCollapse = easeInOutCubic(seg(p, 0.72, 0.88)); // LP pushes wash-trade down onto axes (u^+·u^-=0)
+        // =====================================================================
+        // 3-ACT TIMING & MOTION CURVES (duration = 16.0s)
+        // =====================================================================
+        // Act 1 (0.00..0.28): V-kink hits LP straightedge (0.02..0.13) -> unzips into u^+, u^- (0.13..0.26)
+        var pAct1Fade = 1 - easeInOutCubic(seg(p, 0.25, 0.30));
+        var pWallDrop = easeOutCubic(seg(p, 0.02, 0.08));
+        var pWallBounce = easeOutCubic(seg(p, 0.08, 0.14));
+        var pKinkFlash = seg(p, 0.075, 0.14);
+        var pUnzip = easeInOutCubic(seg(p, 0.13, 0.23));
 
-        var ps = userPS !== null ? userPS : lerp(0.14, 0.36, pTilt);
-        var tgtBase = userTarget !== null ? projectFeasible(userTarget.fut, userTarget.put, ps) : projectFeasible(X_TARGET_DEFAULT.fut, X_TARGET_DEFAULT.put, ps);
-        var stepFactor = userTarget !== null ? 1.0 : pStep;
-        var xCur = {
-          fut: lerp(X_PREV.fut, tgtBase.fut, stepFactor),
-          put: lerp(X_PREV.put, tgtBase.put, stepFactor)
-        };
+        // Act 2 (0.28..0.64): Wash-trade built (0.28..0.36) -> Golden calipers pinch δ: 0.05 -> 0 (0.42..0.54)
+        var pAct2Alpha = easeOutCubic(seg(p, 0.27, 0.32)) * (1 - easeInOutCubic(seg(p, 0.63, 0.69)));
+        var pWashGrow = easeOutCubic(seg(p, 0.28, 0.35));
+        var pCalipersIn = easeOutCubic(seg(p, 0.39, 0.44));
+        var pPinch = easeInOutCubic(seg(p, 0.43, 0.54));
+        var pPinchFlash = seg(p, 0.52, 0.60);
 
-        var dxFut = xCur.fut - X_PREV.fut;
-        var dxPut = xCur.put - X_PREV.put;
-        var uFutPlus = Math.max(0, dxFut);
-        var uFutMinus = Math.max(0, -dxFut);
-        var uPutPlus = Math.max(0, dxPut);
-        var uPutMinus = Math.max(0, -dxPut);
-        var l1Radius = Math.abs(dxFut) + Math.abs(dxPut);
+        // Act 3 (0.64..1.00): Dock 1D rail top-left (0.64..0.72), press-beam slides marble (0.74..0.88) -> clanks wall!
+        var pDock = seg(p, 0.64, 0.72);
+        var pAct3Alpha = easeOutCubic(seg(p, 0.68, 0.74));
+        var pSlide3 = easeInOutCubic(seg(p, 0.74, 0.88));
+        var pClankFlash = seg(p, 0.86, 0.96);
 
-        // Subtitles by narrative beat
+        // Subtle guarded Impact Shake impulses
+        var bounceShake = (p >= 0.075 && p <= 0.115) ? Math.sin(seg(p, 0.075, 0.115) * Math.PI) * 0.55 : 0;
+        var clankShake = (userDelta === null && p >= 0.87 && p <= 0.92) ? Math.sin(seg(p, 0.87, 0.92) * Math.PI) * 0.68 : 0;
+        var shakeImpulse = Math.max(bounceShake, clankShake);
+
+        // Live wash-trade delta for Act 2 & Act 3
+        var liveDeltaAct2 = userDelta !== null ? userDelta : WASH_DELTA * (1 - pPinch);
+        var liveDeltaAct3 = userDelta !== null ? userDelta : WASH_DELTA * (1 - pSlide3);
+        var activeDelta = p >= 0.64 ? liveDeltaAct3 : (p >= 0.28 ? liveDeltaAct2 : WASH_DELTA);
+
         if (st && st.setSubtitle) {
-          if (p < 0.28 && userTarget === null) {
-            st.setSubtitle('恐慌期权利金 $P/S$ 攀升至 $' + ps.toFixed(2) + '$：$30\\%$ 保证金标尺 $-0.12x_{\\text{fut}}+(P/S)x_{\\text{put}}\\le 0.30$ 向下斜切，裁出可行梯形。');
-          } else if (p < 0.62 && userTarget === null) {
-            st.setSubtitle('梯形内调仓 $x_{t-1}^{\\text{eff}}\\to x_t$ 物理拆分为正交卖出 $u^-$（红）与买入 $u^+$（绿），将非线性 $|\\cdot|$ 转化为线性增量。');
-          } else {
-            st.setSubtitle('总换手 $u^++u^-=|x_t-x_{t-1}^{\\text{eff}}|_1$ 贴合 $L_1$ 菱形等高线；对倒余量沿 45° 轨滑落归零，锁定 $u^+\\cdot u^-=0$。');
-          }
+          st.setSubtitle(pickSubtitle(p));
         }
-
-        syncReadout(ps, xCur, l1Radius);
+        syncControls(activeDelta);
 
         var cam = typeof root.applyTrackCamera === 'function'
           ? root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, keyframes, p)
           : { apply: function () {}, reset: function () {} };
         cam.apply(ctx);
 
-        // =====================================================================
-        // 1. LEFT / MAIN PLANE: (x_fut in [-1, 0], x_put in [0, 1])
-        // =====================================================================
-        // Subtle open-axis grid (visible from t = 0)
-        ctx.save();
-        ctx.strokeStyle = C.grid;
-        ctx.lineWidth = 1;
-        [-1.0, -0.5, 0.0].forEach(function (gx) {
-          var px = mapX(gx);
-          ctx.beginPath(); ctx.moveTo(px, PLOT.T); ctx.lineTo(px, PLOT.B); ctx.stroke();
-        });
-        [0.0, 0.5, 1.0].forEach(function (gy) {
-          var py = mapY(gy);
-          ctx.beginPath(); ctx.moveTo(PLOT.L, py); ctx.lineTo(PLOT.R, py); ctx.stroke();
-        });
-        ctx.restore();
+        var shake = null;
+        if (shakeImpulse > 0.01 && typeof root.applyImpactShake === 'function') {
+          shake = root.applyImpactShake(ctx, shakeImpulse, t, { maxAmp: 3.4, freq: 44 });
+        }
 
-        // Unit box dashed ghost frame [-1, 0] x [0, 1]
-        ctx.save();
-        ctx.strokeStyle = 'rgba(148,163,184,0.22)';
-        ctx.lineWidth = 1.1;
-        ctx.setLineDash([4, 4]);
-        ctx.strokeRect(mapX(-1), mapY(1), mapX(0) - mapX(-1), mapY(0) - mapY(1));
-        ctx.restore();
+        // =====================================================================
+        // ACT 1 (0.00..0.28): |Δx| V-KINK BOUNCES OFF LP STRAIGHTEDGE -> UNZIPS
+        // =====================================================================
+        if (pAct1Fade > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = pAct1Fade;
 
-        // Full coordinate axes (visible from t = 0)
+          var vx0 = 360;
+          var vy0 = 214;
+          var vHalfW = 148;
+          var vHeight = 128;
+          var unzipGap = 42 * pUnzip; // left & right rays split apart horizontally when unzipping
+
+          // Top clean formula: transitions from |Δx| kink problem -> linear u^+ - u^- equation
+          if (pUnzip < 0.35) {
+            ctx.save();
+            ctx.globalAlpha = pAct1Fade * (1 - seg(pUnzip, 0.10, 0.35));
+            drawMathSafe(ctx, '$|\\Delta x| = |x_t - x_{t-1}^{\\text{eff}}|$', 360, 30, {
+              size: 13.5, color: C.spot, align: 'center', weight: 'bold'
+            });
+            ctx.restore();
+          }
+          if (pUnzip > 0.20) {
+            ctx.save();
+            ctx.globalAlpha = pAct1Fade * seg(pUnzip, 0.20, 0.65);
+            drawMathSafe(ctx, '$x_t = x_{t-1}^{\\text{eff}} + u^+ - u^- \\quad (u^+,\\,u^- \\ge 0)$', 360, 30, {
+              size: 13, color: C.text, align: 'center', weight: 'bold'
+            });
+            ctx.restore();
+          }
+
+          // Open V-kink axes
+          ctx.save();
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(vx0 - vHalfW - 14, vy0); ctx.lineTo(vx0 + vHalfW + 18, vy0);
+          ctx.moveTo(vx0, vy0 + 6); ctx.lineTo(vx0, vy0 - vHeight - 16);
+          ctx.stroke();
+          drawArrowHead(ctx, vx0 - vHalfW, vy0, vx0 + vHalfW + 18, vy0, 6, 'rgba(148,163,184,0.65)');
+          drawArrowHead(ctx, vx0, vy0, vx0, vy0 - vHeight - 16, 6, 'rgba(148,163,184,0.65)');
+          drawMathSafe(ctx, '$\\Delta x$', vx0 + vHalfW + 24, vy0, { size: 11, color: C.slate, align: 'left' });
+          drawMathSafe(ctx, '$0$', vx0, vy0 + 14, { size: 10, color: C.muted, align: 'center' });
+          ctx.restore();
+
+          // Left V-ray (red u^-) & Right V-ray (green u^+) — physically unzip apart!
+          var leftApexX = vx0 - unzipGap;
+          var rightApexX = vx0 + unzipGap;
+
+          ctx.save();
+          ctx.lineWidth = 3.0;
+          ctx.lineCap = 'round';
+          // Left sell ray
+          ctx.strokeStyle = C.sell;
+          ctx.beginPath();
+          ctx.moveTo(leftApexX, vy0);
+          ctx.lineTo(leftApexX - vHalfW * 0.78, vy0 - vHeight * 0.86);
+          ctx.stroke();
+          // Right buy ray
+          ctx.strokeStyle = C.buy;
+          ctx.beginPath();
+          ctx.moveTo(rightApexX, vy0);
+          ctx.lineTo(rightApexX + vHalfW * 0.78, vy0 - vHeight * 0.86);
+          ctx.stroke();
+          ctx.restore();
+
+          // Sharp apex spark before unzip
+          if (pUnzip < 0.75) {
+            ctx.save();
+            ctx.globalAlpha = pAct1Fade * (1 - seg(pUnzip, 0.25, 0.75));
+            ctx.fillStyle = C.spot;
+            ctx.beginPath(); ctx.arc(vx0, vy0, 5.2, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+
+          // Rigid LP linear straightedge descending & bouncing off the sharp 0 apex!
+          var wallAlpha = (1 - seg(pUnzip, 0.05, 0.45));
+          if (wallAlpha > 0.02) {
+            var yWall = lerp(vy0 - 82, vy0 - 6, pWallDrop) - 34 * pWallBounce;
+            ctx.save();
+            ctx.globalAlpha = pAct1Fade * wallAlpha;
+            ctx.strokeStyle = C.steel;
+            ctx.lineWidth = 4.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(vx0 - 94, yWall);
+            ctx.lineTo(vx0 + 94, yWall);
+            ctx.stroke();
+            // Ruler graduations along straightedge
+            ctx.strokeStyle = 'rgba(226,232,240,0.6)';
+            ctx.lineWidth = 1.2;
+            for (var tk = -4; tk <= 4; tk++) {
+              var tx = vx0 + tk * 20;
+              ctx.beginPath(); ctx.moveTo(tx, yWall); ctx.lineTo(tx, yWall - (tk % 2 === 0 ? 7 : 4)); ctx.stroke();
+            }
+            drawTag(ctx, 'LP 线性直尺', vx0, yWall - 17, { size: 10.5, color: C.steel, align: 'center', halo: true });
+            if (pWallBounce > 0.15) {
+              drawTag(ctx, '尖角非线性 ✕', vx0 + 114, yWall + 2, { size: 10.5, color: C.sell, align: 'left', halo: true });
+            }
+            ctx.restore();
+          }
+
+          if (pKinkFlash > 0.01 && pKinkFlash < 0.99) {
+            safeImpactFlash(ctx, vx0, vy0, 34, pKinkFlash, { color: '#ef5350', sparks: 8 });
+          }
+
+          // Unzipped dual linear branch labels & energy drops down to the 1D rail
+          if (pUnzip > 0.25) {
+            var uzA = seg(pUnzip, 0.25, 0.70);
+            ctx.save();
+            ctx.globalAlpha = pAct1Fade * uzA;
+            drawMathSafe(ctx, '$u^- \\ge 0$', leftApexX - 58, vy0 - 116, {
+              size: 11.5, color: C.sell, align: 'right'
+            });
+            drawTag(ctx, '左卖', leftApexX - 44, vy0 - 94, {
+              size: 10, color: C.sell, align: 'right'
+            });
+            drawMathSafe(ctx, '$u^+ \\ge 0$', rightApexX + 58, vy0 - 116, {
+              size: 11.5, color: C.buy, align: 'left'
+            });
+            drawTag(ctx, '右买', rightApexX + 44, vy0 - 94, {
+              size: 10, color: C.buy, align: 'left'
+            });
+
+            // Subtle vertical arrows bridging unzipped rays to the 1D rail below
+            ctx.strokeStyle = 'rgba(239,83,80,0.45)';
+            ctx.setLineDash([3, 3]);
+            ctx.lineWidth = 1.3;
+            ctx.beginPath(); ctx.moveTo(leftApexX, vy0 + 8); ctx.lineTo(290, 298); ctx.stroke();
+            ctx.strokeStyle = 'rgba(34,197,94,0.45)';
+            ctx.beginPath(); ctx.moveTo(rightApexX, vy0 + 8); ctx.lineTo(430, 298); ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        // =====================================================================
+        // SHARED 1D FUTURES RAIL ([-0.45, 0.00]) — ACT 1 -> ACT 2 -> DOCKED ACT 3
+        // =====================================================================
+        var railRect;
+        if (pDock > 0.001) {
+          railRect = computeTweenRect(ctx, pDock, RAIL_ACT2_RECT, RAIL_DOCK_RECT);
+        } else if (p > 0.25) {
+          railRect = computeTweenRect(ctx, seg(p, 0.25, 0.31), RAIL_ACT1_RECT, RAIL_ACT2_RECT);
+        } else {
+          railRect = RAIL_ACT1_RECT;
+        }
+
+        var isRailDocked = pDock > 0.35;
+        var railAlpha = lerp(1.0, 0.22, easeInOutCubic(pDock));
+        var rMin = p >= 0.28 ? -0.42 : -0.45;
+        var rMax = p >= 0.28 ? -0.04 : 0.02;
+        function mapRailX(v) {
+          return railRect.x + ((v - rMin) / (rMax - rMin)) * railRect.w;
+        }
+        var yAxis = railRect.y + railRect.h * (isRailDocked ? 0.68 : 0.72);
+
+        ctx.save();
+        ctx.globalAlpha = railAlpha;
+
+        // Horizontal 1D futures axis
         ctx.save();
         ctx.strokeStyle = C.axis;
-        ctx.lineWidth = 1.3;
+        ctx.lineWidth = isRailDocked ? 1.2 : 1.6;
         ctx.beginPath();
-        ctx.moveTo(PLOT.L, mapY(0)); ctx.lineTo(PLOT.R, mapY(0));
-        ctx.moveTo(mapX(0), PLOT.B); ctx.lineTo(mapX(0), PLOT.T);
+        ctx.moveTo(railRect.x, yAxis);
+        ctx.lineTo(railRect.x + railRect.w, yAxis);
         ctx.stroke();
-        drawArrowHead(ctx, PLOT.L, mapY(0), PLOT.R, mapY(0), 6, 'rgba(148,163,184,0.62)');
-        drawArrowHead(ctx, mapX(0), PLOT.B, mapX(0), PLOT.T, 6, 'rgba(148,163,184,0.62)');
+        drawArrowHead(ctx, railRect.x, yAxis, railRect.x + railRect.w, yAxis, isRailDocked ? 4.5 : 6.5, 'rgba(148,163,184,0.68)');
 
-        // Axis ticks & math labels
-        drawMathSafe(ctx, '$-1$', mapX(-1), mapY(0) + 15, { size: 10.5, color: C.muted, align: 'center' });
-        drawMathSafe(ctx, '$-0.5$', mapX(-0.5), mapY(0) + 15, { size: 10, color: C.muted, align: 'center' });
-        drawMathSafe(ctx, '$0$', mapX(0) + 10, mapY(0) + 14, { size: 10.5, color: C.muted, align: 'left' });
-        drawMathSafe(ctx, '$0.5$', mapX(0) + 9, mapY(0.5), { size: 10, color: C.muted, align: 'left', baseline: 'middle' });
-        drawMathSafe(ctx, '$1$', mapX(0) + 9, mapY(1), { size: 10.5, color: C.muted, align: 'left', baseline: 'middle' });
-
-        drawMathSafe(ctx, '$x_{\\text{fut}}$', PLOT.R - 2, mapY(0) + 17, { size: 12, color: C.fut, align: 'right' });
-        drawMathSafe(ctx, '$x_{\\text{put}}$', mapX(0) + 11, PLOT.T + 8, { size: 12, color: C.put, align: 'left' });
-        ctx.restore();
-
-        // Exact clipped feasible polygon & discarded corner
-        var polys = getFeasibleAndDiscarded(ps);
-        var isSliced = polys.discarded.length >= 3;
-
-        // Feasible polygon fill & crisp border
-        ctx.save();
-        tracePoly(ctx, polys.feasible);
-        ctx.fillStyle = C.spotFill;
-        ctx.fill();
-        ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 2.1;
-        ctx.stroke();
-        ctx.restore();
-
-        // Discarded upper-left corner with diagonal red hatching
-        if (isSliced) {
-          drawDiscardedHatch(ctx, polys.discarded, 0.92);
-        }
-
-        // Physical graduated 30% margin ruler
-        drawMarginRuler(ctx, ps, 0.96);
-
-        // Top formula & dynamic P/S readout (floating cleanly above plane, zero box)
-        drawMathSafe(ctx, '$-0.12\\,x_{\\text{fut}} + ' + ps.toFixed(2) + '\\,x_{\\text{put}} \\le 0.30$', PLOT.L + 2, 20, {
-          size: 11.2, color: C.ruler, align: 'left'
-        });
-
-        // Highlight active slice vertices on the feasible trapezoid/pentagon
-        if (isSliced) {
-          var yLeftCut = clamp((MARGIN_CAP - FUT_MARGIN) / ps, 0, 1);
-          var xTopCut = -(MARGIN_CAP - ps) / FUT_MARGIN;
-          var yRightCut = clamp(MARGIN_CAP / ps, 0, 1);
-
-          // Left cut vertex (-1, yLeftCut)
-          ctx.save();
-          ctx.fillStyle = C.ruler;
-          ctx.beginPath();
-          ctx.arc(mapX(-1), mapY(yLeftCut), 4.2, 0, Math.PI * 2);
-          ctx.fill();
-          drawMathSafe(ctx, '$(-1,' + yLeftCut.toFixed(2) + ')$', mapX(-1) + 7, mapY(yLeftCut) + 13, {
-            size: 9.5, color: C.spot, align: 'left'
+        if (!isRailDocked) {
+          var ticks = p >= 0.28 ? [-0.40, -0.35, -0.20, -0.15, -0.10] : [-0.40, -0.35, -0.20, -0.10, 0.00];
+          ticks.forEach(function (tv) {
+            var tx = mapRailX(tv);
+            var isKey = (Math.abs(tv - X_PREV) < 1e-4 || Math.abs(tv - X_TARGET) < 1e-4);
+            ctx.strokeStyle = isKey ? C.text : 'rgba(148,163,184,0.45)';
+            ctx.lineWidth = isKey ? 1.5 : 1.0;
+            ctx.beginPath(); ctx.moveTo(tx, yAxis - 5); ctx.lineTo(tx, yAxis + 5); ctx.stroke();
+            drawMathSafe(ctx, '$' + tv.toFixed(2) + '$', tx, yAxis + 17, {
+              size: isKey ? 10.8 : 9.8,
+              color: Math.abs(tv - X_PREV) < 1e-4 ? C.spot : (Math.abs(tv - X_TARGET) < 1e-4 ? C.fut : C.muted),
+              align: 'center',
+              weight: isKey ? 'bold' : 'normal'
+            });
           });
-
-          if (ps < MARGIN_CAP - 1e-4) {
-            // Pentagon top cut vertex (xTopCut, 1)
-            ctx.beginPath();
-            ctx.arc(mapX(xTopCut), mapY(1), 4.2, 0, Math.PI * 2);
-            ctx.fill();
-            drawMathSafe(ctx, '$(' + xTopCut.toFixed(2) + ',1)$', mapX(xTopCut), mapY(1) - 12, {
-              size: 9.5, color: C.spot, align: 'center'
-            });
-          } else {
-            // Crisp trapezoid right cut vertex (0, yRightCut)
-            ctx.beginPath();
-            ctx.arc(mapX(0), mapY(yRightCut), 4.2, 0, Math.PI * 2);
-            ctx.fill();
-            drawMathSafe(ctx, '$(0,' + yRightCut.toFixed(2) + ')$', mapX(0) + 9, mapY(yRightCut), {
-              size: 9.5, color: C.spot, align: 'left', baseline: 'middle'
-            });
-          }
-          ctx.restore();
-
-          // Micro-tag (0-4 chars) inside feasible polygon bottom-left
-          drawTag(ctx, ps >= MARGIN_CAP - 1e-4 ? '可行梯形' : '可行五边形', mapX(-0.78), mapY(0.08), {
-            size: 10.5, color: C.spot, align: 'center', halo: true
+          drawMathSafe(ctx, '$x_{\\text{fut}}$', railRect.x + railRect.w + 8, yAxis, {
+            size: 11.5, color: C.fut, align: 'left'
           });
         } else {
-          drawTag(ctx, '平静矩形', mapX(-0.78), mapY(0.08), {
-            size: 10.5, color: C.spot, align: 'center', halo: true
+          drawTag(ctx, '-0.20 → -0.35', railRect.x + railRect.w * 0.5, railRect.y + railRect.h + 12, {
+            size: 9.5, color: C.slate, align: 'center'
           });
         }
+        ctx.restore();
 
-        // =====================================================================
-        // 2. DIAMOND L1 LEVEL SET WRAPPING AROUND x_{t-1}^{eff} -> x_t
-        // =====================================================================
-        var pxPrev = mapX(X_PREV.fut);
-        var pyPrev = mapY(X_PREV.put);
-        var pxCur = mapX(xCur.fut);
-        var pyCur = mapY(xCur.put);
-        var pxCorner = pxCur;
-        var pyCorner = pyPrev;
+        var xPrevPx = mapRailX(X_PREV);
+        var xTgtPx = mapRailX(X_TARGET);
 
-        var diamProg = userTarget !== null ? 1.0 : pDiamond;
-        if (diamProg > 0.01 && l1Radius > 0.01) {
-          // Concentric subtle inner L1 diamond contour at 0.5 * R
+        // Act 1 dual one-way ratchets sprouting from gold anchor -0.20 on the 1D rail
+        if (pAct1Fade > 0.01 && pUnzip > 0.15) {
+          var rSprout = seg(pUnzip, 0.15, 0.85);
           ctx.save();
-          ctx.globalAlpha = diamProg * 0.28;
-          ctx.setLineDash([3, 3]);
-          ctx.strokeStyle = C.diamond;
-          ctx.lineWidth = 1.0;
-          var rHalf = l1Radius * 0.5;
-          ctx.beginPath();
-          ctx.moveTo(mapX(X_PREV.fut), mapY(X_PREV.put + rHalf));
-          ctx.lineTo(mapX(X_PREV.fut - rHalf), mapY(X_PREV.put));
-          ctx.lineTo(mapX(X_PREV.fut), mapY(X_PREV.put - rHalf));
-          ctx.lineTo(mapX(X_PREV.fut + rHalf), mapY(X_PREV.put));
-          ctx.closePath();
-          ctx.stroke();
-          ctx.restore();
-
-          // Active diamond vertices starting at Top -> Left -> Bottom -> Right -> Top
-          var dPts = [
-            { x: mapX(X_PREV.fut), y: mapY(X_PREV.put + l1Radius) },
-            { x: mapX(X_PREV.fut - l1Radius), y: mapY(X_PREV.put) },
-            { x: mapX(X_PREV.fut), y: mapY(X_PREV.put - l1Radius) },
-            { x: mapX(X_PREV.fut + l1Radius), y: mapY(X_PREV.put) }
-          ];
-
-          // Animated perimeter trace wrapping smoothly around x_t
-          ctx.save();
-          ctx.strokeStyle = C.diamond;
-          ctx.lineWidth = 2.0;
-          ctx.shadowColor = 'rgba(245,158,11,0.45)';
-          ctx.shadowBlur = 8;
-          ctx.beginPath();
-          var totalEdges = 4;
-          var edgeProgress = diamProg * totalEdges;
-          ctx.moveTo(dPts[0].x, dPts[0].y);
-          for (var e = 0; e < totalEdges; e++) {
-            var frac = clamp01(edgeProgress - e);
-            if (frac <= 0) break;
-            var aPt = dPts[e];
-            var bPt = dPts[(e + 1) % totalEdges];
-            ctx.lineTo(lerp(aPt.x, bPt.x, frac), lerp(aPt.y, bPt.y, frac));
-          }
-          if (diamProg >= 0.999) {
-            ctx.closePath();
-            ctx.fillStyle = 'rgba(245,158,11,0.06)';
-            ctx.fill();
-          }
-          ctx.stroke();
-          ctx.restore();
-
-          // Diamond label positioned cleanly near its upper-right facet
-          if (diamProg > 0.35) {
-            ctx.save();
-            ctx.globalAlpha = seg(diamProg, 0.35, 0.75);
-            drawMathSafe(ctx, '$L_1=u^++u^-$', mapX(X_PREV.fut - l1Radius * 0.56), mapY(X_PREV.put + l1Radius * 0.56) - 14, {
-              size: 10, color: C.diamond, align: 'right'
-            });
-            ctx.restore();
-          }
-        }
-
-        // =====================================================================
-        // 3. LIVE POSITION VECTOR & ORTHOGONAL u^- (RED) / u^+ (GREEN) SPLIT
-        // =====================================================================
-        // Direct displacement vector x_{t-1}^{eff} -> x_t
-        if (stepFactor > 0.02) {
-          ctx.save();
-          var directAlpha = lerp(0.95, 0.38, userTarget !== null ? 0.65 : pSplit);
-          ctx.globalAlpha = directAlpha;
-          drawVectorArrow(ctx, pxPrev, pyPrev, pxCur, pyCur, C.ivory, 1.9, 6.5, [4, 3]);
+          ctx.globalAlpha = railAlpha * pAct1Fade * rSprout;
+          var rLen = 78 * rSprout;
+          drawRatchetArrow(ctx, xPrevPx + 7, yAxis - 22, xPrevPx + 7 + rLen, yAxis - 22, C.buy, 3.0, 8);
+          drawRatchetArrow(ctx, xPrevPx - 7, yAxis - 22, xPrevPx - 7 - rLen, yAxis - 22, C.sell, 3.0, 8);
+          drawMathSafe(ctx, '$+u^+$', xPrevPx + 7 + rLen * 0.5, yAxis - 38, { size: 10.5, color: C.buy, align: 'center' });
+          drawMathSafe(ctx, '$-u^-$', xPrevPx - 7 - rLen * 0.5, yAxis - 38, { size: 10.5, color: C.sell, align: 'center' });
           ctx.restore();
         }
 
-        // Orthogonal split legs: horizontal (futures) + vertical (put)
-        var splitProg = userTarget !== null ? 1.0 : pSplit;
-        if (splitProg > 0.01 && l1Radius > 0.005) {
-          var fLeg = clamp01(splitProg * 1.45);
-          var pLeg = clamp01((splitProg - 0.28) * 1.45);
-
-          var futColor = dxFut <= 0 ? C.sell : C.buy;
-          var putColor = dxPut >= 0 ? C.buy : C.sell;
-          var futSym = dxFut <= 0 ? 'u^-' : 'u^+';
-          var putSym = dxPut >= 0 ? 'u^+' : 'u^-';
-
-          // Horizontal leg: (x_prev.fut, x_prev.put) -> (x_cur.fut, x_prev.put)
-          var hxEnd = lerp(pxPrev, pxCorner, fLeg);
-          if (Math.abs(hxEnd - pxPrev) > 2) {
-            drawVectorArrow(ctx, pxPrev, pyPrev, hxEnd, pyCorner, futColor, 3.0, 8.0);
-            if (fLeg > 0.45) {
-              drawMathSafe(ctx, '$' + futSym + '=' + Math.abs(dxFut).toFixed(2) + '$', (pxPrev + pxCorner) * 0.5, pyCorner + 14, {
-                size: 10.5, color: futColor, align: 'center'
-              });
-            }
-          }
-
-          // Right-angle orthogonality square at corner
-          if (fLeg > 0.85 && pLeg > 0.15 && Math.abs(pxCur - pxPrev) > 10 && Math.abs(pyCur - pyPrev) > 10) {
-            var sx = pxPrev > pxCorner ? 7 : -7;
-            var sy = pyCur < pyCorner ? -7 : 7;
-            ctx.save();
-            ctx.strokeStyle = 'rgba(226,232,240,0.62)';
-            ctx.lineWidth = 1.2;
-            ctx.beginPath();
-            ctx.moveTo(pxCorner + sx, pyCorner);
-            ctx.lineTo(pxCorner + sx, pyCorner + sy);
-            ctx.lineTo(pxCorner, pyCorner + sy);
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          // Vertical leg: (x_cur.fut, x_prev.put) -> (x_cur.fut, x_cur.put)
-          var vyEnd = lerp(pyCorner, pyCur, pLeg);
-          if (Math.abs(vyEnd - pyCorner) > 2) {
-            drawVectorArrow(ctx, pxCorner, pyCorner, pxCur, vyEnd, putColor, 3.0, 8.0);
-            if (pLeg > 0.45) {
-              var putLblX = dxFut <= 0 ? pxCur - 10 : pxCur + 10;
-              var putLblAlign = dxFut <= 0 ? 'right' : 'left';
-              drawMathSafe(ctx, '$' + putSym + '=' + Math.abs(dxPut).toFixed(2) + '$', putLblX, (pyCorner + pyCur) * 0.5, {
-                size: 10.5, color: putColor, align: putLblAlign, baseline: 'middle'
-              });
-            }
-          }
+        // Act 1 cyan target preview dot at -0.35
+        if (p < 0.29) {
+          ctx.save();
+          ctx.globalAlpha = railAlpha * pAct1Fade;
+          ctx.fillStyle = C.fut;
+          ctx.beginPath(); ctx.arc(xTgtPx, yAxis, 4.6, 0, Math.PI * 2); ctx.fill();
+          drawMathSafe(ctx, '$x_t$', xTgtPx, yAxis + 33, { size: 10.5, color: C.fut, align: 'center' });
+          ctx.restore();
         }
 
-        // Anchor dot x_{t-1}^{eff} (always visible from t = 0)
+        // Docked Act 3 minimal arrow silhouette on the top-left reference strip
+        if (isRailDocked) {
+          drawVectorArrow(ctx, xPrevPx, yAxis - 14, xTgtPx, yAxis - 14, C.sell, 2.2, 6);
+          ctx.fillStyle = C.fut;
+          ctx.beginPath(); ctx.arc(xTgtPx, yAxis, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Gold inherited anchor dot x_{t-1}^{eff} = -0.20 (baton pass from #34!)
         ctx.save();
         ctx.fillStyle = C.bg;
         ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(pxPrev, pyPrev, 5.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        drawMathSafe(ctx, '$x_{t-1}^{\\text{eff}}$', pxPrev + 9, pyPrev + 12, {
-          size: 10.5, color: C.spot, align: 'left'
-        });
-        ctx.restore();
-
-        // Live target dot x_t
-        if (stepFactor > 0.05) {
-          ctx.save();
-          ctx.fillStyle = 'rgba(56,189,248,0.22)';
-          ctx.beginPath();
-          ctx.arc(pxCur, pyCur, dragging ? 13 : 10, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = C.fut;
-          ctx.strokeStyle = C.ivory;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.arc(pxCur, pyCur, 5.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          var xtOffX = dxFut <= 0 ? -9 : 9;
-          var xtAlign = dxFut <= 0 ? 'right' : 'left';
-          drawMathSafe(ctx, '$x_t$', pxCur + xtOffX, pyCur - 10, {
-            size: 11.5, color: C.fut, align: xtAlign
+        ctx.lineWidth = isRailDocked ? 1.6 : 2.5;
+        ctx.beginPath(); ctx.arc(xPrevPx, yAxis, isRailDocked ? 3.2 : 5.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (!isRailDocked) {
+          drawMathSafe(ctx, '$x_{t-1}^{\\text{eff}}$', xPrevPx, yAxis + 35, {
+            size: 11, color: C.spot, align: 'center', weight: 'bold'
           });
-          ctx.restore();
         }
+        ctx.restore();
+
+        ctx.restore(); // end shared 1D rail alpha group
 
         // =====================================================================
-        // 4. CONNECTED SIGNAL TETHERS (LEFT PLANE -> RIGHT PHYSICS)
+        // ACT 2 (0.28..0.64): WASH-TRADE COUNTEREXAMPLE vs GOLDEN CALIPER PINCH
         // =====================================================================
-        var tetherAlpha = clamp01(splitProg * 0.65);
-        if (tetherAlpha > 0.02) {
+        if (pAct2Alpha > 0.01) {
           ctx.save();
-          ctx.globalAlpha = tetherAlpha * 0.52;
-          ctx.setLineDash([3, 4]);
-          ctx.lineWidth = 1.15;
+          ctx.globalAlpha = pAct2Alpha;
 
-          // Green tether from vertical leg midpoint -> Right-Top green V-branch
-          ctx.strokeStyle = C.buy;
-          ctx.beginPath();
-          ctx.moveTo(pxCur, (pyCorner + pyCur) * 0.5);
-          ctx.bezierCurveTo(432, (pyCorner + pyCur) * 0.5, 444, mapVY(Math.abs(dxPut)), mapVX(dxPut), mapVY(Math.abs(dxPut)));
-          ctx.stroke();
+          var d2 = liveDeltaAct2;
+          var uPlus2 = d2;
+          var uMinus2 = NET_SELL + d2;
+          var total2 = uPlus2 + uMinus2;
+          var xTurnPx = mapRailX(X_PREV + d2);
+          var xOrigTurnPx = mapRailX(X_PREV + WASH_DELTA);
 
-          // Red tether from horizontal leg midpoint -> Right-Bottom (u^+, u^-) red axis lock
-          ctx.strokeStyle = C.sell;
-          ctx.beginPath();
-          ctx.moveTo((pxPrev + pxCorner) * 0.5, pyCorner);
-          ctx.bezierCurveTo(428, pyCorner + 22, 446, mapQV(uFutMinus), mapQU(0), mapQV(uFutMinus));
-          ctx.stroke();
+          var yBuyTrack = yAxis - 84;
+          var ySellTrack = yAxis - 44;
+
+          // Act 2 crisp top formula (left-center, well clear of || pause icon)
+          drawMathSafe(ctx, '$x_t = -0.20 + u^+ - u^- = -0.35$', 268, 30, {
+            size: 13, color: C.text, align: 'center', weight: 'bold'
+          });
+
+          // Ghost dashed outline of cancelled [-0.20, -0.15] waste zone after pinch
+          if (d2 < WASH_DELTA - 0.005) {
+            ctx.save();
+            ctx.globalAlpha = pAct2Alpha * 0.25;
+            ctx.strokeStyle = C.sell;
+            ctx.setLineDash([3, 3]);
+            ctx.lineWidth = 1.1;
+            ctx.strokeRect(xPrevPx, yBuyTrack - 12, xOrigTurnPx - xPrevPx, (ySellTrack + 12) - (yBuyTrack - 12));
+            ctx.restore();
+          }
+
+          // Active double-treaded crimson waste ribbon over [-0.20, -0.20 + d2]
+          if (d2 > 0.003 && pWashGrow > 0.45) {
+            drawWasteRibbon(ctx, xPrevPx, xTurnPx, yBuyTrack - 12, ySellTrack + 12, seg(pWashGrow, 0.45, 0.90));
+            drawTag(ctx, '往返重叠', (xPrevPx + xTurnPx) * 0.5, yBuyTrack - 25, {
+              size: 10, color: C.sell, align: 'center', halo: true
+            });
+          }
+
+          // Vertical guide at -0.20 anchor
+          ctx.save();
+          ctx.strokeStyle = 'rgba(247,183,49,0.34)';
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(xPrevPx, yBuyTrack - 14); ctx.lineTo(xPrevPx, yAxis); ctx.stroke();
           ctx.restore();
-        }
 
-        // =====================================================================
-        // 5. RIGHT-TOP OPEN AXES: |Δx| V-KINK LINEARIZED BY u^+ + u^- EPIGRAPH
-        // =====================================================================
-        var vZeroX = mapVX(0);
-        var vZeroY = mapVY(0);
+          // Steel lock-pin bolted at destination x_t = -0.35 (100% motionless!)
+          drawSteelLockPin(ctx, xTgtPx, yAxis, ySellTrack - 18, 1.0);
+          drawTag(ctx, '终点锁死', xTgtPx, ySellTrack - 36, {
+            size: 10, color: C.fut, align: 'center', halo: true
+          });
+          drawMathSafe(ctx, '$x_t$', xTgtPx, yAxis + 35, {
+            size: 11, color: C.fut, align: 'center', weight: 'bold'
+          });
 
-        // Header equation above Right-Top open axes
-        drawMathSafe(ctx, '$|\\Delta x| \\;=\\; u^+ + u^-$', vZeroX, 22, {
-          size: 11.5, color: C.text, align: 'center'
-        });
+          // Green buy arrow u^+ (grows right in Beat 2A, shrinks to 0 under calipers in Beat 2B)
+          var buyEndPx = lerp(xPrevPx, xTurnPx, clamp01(pWashGrow * 1.6));
+          if (buyEndPx - xPrevPx > 2.5) {
+            drawRatchetArrow(ctx, xPrevPx, yBuyTrack, buyEndPx, yBuyTrack, C.buy, 3.2, 8.0);
+            drawMathSafe(ctx, '$u^+=' + uPlus2.toFixed(2) + '$', buyEndPx + 8, yBuyTrack, {
+              size: 10.5, color: C.buy, align: 'left'
+            });
+            // Turnaround dashed connector down to sell track
+            ctx.save();
+            ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+            ctx.setLineDash([3, 3]);
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(buyEndPx, yBuyTrack); ctx.lineTo(buyEndPx, ySellTrack); ctx.stroke();
+            ctx.restore();
+          }
 
-        // Soft epigraph cone fill above the V-curve (u^+ + u^- >= |Δx|)
-        ctx.save();
-        ctx.fillStyle = 'rgba(148,163,184,0.06)';
-        ctx.beginPath();
-        ctx.moveTo(vZeroX, vZeroY);
-        ctx.lineTo(mapVX(-VPLOT.dxMax), mapVY(VPLOT.dxMax));
-        ctx.lineTo(mapVX(VPLOT.dxMax), mapVY(VPLOT.dxMax));
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
+          // Red sell arrow u^- (shoots left from turnaround to bolted pin -0.35)
+          var sellFrac = seg(pWashGrow, 0.30, 1.0);
+          var sellStartPx = xTurnPx;
+          var sellEndPx = lerp(sellStartPx, xTgtPx, sellFrac);
+          if (sellStartPx - sellEndPx > 3) {
+            drawRatchetArrow(ctx, sellStartPx, ySellTrack, sellEndPx, ySellTrack, C.sell, 3.4, 8.5);
+            drawMathSafe(ctx, '$u^-=' + uMinus2.toFixed(2) + '$', (sellStartPx + sellEndPx) * 0.5, ySellTrack + 20, {
+              size: 10.8, color: C.sell, align: 'center', weight: 'bold'
+            });
+          }
 
-        // Open coordinate axes (visible from t = 0)
-        ctx.save();
-        ctx.strokeStyle = C.axis;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(VPLOT.L, vZeroY); ctx.lineTo(VPLOT.R, vZeroY);
-        ctx.moveTo(vZeroX, vZeroY + 4); ctx.lineTo(vZeroX, VPLOT.T - 4);
-        ctx.stroke();
-        drawArrowHead(ctx, VPLOT.L, vZeroY, VPLOT.R, vZeroY, 5.5, 'rgba(148,163,184,0.60)');
-        drawArrowHead(ctx, vZeroX, vZeroY, vZeroX, VPLOT.T - 4, 5.5, 'rgba(148,163,184,0.60)');
-
-        drawMathSafe(ctx, '$\\Delta x$', VPLOT.R - 2, vZeroY + 14, { size: 10.5, color: C.slate, align: 'right' });
-        drawMathSafe(ctx, '$u^++u^-$', vZeroX + 8, VPLOT.T + 2, { size: 10, color: C.spot, align: 'left' });
-        drawMathSafe(ctx, '$0$', vZeroX, vZeroY + 13, { size: 9.5, color: C.muted, align: 'center' });
-        ctx.restore();
-
-        // Two smooth linear rays forming the V-curve (red left u^-, green right u^+)
-        ctx.save();
-        ctx.lineWidth = 2.3;
-        ctx.strokeStyle = C.sell;
-        ctx.beginPath();
-        ctx.moveTo(vZeroX, vZeroY);
-        ctx.lineTo(mapVX(-VPLOT.dxMax), mapVY(VPLOT.dxMax));
-        ctx.stroke();
-
-        ctx.strokeStyle = C.buy;
-        ctx.beginPath();
-        ctx.moveTo(vZeroX, vZeroY);
-        ctx.lineTo(mapVX(VPLOT.dxMax), mapVY(VPLOT.dxMax));
-        ctx.stroke();
-
-        // Subtle labels on V branches
-        drawMathSafe(ctx, '$u^-$', mapVX(-0.42), mapVY(0.45), { size: 10.5, color: C.sell, align: 'right' });
-        drawMathSafe(ctx, '$u^+$', mapVX(0.42), mapVY(0.45), { size: 10.5, color: C.buy, align: 'left' });
-        ctx.restore();
-
-        // Live projected points on V-branches & wash-trade vertical drop
-        var washDelta = 0.08 * (1 - pCollapse);
-        var showWash = pWashIn > 0.02 && userTarget === null;
-
-        if (splitProg > 0.15) {
-          var vpAlpha = seg(splitProg, 0.15, 0.55);
-          ctx.save();
-          ctx.globalAlpha = vpAlpha;
-
-          // Futures component point on V-branch
-          var vfX = mapVX(clamp(dxFut, -VPLOT.dxMax, VPLOT.dxMax));
-          var vfY = mapVY(Math.abs(dxFut));
-          var vfCol = dxFut <= 0 ? C.sell : C.buy;
-          ctx.strokeStyle = vfCol;
-          ctx.setLineDash([2.5, 2.5]);
-          ctx.lineWidth = 1.1;
-          ctx.beginPath(); ctx.moveTo(vfX, vZeroY); ctx.lineTo(vfX, vfY); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = vfCol;
-          ctx.beginPath(); ctx.arc(vfX, vfY, 4.3, 0, Math.PI * 2); ctx.fill();
-
-          // Put component point on V-branch
-          var vpX = mapVX(clamp(dxPut, -VPLOT.dxMax, VPLOT.dxMax));
-          var vpY = mapVY(Math.abs(dxPut));
-          var vpCol = dxPut >= 0 ? C.buy : C.sell;
-          ctx.strokeStyle = vpCol;
-          ctx.setLineDash([2.5, 2.5]);
-          ctx.lineWidth = 1.1;
-          ctx.beginPath(); ctx.moveTo(vpX, vZeroY); ctx.lineTo(vpX, vpY); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = vpCol;
-          ctx.beginPath(); ctx.arc(vpX, vpY, 4.3, 0, Math.PI * 2); ctx.fill();
-
-          // Wash-trade ghost dropping vertically onto V-boundary (eliminating +2δ waste)
-          if (showWash) {
-            var ghostY = mapVY(Math.abs(dxFut) + 2 * washDelta);
-            var startGhostY = mapVY(Math.abs(dxFut) + 0.16);
-            ctx.globalAlpha = pWashIn * lerp(1.0, 0.25, pCollapse);
-            ctx.strokeStyle = C.spot;
-            ctx.lineWidth = 1.6;
-            ctx.setLineDash([3, 2]);
-            ctx.beginPath();
-            ctx.moveTo(vfX, startGhostY);
-            ctx.lineTo(vfX, vfY);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            if (washDelta > 0.004) {
-              drawVectorArrow(ctx, vfX, ghostY, vfX, vfY - 5, C.spot, 1.8, 5.5);
-              ctx.fillStyle = C.spot;
-              ctx.beginPath(); ctx.arc(vfX, ghostY, 4.0, 0, Math.PI * 2); ctx.fill();
-              drawTag(ctx, '消对倒', vfX + 26, (ghostY + vfY) * 0.5 - 2, {
-                size: 9.5, color: C.spot, align: 'left', halo: true
+          // Golden calipers pinching off δ = 0.05 simultaneously from BOTH arrows!
+          if (pCalipersIn > 0.02 || userDelta !== null) {
+            var calAlpha = userDelta !== null ? 0.75 : pCalipersIn;
+            drawGoldenCalipers(ctx, xPrevPx, xTurnPx, yBuyTrack - 10, ySellTrack + 10, calAlpha);
+            if (d2 > 0.008) {
+              drawMathSafe(ctx, '$-\\delta$', xTurnPx + 32, (yBuyTrack + ySellTrack) * 0.5, {
+                size: 10.5, color: C.spot, align: 'left', weight: 'bold'
+              });
+            } else {
+              drawMathSafe(ctx, '$u^+=0$', xPrevPx + 14, yBuyTrack, {
+                size: 10.5, color: C.buy, align: 'left', weight: 'bold'
               });
             }
           }
+
+          if (userDelta === null && pPinchFlash > 0.01 && pPinchFlash < 0.99) {
+            safeImpactFlash(ctx, xPrevPx, (yBuyTrack + ySellTrack) * 0.5, 34, pPinchFlash, { color: '#22c55e', sparks: 8 });
+          }
+
+          // --- Right-Side Hydraulic Fee Piston (u^+ + u^- = 0.15 + 2δ) ---
+          var barX = 562;
+          var barW = 48;
+          var barBot = 338;
+          var barScale = 820; // 0.25 -> 205px tall, 0.15 -> 123px tall
+          var hBase = NET_SELL * barScale;
+          var hWaste = (2 * d2) * barScale;
+          var hOrigWaste = (2 * WASH_DELTA) * barScale;
+          var yBaseTop = barBot - hBase;
+          var yWasteTop = yBaseTop - hWaste;
+          var yOrigTop = yBaseTop - hOrigWaste;
+
+          // Piston header (well clear of || pause icon)
+          drawMathSafe(ctx, '$u^+ + u^- = ' + total2.toFixed(2) + '$', barX + barW * 0.5, 66, {
+            size: 12.5, color: d2 > 0.005 ? C.sell : C.buy, align: 'center', weight: 'bold'
+          });
+          drawTag(ctx, '总换手成本', barX + barW * 0.5, 86, {
+            size: 10.2, color: C.slate, align: 'center'
+          });
+
+          // Baseline
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(barX - 16, barBot); ctx.lineTo(barX + barW + 20, barBot); ctx.stroke();
+          drawMathSafe(ctx, '$0$', barX - 22, barBot, { size: 10, color: C.muted, align: 'right' });
+
+          // Ghost cap showing the saved 2δ = 0.10 waste after piston drops
+          if (d2 < WASH_DELTA - 0.004) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(239,83,80,0.45)';
+            ctx.setLineDash([4, 3]);
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(barX, yOrigTop, barW, hOrigWaste);
+            ctx.restore();
+          }
+
+          // Unavoidable net sell base block (0.15)
+          ctx.fillStyle = 'rgba(56,189,248,0.78)';
+          ctx.fillRect(barX, yBaseTop, barW, hBase);
+          ctx.strokeStyle = C.fut;
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(barX, yBaseTop, barW, hBase);
+          drawMathSafe(ctx, '$0.15$', barX - 10, yBaseTop, { size: 10.2, color: C.fut, align: 'right' });
+
+          // Collapsible crimson wash-trade waste block (2δ)
+          if (hWaste > 1.5) {
+            ctx.fillStyle = 'rgba(239,83,80,0.86)';
+            ctx.fillRect(barX, yWasteTop, barW, hWaste);
+            ctx.strokeStyle = C.sell;
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(barX, yWasteTop, barW, hWaste);
+          }
+
+          // Dynamic piston verdict tag on right of bar
+          if (d2 > 0.01) {
+            drawMathSafe(ctx, '$0.25$', barX - 10, yWasteTop, { size: 10.2, color: C.sell, align: 'right' });
+            drawTag(ctx, '多交 ' + (2 * d2).toFixed(2) + ' ✕', barX + barW + 8, (yWasteTop + yBaseTop) * 0.5, {
+              size: 10.2, color: C.sell, align: 'left', halo: true
+            });
+          } else {
+            drawTag(ctx, '立省 2αcδ ✓', barX + barW + 8, yBaseTop - 16, {
+              size: 10.5, color: C.buy, align: 'left', halo: true
+            });
+            drawVectorArrow(ctx, barX + barW * 0.5, yOrigTop + 8, barX + barW * 0.5, yBaseTop - 6, C.buy, 2.0, 6);
+          }
+
           ctx.restore();
         }
 
         // =====================================================================
-        // 6. RIGHT-BOTTOM OPEN AXES: (u^+, u^-) QUADRANT & u^+ · u^- = 0 LOCK
+        // ACT 3 (0.64..1.00): (u^+, u^-) 45° RAMP & DESCENDING PRESS-BEAM (PROP 2)
         // =====================================================================
-        var qx0 = QPLOT.ox;
-        var qy0 = QPLOT.oy;
-        var qxMax = mapQU(QPLOT.uMax);
-        var qyMax = mapQV(QPLOT.vMax);
-
-        // Subtle grid & faint -45 deg iso-cost level family inside (u^+, u^-) quadrant (visible from t = 0)
-        ctx.save();
-        ctx.strokeStyle = C.grid;
-        ctx.lineWidth = 1;
-        [0.2, 0.4].forEach(function (g) {
-          ctx.beginPath(); ctx.moveTo(mapQU(g), qy0); ctx.lineTo(mapQU(g), qyMax); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(qx0, mapQV(g)); ctx.lineTo(qxMax, mapQV(g)); ctx.stroke();
-        });
-        ctx.strokeStyle = 'rgba(245,158,11,0.12)';
-        ctx.setLineDash([3, 4]);
-        [0.15, 0.30, 0.45].forEach(function (rIso) {
-          var uEnd0 = Math.min(rIso, QPLOT.uMax);
-          var vStart0 = Math.min(rIso, QPLOT.vMax);
-          ctx.beginPath();
-          ctx.moveTo(mapQU(rIso - vStart0), mapQV(vStart0));
-          ctx.lineTo(mapQU(uEnd0), mapQV(rIso - uEnd0));
-          ctx.stroke();
-        });
-        ctx.restore();
-
-        // Open positive axes: green u^+ (horizontal), red u^- (vertical) — visible from t = 0
-        ctx.save();
-        ctx.strokeStyle = C.buy;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(qx0, qy0); ctx.lineTo(qxMax + 8, qy0); ctx.stroke();
-        drawArrowHead(ctx, qx0, qy0, qxMax + 8, qy0, 6, C.buy);
-
-        ctx.strokeStyle = C.sell;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.moveTo(qx0, qy0); ctx.lineTo(qx0, qyMax - 8); ctx.stroke();
-        drawArrowHead(ctx, qx0, qy0, qx0, qyMax - 8, 6, C.sell);
-
-        drawMathSafe(ctx, '$u^+$', qxMax + 14, qy0, { size: 11.5, color: C.buy, align: 'left', baseline: 'middle' });
-        drawMathSafe(ctx, '$u^-$', qx0 - 8, qyMax - 12, { size: 11.5, color: C.sell, align: 'right', baseline: 'middle' });
-        drawMathSafe(ctx, '$0$', qx0 - 9, qy0 + 11, { size: 9.5, color: C.muted, align: 'center' });
-        drawTag(ctx, '买', qxMax - 8, qy0 + 13, { size: 9.5, color: C.buy, align: 'right' });
-        drawTag(ctx, '卖', qx0 - 15, qyMax + 10, { size: 9.5, color: C.sell, align: 'right' });
-        ctx.restore();
-
-        // Live 45° iso-step rails (u^+ - u^- = Δx) & -45° iso-cost lines (u^+ + u^- = R)
-        var dLive = showWash ? washDelta : 0;
-        var futU = uFutPlus + dLive;
-        var futV = uFutMinus + dLive;
-        var putU = uPutPlus + dLive;
-        var putV = uPutMinus + dLive;
-
-        if (splitProg > 0.20) {
-          var qAlpha = seg(splitProg, 0.20, 0.55);
+        if (pAct3Alpha > 0.01) {
           ctx.save();
-          ctx.globalAlpha = qAlpha;
+          ctx.globalAlpha = pAct3Alpha;
 
-          // Active -45° iso-cost line u^+ + u^- = futU + futV (matches L1 diamond facet!)
-          var rCost = futU + futV;
-          if (rCost > 0.01) {
-            var uEnd = Math.min(rCost, QPLOT.uMax);
-            var vAtUEnd = rCost - uEnd;
-            var vStart = Math.min(rCost, QPLOT.vMax);
-            var uAtVStart = rCost - vStart;
-            ctx.strokeStyle = 'rgba(245,158,11,0.55)';
-            ctx.lineWidth = 1.4;
-            ctx.setLineDash([4, 3]);
+          var d3 = liveDeltaAct3;
+          var uLive = d3;                 // 0.05 -> 0.00
+          var vLive = NET_SELL + d3;      // 0.20 -> 0.15
+          var costLive = uLive + vLive;   // 0.25 -> 0.15
+
+          var qx0 = Q3.ox, qy0 = Q3.oy;
+          var qxMax = mapQU(Q3.uMax), qyMax = mapQV(Q3.vMax);
+
+          // Top equation (using standard arrow glyph)
+          drawMathSafe(ctx, '$u^+ - u^- = -0.15 \\quad\\Rightarrow\\quad \\min\\,(u^+ + u^-)$', 452, 26, {
+            size: 12.8, color: C.text, align: 'center', weight: 'bold'
+          });
+
+          // Subtle coordinate grid & faint -45° cost contour family
+          ctx.save();
+          ctx.strokeStyle = C.grid;
+          ctx.lineWidth = 1;
+          [0.10, 0.20, 0.30].forEach(function (g) {
+            ctx.beginPath(); ctx.moveTo(mapQU(g), qy0); ctx.lineTo(mapQU(g), qyMax); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(qx0, mapQV(g)); ctx.lineTo(qxMax, mapQV(g)); ctx.stroke();
+          });
+          ctx.strokeStyle = 'rgba(247,183,49,0.14)';
+          ctx.setLineDash([3, 4]);
+          [0.15, 0.20, 0.25, 0.30].forEach(function (rIso) {
             ctx.beginPath();
-            ctx.moveTo(mapQU(uAtVStart), mapQV(vStart));
-            ctx.lineTo(mapQU(uEnd), mapQV(vAtUEnd));
+            ctx.moveTo(mapQU(0), mapQV(rIso));
+            ctx.lineTo(mapQU(rIso), mapQV(0));
             ctx.stroke();
-            ctx.setLineDash([]);
+          });
+          ctx.restore();
+
+          // Solid non-negativity barrier walls along u^+ >= 0 (green) & u^- >= 0 (red)
+          ctx.save();
+          ctx.strokeStyle = C.buy;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(qx0, qy0); ctx.lineTo(qxMax + 14, qy0); ctx.stroke();
+          drawArrowHead(ctx, qx0, qy0, qxMax + 14, qy0, 7.5, C.buy);
+
+          ctx.strokeStyle = C.sell;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(qx0, qy0); ctx.lineTo(qx0, qyMax - 14); ctx.stroke();
+          drawArrowHead(ctx, qx0, qy0, qx0, qyMax - 14, 7.5, C.sell);
+
+          drawMathSafe(ctx, '$u^+$', qxMax + 24, qy0, { size: 12.5, color: C.buy, align: 'left' });
+          drawTag(ctx, '买 ≥ 0', qxMax + 10, qy0 + 18, { size: 10, color: C.buy, align: 'right' });
+          drawMathSafe(ctx, '$u^-$', qx0 - 10, qyMax - 16, { size: 12.5, color: C.sell, align: 'right' });
+          drawTag(ctx, '卖 ≥ 0', qx0 - 16, qyMax + 10, { size: 10, color: C.sell, align: 'right' });
+
+          drawMathSafe(ctx, '$0$', qx0 - 10, qy0 + 14, { size: 10, color: C.muted, align: 'center' });
+          drawMathSafe(ctx, '$0.05$', mapQU(0.05), qy0 + 15, { size: 9.8, color: C.muted, align: 'center' });
+          drawMathSafe(ctx, '$0.15$', mapQU(0.15), qy0 + 15, { size: 10, color: C.spot, align: 'center' });
+          drawMathSafe(ctx, '$0.25$', mapQU(0.25), qy0 + 15, { size: 9.8, color: C.muted, align: 'center' });
+          drawMathSafe(ctx, '$0.15$', qx0 - 10, mapQV(0.15), { size: 10.5, color: C.sell, align: 'right', weight: 'bold' });
+          drawMathSafe(ctx, '$0.25$', qx0 - 10, mapQV(0.25), { size: 9.8, color: C.muted, align: 'right' });
+          ctx.restore();
+
+          // Cyan 45° equal-net-change rail: u^+ - u^- = -0.15  <=>  u^- = u^+ + 0.15
+          var rx0 = mapQU(0), ry0 = mapQV(NET_SELL);
+          var rx1 = mapQU(0.14), ry1 = mapQV(NET_SELL + 0.14);
+          ctx.save();
+          ctx.strokeStyle = C.fut;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(rx0, ry0); ctx.lineTo(rx1, ry1); ctx.stroke();
+          drawMathSafe(ctx, '$u^+ - u^- = -0.15$', rx1 + 10, ry1 + 2, {
+            size: 10.8, color: C.fut, align: 'left'
+          });
+          ctx.restore();
+
+          // Descending -45° golden press-beam: u^+ + u^- = costLive
+          var bxA = mapQU(0), byA = mapQV(costLive);
+          var bxB = mapQU(costLive), byB = mapQV(0);
+          ctx.save();
+          // Beam glow backing on upper-right side
+          ctx.strokeStyle = 'rgba(247,183,49,0.22)';
+          ctx.lineWidth = 9.0;
+          ctx.beginPath(); ctx.moveTo(bxA, byA); ctx.lineTo(bxB, byB); ctx.stroke();
+
+          ctx.strokeStyle = C.spot;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(bxA, byA); ctx.lineTo(bxB, byB); ctx.stroke();
+
+          // Pressure arrows pushing beam down-left (minimizing u^+ + u^-)
+          var bMidX = lerp(bxA, bxB, 0.66);
+          var bMidY = lerp(byA, byB, 0.66);
+          drawVectorArrow(ctx, bMidX + 22, bMidY - 22, bMidX + 4, bMidY - 4, C.spot, 2.0, 6);
+          drawMathSafe(ctx, '$u^+ + u^- = ' + costLive.toFixed(2) + '$', bMidX + 26, bMidY - 26, {
+            size: 11, color: C.spot, align: 'left', weight: 'bold'
+          });
+          ctx.restore();
+
+          // Ghost start wash-trade marble at (0.05, 0.20)
+          var gxStart = mapQU(WASH_DELTA);
+          var gyStart = mapQV(NET_SELL + WASH_DELTA);
+          ctx.save();
+          ctx.globalAlpha = pAct3Alpha * lerp(0.92, 0.36, pSlide3);
+          ctx.fillStyle = C.sell;
+          ctx.beginPath(); ctx.arc(gxStart, gyStart, 4.4, 0, Math.PI * 2); ctx.fill();
+          drawMathSafe(ctx, '$(0.05,\\,0.20)$', gxStart + 10, gyStart - 10, {
+            size: 9.8, color: C.sell, align: 'left'
+          });
+          ctx.restore();
+
+          // Live sliding marble along 45° rail
+          var mx = mapQU(uLive);
+          var my = mapQV(vLive);
+          var isLocked = d3 <= 0.002;
+
+          if (d3 > 0.004) {
+            drawVectorArrow(ctx, mx, my, rx0 + 6, ry0 - 6, C.spot, 2.2, 6.5);
           }
 
-          // 45° rail for futures: u^+ - u^- = dxFut
-          var railLen = 0.14;
-          ctx.strokeStyle = 'rgba(239,83,80,0.45)';
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.moveTo(mapQU(uFutPlus), mapQV(uFutMinus));
-          ctx.lineTo(mapQU(uFutPlus + railLen), mapQV(uFutMinus + railLen));
-          ctx.stroke();
-
-          // 45° rail for puts: u^+ - u^- = dxPut
-          ctx.strokeStyle = 'rgba(34,197,94,0.45)';
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.moveTo(mapQU(uPutPlus), mapQV(uPutMinus));
-          ctx.lineTo(mapQU(uPutPlus + railLen), mapQV(uPutMinus + railLen));
-          ctx.stroke();
-
-          // Motion arrow showing wash-trade collapsing down-left onto axes
-          if (dLive > 0.005) {
-            drawVectorArrow(ctx, mapQU(futU), mapQV(futV), mapQU(uFutPlus), mapQV(uFutMinus), C.spot, 1.5, 5);
-            drawVectorArrow(ctx, mapQU(putU), mapQV(putV), mapQU(uPutPlus), mapQV(uPutMinus), C.spot, 1.5, 5);
-          }
-
-          // Futures point (slides onto red u^- axis)
-          ctx.fillStyle = dxFut <= 0 ? C.sell : C.buy;
+          ctx.save();
+          ctx.fillStyle = isLocked ? 'rgba(34,197,94,0.30)' : 'rgba(247,183,49,0.26)';
+          ctx.beginPath(); ctx.arc(mx, my, 11.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = isLocked ? C.buy : C.spot;
           ctx.strokeStyle = C.ivory;
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.arc(mapQU(futU), mapQV(futV), 4.6, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(mx, my, 5.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
 
-          // Put point (slides onto green u^+ axis)
-          ctx.fillStyle = dxPut >= 0 ? C.buy : C.sell;
-          ctx.beginPath();
-          ctx.arc(mapQU(putU), mapQV(putV), 4.6, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+          // Impact Flash when marble clanks into solid red u^- wall at (0, 0.15)
+          if (userDelta === null && pClankFlash > 0.01 && pClankFlash < 0.99) {
+            safeImpactFlash(ctx, rx0, ry0, 40, pClankFlash, { color: '#22c55e', sparks: 10 });
+          }
 
-          // Complementarity equation & micro-tag once collapsed onto axes
-          var lockAlpha = userTarget !== null ? 1.0 : seg(pCollapse, 0.55, 1.0);
+          // Final complementarity lock callout cleanly in open right area
+          var lockAlpha = userDelta !== null ? (isLocked ? 1.0 : 0.0) : seg(pSlide3, 0.72, 1.0);
           if (lockAlpha > 0.02) {
             ctx.save();
-            ctx.globalAlpha = qAlpha * lockAlpha;
-            drawMathSafe(ctx, '$u^+ \\cdot u^- = 0$', mapQU(0.32), mapQV(0.36), {
-              size: 11.5, color: C.spot, align: 'center'
+            ctx.globalAlpha = pAct3Alpha * lockAlpha;
+            drawMathSafe(ctx, '$(0,\\,0.15)$', rx0 - 12, ry0 - 18, {
+              size: 10.5, color: C.buy, align: 'right', weight: 'bold'
             });
-            drawTag(ctx, '无对倒', mapQU(0.32), mapQV(0.28), {
-              size: 10, color: C.text, align: 'center', halo: true
+            drawMathSafe(ctx, '$u^+ \\cdot u^- = 0$', 548, 224, {
+              size: 14, color: C.buy, align: 'center', weight: 'bold'
+            });
+            drawTag(ctx, '绝无对倒 ✓', 548, 250, {
+              size: 12, color: C.buy, align: 'center', halo: true
             });
             ctx.restore();
           }
@@ -1160,6 +1043,9 @@
           ctx.restore();
         }
 
+        if (shake && typeof shake.restore === 'function') {
+          shake.restore(ctx);
+        }
         cam.reset(ctx);
       }
     });

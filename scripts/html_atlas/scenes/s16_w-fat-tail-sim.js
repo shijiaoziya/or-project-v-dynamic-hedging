@@ -176,13 +176,13 @@
 
         // Subtitle narrative
         if (t < 2.3) {
-          st.setSubtitle('中间看似重合：正态钟形曲线与真实 $t_4$ 厚尾分布几乎贴在一起');
+          st.setSubtitle('中间看似重合：正态钟形曲线与标准 $t_4\\;(\\nu=4)$ 厚尾分布几乎贴在一起');
         } else if (t < 4.5) {
-          st.setSubtitle('切换对数刻度放大左尾：$-3\\sigma$ 极端下跌时，$t_4$ 尾概率已是正态的 $14.8\\times$');
+          st.setSubtitle('切换对数刻度放大左尾：$z = -3$ 极端下跌时，$t_4$ 尾概率已是正态的 $14.8\\times$');
         } else if (t < 7.8) {
-          st.setSubtitle('深入左尾 $-4\\sigma$ 至 $-5\\sigma$：黑天鹅风险被正态低估 $254.6\\times$ 与 $13,065\\times$');
+          st.setSubtitle('深入左尾 $z = -4$ 至 $-5$：黑天鹅风险被正态低估 $254.6\\times$ 与 $13,065\\times$');
         } else {
-          st.setSubtitle('$-5\\sigma$ 暴跌：正态认为 $348$ 万期一遇，真实市场 $t_4$ 每 $267$ 期就会出现');
+          st.setSubtitle('$z = -5$ 暴跌：正态认为 $348$ 万期一遇，真实市场 $t_4$ 每 $267$ 期就会出现');
         }
 
         // Animation phase timelines (normalized p in [0, 1], duration = 10.5s)
@@ -303,7 +303,7 @@
           ctx.restore();
         }
 
-        // X-axis sigma ticks
+        // X-axis pure z-value ticks (no σ unit since std(t_4) = √2)
         var xTicks = [-5, -4, -3, -2, 0, 2, 4];
         for (var xi = 0; xi < xTicks.length; xi++) {
           var xv = xTicks[xi];
@@ -315,7 +315,7 @@
           ctx.moveTo(xx, baseY);
           ctx.lineTo(xx, baseY + 4);
           ctx.stroke();
-          var xLbl = xv === 0 ? '0' : xv + '\\sigma';
+          var xLbl = String(xv);
           drawMathSafe(ctx, xLbl, xx, baseY + 17, {
             size: 11,
             color: xv <= -3 ? C.spot : '#cbd5e1',
@@ -400,19 +400,19 @@
         // 3. Top-Right Legend (far away from top-left Y-axis title and play button)
         var legRight = W - padR - 4;
         var legY = padT - 14;
-        drawPill(ctx, legRight - 168, legY - 12, 168, 24, 'rgba(15,23,42,0.78)', 'rgba(148,163,184,0.20)', 6);
+        drawPill(ctx, legRight - 184, legY - 12, 184, 24, 'rgba(15,23,42,0.78)', 'rgba(148,163,184,0.20)', 6);
         ctx.save();
         ctx.fillStyle = C.hedged;
-        ctx.fillRect(legRight - 158, legY - 1, 12, 2.2);
-        drawMathSafe(ctx, '\\text{正态分布}', legRight - 142, legY, {
+        ctx.fillRect(legRight - 174, legY - 1, 12, 2.2);
+        drawMathSafe(ctx, '\\text{正态分布}', legRight - 158, legY, {
           size: 11,
           color: C.hedged,
           align: 'left',
           baseline: 'middle'
         });
         ctx.fillStyle = C.spot;
-        ctx.fillRect(legRight - 78, legY - 1.2, 12, 2.6);
-        drawMathSafe(ctx, 't_4\\text{ 厚尾}', legRight - 62, legY, {
+        ctx.fillRect(legRight - 94, legY - 1.2, 12, 2.6);
+        drawMathSafe(ctx, 't_4\\;(\\nu=4)', legRight - 78, legY, {
           size: 11,
           color: C.spot,
           align: 'left',
@@ -517,13 +517,13 @@
             ctx.restore();
           }
 
-          // Compact live odometer pill cleanly right of -5σ in open gap above 13,065×
-          drawMathPill(ctx, '\\text{模拟 } ' + simPeriods.toLocaleString('en-US') + '\\text{ 期}', x5 + 10, yt5 + 18, {
+          // Compact live odometer pill cleanly at top-center (far clear of t4 dot & legend)
+          drawMathPill(ctx, '\\text{模拟 } ' + simPeriods.toLocaleString('en-US') + '\\text{ 期}', padL + pw * 0.5, padT - 14, {
             size: 10.5,
             color: C.text,
             weight: 'bold',
-            align: 'left',
-            padX: 7,
+            align: 'center',
+            padX: 8,
             padY: 3,
             pillFill: 'rgba(11,15,25,0.90)',
             pillStroke: 'rgba(148,163,184,0.28)'
