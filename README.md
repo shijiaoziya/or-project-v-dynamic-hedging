@@ -2,13 +2,13 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-面向**保险机构与耐心资本长期锁仓高股息红利 ETF（`510880`）**场景的跨品种衍生品动态对冲系统：结合 **Chronos-2 LoRA 联合波动率预测**、**同日成对滤波历史模拟（FHS）**、**两期前瞻 Wasserstein 分布鲁棒优化（DRO-CVaR SOCP）** 与 **非对称四阈值施密特触发器滞回执行**，在严守现货锁仓、第二象限纯防守与 `30%` 保证金约束的前提下，实现 2018–2026 年 `8.2` 年（`1,995` 个交易日）全周期与 `538` 日严格样本外（OOS）稳健风控与净值增强。
+面向**保险机构与耐心资本长期配置高股息股票资产**（本研究以 `1` 亿元上证红利 ETF `510880` 模拟锁仓底仓）场景的跨品种衍生品动态对冲系统：结合 **Chronos-2 LoRA 联合波动率预测**、**同日成对滤波历史模拟（FHS）**、**两期前瞻 Wasserstein 分布鲁棒优化（DRO-CVaR SOCP）** 与 **非对称四阈值施密特触发器滞回执行**，在严守现货锁仓、第二象限纯防守与 `30%` 保证金约束的前提下，实现 2018–2026 年 `8.2` 年（`1,995` 个交易日）全周期与 `538` 日严格样本外（OOS）稳健风控与净值增强。
 
 ---
 
 ## 一、交互式讲义与汇报系统使用指南（`docs/study_guide.html`）
 
-本项目提供完全离线、零外部网络依赖的单文件交互式动画讲义 [`docs/study_guide.html`](docs/study_guide.html)（以及配套 AI 配音 [`docs/audio/`](docs/audio/)），在浏览器直接打开本地文件或访问 GitHub Pages 即可使用：
+本项目提供完全离线、零外部网络依赖的单文件交互式动画讲义 [`docs/study_guide.html`](docs/study_guide.html)（以及配套 AI 配音 [`docs/audio/`](docs/audio/)），在浏览器直接打开本地文件或访问 [GitHub Pages 在线直达](https://shijiaoziya.github.io/or-project-v-dynamic-hedging/) 即可使用：
 
 1. **📖 学习模式（默认进入）**
    - 完整收录 **63 幕** 3Blue1Brown 风格高帧率 Canvas 交互动画与讲义正文，支持左侧章节目录跳转、点击动画区“上一动 / 下一动”逐句对照详细讲解，以及右侧 **目标函数（`O1–O7`）与约束条件（`C1–C12`）** 滚动同步定位。
@@ -44,15 +44,15 @@ project-v-hedging/
 │   ├── raw/                # 原始日频行情、期货、期权及无风险利率 (.parquet)
 │   └── processed/          # 对齐回测面板、9折滚动特征及 m7_chronos2_folds 预测缓存 (.npz) 与 LoRA 适配器
 ├── docs/
+│   ├── index.html          # GitHub Pages 根入口自动跳转页
 │   ├── study_guide.html    # 离线双模式交互讲义（学习模式 63 幕 + 汇报模式 17 幕）
 │   ├── study_guide.md      # 完整讲义 Markdown 原稿
 │   ├── final_report.md     # 完整实证研究报告
-│   ├── real_data_bundle.json # 动画真值数据包
-│   └── audio/              # 汇报模式 24 段配音 MP3 与 manifest.json
+│   └── audio/              # 汇报模式 25 段配音 MP3 与 manifest.json
 ├── outputs/
 │   ├── tables/             # 全量实证、消融、有效前沿与 Gate 5 统计检验结果 (.csv)
 │   └── figures/            # 技术报告与讲义配图
-├── scripts/                # 回测主程序、HTML 构建器、配音合成与讲稿导出脚本
+├── scripts/                # 回测主程序、HTML 构建器（含 scripts/html_atlas/real_data_bundle.json 真值数据包）、配音合成与讲稿导出脚本
 ├── src/hedging/            # 核心源码（data / forecasting / scenarios / optimization / backtest）
 └── tests/                  # 单元测试与数学不变量测试（63 项 pytest）
 ```
@@ -80,4 +80,4 @@ E:\Python\python.exe scripts/export_presentation_script.py
 ## 五、开源协议与声学资源署名
 
 - 本项目代码、技术文档与实验数据采用 **[MIT License](LICENSE)** 开源。
-- 汇报模式内置中文少女配音（`docs/audio/*.mp3`）采用社区开源音色模型 **大肥鱼（`da_fei_yu`）**（基于 `YinZilu/da-fei-yu-girl-voice-zh` 与 `sirmn6/da-fei-yu-gpt-sovits` 在本地通过 `High-Logic/Genie-TTS` ONNX 引擎合成），遵循 **`CC BY-NC 4.0`** 协议，仅限非商业学术研究与课程展示使用。
+- 汇报模式内置中文女声配音（`docs/audio/pres_01_b1.mp3` 至 `pres_17_b3.mp3`，共 25 段，总演练时长 `532.28s`）采用 **Microsoft Edge Neural TTS（`zh-CN-XiaoyiNeural`，晓伊）** 在本地合成，已完成希腊字母与多音字读音校验，仅限学术研究与课程汇报展示使用。
