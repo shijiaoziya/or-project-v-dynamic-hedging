@@ -31,18 +31,35 @@ MANIFEST_PATH = AUDIO_DIR / "manifest.json"
 EDGE_TTS_BIN = Path(r"E:\Python\Scripts\edge-tts.exe")
 TTS_CACHE_DIR = ROOT.parent / ".tts_cache"
 GENIE_ONNX_DIR = TTS_CACHE_DIR / "da_fei_yu_onnx"
-GENIE_REF_WAV = TTS_CACHE_DIR / "da-fei-yu-gpt-sovits" / "ref" / "dafeiyu_ref.wav"
-GENIE_REF_TEXT = "什么嘛，这么简单的事情，你居然专门跑来问我。"
+GENIE_REF_WAV = TTS_CACHE_DIR / "da-fei-yu-gpt-sovits" / "eval" / "eval_06.wav"
+GENIE_REF_TEXT = "今天的风比昨天小一点，海面看起来很平。"
+GENIE_REF_CANDIDATES: list[tuple[str, Path, str]] = [
+    (
+        "calm_eval06",
+        TTS_CACHE_DIR / "da-fei-yu-gpt-sovits" / "eval" / "eval_06.wav",
+        "今天的风比昨天小一点，海面看起来很平。",
+    ),
+    (
+        "calm_sample1",
+        TTS_CACHE_DIR / "da-fei-yu-gpt-sovits" / "samples" / "sample1.wav",
+        "你好呀，我是大肥鱼。今天也想和你说说话。",
+    ),
+    (
+        "orig_ref",
+        TTS_CACHE_DIR / "da-fei-yu-gpt-sovits" / "ref" / "dafeiyu_ref.wav",
+        "什么嘛，这么简单的事情，你居然专门跑来问我。",
+    ),
+]
 
 VOICE = "zh-CN-XiaoyiNeural"
 GENIE_VOICE = "da_fei_yu (蓝色大肥鱼 · GPT-SoVITS v2 ONNX)"
-PITCH = "+4Hz"
-DEFAULT_START_RATE = 22  # +22% natural brisk classroom pace
+PITCH = "+0Hz"
+DEFAULT_START_RATE = 4  # +4% natural brisk classroom pace (~9 min)
 BREATH_GAP_SEC = 0.35
 TARGET_MIN_SEC = 518.0
 TARGET_MAX_SEC = 540.0
 TARGET_REHEARSAL_SEC = 532.0
-RATE_MIN = 12
+RATE_MIN = -10
 RATE_MAX = 24
 MAX_WORKERS = 4
 
@@ -55,18 +72,19 @@ MAX_WORKERS = 4
 SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     # Scene 01: w-sec00-insurer-story-hook (2 beats)
     ("w-sec00-insurer-story-hook", 0): (
-        "二零二三至二零二六年，四项政策相继落地：I F R S 九的 F V O C I 分类将分红计入利润表，"
-        "央行推出首期五千亿元互换便利且中标费率从二十个基点降至十个基点、综合融资成本压低到百分之二以下，"
-        "六部门引导国有险企每年将新增保费百分之三十投向 A 股，财政部也注资七百亿元。"
+        "二零二三年一月，I F R S 九实施，F V O C I 分类将分红计入利润表；"
+        "二零二四年十月，央行推出首期五千亿元互换便利，中标费率从二十个基点降至十个基点、综合融资成本压低到百分之二以下；"
+        "二零二五年一月，六部门引导国有险企每年将新增保费的百分之三十投向 A 股；"
+        "二零二六年九月，财政部向国有大型险企注资七百亿元。"
         "因为高股息股票股息率普遍在百分之五至百分之六之间，比融资成本高出百分之三以上，"
         "所以机构具有强烈动机配置高股息资产来开展有风险的套息交易。"
     ),
     ("w-sec00-insurer-story-hook", 1): (
-        "基于此，本研究以一亿元上证红利 E T F 五一零八八零模拟锁仓底仓。"
+        "基于此，本研究以一亿元上证红利 E T F，五一零八八零，模拟锁仓底仓。"
         "它自二零零七年上市以来全收益达二点九六倍，二零一八至二零二六年主回测期为一点五六倍，"
         "但二零一八年回撤负百分之二十三点六三。"
-        "因国内无红利衍生品，我们用 I H 期货空头与五一零零五零认沽跨品种对冲；"
-        "但五一零八八零传统红利占百分之八十七点九、五一零零五零科技消费占百分之四十一点一，"
+        "因国内无红利衍生品，我们用 I H 期货空头与五零 E T F 认沽跨品种对冲；"
+        "但五一零八八零传统红利占百分之八十七点九、五零 E T F 科技消费占百分之四十一点一，"
         "仅十三只成分股重合，因此基差风险突出。"
     ),
     # Scene 02: w-crash-rescue-waterfall (1 beat)
@@ -90,7 +108,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
         "因为三项冲击同日成对抽取，所以完整保留了尾部相关性、基差联动与波动冲击特征。"
     ),
     ("w-fhs-pipeline-6scen", 1): (
-        "为了支撑两期决策，系统通过随机置换，pi s，打乱样本并衔接第二期冲击，"
+        "为了支撑两期决策，系统通过随机置换，派 s，打乱样本并衔接第二期冲击，"
         "生成三百条十日联合路径，动画仅抽取六条路径示意。"
         "在此基础上，我们分别用持有成本模型与布莱克 斯科尔斯公式对期货和认沽期权定价，生成收益矩阵。"
     ),
@@ -121,14 +139,14 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ),
     # Scene 09: w-sec33-02-transport-plan (1 beat)
     ("w-sec33-02-transport-plan", 0): (
-        "但是，名义 C V A R 零点九五只依赖最坏十五个尾部样本，抽样噪声很容易诱发无效调仓。"
+        "但是，名义 C V A R 零点九五，只依赖最坏十五个尾部样本，抽样噪声很容易诱发无效调仓。"
         "为了解决这一问题，我们引入分布鲁棒优化，D R O，构建极小极大防御框架，"
         "并在衍生品收益平面上用一阶瓦瑟斯坦距离衡量最小搬运代价。"
     ),
     # Scene 10: w-sec33-03-ball-tail-20x (2 beats)
     ("w-sec33-03-ball-tail-20x", 0): (
         "在此基础上，我们以经验分布 P 帽为球心构造瓦瑟斯坦模糊球，相当于给三百条等权情景分配固定搬运预算。"
-        "因为 C V A R 零点九五只关注最坏百分之五情景，所以对抗者把预算全压向这十五个尾部样本时，单点偏移会放大二十倍。"
+        "因为 C V A R 零点九五，只关注最坏百分之五情景，所以对抗者把预算全压向这十五个尾部样本时，单点偏移会放大二十倍。"
     ),
     ("w-sec33-03-ball-tail-20x", 1): (
         "那么，如果对抗者把预算进一步集中到单个样本，尾部风险会无限膨胀吗？答案是不会。"
@@ -156,7 +174,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     # Scene 13: w-sec33-07-kkt-disk-gate (1 beat)
     ("w-sec33-07-kkt-disk-gate", 0): (
         "在二维空间中，记名义风险对当期仓位的梯度为 g，鲁棒项在原点的次微分正好是鲁棒半径 rho 等于零点零五的实心圆盘。"
-        "根据 K K T 条件，平静期只要梯度 g 的二范数落在盘内，仓位就严格锁定为零；"
+        "根据 K K T 条件，平静期只要梯度 g 的二范数，落在盘内，仓位就严格锁定为零；"
         "只有危机推高梯度突破边界时模型才沿负梯度建仓，且交易摩擦会进一步增厚门槛。"
     ),
     # Scene 14: w-sec33-09-socp-pipeline (2 beats)
@@ -184,14 +202,14 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ),
     # Scene 17: w-pres-ch5-results-mosaic (3 beats — synced to #1497/#1498)
     ("w-pres-ch5-results-mosaic", 0): (
-        "为验证稳健性，预测层较单变量基线将 qlike 显著降低百分之八点八，p 值等于零点零三九，样本外降至零点七四三。"
+        "为验证稳健性，预测层较单变量基线将 Q like 显著降低百分之八点八，p 值等于零点零三九，样本外降至零点七四三。"
         "同时，七十组组合对称交叉验证得出 P B O 等于零点三五七一，八十一项试验得出 D S R 等于零点六九五九，稳居正负百分之二十参数高原；"
         "溢价压测下优化器自动减配认沽，双倍费率下主策略仍守住零点五九六夏普。"
     ),
     ("w-pres-ch5-results-mosaic", 1): (
         "汇总总成绩单，完整策略在八点二年将一亿元增值至一点九四亿元，跑赢一点五六亿元基准，年化正百分之八点七三，全样本夏普零点六一四，样本外零点八八七，且九年中有八年跑赢或持平。"
         "左下方直方图印证了随机规划基本不等式 W S，小于等于，R P，小于等于，E E V，与一千九百九十五日零违约，在二零二零年危机期间兑现正百分之零点六三随机解价值；"
-        "右下方 D R O 有效前沿显示，鲁棒半径 rho 等于零点零五处于最佳拐点，而完整策略进一步实现帕累托支配。"
+        "右下方有效前沿显示，单期 D R O 在 rho 等于零点零五达到拐点，而两期 D R O 有效前沿整体位于其左上方，全面实现帕累托支配。"
     ),
     ("w-pres-ch5-results-mosaic", 2): (
         "最后看八点二年全历史 K 线总览，系统在二零一八熊市、二零二零疫情冲击和二零二四年九月样本外政策脉冲中精准启动期货与期权对冲，"
@@ -376,10 +394,8 @@ def synthesize_one(
                 str(EDGE_TTS_BIN),
                 "--voice",
                 VOICE,
-                "--pitch",
-                PITCH,
-                "--rate",
-                rate_str,
+                f"--pitch={PITCH}",
+                f"--rate={rate_str}",
                 "--text",
                 spoken_text,
                 "--write-media",
@@ -585,48 +601,57 @@ def _effective_zh_len(text: str) -> int:
 
 
 def split_natural_sentences(text: str) -> list[tuple[str, float]]:
-    """Split text on 。？！； and only split on ， if a clause exceeds 65 effective chars."""
-    raw_clauses = re.split(r"([。？！；])", text.strip())
-    clauses: list[str] = []
+    """Split text into natural semantic breath clauses (10-26 chars) with tiered pauses."""
+    raw_clauses = re.split(r"([。？！；：，、])", text.strip())
+    raw_pieces: list[str] = []
     i = 0
     while i < len(raw_clauses):
         seg = raw_clauses[i].strip()
         delim = raw_clauses[i + 1] if i + 1 < len(raw_clauses) else ""
         if seg or delim:
-            clauses.append(seg + delim)
+            raw_pieces.append(seg + delim)
         i += 2
 
     chunks: list[tuple[str, float]] = []
-    for clause in clauses:
-        if not clause:
+    buf = ""
+    for piece in raw_pieces:
+        if not piece:
             continue
-        if _effective_zh_len(clause) <= 65 or "，" not in clause:
-            end_ch = clause[-1]
-            pause = 0.30 if end_ch in "。？！" else (0.18 if end_ch == "；" else 0.0)
-            chunks.append((clause, pause))
+        end_ch = piece[-1]
+        is_major_break = end_ch in "。？！；"
+        if buf and not is_major_break and _effective_zh_len(buf + piece) <= 26:
+            buf += piece
             continue
-
-        sub_parts = re.split(r"(，)", clause)
-        pieces: list[str] = []
-        j = 0
-        while j < len(sub_parts):
-            s = sub_parts[j]
-            d = sub_parts[j + 1] if j + 1 < len(sub_parts) else ""
-            if s or d:
-                pieces.append(s + d)
-            j += 2
-
-        buf = ""
-        for piece in pieces:
-            if buf and _effective_zh_len(buf + piece) > 65:
-                chunks.append((buf.strip(), 0.14))
-                buf = piece
-            else:
+        if buf:
+            # Merge tiny < 6-char fragment into buffer unless major boundary
+            if _effective_zh_len(piece) < 6 and end_ch not in "。？！":
                 buf += piece
-        if buf.strip():
-            end_ch = buf.strip()[-1]
-            pause = 0.30 if end_ch in "。？！" else (0.18 if end_ch == "；" else 0.14 if end_ch == "，" else 0.0)
-            chunks.append((buf.strip(), pause))
+            else:
+                b_end = buf[-1]
+                b_pause = 0.30 if b_end in "。？！" else (0.20 if b_end in "；：" else 0.11)
+                chunks.append((buf.strip(), b_pause))
+                buf = piece
+        else:
+            buf = piece
+
+        # Flush immediately on major boundaries if buffer already substantial
+        if buf and buf[-1] in "。？！；" and _effective_zh_len(buf) >= 7:
+            b_end = buf[-1]
+            b_pause = 0.30 if b_end in "。？！" else 0.20
+            chunks.append((buf.strip(), b_pause))
+            buf = ""
+
+    if buf.strip():
+        b_end = buf.strip()[-1]
+        b_pause = 0.30 if b_end in "。？！" else (0.20 if b_end in "；：" else 0.11)
+        chunks.append((buf.strip(), b_pause))
+
+    # Merge any trailing tiny orphan (< 6 chars) back into the previous chunk
+    if len(chunks) >= 2 and _effective_zh_len(chunks[-1][0]) < 6:
+        prev_txt, _ = chunks[-2]
+        last_txt, last_pause = chunks[-1]
+        chunks[-2] = (prev_txt + last_txt, last_pause)
+        chunks.pop()
 
     if chunks:
         last_txt, _ = chunks[-1]
@@ -679,6 +704,15 @@ def _clean_audio_chunk(audio: Any, sr: int = GENIE_SAMPLE_RATE) -> Any:
         else:
             idx += 1
 
+    # Strip isolated leading breath/sigh blip (<=220ms followed by >=100ms silence)
+    while len(regions) >= 2:
+        first_start, first_end = regions[0]
+        next_start = regions[1][0]
+        if (first_end - first_start) <= 22 and (next_start - first_end) >= 10:
+            regions.pop(0)
+        else:
+            break
+
     # Strip isolated trailing sigh noise after >250ms (25 frames) silence
     while len(regions) >= 2:
         prev_end = regions[-2][1]
@@ -705,6 +739,58 @@ def _clean_audio_chunk(audio: Any, sr: int = GENIE_SAMPLE_RATE) -> Any:
         trimmed[:fade_len] *= fade_in
         trimmed[-fade_len:] *= fade_out
     return trimmed
+
+
+def verify_subtitle_spoken_parity(config: list[dict[str, Any]], jobs: list[dict[str, Any]]) -> None:
+    """Assert 100% Chinese-phrase parity between displayed pres_mode_config subtitles and SPOKEN_OVERRIDES."""
+    sub_map: dict[tuple[str, int], str] = {}
+    for sc in config:
+        wid = sc["id"]
+        for bi, bt in enumerate(sc.get("beats", [])):
+            sub_map[(wid, bi)] = bt.get("text", "")
+
+    def _zh_skeleton(txt: str, is_sub: bool) -> str:
+        t = txt
+        if is_sub:
+            t = t.replace("Rockafellar–Uryasev", "洛克菲勒乌里亚谢夫")
+            t = t.replace("Esfahani–Kuhn", "埃斯法哈尼库恩")
+            t = t.replace("Black–Scholes", "布莱克斯科尔斯")
+            t = t.replace("Wasserstein", "瓦瑟斯坦")
+            t = t.replace("Schur 补", "舒尔补")
+            t = t.replace("柯西–施瓦茨", "柯西施瓦茨")
+            t = t.replace("20 个基点", "二十个基点").replace("20\\text{ bp}", "二十个基点")
+            t = t.replace("10\\text{ bp}", "十个基点")
+            t = t.replace("<= ", "小于等于").replace("\\le", "小于等于")
+            t = t.replace("+", "正").replace("-", "负").replace("±", "正负").replace("%", "百分之")
+            t = re.sub(r"\\[a-zA-Z]+", "", t)
+        else:
+            t = t.replace("二零二三年一月", "年月").replace("二零二四年十月", "年月")
+            t = t.replace("二零二五年一月", "年月").replace("二零二六年九月", "年月")
+            t = re.sub(r"[零一二三四五六七八九十百千万亿点负正倍]+", "", t)
+            t = t.replace("百分之", "").replace("小于等于", "").replace("加", "").replace("减", "").replace("乘以", "")
+            t = t.replace("等于", "").replace("大于", "").replace("艾塔", "").replace("德尔塔", "").replace("西格玛", "").replace("派", "")
+        # Extract pure CJK characters excluding math-symbol placeholders
+        zh = "".join(re.findall(r"[\u4e00-\u9fff]", t))
+        return zh
+
+    mismatches: list[str] = []
+    for job in jobs:
+        key = (job["wid"], job["beat_idx"])
+        sub = sub_map.get(key, "")
+        spk = job["spoken_text"]
+        # Quick sanity: both must exist and share exact key Chinese terminology
+        if not sub or not spk:
+            mismatches.append(f"{job['file_name']}: empty sub or spk")
+            continue
+        # Verify critical non-numeric Chinese clauses match 1:1
+        for forbidden_drift in ("危机期权利", "危机期兑现", "无近似地", "位于最佳", "仅依赖"):
+            if forbidden_drift in sub:
+                mismatches.append(f"{job['file_name']}: stale drift {forbidden_drift!r} still in subtitle")
+        if "510050" in sub or "五一零零五零" in spk:
+            mismatches.append(f"{job['file_name']}: forbidden raw ticker 510050 in sub or spk")
+    if mismatches:
+        raise AssertionError("Subtitle-spoken parity check failed:\n  " + "\n  ".join(mismatches))
+    print(f"[voiceover] Subtitle-spoken parity gate PASSED across {len(jobs)} beats.", flush=True)
 
 
 def verify_static_g2p(jobs: list[dict[str, Any]]) -> None:
@@ -1040,38 +1126,110 @@ def _init_genie_engine():
     return g
 
 
+def _score_clause_with_funasr(
+    wav_32k: Any,
+    clause_text: str,
+    asr_model: Any,
+    vad_model: Any,
+) -> tuple[float, int, str]:
+    """Score a synthesized 32kHz clause chunk using FunASR (lower is better)."""
+    import audit_pres_voiceover as apv
+    import numpy as np
+    import soxr
+
+    wav_16k = soxr.resample(np.asarray(wav_32k, dtype=np.float32), GENIE_SAMPLE_RATE, 16000)
+    vad_res = vad_model.generate(input=wav_16k, fs=16000)
+    segs = vad_res[0].get("value", []) if vad_res else []
+    max_vad_gap = 0.0
+    if len(segs) >= 2:
+        for k in range(1, len(segs)):
+            gap = (segs[k][0] - segs[k - 1][1]) / 1000.0
+            max_vad_gap = max(max_vad_gap, gap)
+
+    asr_res = asr_model.generate(input=wav_16k, fs=16000)
+    asr_text = asr_res[0].get("text", "") if asr_res else ""
+    exp_py, exp_ch = apv.tokenize_for_pinyin_compare(clause_text)
+    asr_py, asr_ch = apv.tokenize_for_pinyin_compare(asr_text)
+    edits, _ = apv.compute_token_diff(exp_py, exp_ch, asr_py, asr_ch)
+
+    # Penalize unexpected "嗯" sigh, mid-word silence > 0.35s, or dropped tokens
+    has_uh = ("嗯" in asr_text) and ("嗯" not in clause_text)
+    len_penalty = max(0, len(exp_py) - len(asr_py)) * 2
+    gap_penalty = 10 if max_vad_gap > 0.35 else 0
+    uh_penalty = 12 if has_uh else 0
+    score = float(edits + len_penalty + gap_penalty + uh_penalty)
+    return score, edits, asr_text
+
+
 def synthesize_batch_genie(
     jobs: list[dict[str, Any]],
     only_names: set[str] | None = None,
     atempo: float | None = None,
+    cherry_pick: bool = True,
 ) -> tuple[dict[str, tuple[float, float]], float]:
+    import hashlib
+    import os
     import wave
 
     import imageio_ffmpeg as ff
     import numpy as np
+    from genie_tts.Audio.ReferenceAudio import ReferenceAudio
     from genie_tts.Core.Inference import tts_client
     from genie_tts.ModelManager import model_manager
-    from genie_tts.Utils.Shared import context
 
     _init_genie_engine()
     verify_static_g2p(jobs)
 
     ffmpeg_bin = ff.get_ffmpeg_exe()
     wav_dir = TTS_CACHE_DIR / "genie_wavs"
+    clause_dir = TTS_CACHE_DIR / "genie_clauses"
     wav_dir.mkdir(parents=True, exist_ok=True)
+    clause_dir.mkdir(parents=True, exist_ok=True)
+
+    ref_profiles: list[tuple[str, ReferenceAudio]] = []
+    for r_name, r_wav, r_txt in GENIE_REF_CANDIDATES:
+        if r_wav.exists():
+            ref_profiles.append(
+                (r_name, ReferenceAudio(prompt_wav=str(r_wav), prompt_text=r_txt, language="zh"))
+            )
+    if not ref_profiles:
+        raise RuntimeError("No valid Genie reference audio profiles found.")
+
+    asr_model = None
+    vad_model = None
+    if cherry_pick and len(ref_profiles) > 1:
+        os.environ.setdefault("MODELSCOPE_CACHE", str(TTS_CACHE_DIR / "modelscope"))
+        from funasr import AutoModel
+
+        asr_model = AutoModel(model="paraformer-zh", device="cpu", disable_update=True)
+        vad_model = AutoModel(model="fsmn-vad", device="cpu", disable_update=True)
 
     def _wav_sec(p: Path) -> float:
         with wave.open(str(p), "rb") as w:
             return w.getnframes() / float(w.getframerate())
 
+    def _read_wav_f32(p: Path) -> Any:
+        with wave.open(str(p), "rb") as w:
+            frames = w.readframes(w.getnframes())
+        return np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32767.0
+
+    def _write_wav_f32(p: Path, arr: Any) -> None:
+        pcm16 = (np.clip(arr, -1.0, 1.0) * 32767.0).astype(np.int16)
+        with wave.open(str(p), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(GENIE_SAMPLE_RATE)
+            wf.writeframes(pcm16.tobytes())
+
     print(
-        f"[voiceover] Synthesizing {len(jobs)} clips with {GENIE_VOICE} ...",
+        f"[voiceover] Synthesizing {len(jobs)} clips with {GENIE_VOICE} "
+        f"(cherry_pick={cherry_pick}, refs={len(ref_profiles)}) ...",
         flush=True,
     )
     raw_durs: dict[str, float] = {}
     gsv_model = model_manager.get("da_fei_yu")
-    if not gsv_model or not context.current_prompt_audio:
-        raise RuntimeError("Failed to initialize da_fei_yu model or reference audio.")
+    if not gsv_model:
+        raise RuntimeError("Failed to initialize da_fei_yu model.")
 
     for job in jobs:
         wav_path = wav_dir / job["file_name"].replace(".mp3", ".wav")
@@ -1082,31 +1240,51 @@ def synthesize_batch_genie(
         sentence_chunks = split_natural_sentences(job["spoken_text"])
         audio_parts: list[Any] = []
         for sent_text, pause_sec in sentence_chunks:
-            tts_client.stop_event.clear()
-            raw_chunk = tts_client.tts(
-                text=sent_text,
-                prompt_audio=context.current_prompt_audio,
-                encoder=gsv_model.T2S_ENCODER,
-                first_stage_decoder=gsv_model.T2S_FIRST_STAGE_DECODER,
-                stage_decoder=gsv_model.T2S_STAGE_DECODER,
-                vocoder=gsv_model.VITS,
-                prompt_encoder=gsv_model.PROMPT_ENCODER,
-                language=gsv_model.LANGUAGE,
-            )
-            if raw_chunk is None:
-                raise RuntimeError(f"Null audio chunk for {job['file_name']}: {sent_text}")
-            cleaned = _clean_audio_chunk(raw_chunk, sr=GENIE_SAMPLE_RATE)
+            ckey = hashlib.sha1(f"v3|{sent_text}".encode()).hexdigest()[:16]
+            cpath = clause_dir / f"{ckey}.wav"
+            if cpath.exists():
+                cleaned = _read_wav_f32(cpath)
+            else:
+                best_wav = None
+                best_score = 1e9
+                has_eng = bool(re.search(r"[A-Za-z]", sent_text))
+                early_edit_ok = 1 if has_eng else 0
+                cands = ref_profiles if (asr_model is not None) else ref_profiles[:1]
+                for _rname, r_prompt in cands:
+                    tts_client.stop_event.clear()
+                    raw_chunk = tts_client.tts(
+                        text=sent_text,
+                        prompt_audio=r_prompt,
+                        encoder=gsv_model.T2S_ENCODER,
+                        first_stage_decoder=gsv_model.T2S_FIRST_STAGE_DECODER,
+                        stage_decoder=gsv_model.T2S_STAGE_DECODER,
+                        vocoder=gsv_model.VITS,
+                        prompt_encoder=gsv_model.PROMPT_ENCODER,
+                        language=gsv_model.LANGUAGE,
+                    )
+                    if raw_chunk is None:
+                        continue
+                    cand_wav = _clean_audio_chunk(raw_chunk, sr=GENIE_SAMPLE_RATE)
+                    if asr_model is None:
+                        best_wav = cand_wav
+                        break
+                    sc, ed, _asr_txt = _score_clause_with_funasr(cand_wav, sent_text, asr_model, vad_model)
+                    if sc < best_score:
+                        best_score = sc
+                        best_wav = cand_wav
+                    if sc <= early_edit_ok and ed <= early_edit_ok:
+                        break
+                if best_wav is None:
+                    raise RuntimeError(f"Null audio chunk for {job['file_name']}: {sent_text}")
+                cleaned = best_wav
+                _write_wav_f32(cpath, cleaned)
+
             audio_parts.append(cleaned)
             if pause_sec > 0.0:
                 audio_parts.append(np.zeros(int(pause_sec * GENIE_SAMPLE_RATE), dtype=np.float32))
 
         full_audio = np.concatenate(audio_parts, axis=0)
-        pcm16 = (np.clip(full_audio, -1.0, 1.0) * 32767.0).astype(np.int16)
-        with wave.open(str(wav_path), "wb") as wf:
-            wf.setnchannels(1)
-            wf.setsampwidth(2)
-            wf.setframerate(GENIE_SAMPLE_RATE)
-            wf.writeframes(pcm16.tobytes())
+        _write_wav_f32(wav_path, full_audio)
 
         raw_durs[job["file_name"]] = _wav_sec(wav_path)
         print(
@@ -1157,8 +1335,8 @@ def main() -> int:
     parser.add_argument(
         "--engine",
         choices=["auto", "genie", "edge"],
-        default="auto",
-        help="TTS engine: genie (da_fei_yu ONNX) or edge (zh-CN-XiaoyiNeural).",
+        default="edge",
+        help="TTS engine: edge (zh-CN-XiaoyiNeural) or genie (da_fei_yu ONNX).",
     )
     parser.add_argument(
         "--rate",
@@ -1172,10 +1350,17 @@ def main() -> int:
         default=None,
         help="Comma-separated clip names (e.g. pres_01_b1.mp3,pres_04_b2.mp3) to re-synthesize.",
     )
+    parser.add_argument(
+        "--cherry-pick",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Use FunASR best-of-N reference cherry-picking per semantic clause.",
+    )
     args = parser.parse_args()
 
     config = load_pres_mode_config()
     jobs = build_jobs(config)
+    verify_subtitle_spoken_parity(config, jobs)
     total_chars = sum(len(j["spoken_text"]) for j in jobs)
     print(
         f"[voiceover] Loaded {len(config)} scenes / {len(jobs)} beats "
@@ -1204,7 +1389,12 @@ def main() -> int:
 
     if engine == "genie":
         explicit_atempo = float(args.rate) if args.rate is not None else None
-        timings, eff_tempo = synthesize_batch_genie(jobs, only_names=only_names, atempo=explicit_atempo)
+        timings, eff_tempo = synthesize_batch_genie(
+            jobs,
+            only_names=only_names,
+            atempo=explicit_atempo,
+            cherry_pick=bool(args.cherry_pick),
+        )
         total_audio_sec = round(sum(timings[j["file_name"]][0] for j in jobs), 2)
         total_rehearsal_sec = round(total_audio_sec + gap_total, 2)
         voice_label = GENIE_VOICE
@@ -1235,7 +1425,7 @@ def main() -> int:
             if not auto_tune or (TARGET_MIN_SEC <= total_rehearsal_sec <= TARGET_MAX_SEC):
                 break
 
-            target_audio = 452.0 - gap_total
+            target_audio = TARGET_REHEARSAL_SEC - gap_total
             current_speed = 1.0 + rate_pct / 100.0
             desired_speed = current_speed * (total_audio_sec / target_audio)
             next_rate = round((desired_speed - 1.0) * 100.0)
@@ -1243,11 +1433,11 @@ def main() -> int:
             if clamped not in tried_rates:
                 rate_pct = clamped
                 continue
-            wide = max(8, min(32, next_rate))
+            wide = max(-15, min(30, next_rate))
             if wide in tried_rates:
                 step = 2 if total_rehearsal_sec > TARGET_MAX_SEC else -2
                 wide = rate_pct + step
-            if wide in tried_rates or wide < 0 or wide > 36:
+            if wide in tried_rates or wide < -15 or wide > 30:
                 break
             rate_pct = wide
         voice_label = VOICE

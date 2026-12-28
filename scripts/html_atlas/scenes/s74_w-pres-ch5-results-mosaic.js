@@ -17,7 +17,7 @@
  *
  * Beat 3 (p = 0.68..1.00, 6.72s) — Full 8.2-Year Historical K-Line Overview:
  *   - Main:   68 OHLC K-lines (2018-2026) from data.backtest_replay_real.nav_spot rendered via window.drawTVCandles
- *             (#ef5350 up / #26a69a down) overlaid with luminous Project V v3.0 NAV curve (1.94x vs 1.56x) and
+ *             (#ef5350 up / #26a69a down) overlaid with luminous 两期 DRO 策略 NAV curve (1.94x vs 1.56x) and
  *             3 annotated derivative hedge windows (2018 熊市对冲, 2020 疫情对冲 -17.13%->-9.38%,
  *             2024.09.24 样本外破闸 +2.70%).
  *   - Bottom: Aligned underwater drawdown curves + real IH / 510050 Put activation ribbon.
@@ -130,7 +130,7 @@
     { key: 'EEV', sub: '均值替换', val:  7.99, col: C.crimson, bright: C.crimsonBright, a: 0.48, b: 0.70 }
   ];
 
-  // Beat 2 Bottom-Right: Real Single-Period DRO Efficient Frontier (outputs/tables/champion_dro_frontier.csv, full_sample)
+  // Beat 2 Bottom-Right: Real Single-Period & Two-Period DRO Efficient Frontiers (full_sample)
   var DRO_FRONTIER_PTS = [
     { rho: 0.000, vol: 12.62, ret: 0.75, sr: 0.122, tag: '0' },
     { rho: 0.005, vol: 12.69, ret: 1.39, sr: 0.172, tag: '' },
@@ -141,8 +141,19 @@
     { rho: 0.050, vol: 14.74, ret: 5.87, sr: 0.461, tag: '0.05' },
     { rho: 0.080, vol: 16.04, ret: 6.05, sr: 0.447, tag: '0.08' }
   ];
+  var TWO_PERIOD_DRO_FRONTIER_PTS = [
+    { rho: 0.000, vol: 12.75, ret: 0.67, sr: 0.116, tag: '' },
+    { rho: 0.005, vol: 12.77, ret: 2.00, sr: 0.219, tag: '' },
+    { rho: 0.010, vol: 13.11, ret: 1.47, sr: 0.177, tag: '' },
+    { rho: 0.020, vol: 13.68, ret: 2.74, sr: 0.266, tag: '' },
+    { rho: 0.030, vol: 14.48, ret: 4.88, sr: 0.402, tag: '' },
+    { rho: 0.040, vol: 15.06, ret: 7.91, sr: 0.581, tag: '' },
+    { rho: 0.050, vol: 15.63, ret: 8.73, sr: 0.614, tag: '0.05' },
+    { rho: 0.060, vol: 15.98, ret: 7.50, sr: 0.533, tag: '' },
+    { rho: 0.080, vol: 16.79, ret: 5.46, sr: 0.401, tag: '0.08' }
+  ];
   var NO_HEDGE_PT = { vol: 17.10, ret: 5.74, sr: 0.412, label: '裸现货' };
-  var CHAMP_PT    = { vol: 15.63, ret: 8.73, sr: 0.614, label: 'Champion v3.0' };
+  var CHAMP_PT    = { vol: 15.63, ret: 8.73, sr: 0.614, label: '两期 DRO + 滞回' };
 
   // Beat 2 Compact 5-Stage Pipeline
   var STAGES = [
@@ -1661,22 +1672,18 @@
             ctx.strokeStyle = C.ivory;
             ctx.lineWidth = 1.4;
             ctx.stroke();
-            drawM(ctx, '$\\rho=0.05$ 拐点 (SR $0.461$)', dx - 8, dyF + 13, {
-              size: 8.1, color: C.emeraldBright, align: 'right', weight: 'bold'
+            drawM(ctx, '单期 $\\rho=0.05$ ($0.461$)', dx - 8, dyF + 13, {
+              size: 7.8, color: C.emeraldBright, align: 'right', weight: 'bold'
             });
           } else if (dpt.tag === '0') {
             drawM(ctx, '$\\rho=0$', dx + 14, dyF + 2, {
-              size: 7.8, color: C.muted, align: 'left'
-            });
-          } else if (dpt.tag === '0.08') {
-            drawM(ctx, '$\\rho=0.08$', dx + 6, dyF + 10, {
               size: 7.8, color: C.muted, align: 'left'
             });
           }
         }
       }
 
-      // Benchmark No_Hedge diamond & Champion v3.0 Pareto-dominant star
+      // Benchmark No_Hedge diamond & Two-Period DRO + Hysteresis Efficient Frontier (gold)
       if (oosT > 0.02) {
         ctx.save();
         ctx.globalAlpha *= oosT;
@@ -1696,37 +1703,61 @@
           size: 8.0, color: C.slate, align: 'center'
         });
 
-        // Champion v3.0 gold star above the frontier (Pareto Dominance)
-        var chX = xVol(CHAMP_PT.vol);
-        var chY = yRet(CHAMP_PT.ret);
-        var rho05Pt = DRO_FRONTIER_PTS[6];
-        setDashSafe(ctx, [4, 3]);
-        ctx.strokeStyle = 'rgba(247,183,49,0.72)';
-        ctx.lineWidth = 1.3;
-        ctx.beginPath();
-        ctx.moveTo(xVol(rho05Pt.vol), yRet(rho05Pt.ret));
-        ctx.lineTo(chX, chY);
-        ctx.stroke();
-        setDashSafe(ctx, []);
-
+        // Two-Period DRO + Hysteresis Efficient Frontier (gold curve)
+        var n2 = TWO_PERIOD_DRO_FRONTIER_PTS.length;
+        var maxIdx2 = oosT * (n2 - 1);
         ctx.save();
-        ctx.shadowColor = 'rgba(247,183,49,0.75)';
-        ctx.shadowBlur = 12;
-        ctx.fillStyle = C.goldBright;
+        ctx.strokeStyle = C.goldBright;
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = 'rgba(247,183,49,0.55)';
+        ctx.shadowBlur = 10;
         ctx.beginPath();
-        ctx.arc(chX, chY, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = C.ivory;
-        ctx.lineWidth = 1.5;
+        for (var fi2 = 0; fi2 < n2; fi2++) {
+          var pt2 = TWO_PERIOD_DRO_FRONTIER_PTS[fi2];
+          var px2 = xVol(pt2.vol);
+          var py2 = yRet(pt2.ret);
+          if (fi2 === 0) {
+            ctx.moveTo(px2, py2);
+          } else if (fi2 <= maxIdx2) {
+            ctx.lineTo(px2, py2);
+          } else {
+            var prev2 = TWO_PERIOD_DRO_FRONTIER_PTS[fi2 - 1];
+            var frac2 = maxIdx2 - (fi2 - 1);
+            if (frac2 > 0) {
+              ctx.lineTo(xVol(lerp(prev2.vol, pt2.vol, frac2)), yRet(lerp(prev2.ret, pt2.ret, frac2)));
+            }
+            break;
+          }
+        }
         ctx.stroke();
         ctx.restore();
 
-        drawGlassBox(ctx, chX - 134, chY - 12, 124, 24, {
-          fill: C.pillBg, stroke: 'rgba(247,183,49,0.85)', r: 5
-        });
-        drawM(ctx, '完整策略 SR $0.614$ ★', chX - 72, chY, {
-          size: 8.3, color: C.goldBright, align: 'center', weight: 'bold'
-        });
+        for (var di2 = 0; di2 < n2; di2++) {
+          if (di2 > maxIdx2 + 0.05) break;
+          var dpt2 = TWO_PERIOD_DRO_FRONTIER_PTS[di2];
+          var dx2 = xVol(dpt2.vol);
+          var dy2 = yRet(dpt2.ret);
+          var isPeak2 = dpt2.tag === '0.05';
+          ctx.beginPath();
+          ctx.arc(dx2, dy2, isPeak2 ? 5.5 : 2.7, 0, Math.PI * 2);
+          ctx.fillStyle = isPeak2 ? C.goldBright : C.gold;
+          ctx.fill();
+          if (isPeak2) {
+            ctx.strokeStyle = C.ivory;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            drawGlassBox(ctx, dx2 - 144, dy2 - 12, 134, 24, {
+              fill: C.pillBg, stroke: 'rgba(247,183,49,0.85)', r: 5
+            });
+            drawM(ctx, '两期 DRO · SR $0.614$ ★', dx2 - 77, dy2, {
+              size: 8.1, color: C.goldBright, align: 'center', weight: 'bold'
+            });
+          } else if (dpt2.tag === '0.08') {
+            drawM(ctx, '$\\rho=0.08$', dx2 + 6, dy2 - 8, {
+              size: 7.5, color: C.gold, align: 'left'
+            });
+          }
+        }
         ctx.restore();
       }
 
@@ -1788,7 +1819,7 @@
     ctx.moveTo(618, 20);
     ctx.lineTo(636, 20);
     ctx.stroke();
-    drawM(ctx, 'Project V v3.0 ($1.94\\times$)', 642, 20, { size: 9.0, color: C.goldBright, align: 'left', weight: 'bold' });
+    drawM(ctx, '两期 DRO 策略 ($1.94\\times$)', 642, 20, { size: 9.0, color: C.goldBright, align: 'left', weight: 'bold' });
 
     // Row 2 Legend: IH, Put, OOS
     ctx.fillStyle = C.cyan;
@@ -1797,7 +1828,7 @@
 
     ctx.fillStyle = C.violet;
     ctx.fillRect(554, 33, 10, 6);
-    drawM(ctx, '510050 Put 多头', 570, 36, { size: 8.5, color: C.violetBright, align: 'left' });
+    drawM(ctx, '50ETF Put 多头', 570, 36, { size: 8.5, color: C.violetBright, align: 'left' });
 
     ctx.fillStyle = 'rgba(34,211,238,0.20)';
     ctx.fillRect(686, 32, 12, 8);
