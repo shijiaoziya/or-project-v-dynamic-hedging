@@ -1558,9 +1558,103 @@
         font-size: 0.94em;
       }
     }
+
+    /* Full-screen loading mask before initial hydration & paint */
+    .page-loading-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: radial-gradient(circle at 50% 42%, #0f172a 0%, #060910 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      transition: opacity 0.32s ease, visibility 0.32s ease;
+    }
+    .page-loading-mask.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .page-loading-spinner {
+      position: relative;
+      width: 56px;
+      height: 56px;
+    }
+    .page-loading-spinner::before,
+    .page-loading-spinner::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3px solid transparent;
+    }
+    .page-loading-spinner::before {
+      border-top-color: #f7b731;
+      border-right-color: rgba(247, 183, 49, 0.35);
+      animation: pvSpinCW 0.95s linear infinite;
+    }
+    .page-loading-spinner::after {
+      inset: 8px;
+      border-bottom-color: #38bdf8;
+      border-left-color: rgba(56, 189, 248, 0.35);
+      animation: pvSpinCCW 1.25s linear infinite;
+    }
+    .page-loading-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+    }
+    .page-loading-status {
+      font-size: 12.5px;
+      color: #94a3b8;
+    }
+    .page-loading-bar {
+      width: 190px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      overflow: hidden;
+      position: relative;
+    }
+    .page-loading-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f7b731, #38bdf8);
+      animation: pvLoadSlide 1.2s ease-in-out infinite;
+    }
+    @keyframes pvSpinCW { to { transform: rotate(360deg); } }
+    @keyframes pvSpinCCW { to { transform: rotate(-360deg); } }
+    @keyframes pvLoadSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(240%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .page-loading-spinner::before,
+      .page-loading-spinner::after,
+      .page-loading-bar::after {
+        animation: none;
+      }
+      .page-loading-mask {
+        transition: none;
+      }
+    }
   </style>
 </head>
 <body>
+  <div id="page-loading-mask" class="page-loading-mask" role="status" aria-live="polite" aria-label="页面加载中">
+    <div class="page-loading-spinner" aria-hidden="true"></div>
+    <div class="page-loading-title">Project V 技术讲义</div>
+    <div id="page-loading-status" class="page-loading-status">正在加载讲义数据与交互动画引擎…</div>
+    <div class="page-loading-bar" aria-hidden="true"></div>
+  </div>
   <header class="topbar">
     <div class="topbar-left">
       <button id="btn-toggle-sidebar" class="ui-btn" type="button" title="展开/收起目录">☰ 目录</button>
@@ -76091,6 +76185,40 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
         syncHudVisibility();
       });
       updateScrollUI();
+
+      // 8. Dismiss full-screen loading mask once fonts & first canvas frame are ready
+      (function setupLoadingMaskDismiss() {
+        var maskEl = document.getElementById('page-loading-mask');
+        if (!maskEl) return;
+        var dismissed = false;
+        function dismissLoadingMask() {
+          if (dismissed) return;
+          dismissed = true;
+          maskEl.classList.add('is-hidden');
+          window.setTimeout(function () {
+            if (maskEl && maskEl.parentNode) {
+              maskEl.style.display = 'none';
+            }
+          }, 380);
+        }
+        var statusEl = document.getElementById('page-loading-status');
+        if (statusEl) {
+          statusEl.textContent = '正在初始化首屏动画…';
+        }
+        var fontsReady = (document.fonts && document.fonts.ready)
+          ? Promise.race([
+              document.fonts.ready,
+              new Promise(function (resolve) { window.setTimeout(resolve, 400); })
+            ])
+          : Promise.resolve();
+        fontsReady.then(function () {
+          window.requestAnimationFrame(function () {
+            window.requestAnimationFrame(dismissLoadingMask);
+          });
+        });
+        window.addEventListener('load', dismissLoadingMask, { once: true });
+        window.setTimeout(dismissLoadingMask, 6000);
+      })();
     });
   </script>
 </body>
