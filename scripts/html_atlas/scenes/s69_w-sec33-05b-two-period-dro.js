@@ -1,22 +1,22 @@
 /**
- * Scene 12 (#w-sec33-05b-two-period-dro): 两期联合范数、三角不等式拆耦与原点尖点平移保护
- * Pure Continuous Morph & Translation Cinema (2 Beats, 28.0s, 780x440, #060910, minimal text)
+ * Scene 12 (#w-sec33-05b-two-period-dro): 两期联合范数与连续不等式拆耦变换
+ * Pure Continuous Morph & Inequality Chain Cinema (2 Beats, 28.0s, 780x440, #060910)
  *
- * Beat 1 (p = 0.000..0.520): Continuous 2D -> 3D Orthogonal Direct Sum + Vector Translation + 3-Line Decoupling
+ * Beat 1 (p = 0.000..0.520): Continuous 2D -> 3D Orthogonal Direct Sum + Vector Translation + Triangle Inequality
  *   - 0.000..0.140: Two 2D planes side-by-side (emerald R^2_t with x_t, a=0.40; cyan R^2_{t+1} with x_{t+1}, b=0.30).
  *   - 0.140..0.290: Continuous 3D perspective morph: origins & basis vectors smoothly rotate/slide into shared
- *     origin O=(182,274) with 90-deg orthogonal sheets (R^2_t horizontal ⊥ R^2_{t+1} vertical).
+ *     origin O=(176,278) with 90-deg orthogonal sheets (R^2_t horizontal ⊥ R^2_{t+1} vertical).
  *   - 0.290..0.410: Continuous vector translation: a glowing copy of b translates horizontally from O to Pa
  *     to form the 2-segment polyline O->Pa->Pab (a+b=0.70), while the amber 4D resultant O->Pab (0.50) spans across.
- *   - 0.410..0.520: Keeping the 3D diagram live on the left, 3 concise math lines build on the right -> 0.80 lock.
+ *   - 0.400..0.520: Right side displays the geometric triangle inequality ||(x_t,x_{t+1})||_2 = sqrt(a^2+b^2) <= a+b.
  *
- * Beat 2 (p = 0.520..1.000): Continuous Curve Morphing vs Rigid Vertical Translation (Minimal Text)
- *   - 0.530..0.590: Left & right both start at the exact same sharp V-cone (b = 0.00, y = 0.05|x_t|).
- *   - 0.590..0.760: Continuous b sweep (0.00 -> 0.30):
- *       Left coupled 0.05*sqrt(x_t^2+b^2) continuously rounds into a smooth flat-bottom hyperbola;
- *       Right decoupled 0.05*(|x_t|+0.80*b) rigidly translates straight upward, keeping its sharp V-kink!
- *   - 0.760..0.910: Continuous noise tilt (+0.018*x_t): left dot rolls to x_t*=-0.12; right dot locks at x_t*=0.
- *   - 0.920..1.000: Outgoing 0px handoff into s65 (S65_OX=330, S65_OY=300, S65_SX=260, S65_SY=5000).
+ * Beat 2 (p = 0.520..1.000): Pure Continuous Chained Inequality Transformation
+ *   - Line 0 (y=76):  sup_{Q in B(P_hat)} [0.25 CVaR_5d^Q + 0.75 CVaR_10d^Q]
+ *   - Line 1 (y=138): ① <= 名义目标 + rho [0.25 a + 0.75 sqrt(a^2+b^2)]
+ *   - Line 2 (y=202): ② <= 名义目标 + rho [0.25 a + 0.75 (a+b)]         (arrow morphing sqrt -> (a+b))
+ *   - Line 3 (y=260): =  名义目标 + rho (1.00 a + 0.75 b)                (combining 0.25a + 0.75a -> 1.00a)
+ *   - Line 4 (y=324): ③ <= 名义目标 + rho (||x_t||_2 + 0.80||x_{t+1}||_2) (arrow lifting 0.75 -> 0.80 + gold flash)
+ *   - Numeric check (y=392): 0.02375 <= 0.03125 <= 0.03200
  *
  * Registers: window.SCENE_STUDIO['w-sec33-05b-two-period-dro']
  */
@@ -32,7 +32,6 @@
   var C = {
     bg: '#060910',
     axis: 'rgba(148,163,184,0.48)',
-    grid: 'rgba(148,163,184,0.08)',
     emerald: '#34d399',
     emeraldBright: '#6ee7b7',
     cyan: '#22d3ee',
@@ -43,33 +42,19 @@
     violetBright: '#c4b5fd',
     gold: '#f7b731',
     goldBright: '#fde68a',
-    blue: '#60a5fa',
-    blueBright: '#93c5fd',
-    orange: '#fb923c',
-    orangeBright: '#fdba74',
     text: '#e2e8f0',
     slate: '#cbd5e1',
     muted: '#94a3b8'
   };
 
-  var RHO = 0.05;
-  var B_TARGET = 0.30;
-  var G_NOISE = 0.018;
-
-  // Outgoing handoff target (exact match with s65_w-sec33-06-kink-vs-parabola.js opening frame)
-  var S65_OX = 330;
-  var S65_OY = 300;
-  var S65_SX = 260;
-  var S65_SY = 5000;
-
   var SUBTITLES = [
     {
       p0: 0.000, p1: 0.520,
-      text: '推广到两期联合决策时，当期仓位 $x_t$ 与次期仓位 $x_{t+1}$ 分别位于两个正交的二维子空间，共同构成四维仓位向量。按四维欧氏距离求和定义，联合范数为两段长度平方和开根号 $\\sqrt{a^2+b^2}$，在正交截面内直连斜边短于折线之和 $a+b$。因此，我们用三角不等式拆解耦合根号项，并将次期权重保守上调至 $0.80$，得到两期分离的鲁棒惩罚。'
+      text: '推广到两期联合决策时，当期仓位 $x_t$ 与次期仓位 $x_{t+1}$ 分别位于两个正交的二维子空间，共同构成四维仓位向量。按四维欧氏距离求和定义，两期联合范数等于两段长度的平方和开根号 $\\sqrt{a^2+b^2}$；在正交截面内，直连斜边一定短于两段直角折线之和 $a+b$，由此确立了拆解两期耦合的几何三角不等式。'
     },
     {
       p0: 0.520, p1: 1.010,
-      text: '这样拆耦的核心在于保住零仓门控。当次期范数 $b$ 从零连续抬升时，未拆耦的四维联合范数会把原本尖锐的 V 字底部撑圆为光滑双曲线，原点切线变平、偏导为零，微小噪声斜率就会把最优点推离零点；而拆耦后的惩罚项只是将 V 字折线整体向上平移，完整保留原点尖点，稳稳守住锁零门控。'
+      text: '接下来，我们对两期加权目标作连续不等式变换：先对 $5$ 日二维项与 $10$ 日四维项分别应用强对偶，得到含耦合根号的上界；随后利用三角不等式将根号项放大为 $a+b$，合并同类项后化为 $a+0.75b$；最后将次期系数从 $0.75$ 保守上调至 $0.80$ 并还原两期范数，便得到完全分离的分布鲁棒目标，且严格保持保守上界。'
     }
   ];
 
@@ -137,6 +122,14 @@
     return res;
   }
 
+  function measureExprW(ctx, expr, size, weight) {
+    if (typeof root.measureMath === 'function') {
+      var m = root.measureMath(ctx, expr, { size: size || 13, weight: weight || 'normal' });
+      if (m && isFinite(m.width)) return m.width;
+    }
+    return String(expr || '').length * (size || 13) * 0.55;
+  }
+
   function drawArrow(ctx, x1, y1, x2, y2, color, lw, headLen, glowColor) {
     var dx = x2 - x1;
     var dy = y2 - y1;
@@ -181,7 +174,6 @@
     ctx.globalAlpha *= (haloAlpha === undefined ? 0.42 : haloAlpha);
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(0, 0, 0, 0, 0);
     ctx.arc(x, y, hr, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
@@ -259,20 +251,6 @@
     ctx.restore();
   }
 
-  function fCoupled(x, bVal, g) {
-    return g * x + RHO * Math.sqrt(x * x + bVal * bVal);
-  }
-
-  function xMinCoupled(bVal, g) {
-    if (bVal <= 1e-6) return 0;
-    var r = g / RHO;
-    return -bVal * r / Math.sqrt(1 - r * r);
-  }
-
-  function fDecoupled(x, bVal, g) {
-    return g * x + RHO * (Math.abs(x) + 0.80 * bVal);
-  }
-
   root.SCENE_STUDIO['w-sec33-05b-two-period-dro'] = function (el) {
     var factory = typeof root.createStudioStage === 'function'
       ? root.createStudioStage
@@ -315,8 +293,8 @@
         // =====================================================================
         // BEAT 1 (p = 0.000..0.520): Continuous 2D -> 3D Morph + Vector Translation
         // =====================================================================
-        if (p < 0.535) {
-          var b1Out = 1 - easeInOutCubic(seg(p, 0.505, 0.535));
+        if (p < 0.522) {
+          var b1Out = 1 - easeInOutCubic(seg(p, 0.502, 0.522));
           ctx.save();
           ctx.globalAlpha *= b1Out;
 
@@ -325,12 +303,10 @@
           var depthX = -52;
           var depthY = 32;
 
-          // Continuous morph progress from side-by-side 2D planes (m=0) to 3D orthogonal sum (m=1)
           var m = easeInOutCubic(seg(p, 0.140, 0.290));
           var grow = easeOutCubic(seg(p, 0.015, 0.110));
           var tr = easeInOutCubic(seg(p, 0.295, 0.410));
 
-          // Sheet 1 (Emerald R^2_t): (200, 232) -> O=(176, 278)
           var o1x = lerp(200, 176, m);
           var o1y = lerp(232, 278, m);
           var u1x = lerp(110, lenA, m);
@@ -338,7 +314,6 @@
           var v1x = lerp(0, depthX, m);
           var v1y = lerp(-96, depthY, m);
 
-          // Sheet 2 (Cyan R^2_{t+1}): (560, 232) -> O=(176, 278)
           var o2x = lerp(560, 176, m);
           var o2y = lerp(232, 278, m);
           var u2x = lerp(92, 0, m);
@@ -351,7 +326,6 @@
           drawSheet(ctx, o2x, o2y, u2x, u2y, v2x, v2y, -0.30, 1.32, -0.75, 0.85,
             'rgba(34,211,238,0.08)', 'rgba(34,211,238,0.45)', 'rgba(34,211,238,0.13)');
 
-          // Subspace labels follow their sheets smoothly
           drawM(ctx, '$\\mathbb{R}^2_t$', o1x + u1x * 0.95 + v1x * 0.68, o1y + v1y * 0.68 + 18, {
             size: 12.2, color: C.emeraldBright, align: 'center', weight: 'bold'
           });
@@ -359,7 +333,6 @@
             size: 12.2, color: C.cyanBright, align: 'right', weight: 'bold'
           });
 
-          // Vector a inside sheet 1 (morphs smoothly from 2D (-0.32, +0.24) to horizontal (lenA, 0))
           var aTipX = o1x + grow * lerp(-84, lenA, m);
           var aTipY = o1y + grow * lerp(-64, 0, m);
           drawArrow(ctx, o1x, o1y, aTipX, aTipY, C.emerald, 2.8, 8.5, C.emerald);
@@ -367,7 +340,6 @@
             size: 11.2, color: C.emeraldBright, align: 'center', weight: 'bold', halo: true
           });
 
-          // Vector b inside sheet 2 (morphs smoothly from 2D (-0.24, +0.18) to vertical (0, -lenB))
           var bTipX = o2x + grow * lerp(-68, 0, m);
           var bTipY = o2y + grow * lerp(-52, -lenB, m);
           drawArrow(ctx, o2x, o2y, bTipX, bTipY, C.cyan, 2.8, 8.5, C.cyan);
@@ -375,7 +347,6 @@
             size: 11.2, color: C.cyanBright, align: m > 0.5 ? 'right' : 'center', weight: 'bold', halo: true
           });
 
-          // Right-angle lock & intersection crease appear once sheets meet (m > 0.75)
           var orthoA = easeOutCubic(seg(m, 0.75, 1.0));
           if (orthoA > 0.02) {
             ctx.save();
@@ -395,17 +366,14 @@
             ctx.restore();
           }
 
-          // Continuous Vector Translation of b from O=(176,278) -> Pa=(176+lenA, 278) + Amber 4D Resultant
           if (tr > 0.01) {
             var Ox = 176, Oy = 278;
             var PaX = Ox + lenA, PaY = Oy;
             var PabX = PaX, PabY = Oy - lenB;
             var shiftX = lerp(Ox, PaX, tr);
 
-            // Translating glowing cyan copy of b
             drawArrow(ctx, shiftX, Oy, shiftX, Oy - lenB, C.cyanBright, 2.5, 8.0, C.cyan);
 
-            // 4D resultant hypotenuse O -> Pab stretches across
             var resT = easeOutCubic(seg(p, 0.340, 0.425));
             if (resT > 0.01) {
               var rx = lerp(Ox, PabX, resT);
@@ -427,7 +395,6 @@
               }
             }
 
-            // Ambient pulse racing along polyline O->Pa->Pab (0.70)
             var pulseProg = seg(p, 0.405, 0.520);
             if (pulseProg > 0.01) {
               var uPoly = ((tSec * 0.55) % 1.0);
@@ -438,245 +405,184 @@
             }
           }
 
-          // Right-hand 3 concise pure-math lines (appear alongside 3D diagram, NO fade-out)
-          var eq1A = easeOutCubic(seg(p, 0.375, 0.420));
-          var eq2A = easeOutCubic(seg(p, 0.420, 0.460));
-          var eq3A = easeOutCubic(seg(p, 0.460, 0.500));
-          var gx = 398;
+          // Right side: concise geometric triangle inequality conclusion only
+          var geo1A = easeOutCubic(seg(p, 0.380, 0.435));
+          var geo2A = easeOutCubic(seg(p, 0.435, 0.485));
+          var gx = 408;
 
-          if (eq1A > 0.01) {
-            drawM(ctx, '$\\|(x_t, x_{t+1})\\|_2 = \\sqrt{a^2 + b^2} \\le a + b$', gx, 134, {
-              size: 14.0, color: C.amberBright, align: 'left', weight: 'bold', alpha: eq1A
-            });
-            drawM(ctx, '$0.50 \\le 0.70$', gx + 28, 164, {
-              size: 12.0, color: C.muted, align: 'left', alpha: eq1A
+          if (geo1A > 0.01) {
+            drawM(ctx, '$\\|(x_t, x_{t+1})\\|_2 = \\sqrt{a^2 + b^2}$', gx, 178, {
+              size: 15.2, color: C.amberBright, align: 'left', weight: 'bold', alpha: geo1A
             });
           }
-          if (eq2A > 0.01) {
-            drawHairline(ctx, gx, 740, 192, 0.22 * eq2A);
-            drawM(ctx, '$0.25\\,a + 0.75\\sqrt{a^2 + b^2} \\le 1.00\\,a + 0.75\\,b$', gx, 224, {
-              size: 13.8, color: C.violetBright, align: 'left', weight: 'bold', alpha: eq2A
+          if (geo2A > 0.01) {
+            drawHairline(ctx, gx, 730, 214, 0.22 * geo2A);
+            drawM(ctx, '$\\sqrt{a^2 + b^2} \\le a + b$', gx, 250, {
+              size: 16.5, color: C.goldBright, align: 'left', weight: 'bold', alpha: geo2A
             });
-          }
-          if (eq3A > 0.01) {
-            drawM(ctx, '$\\le \\|x_t\\|_2 + 0.80\\,\\|x_{t+1}\\|_2$', gx + 88, 282, {
-              size: 15.0, color: C.goldBright, align: 'left', weight: 'bold', alpha: eq3A
+            drawM(ctx, '$0.50 \\le 0.70$', gx + 36, 286, {
+              size: 13.0, color: C.slate, align: 'left', alpha: geo2A
             });
-            drawM(ctx, '$0.02375 \\le 0.03125 \\le 0.03200$', gx + 48, 324, {
-              size: 12.4, color: C.gold, align: 'left', alpha: eq3A
-            });
-            var f3 = seg(p, 0.468, 0.502);
-            if (f3 > 0.01 && f3 < 0.99 && typeof root.drawImpactFlash === 'function') {
-              root.drawImpactFlash(ctx, gx + 178, 282, 34, f3, { color: C.gold, sparks: 10 });
-            }
           }
 
           ctx.restore();
         }
 
         // =====================================================================
-        // BEAT 2 (p = 0.520..1.000): Continuous Curve Morph vs Rigid V Translation
+        // BEAT 2 (p = 0.520..1.000): Pure Continuous Inequality Chain Transformation
         // =====================================================================
-        if (p >= 0.518) {
-          var b2In = easeOutCubic(seg(p, 0.520, 0.548));
-          var uiOut = 1 - easeInOutCubic(seg(p, 0.914, 0.938));
-          var b2UI = b2In * uiOut;
-
-          // Continuous parameter sweep b: 0.00 -> 0.30, then drop back for s65 handoff
-          var bSweep = easeInOutCubic(seg(p, 0.590, 0.760));
-          var bDrop = 1 - easeInOutCubic(seg(p, 0.924, 0.966));
-          var bCur = B_TARGET * bSweep * bDrop;
-
-          // Continuous noise tilt g: 0 -> 0.018, then drop back for s65 handoff
-          var gSweep = easeInOutCubic(seg(p, 0.775, 0.865));
-          var gDrop = 1 - easeInOutCubic(seg(p, 0.920, 0.948));
-          var gCur = G_NOISE * gSweep * gDrop;
-
-          // Live parameter pill at top (pure numbers, minimal text)
-          if (b2UI > 0.01) {
-            drawM(ctx, '$b = \\|x_{t+1}\\|_2 = ' + bCur.toFixed(2) + '$', 390, 32, {
-              size: 14.5, color: bCur > 0.01 ? C.goldBright : C.slate, align: 'center', weight: 'bold', alpha: b2UI
-            });
-          }
-
-          // LEFT PLOT: Coupled 0.05 * sqrt(x_t^2 + bCur^2) — morphs from sharp V to rounded bowl
-          if (b2UI > 0.01) {
-            var oxL = 200, oyL = 326, sxL = 230, syL = 4800;
-            var xMinL = -0.60, xMaxL = 0.60, topL = 92, botL = 342;
-
-            ctx.save();
-            ctx.globalAlpha *= b2UI;
-
-            drawM(ctx, '$\\rho\\sqrt{x_t^2 + b^2}$', oxL, 68, {
-              size: 14.0, color: C.blueBright, align: 'center', weight: 'bold'
-            });
-
-            drawArrow(ctx, oxL + xMinL * sxL - 6, oyL, oxL + xMaxL * sxL + 14, oyL, C.axis, 1.2, 6);
-            drawArrow(ctx, oxL, oyL + 8, oxL, topL + 4, C.axis, 1.2, 6);
-            drawM(ctx, '$x_t$', oxL + xMaxL * sxL + 18, oyL, { size: 11.4, color: C.muted, align: 'left' });
-            drawM(ctx, '$0$', oxL, oyL + 14, { size: 10.6, color: C.muted, align: 'center' });
-
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(oxL + xMinL * sxL, topL, (xMaxL - xMinL) * sxL, botL - topL);
-            ctx.clip();
-
-            // Dashed ghost of original sharp V (b=0) once bCur > 0.01
-            if (bCur > 0.005) {
-              setDashSafe(ctx, [4, 4]);
-              ctx.strokeStyle = 'rgba(148,163,184,0.34)';
-              ctx.lineWidth = 1.4;
-              ctx.beginPath();
-              ctx.moveTo(oxL + xMinL * sxL, oyL - RHO * Math.abs(xMinL) * syL);
-              ctx.lineTo(oxL, oyL);
-              ctx.lineTo(oxL + xMaxL * sxL, oyL - RHO * Math.abs(xMaxL) * syL);
-              ctx.stroke();
-              setDashSafe(ctx, []);
-            }
-
-            // Live continuous morphing curve
-            ctx.strokeStyle = C.blueBright;
-            ctx.lineWidth = 2.7;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            for (var li = 0; li <= 96; li++) {
-              var lx = lerp(xMinL, xMaxL, li / 96);
-              var lpx = oxL + lx * sxL;
-              var lpy = oyL - fCoupled(lx, bCur, gCur) * syL;
-              if (li === 0) ctx.moveTo(lpx, lpy);
-              else ctx.lineTo(lpx, lpy);
-            }
-            ctx.stroke();
-            ctx.restore();
-
-            var xmL = xMinCoupled(bCur, gCur);
-            var ymL = fCoupled(xmL, bCur, gCur);
-            var pmxL = oxL + xmL * sxL;
-            var pmyL = oyL - ymL * syL;
-
-            // Horizontal flat tangent appears smoothly once bowl rounds
-            if (bCur > 0.05) {
-              var tanA = clamp01((bCur - 0.05) / 0.15);
-              ctx.save();
-              ctx.globalAlpha *= tanA;
-              ctx.strokeStyle = C.blueBright;
-              ctx.lineWidth = 1.6;
-              ctx.beginPath();
-              ctx.moveTo(pmxL - 42, pmyL);
-              ctx.lineTo(pmxL + 42, pmyL);
-              ctx.stroke();
-              ctx.restore();
-            }
-
-            if (Math.abs(xmL) > 0.01) {
-              setDashSafe(ctx, [3, 3]);
-              ctx.strokeStyle = 'rgba(251,146,60,0.75)';
-              ctx.lineWidth = 1.3;
-              ctx.beginPath();
-              ctx.moveTo(pmxL, oyL);
-              ctx.lineTo(pmxL, pmyL);
-              ctx.stroke();
-              setDashSafe(ctx, []);
-              if (oxL - pmxL > 8) {
-                drawArrow(ctx, oxL - 3, oyL - 8, pmxL + 3, oyL - 8, C.orange, 1.6, 5.5);
-              }
-              drawM(ctx, '$x_t^* = ' + xmL.toFixed(2) + '$', oxL, 368, {
-                size: 12.6, color: C.orangeBright, align: 'center', weight: 'bold'
-              });
-            }
-
-            drawGlowDot(ctx, pmxL, pmyL, 5.2, C.blueBright, 0.55);
-            ctx.restore();
-          }
-
-          // RIGHT PLOT: Rigid Vertical V Translation -> Outgoing 0px Handoff into s65
-          var handT = easeInOutCubic(seg(p, 0.926, 0.990));
-          var curOx = lerp(576, S65_OX, handT);
-          var curOy = lerp(326, S65_OY, handT);
-          var curSx = lerp(230, S65_SX, handT);
-          var curSy = lerp(4800, S65_SY, handT);
-          var curXMin = lerp(-0.60, -1.00, handT);
-          var curXMax = 0.60;
-          var clipTop = lerp(92, 24, handT);
-          var clipBot = lerp(342, 418, handT);
-
+        if (p >= 0.520) {
+          var b2In = easeOutCubic(seg(p, 0.520, 0.550));
           ctx.save();
-          ctx.globalAlpha = b2In;
+          ctx.globalAlpha *= b2In;
 
-          var axLeft = curOx + curXMin * curSx - 6;
-          var axRight = curOx + curXMax * curSx + 16;
-          var axTop = lerp(96, 38, handT);
-          var axBot = lerp(334, 410, handT);
-          drawArrow(ctx, axLeft, curOy, axRight, curOy, C.axis, 1.25, 6.2);
-          drawArrow(ctx, curOx, axBot, curOx, axTop, C.axis, 1.25, 6.2);
+          drawM(ctx, '两期最坏目标的连续不等式变换推导', 390, 28, {
+            size: 13.4, color: C.slate, align: 'center', weight: 'bold'
+          });
 
-          if (b2UI > 0.01) {
-            drawM(ctx, '$x_t$', axRight + 5, curOy, { size: 11.4, color: C.muted, align: 'left', alpha: b2UI });
-            drawM(ctx, '$0$', curOx, curOy + 14, { size: 10.6, color: C.muted, align: 'center', alpha: b2UI });
-            drawM(ctx, '$\\rho(|x_t| + 0.80\\,b)$', 576, 68, {
-              size: 14.0, color: C.goldBright, align: 'center', weight: 'bold', alpha: b2UI
+          var xOp = 72;
+          var xEq = 102;
+          var xNote = 532;
+          var szEq = 14.6;
+
+          // Line 0 (y = 76)
+          var l0A = easeOutCubic(seg(p, 0.525, 0.575));
+          if (l0A > 0.01) {
+            drawM(ctx, '$\\sup_{Q \\in \\mathcal{B}_{\\tilde{\\rho}}(\\hat{P})}\\,[\\,0.25\\,\\text{CVaR}_{5\\text{d}}^{Q} + 0.75\\,\\text{CVaR}_{10\\text{d}}^{Q}\\,]$', xEq, 76, {
+              size: 15.0, color: C.text, align: 'left', alpha: l0A
             });
           }
 
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(curOx + curXMin * curSx - 2, clipTop, (curXMax - curXMin) * curSx + 4, clipBot - clipTop);
-          ctx.clip();
+          // Line 1 (y = 138): ① <= 名义目标 + \rho [0.25 a + 0.75 sqrt(a^2+b^2)]
+          var l1A = easeOutCubic(seg(p, 0.585, 0.645));
+          var l1SqrtX = xEq;
+          var l1SqrtW = 60;
+          if (l1A > 0.01) {
+            drawM(ctx, '①', xOp, 123, { size: 9.6, color: C.amberBright, align: 'center', alpha: l1A });
+            drawM(ctx, '$\\le$', xOp, 138, { size: szEq, color: C.amberBright, align: 'center', weight: 'bold', alpha: l1A });
 
-          // Dashed ghost of b=0 V-cone + upward rigid translation arrows
-          if (b2UI > 0.01 && bCur > 0.005) {
-            ctx.save();
-            ctx.globalAlpha *= b2UI;
-            setDashSafe(ctx, [4, 4]);
-            ctx.strokeStyle = 'rgba(148,163,184,0.34)';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(curOx + curXMin * curSx, curOy - RHO * Math.abs(curXMin) * curSy);
-            ctx.lineTo(curOx, curOy);
-            ctx.lineTo(curOx + curXMax * curSx, curOy - RHO * Math.abs(curXMax) * curSy);
-            ctx.stroke();
-            setDashSafe(ctx, []);
+            var s1Pre = '名义目标 $+\\ \\rho\\,[\\,0.25\\,a + 0.75\\,$';
+            var s1Mid = '$\\sqrt{a^2 + b^2}$';
+            var s1End = '$\\,]$';
+            var w1Pre = measureExprW(ctx, s1Pre, szEq, 'normal');
+            var w1Mid = measureExprW(ctx, s1Mid, szEq, 'bold');
+            l1SqrtX = xEq + w1Pre;
+            l1SqrtW = w1Mid;
 
-            // Upward rigid-translation arrows visually showing pure vertical lift
-            var liftPx = RHO * 0.80 * bCur * curSy;
-            if (liftPx > 10) {
-              var arrXs = [-0.30, 0.30];
-              for (var ai = 0; ai < arrXs.length; ai++) {
-                var ax = curOx + arrXs[ai] * curSx;
-                var y0 = curOy - RHO * Math.abs(arrXs[ai]) * curSy;
-                var y1 = curOy - fDecoupled(arrXs[ai], bCur, gCur) * curSy;
-                if (y0 - y1 > 8) {
-                  drawArrow(ctx, ax, y0 - 2, ax, y1 + 3, 'rgba(247,183,49,0.72)', 1.5, 5.5);
-                }
-              }
-            }
-            ctx.restore();
+            drawM(ctx, s1Pre, xEq, 138, { size: szEq, color: C.text, align: 'left', alpha: l1A });
+            drawM(ctx, s1Mid, l1SqrtX, 138, { size: szEq, color: C.amberBright, align: 'left', weight: 'bold', alpha: l1A });
+            drawM(ctx, s1End, l1SqrtX + w1Mid, 138, { size: szEq, color: C.text, align: 'left', alpha: l1A });
+
+            drawM(ctx, '5 日 (2D) 与 10 日 (4D) 分别取强对偶', xNote, 138, {
+              size: 11.2, color: C.muted, align: 'left', alpha: l1A
+            });
           }
 
-          // Live rigidly translated V curve
-          ctx.strokeStyle = C.gold;
-          ctx.lineWidth = lerp(2.8, 2.6, handT);
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'miter';
-          ctx.beginPath();
-          ctx.moveTo(curOx + curXMin * curSx, curOy - fDecoupled(curXMin, bCur, gCur) * curSy);
-          ctx.lineTo(curOx, curOy - fDecoupled(0, bCur, gCur) * curSy);
-          ctx.lineTo(curOx + curXMax * curSx, curOy - fDecoupled(curXMax, bCur, gCur) * curSy);
-          ctx.stroke();
-          ctx.restore();
+          // Line 2 (y = 202): ② <= 名义目标 + \rho [0.25 a + 0.75 (a+b)]
+          var l2A = easeOutCubic(seg(p, 0.665, 0.725));
+          if (l2A > 0.01) {
+            drawM(ctx, '②', xOp, 187, { size: 9.6, color: C.violetBright, align: 'center', alpha: l2A });
+            drawM(ctx, '$\\le$', xOp, 202, { size: szEq, color: C.violetBright, align: 'center', weight: 'bold', alpha: l2A });
 
-          if (b2UI > 0.01) {
-            var kinkPy = curOy - fDecoupled(0, bCur, gCur) * curSy;
+            var s2Pre = '名义目标 $+\\ \\rho\\,[\\,0.25\\,a + 0.75\\,$';
+            var s2Mid = '$(a + b)$';
+            var s2End = '$\\,]$';
+            var w2Pre = measureExprW(ctx, s2Pre, szEq, 'normal');
+            var w2Mid = measureExprW(ctx, s2Mid, szEq, 'bold');
+            var l2MidX = xEq + w2Pre;
+
+            var arr2T = easeOutCubic(seg(p, 0.665, 0.735));
             ctx.save();
-            ctx.globalAlpha *= b2UI;
-            drawGlowDot(ctx, curOx, kinkPy, 5.2, C.goldBright, 0.55);
-
-            if (gSweep > 0.25) {
-              drawM(ctx, '$x_t^* = 0$', 576, 368, {
-                size: 12.6, color: C.goldBright, align: 'center', weight: 'bold', alpha: easeOutCubic(seg(gSweep, 0.25, 0.70))
-              });
-            }
+            ctx.globalAlpha *= l2A * 0.90;
+            drawArrow(ctx, l1SqrtX + l1SqrtW * 0.5, 153, lerp(l1SqrtX + l1SqrtW * 0.5, l2MidX + w2Mid * 0.5, arr2T), lerp(153, 188, arr2T), C.violetBright, 1.6, 6.0, null);
             ctx.restore();
+
+            drawM(ctx, s2Pre, xEq, 202, { size: szEq, color: C.text, align: 'left', alpha: l2A });
+            drawM(ctx, s2Mid, l2MidX, 202, { size: szEq, color: C.violetBright, align: 'left', weight: 'bold', alpha: l2A });
+            drawM(ctx, s2End, l2MidX + w2Mid, 202, { size: szEq, color: C.text, align: 'left', alpha: l2A });
+
+            drawM(ctx, '三角不等式 $\\sqrt{a^2+b^2} \\le a + b$', xNote, 202, {
+              size: 11.2, color: C.violetBright, align: 'left', alpha: l2A
+            });
+          }
+
+          // Line 3 (y = 260): = 名义目标 + \rho (1.00 a + 0.75 b)
+          var l3A = easeOutCubic(seg(p, 0.755, 0.815));
+          var l3075X = xEq + 200;
+          var l3075W = 30;
+          if (l3A > 0.01) {
+            drawM(ctx, '$=$', xOp, 260, { size: szEq, color: C.slate, align: 'center', weight: 'bold', alpha: l3A });
+
+            var s3Pre = '名义目标 $+\\ \\rho\\,(\\,1.00\\,a +\\ $';
+            var s3Mid = '$0.75$';
+            var s3End = '$\\,b\\,)$';
+            var w3Pre = measureExprW(ctx, s3Pre, szEq, 'normal');
+            var w3Mid = measureExprW(ctx, s3Mid, szEq, 'bold');
+            l3075X = xEq + w3Pre;
+            l3075W = w3Mid;
+
+            drawM(ctx, s3Pre, xEq, 260, { size: szEq, color: C.text, align: 'left', alpha: l3A });
+            drawM(ctx, s3Mid, l3075X, 260, { size: szEq, color: C.cyanBright, align: 'left', weight: 'bold', alpha: l3A });
+            drawM(ctx, s3End, l3075X + w3Mid, 260, { size: szEq, color: C.text, align: 'left', alpha: l3A });
+
+            drawM(ctx, '合并同类项：$0.25\\,a + 0.75\\,a = 1.00\\,a$', xNote, 260, {
+              size: 11.2, color: C.cyanBright, align: 'left', alpha: l3A
+            });
+          }
+
+          // Line 4 (y = 324): ③ <= 名义目标 + \rho (||x_t||_2 + 0.80 ||x_{t+1}||_2)
+          var l4A = easeOutCubic(seg(p, 0.840, 0.905));
+          if (l4A > 0.01) {
+            drawM(ctx, '③', xOp, 309, { size: 9.6, color: C.goldBright, align: 'center', alpha: l4A });
+            drawM(ctx, '$\\le$', xOp, 324, { size: szEq + 0.6, color: C.goldBright, align: 'center', weight: 'bold', alpha: l4A });
+
+            var s4Pre = '名义目标 $+\\ \\rho\\,(\\,\\|x_t\\|_2 +\\ $';
+            var s4Mid = '$0.80$';
+            var s4End = '$\\,\\|x_{t+1}\\|_2\\,)$';
+            var w4Pre = measureExprW(ctx, s4Pre, szEq + 0.4, 'normal');
+            var w4Mid = measureExprW(ctx, s4Mid, szEq + 0.4, 'bold');
+            var w4End = measureExprW(ctx, s4End, szEq + 0.4, 'bold');
+            var l4080X = xEq + w4Pre;
+
+            var arr4T = easeOutCubic(seg(p, 0.840, 0.910));
+            ctx.save();
+            ctx.globalAlpha *= l4A * 0.90;
+            drawArrow(ctx, l3075X + l3075W * 0.5, 274, lerp(l3075X + l3075W * 0.5, l4080X + w4Mid * 0.5, arr4T), lerp(274, 309, arr4T), C.goldBright, 1.6, 6.0, null);
+            ctx.restore();
+
+            ctx.save();
+            ctx.globalAlpha *= l4A;
+            var gCx = xEq + 168 + (w4Pre + w4Mid + w4End - 168) * 0.5;
+            var bloom = ctx.createRadialGradient(gCx, 324, 6, gCx, 324, 118);
+            bloom.addColorStop(0, 'rgba(247,183,49,0.22)');
+            bloom.addColorStop(1, 'rgba(247,183,49,0)');
+            ctx.fillStyle = bloom;
+            ctx.beginPath();
+            ctx.ellipse(gCx, 324, 130, 26, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            drawM(ctx, s4Pre, xEq, 324, { size: szEq + 0.4, color: C.goldBright, align: 'left', weight: 'bold', alpha: l4A });
+            drawM(ctx, s4Mid, l4080X, 324, { size: szEq + 0.4, color: C.goldBright, align: 'left', weight: 'bold', alpha: l4A });
+            drawM(ctx, s4End, l4080X + w4Mid, 324, { size: szEq + 0.4, color: C.goldBright, align: 'left', weight: 'bold', alpha: l4A });
+
+            drawM(ctx, '$0.75 \\rightarrow 0.80$ 保守上调，还原两期范数', xNote, 324, {
+              size: 11.2, color: C.goldBright, align: 'left', weight: 'bold', alpha: l4A
+            });
+
+            var lockFlash = seg(p, 0.880, 0.925);
+            if (lockFlash > 0.01 && lockFlash < 0.99 && typeof root.drawImpactFlash === 'function') {
+              root.drawImpactFlash(ctx, l4080X + w4Mid * 0.5, 324, 34, lockFlash, { color: C.gold, sparks: 10 });
+            }
+          }
+
+          // Numeric check (y = 392)
+          var numA = easeOutCubic(seg(p, 0.910, 0.960));
+          if (numA > 0.01) {
+            drawHairline(ctx, 76, 704, 366, 0.22 * numA);
+            drawM(ctx, '代入 $a=0.40,\\; b=0.30,\\; \\rho=0.05$：$\\;0.02375 \\;\\le\\; 0.03125 \\;\\le\\; 0.03200$（严格保守上界）', 390, 392, {
+              size: 12.2, color: C.goldBright, align: 'center', weight: 'bold', alpha: numA
+            });
           }
 
           ctx.restore();
