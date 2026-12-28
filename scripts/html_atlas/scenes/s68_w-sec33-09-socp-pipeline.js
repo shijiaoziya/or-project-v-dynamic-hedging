@@ -993,6 +993,8 @@
       : (typeof root.createStudioCanvas === 'function' ? root.createStudioCanvas : null);
     if (!el || !factory) return null;
 
+    var firedPortals = {};
+
     return factory(el, {
       height: WORLD_H,
       duration: DURATION,
@@ -1008,6 +1010,38 @@
         var sc = Math.min(w / WORLD_W, h / WORLD_H);
         var ox = (w - WORLD_W * sc) * 0.5;
         var oy = (h - WORLD_H * sc) * 0.5;
+
+        // ---------------------------------------------------------------------
+        // CROSS-DOM PORTAL LAUNCH DISPATCH (5 evolutionary milestones)
+        // ---------------------------------------------------------------------
+        var portalDefs = [
+          { blockIdx: 101, pStart: 0.246, pEnd: 0.34, direction: 'in',  cids: ['O5', 'O6'],       wx: 390, wy: 98,  color: C.cyan || '#22d3ee' },
+          { blockIdx: 102, pStart: 0.394, pEnd: 0.49, direction: 'out', cids: ['C7'],             wx: 330, wy: 104, color: '#5eead4' },
+          { blockIdx: 103, pStart: 0.544, pEnd: 0.64, direction: 'out', cids: ['C8', 'C9', 'C10'], wx: 390, wy: 138, color: '#38bdf8' },
+          { blockIdx: 104, pStart: 0.720, pEnd: 0.82, direction: 'out', cids: ['C11', 'O7'],      wx: 560, wy: 112, color: '#f7b731' },
+          { blockIdx: 105, pStart: 0.910, pEnd: 0.99, direction: 'in',  cids: ['O7', 'C11'],      wx: 390, wy: 150, color: '#f7b731' }
+        ];
+
+        for (var pi = 0; pi < portalDefs.length; pi++) {
+          var pd = portalDefs[pi];
+          if (p < pd.pStart - 0.04) {
+            firedPortals[pd.blockIdx] = false;
+          } else if (p >= pd.pStart && p <= pd.pEnd && !firedPortals[pd.blockIdx]) {
+            firedPortals[pd.blockIdx] = true;
+            if (root.STORY_BUS && typeof root.STORY_BUS.emit === 'function') {
+              root.STORY_BUS.emit('socp_portal_launch', {
+                sceneKey: 's68',
+                blockIdx: pd.blockIdx,
+                direction: pd.direction,
+                cids: pd.cids,
+                targetFracX: (ox + pd.wx * sc) / Math.max(1, w),
+                targetFracY: (oy + pd.wy * sc) / Math.max(1, h),
+                color: pd.color,
+                canvasEl: st && st.canvas ? st.canvas : null
+              });
+            }
+          }
+        }
 
         ctx.save();
         ctx.translate(ox, oy);

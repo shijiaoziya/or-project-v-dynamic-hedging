@@ -957,10 +957,75 @@ __KATEX_INLINED_CSS__
       cursor: pointer;
     }
 
+    body.light-theme .cinema-stage {
+      background: #f4f6fa;
+      border-color: rgba(15, 23, 42, 0.14);
+    }
+
+    body.light-theme .cinema-stage canvas {
+      filter: invert(0.935) hue-rotate(180deg) saturate(1.22) contrast(1.06);
+    }
+
+    body.light-theme .cinema-scene-badge {
+      background: rgba(255, 255, 255, 0.82);
+      color: #334155;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      opacity: 0.72;
+    }
+
     body.light-theme .cinema-subtitle {
-      background: #0f172a;
-      color: #f8fafc;
-      border-top-color: rgba(255, 255, 255, 0.08);
+      background: #f8fafc;
+      color: #0f172a;
+      border-top-color: rgba(15, 23, 42, 0.10);
+    }
+
+    body.light-theme .cinema-subtitle .katex {
+      color: #0f172a !important;
+    }
+
+    body.light-theme .cinema-subtitle code {
+      background: rgba(15, 23, 42, 0.08);
+      color: #0f172a;
+    }
+
+    body.light-theme .cinema-progress {
+      background: #f1f5f9;
+      border-top-color: rgba(15, 23, 42, 0.08);
+    }
+
+    body.light-theme .cinema-seg {
+      background: rgba(15, 23, 42, 0.14);
+    }
+
+    body.light-theme .cinema-seg:hover {
+      background: rgba(15, 23, 42, 0.28);
+    }
+
+    body.light-theme .cinema-seg.is-active {
+      background: rgba(217, 119, 6, 0.22);
+    }
+
+    body.light-theme .cinema-seg-count {
+      color: #334155;
+      opacity: 0.75;
+    }
+
+    body.light-theme .cinema-beat-prev,
+    body.light-theme .cinema-beat-next,
+    body.light-theme .cinema-play-btn {
+      background: rgba(255, 255, 255, 0.90) !important;
+      color: #0f172a !important;
+      border-color: rgba(15, 23, 42, 0.18) !important;
+    }
+
+    body.light-theme .s02-ctrl-bar {
+      background: #f1f5f9;
+      color: #334155;
+      border-top-color: rgba(15, 23, 42, 0.10);
+    }
+
+    body.light-theme .pres-top-seg {
+      background: rgba(15, 23, 42, 0.14);
     }
 
     .cinema-subtitle .katex {
@@ -1170,13 +1235,38 @@ __KATEX_INLINED_CSS__
     }
 
     .obj-item.active {
+      opacity: 1;
+      filter: none;
       border-color: #22d3ee;
-      box-shadow: 0 0 0 1px #22d3ee, 0 0 14px rgba(34, 211, 238, 0.28);
+      background: rgba(34, 211, 238, 0.12);
+      box-shadow: 0 0 0 1px #22d3ee, 0 0 14px rgba(34, 211, 238, 0.32);
     }
 
     .obj-item.unlocked {
       border-color: rgba(34, 211, 238, 0.45);
       background: rgba(34, 211, 238, 0.06);
+    }
+
+    .obj-item.superseded {
+      opacity: 0.36;
+      filter: grayscale(0.75);
+      border-color: rgba(148, 163, 184, 0.14);
+      background: transparent;
+    }
+
+    .obj-item.superseded:hover {
+      opacity: 0.85;
+      filter: none;
+    }
+
+    .obj-item.superseded .hud-label {
+      text-decoration: line-through;
+      opacity: 0.82;
+    }
+
+    body.light-theme .obj-item.superseded {
+      opacity: 0.48;
+      color: #64748b;
     }
 
     .hud-item {
@@ -1262,7 +1352,9 @@ __KATEX_INLINED_CSS__
     }
 
     .hud-item.obj-item.hud-jump-pulse,
-    .hud-item.obj-item.active.hud-jump-pulse {
+    .hud-item.obj-item.active.hud-jump-pulse,
+    .hud-item.obj-item.hud-obj-jump-pulse,
+    .hud-item.obj-item.active.hud-obj-jump-pulse {
       animation: hudObjJumpPulse 700ms cubic-bezier(0.22, 1, 0.36, 1);
       position: relative;
       z-index: 2;
@@ -2402,7 +2494,8 @@ __SCENE_STUDIO_SCRIPTS__
         item.addEventListener('click', function (e) {
           var cid = item.getAttribute('data-constraint');
           var oid = item.getAttribute('data-obj');
-          if (cid && typeof window.__tryPortalLaunchCid === 'function' && window.__tryPortalLaunchCid(cid)) {
+          var keyId = cid || oid;
+          if (keyId && typeof window.__tryPortalLaunchCid === 'function' && window.__tryPortalLaunchCid(keyId)) {
             e.stopPropagation();
             return;
           }
@@ -2434,6 +2527,9 @@ __SCENE_STUDIO_SCRIPTS__
         var unlockedObjCount = 0;
         var bestActive = null;
         var bestUnlocked = null;
+        var bestActiveObj = null;
+        var bestUnlockedObj = null;
+        var reachedObjItems = [];
 
         objAnchors.forEach(function (anchor) {
           var oid = anchor.getAttribute('data-obj');
@@ -2442,21 +2538,36 @@ __SCENE_STUDIO_SCRIPTS__
           var rect = anchor.getBoundingClientRect();
           var absTop = rect.top + viewTop;
 
-          item.classList.remove('locked', 'active', 'unlocked');
+          item.classList.remove('locked', 'active', 'unlocked', 'superseded');
           if (absTop < activeLine) {
-            item.classList.add('unlocked');
+            reachedObjItems.push(item);
             unlockedObjCount++;
+            if (!bestUnlockedObj || absTop >= bestUnlockedObj.top) {
+              bestUnlockedObj = { id: 'obj:' + oid, el: item, top: absTop };
+            }
             if (!bestUnlocked || absTop >= bestUnlocked.top) {
-              bestUnlocked = { id: 'obj:' + oid, el: item, top: absTop };
+              bestUnlocked = bestUnlockedObj;
             }
           } else if (absTop <= bottomLine) {
-            item.classList.add('active');
+            reachedObjItems.push(item);
             unlockedObjCount++;
+            if (!bestActiveObj || absTop >= bestActiveObj.top) {
+              bestActiveObj = { id: 'obj:' + oid, el: item, top: absTop };
+            }
             if (!bestActive || absTop >= bestActive.top) {
-              bestActive = { id: 'obj:' + oid, el: item, top: absTop };
+              bestActive = bestActiveObj;
             }
           } else {
             item.classList.add('locked');
+          }
+        });
+
+        var latestObjFocus = bestActiveObj || bestUnlockedObj;
+        reachedObjItems.forEach(function (item) {
+          if (latestObjFocus && item === latestObjFocus.el) {
+            item.classList.add('active');
+          } else {
+            item.classList.add('superseded');
           }
         });
 
@@ -2965,7 +3076,8 @@ __SCENE_STUDIO_SCRIPTS__
 
       function updatePresHUD(idx) {
         var list = getPresList();
-        var prevObj = {};
+        var reachedObjSet = {};
+        var reachedObjOrder = [];
         var curObj = {};
         var prevCons = {};
         var curCons = {};
@@ -2974,27 +3086,34 @@ __SCENE_STUDIO_SCRIPTS__
           var uObj = Array.isArray(cfg.unlockObj) ? cfg.unlockObj : [];
           var uCons = Array.isArray(cfg.unlockCons) ? cfg.unlockCons : [];
           for (var oi = 0; oi < uObj.length; oi++) {
-            if (i < idx) prevObj[uObj[oi]] = true;
-            else curObj[uObj[oi]] = true;
+            var oidVal = uObj[oi];
+            if (!reachedObjSet[oidVal]) {
+              reachedObjSet[oidVal] = true;
+              reachedObjOrder.push(oidVal);
+            }
+            if (i === idx) curObj[oidVal] = true;
           }
           for (var ci = 0; ci < uCons.length; ci++) {
             if (i < idx) prevCons[uCons[ci]] = true;
             else curCons[uCons[ci]] = true;
           }
         }
+        var latestObjId = reachedObjOrder.length ? reachedObjOrder[reachedObjOrder.length - 1] : '';
 
         var unlockedObjCount = 0;
         var unlockedConsCount = 0;
 
         objHudItems.forEach(function (item) {
           var oid = item.getAttribute('data-obj');
-          item.classList.remove('locked', 'active', 'unlocked');
-          if (curObj[oid]) {
+          item.classList.remove('locked', 'active', 'unlocked', 'superseded');
+          if (oid === latestObjId) {
             item.classList.add('active');
             unlockedObjCount++;
-            triggerJumpPulse(item, 'hud-jump-pulse', 700);
-          } else if (prevObj[oid]) {
-            item.classList.add('unlocked');
+            if (curObj[oid]) {
+              triggerJumpPulse(item, 'hud-obj-jump-pulse', 700);
+            }
+          } else if (reachedObjSet[oid]) {
+            item.classList.add('superseded');
             unlockedObjCount++;
           } else {
             item.classList.add('locked');
@@ -3555,10 +3674,21 @@ __SCENE_STUDIO_SCRIPTS__
           C6:  { blockIdx: 5, fx: 0.69, fy: 0.76, color: '#5eead4' }
         };
 
+        var S68_PORTAL_MAP = {
+          O5:  { blockIdx: 101, fx: 0.50, fy: 0.23, color: '#22d3ee' },
+          O6:  { blockIdx: 101, fx: 0.50, fy: 0.23, color: '#22d3ee' },
+          C7:  { blockIdx: 102, fx: 0.42, fy: 0.25, color: '#5eead4' },
+          C8:  { blockIdx: 103, fx: 0.50, fy: 0.33, color: '#38bdf8' },
+          C9:  { blockIdx: 103, fx: 0.50, fy: 0.33, color: '#38bdf8' },
+          C10: { blockIdx: 103, fx: 0.50, fy: 0.33, color: '#38bdf8' },
+          C11: { blockIdx: 104, fx: 0.72, fy: 0.27, color: '#f7b731' },
+          O7:  { blockIdx: 104, fx: 0.72, fy: 0.27, color: '#f7b731' }
+        };
+
         var lastBlockFireTs = {};
 
         function getSocpCanvas(preferredEl) {
-          var c = preferredEl || document.querySelector('#w-socp-616-blueprint canvas');
+          var c = preferredEl ? preferredEl : document.querySelector('#w-socp-616-blueprint canvas');
           if (!c || typeof c.getBoundingClientRect !== 'function') return null;
           var r = c.getBoundingClientRect();
           if (r.width < 40 || r.height < 40) return null;
@@ -3600,7 +3730,8 @@ __SCENE_STUDIO_SCRIPTS__
         }
 
         function launchSingleMeteor(cid, direction, dstX, dstY, color, delayMs) {
-          var hudItem = document.querySelector('#hud-list .hud-item[data-constraint="' + cid + '"]');
+          var hudItem = document.querySelector('#hud-list .hud-item[data-constraint="' + cid + '"]')
+            || document.querySelector('#hud-obj-list .hud-item[data-obj="' + cid + '"]');
           var vw = window.innerWidth || 1440;
           var vh = window.innerHeight || 900;
           var hudX = vw - 22;
@@ -3711,7 +3842,7 @@ __SCENE_STUDIO_SCRIPTS__
           if (!target) return;
 
           var now = performance.now();
-          var dedupKey = String(payload.blockIdx || 0) + ':' + String(payload.direction || 'in');
+          var dedupKey = (payload.sceneKey || 'socp') + ':' + String(payload.blockIdx || 0) + ':' + String(payload.direction || 'in');
           if (!bypassDedup && lastBlockFireTs[dedupKey] && (now - lastBlockFireTs[dedupKey] < 1600)) {
             return;
           }
@@ -3737,11 +3868,29 @@ __SCENE_STUDIO_SCRIPTS__
         });
 
         window.__tryPortalLaunchCid = function (cid) {
+          var s68Spec = S68_PORTAL_MAP[cid];
+          if (s68Spec) {
+            var s68Target = getSocpCanvas(document.querySelector('#w-sec33-09-socp-pipeline canvas'));
+            if (s68Target) {
+              handlePortalPayload({
+                sceneKey: 's68',
+                blockIdx: s68Spec.blockIdx,
+                direction: 'in',
+                cids: [cid],
+                targetFracX: s68Spec.fx,
+                targetFracY: s68Spec.fy,
+                color: s68Spec.color,
+                canvasEl: s68Target.el
+              }, true);
+              return true;
+            }
+          }
           var spec = CID_BLOCK_MAP[cid];
           if (!spec) return false;
-          var target = getSocpCanvas(null);
+          var target = getSocpCanvas(document.querySelector('#w-socp-616-blueprint canvas'));
           if (!target) return false;
           handlePortalPayload({
+            sceneKey: 'socp',
             blockIdx: spec.blockIdx,
             direction: 'in',
             cids: [cid],
