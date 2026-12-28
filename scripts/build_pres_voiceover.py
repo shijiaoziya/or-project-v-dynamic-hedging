@@ -72,7 +72,7 @@ MAX_WORKERS = 4
 SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     # Scene 01: w-sec00-insurer-story-hook (2 beats)
     ("w-sec00-insurer-story-hook", 0): (
-        "二零二三年一月，I F R S 九实施，F V O C I 分类将分红计入利润表；"
+        "二零二三年一月，新金融工具会计准则实施，允许将指定高股息股票的分红直接计入利润表；"
         "二零二四年十月，央行推出首期五千亿元互换便利，中标费率从二十个基点降至十个基点、综合融资成本压低到百分之二以下；"
         "二零二五年一月，六部门引导国有险企每年将新增保费的百分之三十投向 A 股；"
         "二零二六年九月，财政部向国有大型险企注资七百亿元。"
@@ -96,10 +96,10 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ),
     # Scene 03: w-chronos-nn (1 beat)
     ("w-chronos-nn", 0): (
-        "为了提前感知尾部风险，预测层联合预测双标的未来五日对数波动率，"
+        "为了提前感知尾部风险，预测层联合预测两只标的资产未来五日对数波动率，"
         "将二百五十二日历史切块并融合十一维协变量。"
         "外层靠滚动历史切片与隔离带杜绝未来泄漏，内部用时间与跨变量自注意力捕捉危机；"
-        "微调时冻结主干、仅训练低秩 LoRA，随后输出条件分位数取第五步中位数，并经截断护栏限幅。"
+        "微调时冻结主干、仅训练低秩 LoRA，随后输出条件分位数并取第五步中位数。"
     ),
     # Scene 04: w-fhs-pipeline-6scen (2 beats)
     ("w-fhs-pipeline-6scen", 0): (
@@ -116,7 +116,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ("w-cvar-laser", 0): (
         "进入优化层后，我们用百分之九十五 C V A R 度量最坏百分之五情景的尾部期望亏损。"
         "虽然它本身是分段线性凸函数，但直接求均值需反复排序，因此我们采用洛克菲勒 乌里亚谢夫线性化，"
-        "引入阈值艾塔和非负松弛变量 z s，等价化为纯线性目标与线性不等式，从而无需排序即可求解。"
+        "引入阈值伊塔和非负松弛变量 z s，等价化为纯线性目标与线性不等式，从而无需排序即可求解。"
     ),
     # Scene 06: w-sec32-00-decision-horizon (1 beat)
     ("w-sec32-00-decision-horizon", 0): (
@@ -139,7 +139,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ),
     # Scene 09: w-sec33-02-transport-plan (1 beat)
     ("w-sec33-02-transport-plan", 0): (
-        "但是，名义 C V A R 零点九五，只依赖最坏十五个尾部样本，抽样噪声很容易诱发无效调仓。"
+        "但是，名义 C V A R 零点九五，只依赖最坏十五个尾部样本，抽样噪声很容易诱发无效条仓。"
         "为了解决这一问题，我们引入分布鲁棒优化，D R O，构建极小极大防御框架，"
         "并在衍生品收益平面上用一阶瓦瑟斯坦距离衡量最小搬运代价。"
     ),
@@ -151,7 +151,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ("w-sec33-03-ball-tail-20x", 1): (
         "那么，如果对抗者把预算进一步集中到单个样本，尾部风险会无限膨胀吗？答案是不会。"
         "因为其余尾部样本会耗尽预算而无法移动，而 C V A R 零点九五取最坏十五个样本的平均，"
-        "所以平均偏移仍严格封顶于有效鲁棒半径 rho，等于零点零五。"
+        "所以平均偏移仍严格封顶于有效鲁棒半径柔，等于零点零五。"
     ),
     # Scene 11: w-sec33-05-duality-collapse (2 beats)
     ("w-sec33-05-duality-collapse", 0): (
@@ -162,18 +162,22 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ("w-sec33-05-duality-collapse", 1): (
         "上下界无间隙重合，这就直观印证了埃斯法哈尼 库恩精确强对偶定理。"
         "也就是说，内层关于分布 Q 的无穷维上确界被彻底消去，"
-        "单期分布鲁棒对冲精确等价转化为单层凸优化：名义 C V A R 加上鲁棒半径 rho 乘以 x k 的二范数。"
+        "单期分布鲁棒对冲精确等价转化为单层凸优化：名义 C V A R 加上鲁棒半径柔乘以 x k 的二范数。"
     ),
-    # Scene 12: w-sec33-05b-two-period-dro (1 beat)
+    # Scene 12: w-sec33-05b-two-period-dro (2 beats)
     ("w-sec33-05b-two-period-dro", 0): (
-        "推广到两期时，如果保留四维联合范数，那么只要次期仓位 x t 加一非零，"
-        "它对当期 x t 在零点处就退化为光滑曲面且偏导为零，从而摧毁锁零门控、引发噪声漂移。"
-        "因此，我们用三角不等式拆解两期范数，将次期权重保守上调至零点八零，"
-        "在当期零仓位处保留 V 字形尖点，守住门控效应。"
+        "推广到两期联合决策时，当期仓位 x t 与次期仓位 x t 加一分别位于两个正交的二维子空间，共同构成四维仓位向量。"
+        "按四维欧氏距离求和定义，联合范数为两段长度平方和开根号，即根号下 a 平方加 b 平方，在正交截面内直连斜边短于折线之和 a 加 b。"
+        "因此，我们用三角不等式拆解耦合根号项，并将次期权重保守上调至零点八零，得到两期分离的鲁棒惩罚。"
+    ),
+    ("w-sec33-05b-two-period-dro", 1): (
+        "这样拆耦的核心在于保住零仓门控。"
+        "当次期范数 b 从零连续抬升时，未拆耦的四维联合范数会把原本尖锐的 V 字底部撑圆为光滑双曲线，原点切线变平、偏导为零，微小噪声斜率就会把最优点推离零点；"
+        "而拆耦后的惩罚项只是将 V 字折线整体向上平移，完整保留原点尖点，稳稳守住锁零门控。"
     ),
     # Scene 13: w-sec33-07-kkt-disk-gate (1 beat)
     ("w-sec33-07-kkt-disk-gate", 0): (
-        "在二维空间中，记名义风险对当期仓位的梯度为 g，鲁棒项在原点的次微分正好是鲁棒半径 rho 等于零点零五的实心圆盘。"
+        "在二维空间中，记名义风险对当期仓位的梯度为 g，鲁棒项在原点的次微分正好是鲁棒半径柔等于零点零五的实心圆盘。"
         "根据 K K T 条件，平静期只要梯度 g 的二范数，落在盘内，仓位就严格锁定为零；"
         "只有危机推高梯度突破边界时模型才沿负梯度建仓，且交易摩擦会进一步增厚门槛。"
     ),
@@ -181,7 +185,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ("w-sec33-09-socp-pipeline", 0): (
         "完成强对偶转化后，我们把问题标准化以便高速求解。"
         "具体来说，我们对三百条联合情景的五日与十日风险，合计六百项尾损，作洛克菲勒 乌里亚谢夫线性化以消除排序，"
-        "并用非负买卖变量拆分调仓绝对值，将主体全部转化为线性结构。"
+        "并用非负买卖变量拆分条仓绝对值，将主体全部转化为线性结构。"
     ),
     ("w-sec33-09-socp-pipeline", 1): (
         "在此基础上，我们为两期欧氏范数引入 epigraph 变量 t 一和 t 二，"
@@ -190,8 +194,8 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ),
     # Scene 15: w-socp-616-blueprint (1 beat)
     ("w-socp-616-blueprint", 0): (
-        "装配完成的主约束蓝图高度稀疏，六百零八行、六百一十六列结构中零元素超百分之九十九，绝大部分行是独立情景松弛块。"
-        "因此，内点法利用舒尔补消去六百个松弛变量，将牛顿系统压缩为围绕十六个核心主变量的极小稠密核，"
+        "装配完成的主约束蓝图高度稀疏，六百零八航、六百一十六列结构中零元素超百分之九十九，绝大部分行是独立情景松弛块。"
+        "因此，内点法，利用舒尔补消去六百个松弛变量，将牛顿系统压缩为围绕十六个核心主变量的极小稠密核，"
         "从而在毫秒级，约十余毫秒内，求得原始最优解并送入滞回带。"
     ),
     # Scene 16: w-kkt-hysteresis (1 beat)
@@ -209,7 +213,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ("w-pres-ch5-results-mosaic", 1): (
         "汇总总成绩单，完整策略在八点二年将一亿元增值至一点九四亿元，跑赢一点五六亿元基准，年化正百分之八点七三，全样本夏普零点六一四，样本外零点八八七，且九年中有八年跑赢或持平。"
         "左下方直方图印证了随机规划基本不等式 W S，小于等于，R P，小于等于，E E V，与一千九百九十五日零违约，在二零二零年危机期间兑现正百分之零点六三随机解价值；"
-        "右下方有效前沿显示，单期 D R O 在 rho 等于零点零五达到拐点，而两期 D R O 有效前沿整体位于其左上方，全面实现帕累托支配。"
+        "右下方有效前沿显示，单期 D R O 在柔等于零点零五达到拐点，而两期 D R O 有效前沿整体位于其左上方，全面实现帕累托支配。"
     ),
     ("w-pres-ch5-results-mosaic", 2): (
         "最后看八点二年全历史 K 线总览，系统在二零一八熊市、二零二零疫情冲击和二零二四年九月样本外政策脉冲中精准启动期货与期权对冲，"
@@ -788,6 +792,19 @@ def verify_subtitle_spoken_parity(config: list[dict[str, Any]], jobs: list[dict[
                 mismatches.append(f"{job['file_name']}: stale drift {forbidden_drift!r} still in subtitle")
         if "510050" in sub or "五一零零五零" in spk:
             mismatches.append(f"{job['file_name']}: forbidden raw ticker 510050 in sub or spk")
+        for bad_spk in (
+            "双标的",
+            "艾塔",
+            " rho",
+            "无效调仓",
+            "拆分调仓",
+            "六百零八行",
+            "截断护栏限幅",
+            "I F R S",
+            "F V O C I",
+        ):
+            if bad_spk in spk:
+                mismatches.append(f"{job['file_name']}: forbidden spoken token {bad_spk!r} in spk")
     if mismatches:
         raise AssertionError("Subtitle-spoken parity check failed:\n  " + "\n  ".join(mismatches))
     print(f"[voiceover] Subtitle-spoken parity gate PASSED across {len(jobs)} beats.", flush=True)
@@ -1368,7 +1385,7 @@ def main() -> int:
         flush=True,
     )
     assert len(config) == 17, f"Expected 17 scenes, got {len(config)}"
-    assert len(jobs) == 24, f"Expected 24 beats, got {len(jobs)}"
+    assert len(jobs) == 25, f"Expected 25 beats, got {len(jobs)}"
 
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     expected_names = {j["file_name"] for j in jobs}
@@ -1433,11 +1450,11 @@ def main() -> int:
             if clamped not in tried_rates:
                 rate_pct = clamped
                 continue
-            wide = max(-15, min(30, next_rate))
+            wide = max(-15, min(38, next_rate))
             if wide in tried_rates:
                 step = 2 if total_rehearsal_sec > TARGET_MAX_SEC else -2
                 wide = rate_pct + step
-            if wide in tried_rates or wide < -15 or wide > 30:
+            if wide in tried_rates or wide < -15 or wide > 38:
                 break
             rate_pct = wide
         voice_label = VOICE
@@ -1475,7 +1492,7 @@ def main() -> int:
     print(f"[voiceover] Wrote {MANIFEST_PATH} | docs/audio total size = {total_mb:.2f} MB", flush=True)
 
     # Self-verification gates
-    assert len(list(AUDIO_DIR.glob("pres_*.mp3"))) == 24, "Expected 24 MP3 files"
+    assert len(list(AUDIO_DIR.glob("pres_*.mp3"))) == 25, "Expected 25 MP3 files"
     assert all(timings[j["file_name"]][0] > 0 for j in jobs), "All clips must have sec > 0"
     if not only_names:
         assert TARGET_MIN_SEC <= total_rehearsal_sec <= TARGET_MAX_SEC, (

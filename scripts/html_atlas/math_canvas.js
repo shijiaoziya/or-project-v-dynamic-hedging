@@ -1712,7 +1712,7 @@
     'w-fhs-pipeline-6scen': { slides: [0, 0.245, 0.555, 0.80], targetSec: 14.0 },
     'w-sec33-03-ball-tail-20x': { slides: [0, 0.202, 0.71, 0.90], targetSec: 14.0 },
     'w-sec33-05-duality-collapse': { slides: [0, 0.18, 0.366, 0.644], targetSec: 13.0 },
-    'w-sec33-05b-two-period-dro': { slides: [0, 0.364, 0.664], targetSec: 12.0 },
+    'w-sec33-05b-two-period-dro': { slides: [0, 0.52], targetSec: 28.0 },
     'w-sec33-09-socp-pipeline': { slides: [0, 0.29, 0.44, 0.59, 0.886], targetSec: 18.0 },
     'w-kkt-hysteresis': { slides: [0, 0.15, 0.55, 0.70], targetSec: 13.0 },
     'w-second-half-gating': { slides: [0, 0.37, 0.68], targetSec: 14.0 },
@@ -2139,7 +2139,15 @@
         var slideDurT = curBeat ? Math.max(0.05, curBeat.t1 - curBeat.t0) : duration;
         var slideSpeakSec = (curBeat && curBeat.speakSec > 0) ? curBeat.speakSec : state.targetSec;
         var speedRatio = (root.CINEMA_PACE || 0.48) / 0.48;
-        state.t += dt * (slideDurT / slideSpeakSec) * speedRatio;
+        var audioFrac = (state._presModeActive && typeof root.__getRehearseBeatFrac === 'function')
+          ? root.__getRehearseBeatFrac(state.id, state.beatIndex)
+          : null;
+        if (typeof audioFrac === 'number' && isFinite(audioFrac) && curBeat) {
+          var stopTarget = (state._beatStopT != null) ? state._beatStopT : beatStopTime(curBeat);
+          state.t = curBeat.t0 + Math.max(0, Math.min(1, audioFrac)) * Math.max(0, stopTarget - curBeat.t0);
+        } else {
+          state.t += dt * (slideDurT / slideSpeakSec) * speedRatio;
+        }
         state._idleT = 0;
 
         if (isStepMode() && activeBeats.length > 0) {

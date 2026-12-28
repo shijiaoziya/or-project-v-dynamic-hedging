@@ -2649,6 +2649,20 @@ __SCENE_STUDIO_SCRIPTS__
       var rehearseSpeechGuardTimer = 0;
       var rehearseRunId = 0;
       var rehearseBeatListener = null;
+      var rehearseTargetId = '';
+      var rehearseTargetBeatIdx = -1;
+      var rehearseAudioFinished = false;
+
+      window.__getRehearseBeatFrac = function (sceneId, beatIdx) {
+        if (!rehearseActive || !isPresMode || sceneId !== rehearseTargetId || beatIdx !== rehearseTargetBeatIdx) {
+          return null;
+        }
+        if (rehearseAudioFinished) return 1.0;
+        if (presAudio && !presAudio.error && isFinite(presAudio.duration) && presAudio.duration > 0) {
+          return Math.max(0, Math.min(1, presAudio.currentTime / presAudio.duration));
+        }
+        return null;
+      };
 
       function clearRehearseTimers() {
         if (rehearseTimer) {
@@ -2709,6 +2723,9 @@ __SCENE_STUDIO_SCRIPTS__
         rehearseRunId++;
         rehearseActive = false;
         rehearseBeatListener = null;
+        rehearseTargetId = '';
+        rehearseTargetBeatIdx = -1;
+        rehearseAudioFinished = false;
         clearRehearseTimers();
         stopAudioAndSpeech();
         syncRehearseBtn();
@@ -2755,6 +2772,7 @@ __SCENE_STUDIO_SCRIPTS__
         var beatSettled = false;
         var advanced = false;
         var fallbackUsed = false;
+        rehearseAudioFinished = false;
 
         function tryAdvance(force) {
           if (advanced || !rehearseActive || !isPresMode || myRunId !== rehearseRunId) return;
@@ -2784,6 +2802,7 @@ __SCENE_STUDIO_SCRIPTS__
             window.clearTimeout(rehearseSpeechGuardTimer);
             rehearseSpeechGuardTimer = 0;
           }
+          rehearseAudioFinished = true;
           audioEnded = true;
           tryAdvance(false);
         }
@@ -2844,6 +2863,8 @@ __SCENE_STUDIO_SCRIPTS__
           tryAdvance(true);
         }, safetyMs);
 
+        rehearseTargetId = item.id;
+        rehearseTargetBeatIdx = bIdx;
         if (typeof ctrl.goToBeat === 'function') {
           ctrl.goToBeat(bIdx);
         }
