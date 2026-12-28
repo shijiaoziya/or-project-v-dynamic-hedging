@@ -1928,6 +1928,9 @@
       beatIndex: 0,
       waitingForClick: false,
       _awaitingStart: false,
+      _idleT: 0,
+      _inView: true,
+      _ambientAllowed: true,
       _presModeActive: false,
       _beatStopT: null,
       _lastSubPauseT: 0,
@@ -2043,7 +2046,22 @@
     }
     state._updateBtn = updateBtn;
 
-    function renderNow(forceResize) {
+    function shouldRunAmbientIdle() {
+      if (reduced) return false;
+      if (typeof document !== 'undefined' && document.hidden) return false;
+      if (!(state.paused && state.waitingForClick && !state._awaitingStart && state._ambientAllowed)) {
+        return false;
+      }
+      var inPresMode = typeof document !== 'undefined' && document.body && document.body.classList &&
+        document.body.classList.contains('presentation-mode');
+      if (inPresMode) {
+        var card = (el && typeof el.closest === 'function') ? el.closest('.anim-card') : null;
+        return Boolean(card && card.classList && card.classList.contains('pres-active'));
+      }
+      return Boolean(state._inView);
+    }
+
+    function renderNow(forceResize, skipChrome) {
       if (!ctx) return;
       setupHiDPI(forceResize === true);
       ctx.save();
@@ -2054,9 +2072,11 @@
       ctx.fillStyle = '#060910';
       ctx.fillRect(0, 0, state.width, state.height);
       var p = Math.max(0, Math.min(1, state.t / duration));
+      var drawT = (state.paused && state.waitingForClick && !state._awaitingStart) ? (state.t + state._idleT) : state.t;
       drawSetSub = false;
-      drawFn(ctx, state.width, state.height, state.t, p, state);
+      drawFn(ctx, state.width, state.height, drawT, p, state);
       ctx.restore();
+      if (skipChrome === true) return;
       if (!drawSetSub && state.subCues && state.subCues.length > 0) {
         var activeCue = findActiveSubCueFrom(state.subCues, p);
         if (activeCue) {
@@ -2094,6 +2114,9 @@
       if (io) { io.disconnect(); io = null; }
       if (subCtrl) { subCtrl.destroy(); }
       root.removeEventListener('resize', onResize);
+      if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+        document.removeEventListener('visibilitychange', onVisibilityChange);
+      }
     }
 
     function tick(ts) {
@@ -2117,6 +2140,7 @@
         var slideSpeakSec = (curBeat && curBeat.speakSec > 0) ? curBeat.speakSec : state.targetSec;
         var speedRatio = (root.CINEMA_PACE || 0.48) / 0.48;
         state.t += dt * (slideDurT / slideSpeakSec) * speedRatio;
+        state._idleT = 0;
 
         if (isStepMode() && activeBeats.length > 0) {
           if (state.t >= state._beatStopT) {
@@ -2124,6 +2148,8 @@
             state.paused = true;
             state.waitingForClick = true;
             state._beatStopT = null;
+            state._ambientAllowed = true;
+            state._idleT = 0;
           }
         }
 
@@ -2134,18 +2160,25 @@
             state.waitingForClick = true;
           }
           state._beatStopT = null;
+          state._ambientAllowed = true;
+          state._idleT = 0;
         }
+
+        renderNow(false, false);
+        notifyBeatUpdate();
+      } else if (shouldRunAmbientIdle()) {
+        state._idleT += dt;
+        renderNow(false, true);
       }
 
-      renderNow();
-      notifyBeatUpdate();
-
-      if (!state.paused) {
+      if (!state.paused || shouldRunAmbientIdle()) {
         rafId = root.requestAnimationFrame(tick);
       }
     }
 
     function startLoop() {
+      state._ambientAllowed = true;
+      state._idleT = 0;
       if (rafId || state.paused) return;
       var stages = root.STUDIO_STAGES;
       if (stages) {
@@ -2164,6 +2197,7 @@
     state.pauseStage = function () {
       state.paused = true;
       state._beatStopT = null;
+      state._ambientAllowed = false;
       cancelLoop();
       updateBtn();
       notifyBeatUpdate();
@@ -2174,6 +2208,7 @@
       state.t = ratio * duration;
       state.waitingForClick = false;
       state._awaitingStart = false;
+      state._idleT = 0;
       state._beatStopT = null;
       state._lastSubPauseT = state.t;
       state._ignoreSubPause = true;
@@ -2195,6 +2230,7 @@
       state.hasPlayed = true;
       state.waitingForClick = true;
       state._awaitingStart = true;
+      state._idleT = 0;
       state._beatStopT = null;
       renderNow();
       notifyBeatUpdate();
@@ -2210,6 +2246,8 @@
       state.t = activeBeats[clamped].t0;
       state.waitingForClick = false;
       state._awaitingStart = false;
+      state._ambientAllowed = true;
+      state._idleT = 0;
       state._beatStopT = isStepMode() ? beatStopTime(activeBeats[clamped]) : null;
       state.paused = false;
       state.hasPlayed = true;
@@ -2335,6 +2373,7 @@
             state.paused = true;
             state.waitingForClick = false;
             state._awaitingStart = false;
+            state._idleT = 0;
             state._beatStopT = null;
             renderNow();
             notifyBeatUpdate();
@@ -2357,6 +2396,7 @@
         state.paused = true;
         state.waitingForClick = false;
         state._awaitingStart = false;
+        state._idleT = 0;
         state._beatStopT = null;
         renderNow();
         notifyBeatUpdate();
@@ -2427,10 +2467,23 @@
     }
     root.addEventListener('resize', onResize);
 
+    function onVisibilityChange() {
+      if (typeof document !== 'undefined' && document.hidden) {
+        cancelLoop();
+      } else if ((!state.paused || shouldRunAmbientIdle()) && !rafId) {
+        lastTs = 0;
+        rafId = root.requestAnimationFrame(tick);
+      }
+    }
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    }
+
     if (typeof root.IntersectionObserver === 'function') {
       io = new root.IntersectionObserver(function (entries) {
         for (var i = 0; i < entries.length; i++) {
           var entry = entries[i];
+          state._inView = Boolean(entry.isIntersecting);
           if (entry.isIntersecting && entry.intersectionRatio >= 0.45) {
             var inPresMode = state._presModeActive || state._awaitingStart ||
               (typeof document !== 'undefined' && document.body && document.body.classList && document.body.classList.contains('presentation-mode'));
@@ -2440,11 +2493,16 @@
                 state.startFirstBeat();
               }
             }
-          } else if (!entry.isIntersecting) {
+          }
+          if (!entry.isIntersecting) {
+            cancelLoop();
             if (!state.paused) {
               state.paused = true;
               updateBtn();
             }
+          } else if (shouldRunAmbientIdle() && !rafId) {
+            lastTs = 0;
+            rafId = root.requestAnimationFrame(tick);
           }
         }
       }, { threshold: [0, 0.45] });

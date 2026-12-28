@@ -343,6 +343,312 @@
     return prof;
   }
 
+  var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  var MONO = 'ui-monospace,Consolas,monospace';
+
+  var SECTORS = [
+    { key: 'bank',  label: '银行金融',   short: '银行', color: '#f7b731', rgb: '247,183,49',  col: 0 },
+    { key: 'coal',  label: '煤炭能源',   short: '煤炭', color: '#22d3ee', rgb: '34,211,238',  col: 0 },
+    { key: 'trans', label: '交运公用',   short: '交运', color: '#60a5fa', rgb: '96,165,250',  col: 0 },
+    { key: 'mach',  label: '机械建筑',   short: '制造', color: '#c084fc', rgb: '192,132,252', col: 1 },
+    { key: 'cons',  label: '消费医药',   short: '消费', color: '#34d399', rgb: '52,211,153',  col: 1 },
+    { key: 'tech',  label: '科技半导体', short: '科技', color: '#fb7185', rgb: '251,113,133', col: 1 }
+  ];
+
+  var SHORT_NAME_MAP = {
+    '农业银行': '农行', '建设银行': '建行', '工商银行': '工行', '中国银行': '中行',
+    '交通银行': '交行', '招商银行': '招行', '兴业银行': '兴业', '邮储银行': '邮储',
+    '浦发银行': '浦发', '中信银行': '中信', '光大银行': '光大', '民生银行': '民生',
+    '华夏银行': '华夏', '平安银行': '平安', '北京银行': '京行', '上海银行': '沪行',
+    '江苏银行': '苏行', '南京银行': '宁行', '宁波银行': '甬行', '成都银行': '成行',
+    '杭州银行': '杭行', '中国神华': '神华', '陕西煤业': '陕煤', '兖矿能源': '兖矿',
+    '大秦铁路': '大秦', '上港集团': '上港', '长江电力': '长电', '海螺水泥': '海螺',
+    '中国平安': '平安', '贵州茅台': '茅台', '五粮液': '五粮', '海尔智家': '海尔',
+    '伊利股份': '伊利', '恒瑞医药': '恒瑞', '中芯国际': '中芯', '海光信息': '海光',
+    '中远海控': '海控', '紫金矿业': '紫金', '中国石油': '中油', '中国石化': '石化',
+    '中国建筑': '中建', '中国交建': '中交', '中国铁建': '铁建', '中国中铁': '中铁',
+    '中国电建': '电建', '中国核电': '核电', '华能国际': '华能', '国电电力': '国电',
+    '北方稀土': '稀土', '山西汾酒': '汾酒', '药明康德': '药明', '片仔癀': '片仔'
+  };
+
+  function shortenStockName(name) {
+    if (!name) return '';
+    if (SHORT_NAME_MAP[name]) return SHORT_NAME_MAP[name];
+    var s = String(name)
+      .replace(/^(中国|中华)/, '')
+      .replace(/(股份|控股|集团|有限|银行|能源|电力|科技|医药|生物)$/, '');
+    if (s.length >= 2) return s.slice(0, 2);
+    return String(name).slice(0, 2);
+  }
+
+  function mapSectorKey(etfCode, rawSector) {
+    if (etfCode === '510880') {
+      if (rawSector === '银行' || rawSector === '非银金融') return 'bank';
+      if (rawSector === '煤炭' || rawSector === '石油石化') return 'coal';
+      if (rawSector === '交运航运' || rawSector === '公用事业' || rawSector === '建筑地产') return 'trans';
+      if (rawSector === '机械制造' || rawSector === '化工建材') return 'mach';
+      if (rawSector === '消费医药') return 'cons';
+      return 'tech';
+    }
+    if (rawSector === '银行' || rawSector === '非银金融') return 'bank';
+    if (rawSector === '能源石化' || rawSector === '煤炭' || rawSector === '石油石化') return 'coal';
+    if (rawSector === '公用事业' || rawSector === '交运航运') return 'trans';
+    if (rawSector === '工业制造' || rawSector === '有色资源' || rawSector === '机械制造' || rawSector === '建筑地产') return 'mach';
+    if (rawSector === '食品消费' || rawSector === '医药生物' || rawSector === '消费医药') return 'cons';
+    return 'tech';
+  }
+
+  function drawTreemapText(ctx, txt, x, y, opts) {
+    var o = opts || {};
+    ctx.save();
+    ctx.font = (o.weight || '600') + ' ' + (o.size || 10) + 'px ' + (o.mono ? MONO : SANS);
+    ctx.fillStyle = o.color || C.text;
+    ctx.textAlign = o.align || 'left';
+    ctx.textBaseline = o.baseline || 'middle';
+    if (o.shadow) {
+      ctx.shadowColor = 'rgba(0,0,0,0.82)';
+      ctx.shadowBlur = 2.5;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 1;
+    }
+    ctx.fillText(txt, x, y);
+    ctx.restore();
+  }
+
+  function squarifyStocks(items, x, y, w, h) {
+    if (!items || !items.length || w <= 0 || h <= 0) return [];
+    var sorted = items.slice().sort(function (a, b) {
+      if (b.weight !== a.weight) return b.weight - a.weight;
+      return a.ticker < b.ticker ? -1 : 1;
+    });
+    var totalW = 0;
+    for (var i = 0; i < sorted.length; i++) totalW += Math.max(sorted[i].weight, 0.01);
+    var totalArea = w * h;
+    var nodes = [];
+    for (var j = 0; j < sorted.length; j++) {
+      nodes.push({
+        item: sorted[j],
+        rank: j,
+        area: (Math.max(sorted[j].weight, 0.01) / totalW) * totalArea
+      });
+    }
+
+    var rects = [];
+    function worstRatio(row, side) {
+      if (!row.length || side <= 0) return Infinity;
+      var sum = 0, maxA = 0, minA = Infinity;
+      for (var k = 0; k < row.length; k++) {
+        sum += row[k].area;
+        if (row[k].area > maxA) maxA = row[k].area;
+        if (row[k].area < minA) minA = row[k].area;
+      }
+      var s2 = sum * sum, l2 = side * side;
+      return Math.max((l2 * maxA) / s2, s2 / (l2 * minA));
+    }
+
+    function layoutRow(row, rx, ry, rw, rh) {
+      var sum = 0;
+      for (var k = 0; k < row.length; k++) sum += row[k].area;
+      if (rw >= rh) {
+        var colW = rh > 0 ? sum / rh : 0;
+        var cy = ry;
+        for (var k2 = 0; k2 < row.length; k2++) {
+          var ch = colW > 0 ? row[k2].area / colW : 0;
+          rects.push({ item: row[k2].item, rank: row[k2].rank, x: rx, y: cy, w: colW, h: ch });
+          cy += ch;
+        }
+        return { x: rx + colW, y: ry, w: rw - colW, h: rh };
+      } else {
+        var rowH = rw > 0 ? sum / rw : 0;
+        var cx = rx;
+        for (var k3 = 0; k3 < row.length; k3++) {
+          var cw = rowH > 0 ? row[k3].area / rowH : 0;
+          rects.push({ item: row[k3].item, rank: row[k3].rank, x: cx, y: ry, w: cw, h: rowH });
+          cx += cw;
+        }
+        return { x: rx, y: ry + rowH, w: rw, h: rh - rowH };
+      }
+    }
+
+    var rx = x, ry = y, rw = w, rh = h, row = [];
+    for (var idx = 0; idx < nodes.length; idx++) {
+      var cand = nodes[idx];
+      var side = Math.min(rw, rh);
+      if (!row.length) {
+        row.push(cand);
+      } else if (worstRatio(row.concat([cand]), side) <= worstRatio(row, side)) {
+        row.push(cand);
+      } else {
+        var rem = layoutRow(row, rx, ry, rw, rh);
+        rx = rem.x; ry = rem.y; rw = rem.w; rh = rem.h;
+        row = [cand];
+      }
+    }
+    if (row.length) layoutRow(row, rx, ry, rw, rh);
+    return rects;
+  }
+
+  function fitStockLabel(ctx, tr, maxSectorLabels) {
+    if (tr.rank >= maxSectorLabels) return false;
+    var fullName = String(tr.item.name || '').slice(0, 4);
+    if (!fullName || tr.w < 26 || tr.h < 16) return false;
+
+    var cx = tr.x + tr.w * 0.5;
+    var cy = tr.y + tr.h * 0.5;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(tr.x + 1.5, tr.y + 1.5, Math.max(0, tr.w - 3), Math.max(0, tr.h - 3));
+    ctx.clip();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.82)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 1;
+
+    var sizes = [10.5, 9.8, 9.2];
+    for (var i = 0; i < sizes.length; i++) {
+      var sz = sizes[i];
+      if (tr.h < sz + 6) continue;
+      ctx.font = '700 ' + sz + 'px ' + SANS;
+      if (ctx.measureText(fullName).width <= tr.w - 6) {
+        var showPct = (tr.h >= 30 && tr.w >= 38);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(fullName, cx, showPct ? cy - 5.5 : cy);
+        if (showPct) {
+          ctx.font = '600 9px ' + MONO;
+          ctx.fillStyle = 'rgba(226,232,240,0.88)';
+          ctx.fillText(tr.item.weight.toFixed(1) + '%', cx, cy + 6.5);
+        }
+        ctx.restore();
+        return true;
+      }
+    }
+
+    var short2 = shortenStockName(fullName);
+    if (short2 && tr.h >= 17) {
+      ctx.font = '700 9.5px ' + SANS;
+      if (ctx.measureText(short2).width <= tr.w - 6) {
+        var showPct2 = (tr.h >= 30 && tr.w >= 34);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(short2, cx, showPct2 ? cy - 5.5 : cy);
+        if (showPct2) {
+          ctx.font = '600 9px ' + MONO;
+          ctx.fillStyle = 'rgba(226,232,240,0.86)';
+          ctx.fillText(tr.item.weight.toFixed(1) + '%', cx, cy + 6.5);
+        }
+        ctx.restore();
+        return true;
+      }
+    }
+
+    ctx.restore();
+    return false;
+  }
+
+  var EMBEDDED_510880_HIST = [
+    { year: '2018', addedCount: 0, removedCount: 0, pct: { bank: 37.20, coal: 7.71, trans: 35.03, mach: 12.06, cons: 5.50, tech: 2.50 }, top: { bank: ['农业银行', '工商银行', '建设银行'], coal: ['中国神华', '陕西煤业'], trans: ['大秦铁路', '长江电力', '中国建筑'], mach: ['海螺水泥', '上汽集团'], cons: ['双汇发展', '华域汽车'], tech: ['正泰电器'] } },
+    { year: '2019', addedCount: 6, removedCount: 6, pct: { bank: 36.84, coal: 9.93, trans: 33.66, mach: 11.57, cons: 5.50, tech: 2.50 }, top: { bank: ['农业银行', '工商银行', '建设银行'], coal: ['中国神华', '陕西煤业'], trans: ['大秦铁路', '长江电力', '中国建筑'], mach: ['海螺水泥', '宝钢股份'], cons: ['双汇发展', '华域汽车'], tech: ['正泰电器'] } },
+    { year: '2020', addedCount: 8, removedCount: 8, pct: { bank: 42.11, coal: 14.45, trans: 28.45, mach: 8.99, cons: 4.00, tech: 2.00 }, top: { bank: ['农业银行', '工商银行', '建设银行'], coal: ['中国神华', '陕西煤业'], trans: ['大秦铁路', '长江电力', '中国建筑'], mach: ['海螺水泥', '宝钢股份'], cons: ['格力电器', '伊利股份'], tech: ['正泰电器'] } },
+    { year: '2021', addedCount: 4, removedCount: 4, pct: { bank: 40.68, coal: 19.67, trans: 26.43, mach: 7.72, cons: 3.50, tech: 2.00 }, top: { bank: ['农业银行', '工商银行', '建设银行'], coal: ['中国神华', '陕西煤业', '兖矿能源'], trans: ['大秦铁路', '长江电力', '中国建筑'], mach: ['海螺水泥', '宝钢股份'], cons: ['格力电器', '双汇发展'], tech: ['正泰电器'] } },
+    { year: '2022', addedCount: 10, removedCount: 10, pct: { bank: 31.22, coal: 29.62, trans: 26.90, mach: 7.26, cons: 3.20, tech: 1.80 }, top: { bank: ['农业银行', '工商银行', '交通银行'], coal: ['中国神华', '陕西煤业', '兖矿能源'], trans: ['中远海控', '大秦铁路', '上港集团'], mach: ['海螺水泥', '宝钢股份'], cons: ['双汇发展', '格力电器'], tech: ['南钢股份'] } },
+    { year: '2023', addedCount: 2, removedCount: 2, pct: { bank: 31.75, coal: 30.67, trans: 26.73, mach: 6.35, cons: 3.00, tech: 1.50 }, top: { bank: ['农业银行', '工商银行', '交通银行'], coal: ['中国神华', '陕西煤业', '兖矿能源'], trans: ['中远海控', '大秦铁路', '长江电力'], mach: ['宝钢股份', '海螺水泥'], cons: ['格力电器', '双汇发展'], tech: ['南钢股份'] } },
+    { year: '2024', addedCount: 6, removedCount: 6, pct: { bank: 35.52, coal: 26.40, trans: 28.72, mach: 5.56, cons: 2.50, tech: 1.30 }, top: { bank: ['农业银行', '工商银行', '北京银行'], coal: ['中国神华', '陕西煤业', '兖矿能源'], trans: ['中远海控', '大秦铁路', '唐山港'], mach: ['海螺水泥', '宝钢股份'], cons: ['双汇发展', '格力电器'], tech: ['南钢股份'] } },
+    { year: '2025', addedCount: 3, removedCount: 3, pct: { bank: 37.73, coal: 24.10, trans: 27.27, mach: 6.40, cons: 3.00, tech: 1.50 }, top: { bank: ['农业银行', '北京银行', '南京银行'], coal: ['中国神华', '陕西煤业', '兖矿能源'], trans: ['中远海控', '大秦铁路', '唐山港'], mach: ['海螺水泥', '宝钢股份'], cons: ['格力电器', '双汇发展'], tech: ['南钢股份'] } },
+    { year: '2026', addedCount: 8, removedCount: 8, pct: { bank: 38.87, coal: 18.67, trans: 30.32, mach: 7.14, cons: 3.50, tech: 1.50 }, top: { bank: ['农业银行', '北京银行', '南京银行'], coal: ['中国神华', '陕西煤业', '兖矿能源'], trans: ['中远海控', '大秦铁路', '唐山港'], mach: ['海螺水泥', '宝钢股份'], cons: ['格力电器', '双汇发展'], tech: ['南钢股份'] } }
+  ];
+
+  function buildFallback50Stocks(entry) {
+    var bySector = { bank: [], coal: [], trans: [], mach: [], cons: [], tech: [] };
+    var counts = { bank: 17, coal: 9, trans: 14, mach: 5, cons: 3, tech: 2 };
+    var idx = 0;
+    for (var s = 0; s < SECTORS.length; s++) {
+      var sk = SECTORS[s].key;
+      var cnt = counts[sk];
+      var totPct = entry.pct[sk] || 0;
+      var names = entry.top[sk] || [];
+      var wSum = 0;
+      var rawW = [];
+      for (var j = 0; j < cnt; j++) {
+        var rw = Math.pow(0.86, j);
+        rawW.push(rw);
+        wSum += rw;
+      }
+      for (var k = 0; k < cnt; k++) {
+        idx++;
+        bySector[sk].push({
+          ticker: 'FB' + String(idx),
+          name: names[k] || (SECTORS[s].short + String(k + 1)),
+          weight: (rawW[k] / wSum) * totPct,
+          ret: 0
+        });
+      }
+    }
+    return bySector;
+  }
+
+  function build510880TreemapModel(data) {
+    var ec = data && data.etf_constituents && data.etf_constituents['510880'];
+    var defaultYears = ['2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026'];
+    var years = (ec && Array.isArray(ec.years) && ec.years.length) ? ec.years.map(String) : defaultYears;
+    var snaps = {};
+
+    for (var i = 0; i < years.length; i++) {
+      var yr = years[i];
+      var rawSnap = (ec && ec.snapshots && ec.snapshots[yr]) ? ec.snapshots[yr] : null;
+      var list = (rawSnap && Array.isArray(rawSnap.constituents)) ? rawSnap.constituents : [];
+
+      if (list.length > 0) {
+        var bySector = { bank: [], coal: [], trans: [], mach: [], cons: [], tech: [] };
+        var sums = { bank: 0, coal: 0, trans: 0, mach: 0, cons: 0, tech: 0 };
+        var total = 0;
+        for (var j = 0; j < list.length; j++) {
+          var it = list[j];
+          var sk = mapSectorKey('510880', it.sector);
+          var wt = Math.max(0, Number(it.weight_pct) || 0);
+          bySector[sk].push({
+            ticker: it.ticker || '',
+            name: it.name || '',
+            weight: wt,
+            ret: Number(it.ret_pct) || 0
+          });
+          sums[sk] += wt;
+          total += wt;
+        }
+        var norm = {};
+        if (total > 0) {
+          for (var s = 0; s < SECTORS.length; s++) {
+            var key = SECTORS[s].key;
+            norm[key] = (sums[key] / total) * 100;
+          }
+        } else {
+          norm = { bank: 35, coal: 15, trans: 20, mach: 15, cons: 10, tech: 5 };
+        }
+        snaps[yr] = {
+          year: yr,
+          addedCount: Array.isArray(rawSnap.added) ? rawSnap.added.length : 0,
+          removedCount: Array.isArray(rawSnap.removed) ? rawSnap.removed.length : 0,
+          count: list.length,
+          bySector: bySector,
+          pct: norm
+        };
+      } else {
+        var fb = EMBEDDED_510880_HIST[Math.min(i, EMBEDDED_510880_HIST.length - 1)];
+        snaps[yr] = {
+          year: yr,
+          addedCount: fb.addedCount,
+          removedCount: fb.removedCount,
+          count: 50,
+          bySector: buildFallback50Stocks(fb),
+          pct: fb.pct
+        };
+      }
+    }
+    return { years: years, snaps: snaps };
+  }
+
   // ---------------------------------------------------------------------------
   // Pure Math & Canvas Helpers
   // ---------------------------------------------------------------------------
@@ -647,6 +953,7 @@
 
     var spotData = buildSpotCandles(data);
     var sectorProf = buildSectorProfile(data);
+    var tmModel = build510880TreemapModel(data);
 
     return factory(el, {
       height: WORLD_H,
@@ -1172,12 +1479,34 @@
             ctx.restore();
           }
 
-          // --- Right Zone (folds in at p = 0.662..0.700): 510880 vs 510050 Sector Mismatch ---
+          // --- Right Zone (folds in at p = 0.662..0.740): 2018 -> 2026 510880 成分股热力图历年轮换 ---
           if (sectorIn > 0.01) {
-            var sx = 464;
-            var sw = 278;
+            var sx = 460;
+            var sw = 284;
             var sCx = sx + sw * 0.5;
-            var barProg = easeOutCubic(seg(p, 0.668, 0.712));
+            var tmYears = tmModel.years;
+            var yrFloat = clamp01((p - 0.668) / (0.734 - 0.668)) * (tmYears.length - 1);
+            var yIdx0 = Math.floor(yrFloat);
+            var yIdx1 = Math.min(tmYears.length - 1, yIdx0 + 1);
+            var yFrac = yrFloat - yIdx0;
+            var yrSnapKey = tmYears[Math.min(tmYears.length - 1, Math.round(yrFloat))];
+            var activeSnap = tmModel.snaps[yrSnapKey];
+
+            var pct0 = tmModel.snaps[tmYears[yIdx0]].pct;
+            var pct1 = tmModel.snaps[tmYears[yIdx1]].pct;
+            var pct = {};
+            var pctSum = 0;
+            for (var si2 = 0; si2 < SECTORS.length; si2++) {
+              var sk2 = SECTORS[si2].key;
+              pct[sk2] = lerp(pct0[sk2] || 0, pct1[sk2] || 0, yFrac);
+              pctSum += pct[sk2];
+            }
+            if (pctSum > 0) {
+              for (var si3 = 0; si3 < SECTORS.length; si3++) {
+                var sk3 = SECTORS[si3].key;
+                pct[sk3] = (pct[sk3] / pctSum) * 100;
+              }
+            }
 
             ctx.save();
             ctx.globalAlpha *= sectorIn;
@@ -1192,50 +1521,141 @@
             ctx.stroke();
             setDashSafe(ctx, []);
 
-            // Panel header
-            drawM(ctx, '510880 vs 510050 成分股行业对比', sCx, 82, {
-              size: 12.2, color: C.ivory, align: 'center', weight: 'bold'
-            });
-            drawM(ctx, '跨品种对冲的底层结构错配', sCx, 102, {
-              size: 10.2, color: C.slate, align: 'center'
+            // Header (y = 78)
+            drawM(ctx, '510880 成分股热力图历年轮换', sCx, 78, {
+              size: 12.0, color: C.ivory, align: 'center', weight: 'bold'
             });
 
-            // Bar 1: 510880 (87.9% traditional dividend)
-            drawM(ctx, '510880 红利 ETF', sx, 128, {
-              size: 10.8, color: C.goldBright, align: 'left', weight: 'bold'
+            // Year & turnover pills (y = 98 center)
+            drawRoundPill(ctx, sx, 88, 76, 20, 5, 'rgba(247,183,49,0.14)', 'rgba(247,183,49,0.48)');
+            drawM(ctx, '$' + activeSnap.year + '$ 年', sx + 38, 98, {
+              size: 10.6, color: C.goldBright, align: 'center', weight: 'bold'
             });
-            drawM(ctx, '传统红利 $' + sectorProf.div88.tradPct.toFixed(1) + '\\%$', sx + sw, 128, {
-              size: 10.8, color: C.gold, align: 'right', weight: 'bold'
-            });
-            drawStackedBar(ctx, sx, 140, sw, 22, sectorProf.div88.segs, barProg);
-            drawM(ctx, '银行金融 $38.9\\%$ · 交运公用 $30.3\\%$ · 煤炭能源 $18.7\\%$', sCx, 176, {
-              size: 9.4, color: C.slate, align: 'center'
-            });
-
-            // Bar 2: 510050 (41.1% tech + consumer)
-            drawM(ctx, '510050 上证 50', sx, 206, {
-              size: 10.8, color: C.cyanBright, align: 'left', weight: 'bold'
-            });
-            drawM(ctx, '科技消费 $' + sectorProf.etf50.techConsPct.toFixed(1) + '\\%$', sx + sw, 206, {
-              size: 10.8, color: C.roseBright, align: 'right', weight: 'bold'
-            });
-            drawStackedBar(ctx, sx, 218, sw, 22, sectorProf.etf50.segs, barProg);
-            drawM(ctx, '科技半导体 $21.0\\%$ · 消费医药 $20.1\\%$ · 金融 $31.9\\%$', sCx, 254, {
-              size: 9.4, color: C.slate, align: 'center'
+            var turnText = activeSnap.year === '2018'
+              ? ('基期 ' + activeSnap.count + ' 只')
+              : ('年调样 +' + activeSnap.addedCount + '/-' + activeSnap.removedCount + ' 只');
+            drawRoundPill(ctx, sx + 84, 88, sw - 84, 20, 5, 'rgba(34,211,238,0.10)', 'rgba(34,211,238,0.38)');
+            drawM(ctx, turnText, sx + 84 + (sw - 84) * 0.5, 98, {
+              size: 10.0, color: C.cyanBright, align: 'center', weight: 'bold'
             });
 
-            // Overlap Venn + Basis Drift takeaway
-            drawOverlapVenn(ctx, sx + 44, 314, 21, sectorProf.overlapCount);
-            drawM(ctx, '仅 $' + sectorProf.overlapCount + '$ 只成分股重合', sx + 94, 303, {
-              size: 12.4, color: C.crimsonBright, align: 'left', weight: 'bold'
-            });
-            drawM(ctx, '传统红利 vs 科技成长分化', sx + 94, 326, {
-              size: 10.2, color: C.text, align: 'left'
-            });
+            // Animated 50-stock Treemap heatmap (x = 460, y = 122, w = 284, h = 228)
+            var tmX = 460;
+            var tmY = 122;
+            var tmW = 284;
+            var tmH = 228;
+            drawRoundPill(ctx, tmX - 1, tmY - 1, tmW + 2, tmH + 2, 5, '#070b14', 'rgba(148,163,184,0.18)');
 
-            drawRoundPill(ctx, sx, 354, sw, 32, 6, 'rgba(239,83,80,0.10)', 'rgba(239,83,80,0.42)');
-            drawM(ctx, '$\\implies$ 跨品种基差漂移（核心残余风险）', sCx, 370, {
-              size: 11.2, color: C.goldBright, align: 'center', weight: 'bold'
+            var col0Pct = pct.bank + pct.coal + pct.trans;
+            var col1Pct = pct.mach + pct.cons + pct.tech;
+            var totPct = col0Pct + col1Pct || 100;
+            var col0W = (col0Pct / totPct) * tmW;
+            var col1W = tmW - col0W;
+
+            var colRects = [
+              { x: tmX, y: tmY, w: col0W, h: tmH, sum: col0Pct, keys: ['bank', 'coal', 'trans'] },
+              { x: tmX + col0W, y: tmY, w: col1W, h: tmH, sum: col1Pct, keys: ['mach', 'cons', 'tech'] }
+            ];
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(tmX, tmY, tmW, tmH);
+            ctx.clip();
+
+            for (var c = 0; c < colRects.length; c++) {
+              var col = colRects[c];
+              if (col.w <= 0.5 || col.sum <= 0.001) continue;
+              var curY = col.y;
+              for (var r = 0; r < col.keys.length; r++) {
+                var sk = col.keys[r];
+                var secPct = pct[sk];
+                if (secPct <= 0.01) continue;
+                var sh = (r === col.keys.length - 1)
+                  ? (col.y + col.h - curY)
+                  : (secPct / col.sum) * col.h;
+                if (sh <= 0.5) continue;
+
+                var meta = null;
+                for (var m = 0; m < SECTORS.length; m++) {
+                  if (SECTORS[m].key === sk) { meta = SECTORS[m]; break; }
+                }
+
+                var hasHeader = (col.w >= 36 && sh >= 22);
+                var headerH = hasHeader ? 15 : 0;
+
+                if (hasHeader) {
+                  ctx.fillStyle = 'rgba(' + meta.rgb + ',0.24)';
+                  ctx.fillRect(col.x, curY, col.w, headerH);
+                  ctx.strokeStyle = 'rgba(' + meta.rgb + ',0.35)';
+                  ctx.lineWidth = 0.8;
+                  ctx.beginPath();
+                  ctx.moveTo(col.x, curY + headerH);
+                  ctx.lineTo(col.x + col.w, curY + headerH);
+                  ctx.stroke();
+                }
+
+                var stocks = activeSnap.bySector[sk] || [];
+                var tileRects = squarifyStocks(stocks, col.x, curY + headerH, col.w, Math.max(0, sh - headerH));
+                var maxSectorLabels = secPct >= 14 ? 3 : 2;
+
+                for (var ti = 0; ti < tileRects.length; ti++) {
+                  var tr = tileRects[ti];
+                  var isHeavyweight = tr.rank < maxSectorLabels;
+                  var mosaicJitter = ((ti % 3) - 1) * 0.025;
+                  var alpha = isHeavyweight
+                    ? clamp01(0.32 + Math.min(tr.item.weight / 8, 1) * 0.22)
+                    : clamp01(0.18 + Math.min(tr.item.weight / 8, 1) * 0.18 + mosaicJitter);
+                  ctx.fillStyle = 'rgba(' + meta.rgb + ',' + alpha.toFixed(3) + ')';
+                  ctx.fillRect(tr.x, tr.y, tr.w, tr.h);
+
+                  if (tr.w >= 5 && tr.h >= 5) {
+                    ctx.strokeStyle = 'rgba(11,15,25,0.22)';
+                    ctx.lineWidth = 0.6;
+                    ctx.strokeRect(tr.x + 0.3, tr.y + 0.3, Math.max(0, tr.w - 0.6), Math.max(0, tr.h - 0.6));
+                  }
+
+                  fitStockLabel(ctx, tr, maxSectorLabels);
+                }
+
+                ctx.strokeStyle = 'rgba(' + meta.rgb + ',0.72)';
+                ctx.lineWidth = 1.3;
+                ctx.strokeRect(col.x + 0.65, curY + 0.65, Math.max(0, col.w - 1.3), Math.max(0, sh - 1.3));
+
+                if (hasHeader) {
+                  ctx.save();
+                  ctx.beginPath();
+                  ctx.rect(col.x + 1, curY, Math.max(0, col.w - 2), headerH);
+                  ctx.clip();
+                  var badgeTxt = col.w >= 62
+                    ? (meta.short + ' ' + secPct.toFixed(1) + '%')
+                    : (meta.short + ' ' + Math.round(secPct) + '%');
+                  drawTreemapText(ctx, badgeTxt, col.x + 4, curY + headerH * 0.5, {
+                    size: col.w >= 62 ? 9.5 : 9.0,
+                    weight: '700',
+                    color: meta.color,
+                    align: 'left'
+                  });
+                  ctx.restore();
+                }
+
+                curY += sh;
+              }
+            }
+
+            // Smooth physical column-split breathing divider
+            ctx.strokeStyle = 'rgba(248,250,252,0.68)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(tmX + col0W, tmY);
+            ctx.lineTo(tmX + col0W, tmY + tmH);
+            ctx.stroke();
+
+            ctx.restore();
+
+            // Bottom pill (y = 360)
+            drawRoundPill(ctx, sx, 360, sw, 26, 6, 'rgba(16,185,129,0.10)', 'rgba(16,185,129,0.42)');
+            drawM(ctx, '2018$\\to$2026 年度优胜劣汰 · 始终聚焦高股息底色', sCx, 373, {
+              size: 10.2, color: C.emeraldGlow, align: 'center', weight: 'bold'
             });
 
             ctx.restore();

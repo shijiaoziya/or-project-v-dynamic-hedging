@@ -13,12 +13,12 @@
 1. **📖 学习模式（默认进入）**
    - 完整收录 **63 幕** 3Blue1Brown 风格高帧率 Canvas 交互动画与讲义正文，支持左侧章节目录跳转、点击动画区“上一动 / 下一动”逐句对照详细讲解，以及右侧 **目标函数（`O1–O7`）与约束条件（`C1–C12`）** 滚动同步定位。
 2. **🎬 汇报模式（顶栏一键切换）**
-   - 专为 **8 分钟课堂/答辩正式汇报** 打造（精选 **17 幕、24 动**，去除正文与目录干扰，近全屏展示）。
+   - 专为 **9 分钟课堂/答辩正式汇报** 打造（精选 **17 幕、24 动**，去除正文与目录干扰，近全屏展示）。
    - **操作方式**：第 01 幕默认暂停等待首次点击启动，第 02–17 幕切换后自动播放本幕第 1 动，每动结尾等待点击切换；顶部 **17 段离散进度条** 可点击任意幕数跳转；右侧 **目标函数与约束条件** 面板未解锁项以灰色常驻显示，点击任意条目可直接跳转至对应解锁幕。
 3. **▶ 自动演练（汇报模式专属）**
-   - 点击顶栏 **`▶ 自动演练`**（快捷键 `Esc` 停止），系统将自动同步播放 **24 段本地中文少女配音（`docs/audio/pres_01_b1.mp3` .. `pres_17_b3.mp3`）** 与对应动画节拍，全程约 **7 分 45 秒（`464.73s <= 480s`）**，可直接用于演练计时与口播打样。
+   - 点击顶栏 **`▶ 自动演练`**（快捷键 `Esc` 停止），系统将自动同步播放 **24 段本地中文少女配音（`docs/audio/pres_01_b1.mp3` .. `pres_17_b3.mp3`）** 与对应动画节拍，全程约 **8 分 54 秒（`534.25s <= 540s`）**，可直接用于演练计时与口播打样。
 4. **讲稿导出**
-   - 完整讲稿与 8 分钟汇报讲稿已同步导出至 [`docs/presentation_script.md`](docs/presentation_script.md) 与 [`docs/presentation_script_8min.md`](docs/presentation_script_8min.md)。
+   - 完整讲稿与 9 分钟汇报讲稿已同步导出至 [`docs/presentation_script.md`](docs/presentation_script.md) 与 [`docs/presentation_script_8min.md`](docs/presentation_script_8min.md)。
 
 ---
 
@@ -44,7 +44,7 @@ project-v-hedging/
 │   ├── raw/                # 原始日频行情、期货、期权及无风险利率 (.parquet)
 │   └── processed/          # 对齐回测面板、9折滚动特征及 m7_chronos2_folds 预测缓存 (.npz) 与 LoRA 适配器
 ├── docs/
-│   ├── study_guide.html    # 离线双模式交互讲义（学习模式 62 幕 + 汇报模式 17 幕）
+│   ├── study_guide.html    # 离线双模式交互讲义（学习模式 63 幕 + 汇报模式 17 幕）
 │   ├── study_guide.md      # 完整讲义 Markdown 原稿
 │   ├── final_report.md     # 完整实证研究报告
 │   ├── real_data_bundle.json # 动画真值数据包
@@ -54,7 +54,7 @@ project-v-hedging/
 │   └── figures/            # 技术报告与讲义配图
 ├── scripts/                # 回测主程序、HTML 构建器、配音合成与讲稿导出脚本
 ├── src/hedging/            # 核心源码（data / forecasting / scenarios / optimization / backtest）
-└── tests/                  # 单元测试与数学不变量测试（60 项 pytest）
+└── tests/                  # 单元测试与数学不变量测试（63 项 pytest）
 ```
 
 > 注：上游大型预训练底座权重 `chronos-2/`（~456 MB）与 `chronos-bolt-tiny/`（~33 MB）未直接提交至 Git 仓库，可通过 HuggingFace 按需下载；仓库内已完整保留**全部微调后的 LoRA 适配器权重（`finetuned-ckpt/`）、9 折预测 `.npz` 缓存及全部实证输出表**，可直接复现优化与回测结果。

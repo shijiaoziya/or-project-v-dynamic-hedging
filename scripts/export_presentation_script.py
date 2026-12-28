@@ -174,9 +174,9 @@ def main() -> None:
     pmm, pss = format_mm_ss(pres_total_sec)
 
     pres_lines = [
-        "# Project V 8分钟答辩汇报口述稿（自动提取）",
+        "# Project V 9分钟答辩汇报口述稿（自动提取）",
         "",
-        f"> 总计同步口述与播放时长：**{pmm:02d}:{pss:02d}**（{pmm} 分 {pss:02d} 秒 / {pres_total_sec:.1f}s，预算上限 08:00 / 480.0s）",
+        f"> 总计同步口述与播放时长：**{pmm:02d}:{pss:02d}**（{pmm} 分 {pss:02d} 秒 / {pres_total_sec:.1f}s，预算上限 09:00 / 540.0s）",
         f"> 精选答辩幕数：**{pres_count}** 幕（上限 ≤ 25 幕，按 5.6 字/秒正常偏快正式汇报语速自适应）",
         "",
     ]
@@ -202,10 +202,10 @@ def main() -> None:
         flush=True,
     )
 
-    ok = (total == 63) and (14 <= pres_count <= 25) and (380.0 <= pres_total_sec <= 480.0)
+    ok = (total == 63) and (14 <= pres_count <= 25) and (480.0 <= pres_total_sec <= 545.0)
     if not ok:
         print(
-            f"ASSERTION_FAILED: learning_scenes={total} (expected 63), pres_scenes={pres_count} (expected 14..25), pres_total_sec={pres_total_sec:.1f}s (expected 380.0..480.0s)",
+            f"ASSERTION_FAILED: learning_scenes={total} (expected 63), pres_scenes={pres_count} (expected 14..25), pres_total_sec={pres_total_sec:.1f}s (expected 480.0..545.0s)",
             flush=True,
         )
         os._exit(1)

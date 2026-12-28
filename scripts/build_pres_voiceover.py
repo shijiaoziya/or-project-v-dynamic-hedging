@@ -39,8 +39,9 @@ GENIE_VOICE = "da_fei_yu (蓝色大肥鱼 · GPT-SoVITS v2 ONNX)"
 PITCH = "+4Hz"
 DEFAULT_START_RATE = 22  # +22% natural brisk classroom pace
 BREATH_GAP_SEC = 0.35
-TARGET_MIN_SEC = 420.0
-TARGET_MAX_SEC = 475.0
+TARGET_MIN_SEC = 518.0
+TARGET_MAX_SEC = 540.0
+TARGET_REHEARSAL_SEC = 532.0
 RATE_MIN = 12
 RATE_MAX = 24
 MAX_WORKERS = 4
@@ -54,7 +55,7 @@ MAX_WORKERS = 4
 SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     # Scene 01: w-sec00-insurer-story-hook (2 beats)
     ("w-sec00-insurer-story-hook", 0): (
-        "二零二三至二零二六年间四项政策相继落地：I F R S 九的 F V O C I 分类将分红计入利润表，"
+        "二零二三至二零二六年，四项政策相继落地：I F R S 九的 F V O C I 分类将分红计入利润表，"
         "央行推出首期五千亿元互换便利且中标费率从二十个基点降至十个基点、综合融资成本压低到百分之二以下，"
         "六部门引导国有险企每年将新增保费百分之三十投向 A 股，财政部也注资七百亿元。"
         "因为高股息股票股息率普遍在百分之五至百分之六之间，比融资成本高出百分之三以上，"
@@ -86,10 +87,10 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ("w-fhs-pipeline-6scen", 0): (
         "获得波动率标尺后，情景模块采用滤波历史模拟，从五百日标准化残差池同日抽取两品种收益率残差与隐含波动率冲击，"
         "并按预测波动率缩放，生成三百条联合情景。"
-        "因为三项冲击同日成对抽取，所以完整保留了尾部相关性、和基差联动与波动冲击特征。"
+        "因为三项冲击同日成对抽取，所以完整保留了尾部相关性、基差联动与波动冲击特征。"
     ),
     ("w-fhs-pipeline-6scen", 1): (
-        "为了支撑两期决策，系统通过随机置换派 s 打乱样本并衔接第二期冲击，"
+        "为了支撑两期决策，系统通过随机置换，pi s，打乱样本并衔接第二期冲击，"
         "生成三百条十日联合路径，动画仅抽取六条路径示意。"
         "在此基础上，我们分别用持有成本模型与布莱克 斯科尔斯公式对期货和认沽期权定价，生成收益矩阵。"
     ),
@@ -108,7 +109,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     # Scene 07: w-constraint-sculptor (1 beat)
     ("w-constraint-sculptor", 0): (
         "实际交易还需满足严格风控约束。首先，纯防守要求将仓位限定在第二象限；"
-        "其次，百分之三十保证金上限在危机期权利金攀升时会动态切出凸五边形可行域。"
+        "其次，危机期间权利金攀升时，百分之三十保证金上限会动态切出凸五边形可行域。"
         "同时，系统以展期后的有效前仓为基准，通过非负变量 u t 正和 u t 负将 L 一换手成本转化为线性目标项与线性等式。"
     ),
     # Scene 08: w-two-stage-receding-horizon (1 beat)
@@ -132,7 +133,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ("w-sec33-03-ball-tail-20x", 1): (
         "那么，如果对抗者把预算进一步集中到单个样本，尾部风险会无限膨胀吗？答案是不会。"
         "因为其余尾部样本会耗尽预算而无法移动，而 C V A R 零点九五取最坏十五个样本的平均，"
-        "所以平均偏移仍严格封顶于有效鲁棒半径柔，等于零点零五。"
+        "所以平均偏移仍严格封顶于有效鲁棒半径 rho，等于零点零五。"
     ),
     # Scene 11: w-sec33-05-duality-collapse (2 beats)
     ("w-sec33-05-duality-collapse", 0): (
@@ -143,7 +144,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ("w-sec33-05-duality-collapse", 1): (
         "上下界无间隙重合，这就直观印证了埃斯法哈尼 库恩精确强对偶定理。"
         "也就是说，内层关于分布 Q 的无穷维上确界被彻底消去，"
-        "单期分布鲁棒对冲无近似地等价转化为单层凸优化：名义 C V A R 加上鲁棒半径柔乘以 x k 的二范数。"
+        "单期分布鲁棒对冲精确等价转化为单层凸优化：名义 C V A R 加上鲁棒半径 rho 乘以 x k 的二范数。"
     ),
     # Scene 12: w-sec33-05b-two-period-dro (1 beat)
     ("w-sec33-05b-two-period-dro", 0): (
@@ -154,7 +155,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ),
     # Scene 13: w-sec33-07-kkt-disk-gate (1 beat)
     ("w-sec33-07-kkt-disk-gate", 0): (
-        "在二维空间中，记名义风险对当期仓位的梯度为 g，鲁棒项在原点的次微分正好是鲁棒半径柔等于零点零五的实心圆盘。"
+        "在二维空间中，记名义风险对当期仓位的梯度为 g，鲁棒项在原点的次微分正好是鲁棒半径 rho 等于零点零五的实心圆盘。"
         "根据 K K T 条件，平静期只要梯度 g 的二范数落在盘内，仓位就严格锁定为零；"
         "只有危机推高梯度突破边界时模型才沿负梯度建仓，且交易摩擦会进一步增厚门槛。"
     ),
@@ -167,7 +168,7 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ("w-sec33-09-socp-pipeline", 1): (
         "在此基础上，我们为两期欧氏范数引入 epigraph 变量 t 一和 t 二，"
         "并附加两个三维二阶锥约束，使目标函数化为纯线性。"
-        "至此，两期分布鲁棒对冲就被严格封装为包含六百一十六个变量与六百零八条主约束的标准二阶锥规划，S O C P。"
+        "至此，两期分布鲁棒对冲就被严格封装为包含六百一十六个变量与六百零八条主约束的标准二阶锥规划，即 S O C P 问题。"
     ),
     # Scene 15: w-socp-616-blueprint (1 beat)
     ("w-socp-616-blueprint", 0): (
@@ -183,14 +184,14 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ),
     # Scene 17: w-pres-ch5-results-mosaic (3 beats — synced to #1497/#1498)
     ("w-pres-ch5-results-mosaic", 0): (
-        "为验证稳健性，预测层较单变量基线将 Q like 显著降低百分之八点八，p 值等于零点零三九，样本外降至零点七四三。"
+        "为验证稳健性，预测层较单变量基线将 qlike 显著降低百分之八点八，p 值等于零点零三九，样本外降至零点七四三。"
         "同时，七十组组合对称交叉验证得出 P B O 等于零点三五七一，八十一项试验得出 D S R 等于零点六九五九，稳居正负百分之二十参数高原；"
         "溢价压测下优化器自动减配认沽，双倍费率下主策略仍守住零点五九六夏普。"
     ),
     ("w-pres-ch5-results-mosaic", 1): (
         "汇总总成绩单，完整策略在八点二年将一亿元增值至一点九四亿元，跑赢一点五六亿元基准，年化正百分之八点七三，全样本夏普零点六一四，样本外零点八八七，且九年中有八年跑赢或持平。"
-        "左下方直方图印证了随机规划基本不等式 W S，小于等于，R P，小于等于，E E V 与一千九百九十五日零违约，在二零二零年危机期兑现正百分之零点六三随机解价值；"
-        "右下方 D R O 有效前沿显示，鲁棒半径柔等于零点零五位于最佳拐点，而完整策略进一步实现帕累托支配。"
+        "左下方直方图印证了随机规划基本不等式 W S，小于等于，R P，小于等于，E E V，与一千九百九十五日零违约，在二零二零年危机期间兑现正百分之零点六三随机解价值；"
+        "右下方 D R O 有效前沿显示，鲁棒半径 rho 等于零点零五处于最佳拐点，而完整策略进一步实现帕累托支配。"
     ),
     ("w-pres-ch5-results-mosaic", 2): (
         "最后看八点二年全历史 K 线总览，系统在二零一八熊市、二零二零疫情冲击和二零二四年九月样本外政策脉冲中精准启动期货与期权对冲，"
@@ -200,7 +201,17 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
 }
 
 FORBIDDEN_SPOKEN_CHARS = set("\\${}^_<>≤≥±×#–—/%")
-ALLOWED_MULTI_CHAR_TOKENS = {"Chronos", "LoRA", "VaR", "like", "epigraph"}
+ALLOWED_MULTI_CHAR_TOKENS = {
+    "Chronos",
+    "LoRA",
+    "VaR",
+    "like",
+    "epigraph",
+    "rho",
+    "pi",
+    "eta",
+    "qlike",
+}
 
 
 def latex_to_speech_zh(raw_text: str) -> str:
@@ -242,8 +253,8 @@ def latex_to_speech_zh(raw_text: str) -> str:
     text = re.sub(r"\\text\{([^}]*)\}", r"\1", text)
     text = re.sub(r"\\mathrm\{([^}]*)\}", r"\1", text)
     text = text.replace(r"\times", "乘").replace("×", "倍").replace(r"\%", "百分比")
-    text = text.replace(r"\rho", "柔").replace(r"\eta", "艾塔").replace(r"\beta", "贝塔")
-    text = text.replace(r"\delta^*", "德尔塔星").replace(r"\Sigma", "西格玛").replace(r"\pi", "派")
+    text = text.replace(r"\rho", "rho").replace(r"\eta", "艾塔").replace(r"\beta", "贝塔")
+    text = text.replace(r"\delta^*", "德尔塔星").replace(r"\Sigma", "西格玛").replace(r"\pi", "pi")
     text = text.replace("$", "").replace("{", "").replace("}", "").replace("\\", "")
     return re.sub(r"\s+", " ", text).strip()
 
@@ -461,52 +472,565 @@ def synthesize_batch(jobs: list[dict[str, Any]], rate_pct: int) -> dict[str, tup
     return results
 
 
+G2PW_MODEL_DIR = TTS_CACHE_DIR / "G2PWModel"
+TARGET_REHEARSAL_SEC = 532.0
+GENIE_SAMPLE_RATE = 32000
+
+DOMAIN_POLYPHONE_LOCKS: tuple[tuple[str, int, str], ...] = (
+    # 率 -> lv4
+    ("股息率", 2, "lv4"),
+    ("波动率", 2, "lv4"),
+    ("收益率", 2, "lv4"),
+    ("换手率", 2, "lv4"),
+    ("费率", 1, "lv4"),
+    ("胜率", 1, "lv4"),
+    ("概率", 1, "lv4"),
+    ("利率", 1, "lv4"),
+    # 调 -> tiao2
+    ("微调", 1, "tiao2"),
+    ("调仓", 0, "tiao2"),
+    ("上调", 1, "tiao2"),
+    ("下调", 1, "tiao2"),
+    ("调整", 0, "tiao2"),
+    # 降 -> jiang4
+    ("降至", 0, "jiang4"),
+    ("降低", 0, "jiang4"),
+    ("下降", 1, "jiang4"),
+    ("压降", 1, "jiang4"),
+    # 行 -> hang2
+    ("央行", 1, "hang2"),
+    ("银行", 1, "hang2"),
+    ("百零八行", 3, "hang2"),
+    ("部分行", 2, "hang2"),
+    ("行是", 0, "hang2"),
+    # 只 -> zhi1 vs zhi3
+    ("十三只", 2, "zhi1"),
+    ("只成分股", 0, "zhi1"),
+    ("只有", 0, "zhi3"),
+    ("只要", 0, "zhi3"),
+    ("只依赖", 0, "zhi3"),
+    ("只关注", 0, "zhi3"),
+    ("只执行", 0, "zhi3"),
+    # 差 -> cha1
+    ("基差", 1, "cha1"),
+    ("残差", 1, "cha1"),
+    ("息差", 1, "cha1"),
+    ("偏差", 1, "cha1"),
+    ("误差", 1, "cha1"),
+    ("利差", 1, "cha1"),
+    # 切 -> qie1
+    ("切块", 0, "qie1"),
+    ("切片", 0, "qie1"),
+    ("切出", 0, "qie1"),
+    ("切分", 0, "qie1"),
+    # 数 -> shu4
+    ("范数", 1, "shu4"),
+    ("函数", 1, "shu4"),
+    ("分位数", 2, "shu4"),
+    ("中位数", 2, "shu4"),
+    ("对数", 1, "shu4"),
+    ("参数", 1, "shu4"),
+    # 曲 -> qu1
+    ("曲面", 0, "qu1"),
+    ("曲线", 0, "qu1"),
+    # 累 -> lei4
+    ("帕累托", 1, "lei4"),
+    # 为 -> wei4 vs wei2
+    ("为验证", 0, "wei4"),
+    ("为我们", 0, "wei4"),
+    ("为两期", 0, "wei4"),
+    ("为了", 0, "wei4"),
+    ("因为", 1, "wei4"),
+    ("记为", 1, "wei2"),
+    ("限定为", 2, "wei2"),
+    ("转化为", 2, "wei2"),
+    ("化为", 1, "wei2"),
+    ("为球心", 0, "wei2"),
+    ("为基准", 0, "wei2"),
+    ("定义为", 2, "wei2"),
+    ("梯度为", 2, "wei2"),
+    ("压缩为", 2, "wei2"),
+    ("封装为", 2, "wei2"),
+    ("为一点五六倍", 0, "wei2"),
+    ("偏导为零", 2, "wei2"),
+    ("锁定为零", 2, "wei2"),
+    # 得 -> de2
+    ("获得", 1, "de2"),
+    ("求得", 1, "de2"),
+    ("得出", 0, "de2"),
+)
+
+
+def _apply_domain_polyphone_locks(seg: str, pinyins: list[str]) -> list[str]:
+    """Deterministically override domain polyphones before Opencpop conversion."""
+    locked = list(pinyins)
+    for phrase, rel_idx, target_py in DOMAIN_POLYPHONE_LOCKS:
+        start = 0
+        while True:
+            pos = seg.find(phrase, start)
+            if pos == -1:
+                break
+            idx = pos + rel_idx
+            if 0 <= idx < len(locked):
+                locked[idx] = target_py
+            start = pos + 1
+    return locked
+
+
+def _effective_zh_len(text: str) -> int:
+    """Count effective Chinese-equivalent characters (CJK=1, ASCII word=1)."""
+    zh_count = len(re.findall(r"[\u4e00-\u9fff]", text))
+    en_count = len(re.findall(r"[A-Za-z0-9]+", text))
+    return zh_count + en_count
+
+
+def split_natural_sentences(text: str) -> list[tuple[str, float]]:
+    """Split text on 。？！； and only split on ， if a clause exceeds 65 effective chars."""
+    raw_clauses = re.split(r"([。？！；])", text.strip())
+    clauses: list[str] = []
+    i = 0
+    while i < len(raw_clauses):
+        seg = raw_clauses[i].strip()
+        delim = raw_clauses[i + 1] if i + 1 < len(raw_clauses) else ""
+        if seg or delim:
+            clauses.append(seg + delim)
+        i += 2
+
+    chunks: list[tuple[str, float]] = []
+    for clause in clauses:
+        if not clause:
+            continue
+        if _effective_zh_len(clause) <= 65 or "，" not in clause:
+            end_ch = clause[-1]
+            pause = 0.30 if end_ch in "。？！" else (0.18 if end_ch == "；" else 0.0)
+            chunks.append((clause, pause))
+            continue
+
+        sub_parts = re.split(r"(，)", clause)
+        pieces: list[str] = []
+        j = 0
+        while j < len(sub_parts):
+            s = sub_parts[j]
+            d = sub_parts[j + 1] if j + 1 < len(sub_parts) else ""
+            if s or d:
+                pieces.append(s + d)
+            j += 2
+
+        buf = ""
+        for piece in pieces:
+            if buf and _effective_zh_len(buf + piece) > 65:
+                chunks.append((buf.strip(), 0.14))
+                buf = piece
+            else:
+                buf += piece
+        if buf.strip():
+            end_ch = buf.strip()[-1]
+            pause = 0.30 if end_ch in "。？！" else (0.18 if end_ch == "；" else 0.14 if end_ch == "，" else 0.0)
+            chunks.append((buf.strip(), pause))
+
+    if chunks:
+        last_txt, _ = chunks[-1]
+        chunks[-1] = (last_txt, 0.0)
+    return chunks
+
+
+def _clean_audio_chunk(audio: Any, sr: int = GENIE_SAMPLE_RATE) -> Any:
+    """Trim silence (<-42 dBFS, 25ms margin), strip >250ms-gap trailing sigh, apply 15ms fade."""
+    import numpy as np
+
+    wav = np.asarray(audio, dtype=np.float32).squeeze()
+    if wav.size == 0:
+        return wav
+
+    thresh = 10.0 ** (-42.0 / 20.0)
+    frame_len = max(1, int(0.010 * sr))  # 10ms frames
+    n_frames = (len(wav) + frame_len - 1) // frame_len
+    padded = np.pad(wav, (0, n_frames * frame_len - len(wav)))
+    frame_max = np.max(np.abs(padded.reshape(n_frames, frame_len)), axis=1)
+    active = frame_max >= thresh
+
+    if not np.any(active):
+        return wav[: min(len(wav), int(0.05 * sr))]
+
+    # Merge short silent gaps (< 80ms = 8 frames) to locate isolated trailing sigh bursts
+    merged = active.copy()
+    idx = 0
+    while idx < n_frames:
+        if not merged[idx]:
+            end_gap = idx
+            while end_gap < n_frames and not merged[end_gap]:
+                end_gap += 1
+            if idx > 0 and end_gap < n_frames and (end_gap - idx) < 8:
+                merged[idx:end_gap] = True
+            idx = end_gap
+        else:
+            idx += 1
+
+    # Find contiguous active regions
+    regions: list[tuple[int, int]] = []
+    idx = 0
+    while idx < n_frames:
+        if merged[idx]:
+            end_reg = idx
+            while end_reg < n_frames and merged[end_reg]:
+                end_reg += 1
+            regions.append((idx, end_reg))
+            idx = end_reg
+        else:
+            idx += 1
+
+    # Strip isolated trailing sigh noise after >250ms (25 frames) silence
+    while len(regions) >= 2:
+        prev_end = regions[-2][1]
+        last_start, last_end = regions[-1]
+        gap_frames = last_start - prev_end
+        last_dur_frames = last_end - last_start
+        if gap_frames > 25 and last_dur_frames <= 45:
+            regions.pop()
+        else:
+            break
+
+    first_frame = regions[0][0]
+    last_frame = regions[-1][1]
+    margin = int(0.025 * sr)
+    start_sample = max(0, first_frame * frame_len - margin)
+    end_sample = min(len(wav), last_frame * frame_len + margin)
+    trimmed = wav[start_sample:end_sample].copy()
+
+    fade_len = min(int(0.015 * sr), len(trimmed) // 2)
+    if fade_len > 1:
+        t = np.linspace(0.0, np.pi, fade_len, dtype=np.float32)
+        fade_in = 0.5 * (1.0 - np.cos(t))
+        fade_out = 0.5 * (1.0 + np.cos(t))
+        trimmed[:fade_len] *= fade_in
+        trimmed[-fade_len:] *= fade_out
+    return trimmed
+
+
+def verify_static_g2p(jobs: list[dict[str, Any]]) -> None:
+    """Pre-synthesis static G2P gate: assert 0 Chinese polyphone violations across all 24 beats."""
+    from genie_tts.G2P.Chinese.ChineseG2P import processor
+
+    forbidden_checks: list[tuple[str, tuple[str, ...], str]] = [
+        ("率", ("sh", "uai4"), "shuai4"),
+        ("调仓", ("d", "iao4"), "diao4 in 调仓"),
+        ("微调", ("d", "iao4"), "diao4 in 微调"),
+        ("上调", ("d", "iao4"), "diao4 in 上调"),
+        ("下调", ("d", "iao4"), "diao4 in 下调"),
+        ("调整", ("d", "iao4"), "diao4 in 调整"),
+        ("降至", ("x", "iang2"), "xiang2 in 降至"),
+        ("降低", ("x", "iang2"), "xiang2 in 降低"),
+        ("下降", ("x", "iang2"), "xiang2 in 下降"),
+        ("压降", ("x", "iang2"), "xiang2 in 压降"),
+        ("六百零八行", ("x", "ing2"), "xing2 in 六百零八行"),
+        ("绝大部分行", ("x", "ing2"), "xing2 in 绝大部分行"),
+        ("央行", ("x", "ing2"), "xing2 in 央行"),
+        ("银行", ("x", "ing2"), "xing2 in 银行"),
+        ("十三只", ("zh", "ir3"), "zhi3 in 十三只"),
+        ("只成分股", ("zh", "ir3"), "zhi3 in 只成分股"),
+        ("基差", ("ch", "a4"), "cha4 in 基差"),
+        ("残差", ("ch", "a4"), "cha4 in 残差"),
+        ("切块", ("q", "ie4"), "qie4 in 切块"),
+        ("切出", ("q", "ie4"), "qie4 in 切出"),
+        ("切片", ("q", "ie4"), "qie4 in 切片"),
+        ("范数", ("sh", "u3"), "shu3 in 范数"),
+        ("函数", ("sh", "u3"), "shu3 in 函数"),
+        ("分位数", ("sh", "u3"), "shu3 in 分位数"),
+        ("中位数", ("sh", "u3"), "shu3 in 中位数"),
+        ("曲面", ("q", "v3"), "qv3 in 曲面"),
+        ("曲线", ("q", "v3"), "qv3 in 曲线"),
+        ("帕累托", ("l", "ei2"), "lei2 in 帕累托"),
+        ("获得", ("d", "e5"), "de5 in 获得"),
+        ("求得", ("d", "e5"), "de5 in 求得"),
+        ("得出", ("d", "e5"), "de5 in 得出"),
+    ]
+
+    violations: list[str] = []
+    for job in jobs:
+        text = job["spoken_text"]
+        norm = processor.normalize_text(text)
+        phones, word2ph = processor.g2p(norm)
+
+        # Build per-character Opencpop phone pairs aligned to `norm`
+        char_phones: list[list[str]] = []
+        offset = 0
+        for w_len in word2ph:
+            char_phones.append(phones[offset : offset + w_len])
+            offset += w_len
+
+        if len(char_phones) != len(norm):
+            violations.append(f"{job['file_name']}: char_phones len {len(char_phones)} != norm len {len(norm)}")
+            continue
+
+        for phrase, bad_pair, desc in forbidden_checks:
+            start = 0
+            while True:
+                pos = norm.find(phrase, start)
+                if pos == -1:
+                    break
+                for k in range(len(phrase)):
+                    if tuple(char_phones[pos + k]) == bad_pair:
+                        violations.append(f"{job['file_name']}: {desc} at {phrase!r} -> {char_phones[pos + k]}")
+                start = pos + 1
+
+        # Also verify `为` polarity explicitly
+        for phrase, rel_idx, expected_pair in (
+            ("为验证", 0, ("w", "ei4")),
+            ("为我们", 0, ("w", "ei4")),
+            ("为两期", 0, ("w", "ei4")),
+            ("为了", 0, ("w", "ei4")),
+            ("因为", 1, ("w", "ei4")),
+            ("记为", 1, ("w", "ei2")),
+            ("限定为", 2, ("w", "ei2")),
+            ("转化为", 2, ("w", "ei2")),
+            ("化为", 1, ("w", "ei2")),
+            ("为球心", 0, ("w", "ei2")),
+            ("为基准", 0, ("w", "ei2")),
+            ("定义为", 2, ("w", "ei2")),
+            ("梯度为", 2, ("w", "ei2")),
+            ("压缩为", 2, ("w", "ei2")),
+            ("封装为", 2, ("w", "ei2")),
+            ("为一点五六倍", 0, ("w", "ei2")),
+            ("偏导为零", 2, ("w", "ei2")),
+            ("锁定为零", 2, ("w", "ei2")),
+        ):
+            start = 0
+            while True:
+                pos = norm.find(phrase, start)
+                if pos == -1:
+                    break
+                got = tuple(char_phones[pos + rel_idx])
+                if got != expected_pair:
+                    violations.append(
+                        f"{job['file_name']}: 为 in {phrase!r} expected {expected_pair}, got {got}"
+                    )
+                start = pos + 1
+
+    if violations:
+        raise AssertionError("Static G2P verification failed:\n  " + "\n  ".join(violations))
+    print(f"[voiceover] Static G2P gate PASSED (0 polyphone violations across {len(jobs)} beats).", flush=True)
+
+
 def _init_genie_engine():
     import genie_tts as g
     import genie_tts.Core.Inference as inf
+    import genie_tts.G2P.Chinese.ChineseG2P as cg2p_mod
     import genie_tts.GetPhonesAndBert as gp
+    import jieba_fast.posseg as psg
     import numpy as np
-    from genie_tts.G2P.Chinese.ChineseG2P import chinese_to_phones
+    import pypinyin_dict.phrase_pinyin_data.cc_cedict
+    from g2pw import G2PWConverter
+    from genie_tts.G2P.Chinese.CorrectPronunciation import correct_pronunciation
     from genie_tts.G2P.English.EnglishG2P import english_to_phones
+    from genie_tts.G2P.SymbolsV2 import symbol_to_id_v2
     from genie_tts.ModelManager import model_manager
     from genie_tts.Utils.Constants import BERT_FEATURE_DIM
+    from pypinyin import Style
+    from pypinyin import pinyin as pypinyin_fn
+    from pypinyin.contrib.tone_convert import to_finals_tone3, to_initials
+
+    pypinyin_dict.phrase_pinyin_data.cc_cedict.load()
+    g2pw_conv = G2PWConverter(
+        model_dir=str(G2PW_MODEL_DIR),
+        style="pinyin",
+        enable_non_tradional_chinese=True,
+    )
+    g2pw_conv.num_workers = 0  # Avoid Windows DataLoader multiprocessing spawn overhead per call
+    g2pw_trusted_chars = {"切", "差", "行", "调", "为", "降", "得", "累", "曲"}
+    g2pw_cache: dict[str, list[str | None]] = {}
+
+    proc = cg2p_mod.processor
+
+    def patched_chinese_g2p(text: str) -> tuple[list[str], list[int]]:
+        sentences = [i for i in proc.pattern_split.split(text) if i.strip() != ""]
+        all_phones: list[str] = []
+        all_word2ph: list[int] = []
+        for seg in sentences:
+            seg = proc.pattern_eng.sub("", seg)
+            if not seg:
+                continue
+            seg_cut = psg.lcut(seg)
+            seg_cut = proc.tone_modifier.pre_merge_for_modify(seg_cut)
+
+            py_base = [
+                x[0]
+                for x in pypinyin_fn(seg, style=Style.TONE3, neutral_tone_with_five=True)
+            ]
+            # Normalize `u:` -> `v`
+            py_base = [p.replace("u:", "v") for p in py_base]
+            if len(py_base) == len(seg):
+                if any(ch in g2pw_trusted_chars for ch in seg):
+                    if seg not in g2pw_cache:
+                        g2pw_cache[seg] = g2pw_conv(seg)[0]
+                    gw_preds = g2pw_cache[seg]
+                    for idx_ch, (ch, gw_p) in enumerate(zip(seg, gw_preds)):
+                        if gw_p and ch in g2pw_trusted_chars:
+                            py_base[idx_ch] = gw_p.replace("u:", "v")
+                pinyins = _apply_domain_polyphone_locks(seg, py_base)
+            else:
+                pinyins = [p.replace("u:", "v") for p in proc.g2pm(seg, char_split=True)]
+                pinyins = _apply_domain_polyphone_locks(seg, pinyins)
+
+            initials: list[str] = []
+            finals: list[str] = []
+            pre_word_length = 0
+            for word, pos in seg_cut:
+                now_word_length = pre_word_length + len(word)
+                if pos == "eng":
+                    pre_word_length = now_word_length
+                    continue
+                word_pinyins = pinyins[pre_word_length:now_word_length]
+                # Only run genie_tts's legacy polyphonic dict on chars not in our domain lock set
+                legacy_pinyins = correct_pronunciation(word, word_pinyins)
+                for k, wch in enumerate(word):
+                    if wch in g2pw_trusted_chars or wch in {"率", "只", "数"}:
+                        legacy_pinyins[k] = word_pinyins[k]
+                word_pinyins = _apply_domain_polyphone_locks(word, list(legacy_pinyins))
+
+                sub_initials: list[str] = []
+                sub_finals: list[str] = []
+                for py in word_pinyins:
+                    if py and py[0].isalpha():
+                        sub_initials.append(to_initials(py))
+                        sub_finals.append(to_finals_tone3(py, neutral_tone_with_five=True))
+                    else:
+                        sub_initials.append(py)
+                        sub_finals.append(py)
+                pre_word_length = now_word_length
+                sub_finals = proc.tone_modifier.modified_tone(word, pos, sub_finals)
+                # Prevent ToneSandhi from neutralizing 得 in 获得/求得/得出
+                if word in {"获得", "求得"} and sub_finals:
+                    sub_finals[-1] = "e2"
+                elif word == "得出" and sub_finals:
+                    sub_finals[0] = "e2"
+                sub_initials, sub_finals = proc.erhua_processor.merge_erhua(
+                    sub_initials, sub_finals, word, pos
+                )
+                initials.extend(sub_initials)
+                finals.extend(sub_finals)
+
+            for c, v in zip(initials, finals):
+                if c == v:
+                    all_phones.append(c)
+                    all_word2ph.append(1)
+                else:
+                    try:
+                        phone_pair = proc._pinyin_to_opencpop_phones(c, v)
+                        all_phones.extend(phone_pair)
+                        all_word2ph.append(len(phone_pair))
+                    except KeyError:
+                        continue
+        return all_phones, all_word2ph
+
+    proc.g2p = patched_chinese_g2p
 
     orig_g2p = gp.get_phones_and_bert
-    letter_override = {"a": "ay", "v": "vee", "x": "ex"}
+    letter_override = {
+        "a": "ay",
+        "b": "bee",
+        "c": "cee",
+        "d": "dee",
+        "f": "ef",
+        "g": "gee",
+        "h": "aitch",
+        "i": "eye",
+        "k": "kay",
+        "l": "el",
+        "o": "oh",
+        "p": "pea",
+        "q": "cue",
+        "r": "are",
+        "s": "ess",
+        "t": "tea",
+        "u": "you",
+        "v": "vee",
+        "w": "double u",
+        "x": "ex",
+        "z": "zee",
+    }
+    exact_english_phones: dict[str, list[str]] = {
+        "e": ["IY1"],
+        "rho": ["R", "OW1"],
+        "pi": ["P", "AY1"],
+        "eta": ["EH1", "T", "AH0"],
+        "qlike": ["K", "Y", "UW1", "L", "AY1", "K"],
+        "lora": ["L", "AO1", "R", "AH0"],
+        "epigraph": ["EH1", "P", "AH0", "G", "R", "AE2", "F"],
+    }
+
+    def _english_token_to_phones(tok: str) -> list[int]:
+        low = tok.lower()
+        if low in exact_english_phones:
+            return [symbol_to_id_v2[ph] for ph in exact_english_phones[low]]
+        norm_tok = letter_override.get(low, tok)
+        return english_to_phones(norm_tok)
 
     def mixed_g2p(text: str, language: str = "chinese"):
         if language.lower() != "chinese":
             return orig_g2p(text, language)
         parts = re.split(r"([A-Za-z][A-Za-z0-9\-]*)", text)
-        all_phones: list[int] = []
-        all_bert: list[Any] = []
+        segment_records: list[tuple[str, list[int]]] = []
+        shadow_parts: list[str] = []
+
         for part in parts:
             if not part:
                 continue
             if re.fullmatch(r"[A-Za-z][A-Za-z0-9\-]*", part):
-                norm_tok = letter_override.get(part.lower(), part)
-                ph = english_to_phones(norm_tok)
+                ph = _english_token_to_phones(part)
                 if ph:
-                    all_phones.extend(ph)
-                    all_bert.append(np.zeros((len(ph), BERT_FEATURE_DIM), dtype=np.float32))
+                    segment_records.append(("eng", ph))
+                    shadow_parts.append("某")
             else:
-                text_clean, _, ph, word2ph = chinese_to_phones(part)
+                norm_part, _, ph, _ = cg2p_mod.chinese_to_phones(part)
                 if ph:
-                    if model_manager.load_roberta_model():
-                        enc = model_manager.roberta_tokenizer.encode(text_clean)
-                        out = model_manager.roberta_model.run(
-                            None,
-                            {
-                                "input_ids": np.array([enc.ids], dtype=np.int64),
-                                "attention_mask": np.array([enc.attention_mask], dtype=np.int64),
-                                "repeats": np.array(word2ph, dtype=np.int64),
-                            },
-                        )
-                        tb = out[0].astype(np.float32)
-                    else:
-                        tb = np.zeros((len(ph), BERT_FEATURE_DIM), dtype=np.float32)
-                    all_phones.extend(ph)
-                    all_bert.append(tb)
+                    segment_records.append(("zh", ph))
+                    shadow_parts.append(norm_part)
+
+        if not segment_records:
+            return np.zeros((1, 0), dtype=np.int64), np.zeros((0, BERT_FEATURE_DIM), dtype=np.float32)
+
+        all_phones: list[int] = []
+        all_bert: list[Any] = []
+        shadow_text = "".join(shadow_parts)
+
+        use_full_roberta = False
+        shadow_bert = None
+        if model_manager.load_roberta_model() and shadow_text:
+            shadow_norm, _, shadow_ph, shadow_w2p = cg2p_mod.chinese_to_phones(shadow_text)
+            enc = model_manager.roberta_tokenizer.encode(shadow_norm)
+            if len(enc.ids) == len(shadow_w2p):
+                out = model_manager.roberta_model.run(
+                    None,
+                    {
+                        "input_ids": np.array([enc.ids], dtype=np.int64),
+                        "attention_mask": np.array([enc.attention_mask], dtype=np.int64),
+                        "repeats": np.array(shadow_w2p, dtype=np.int64),
+                    },
+                )
+                shadow_bert = out[0].astype(np.float32)
+                if shadow_bert.shape[0] == len(shadow_ph):
+                    use_full_roberta = True
+
+        _, _, placeholder_ph, _ = cg2p_mod.chinese_to_phones("某")
+        placeholder_len = len(placeholder_ph)
+        offset = 0
+        dash_id = symbol_to_id_v2["-"]
+        prev_kind: str | None = None
+        for kind, ph in segment_records:
+            if kind == "eng" and prev_kind == "eng":
+                all_phones.append(dash_id)
+                all_bert.append(np.zeros((1, BERT_FEATURE_DIM), dtype=np.float32))
+            all_phones.extend(ph)
+            if kind == "eng":
+                all_bert.append(np.zeros((len(ph), BERT_FEATURE_DIM), dtype=np.float32))
+                offset += placeholder_len
+            elif use_full_roberta and shadow_bert is not None:
+                all_bert.append(shadow_bert[offset : offset + len(ph)])
+                offset += len(ph)
+            else:
+                all_bert.append(np.zeros((len(ph), BERT_FEATURE_DIM), dtype=np.float32))
+            prev_kind = kind
+
         return np.array([all_phones], dtype=np.int64), np.concatenate(all_bert, axis=0)
 
     gp.get_phones_and_bert = mixed_g2p
@@ -521,14 +1045,20 @@ def synthesize_batch_genie(
     only_names: set[str] | None = None,
     atempo: float | None = None,
 ) -> tuple[dict[str, tuple[float, float]], float]:
-    import imageio_ffmpeg as ff
+    import wave
 
-    g = _init_genie_engine()
+    import imageio_ffmpeg as ff
+    import numpy as np
+    from genie_tts.Core.Inference import tts_client
+    from genie_tts.ModelManager import model_manager
+    from genie_tts.Utils.Shared import context
+
+    _init_genie_engine()
+    verify_static_g2p(jobs)
+
     ffmpeg_bin = ff.get_ffmpeg_exe()
     wav_dir = TTS_CACHE_DIR / "genie_wavs"
     wav_dir.mkdir(parents=True, exist_ok=True)
-
-    import wave
 
     def _wav_sec(p: Path) -> float:
         with wave.open(str(p), "rb") as w:
@@ -539,35 +1069,56 @@ def synthesize_batch_genie(
         flush=True,
     )
     raw_durs: dict[str, float] = {}
+    gsv_model = model_manager.get("da_fei_yu")
+    if not gsv_model or not context.current_prompt_audio:
+        raise RuntimeError("Failed to initialize da_fei_yu model or reference audio.")
+
     for job in jobs:
         wav_path = wav_dir / job["file_name"].replace(".mp3", ".wav")
         if only_names and job["file_name"] not in only_names and wav_path.exists():
             raw_durs[job["file_name"]] = _wav_sec(wav_path)
             continue
-        g.tts(
-            "da_fei_yu",
-            job["spoken_text"],
-            play=False,
-            split_sentence=True,
-            save_path=str(wav_path),
-        )
+
+        sentence_chunks = split_natural_sentences(job["spoken_text"])
+        audio_parts: list[Any] = []
+        for sent_text, pause_sec in sentence_chunks:
+            tts_client.stop_event.clear()
+            raw_chunk = tts_client.tts(
+                text=sent_text,
+                prompt_audio=context.current_prompt_audio,
+                encoder=gsv_model.T2S_ENCODER,
+                first_stage_decoder=gsv_model.T2S_FIRST_STAGE_DECODER,
+                stage_decoder=gsv_model.T2S_STAGE_DECODER,
+                vocoder=gsv_model.VITS,
+                prompt_encoder=gsv_model.PROMPT_ENCODER,
+                language=gsv_model.LANGUAGE,
+            )
+            if raw_chunk is None:
+                raise RuntimeError(f"Null audio chunk for {job['file_name']}: {sent_text}")
+            cleaned = _clean_audio_chunk(raw_chunk, sr=GENIE_SAMPLE_RATE)
+            audio_parts.append(cleaned)
+            if pause_sec > 0.0:
+                audio_parts.append(np.zeros(int(pause_sec * GENIE_SAMPLE_RATE), dtype=np.float32))
+
+        full_audio = np.concatenate(audio_parts, axis=0)
+        pcm16 = (np.clip(full_audio, -1.0, 1.0) * 32767.0).astype(np.int16)
+        with wave.open(str(wav_path), "wb") as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(GENIE_SAMPLE_RATE)
+            wf.writeframes(pcm16.tobytes())
+
         raw_durs[job["file_name"]] = _wav_sec(wav_path)
         print(
             f"  WAV {job['file_name']:16s}  raw={raw_durs[job['file_name']]:5.2f}s  "
-            f"chars={len(job['spoken_text'])}",
+            f"sents={len(sentence_chunks)}  chars={len(job['spoken_text'])}",
             flush=True,
         )
 
     gap_total = (len(jobs) - 1) * BREATH_GAP_SEC
     raw_total = sum(raw_durs.values())
     if atempo is None:
-        if raw_total + gap_total > TARGET_MAX_SEC:
-            # Gentle pitch-preserving speedup so totalRehearsalSec lands near 456s <= 475s
-            eff_tempo = min(1.26, max(1.0, raw_total / (456.0 - gap_total)))
-        elif raw_total + gap_total < TARGET_MIN_SEC:
-            eff_tempo = max(0.92, raw_total / (445.0 - gap_total))
-        else:
-            eff_tempo = 1.0
+        eff_tempo = min(1.14, max(0.95, raw_total / (TARGET_REHEARSAL_SEC - gap_total)))
     else:
         eff_tempo = atempo
 
@@ -652,7 +1203,8 @@ def main() -> int:
     )
 
     if engine == "genie":
-        timings, eff_tempo = synthesize_batch_genie(jobs, only_names=only_names)
+        explicit_atempo = float(args.rate) if args.rate is not None else None
+        timings, eff_tempo = synthesize_batch_genie(jobs, only_names=only_names, atempo=explicit_atempo)
         total_audio_sec = round(sum(timings[j["file_name"]][0] for j in jobs), 2)
         total_rehearsal_sec = round(total_audio_sec + gap_total, 2)
         voice_label = GENIE_VOICE
@@ -735,9 +1287,16 @@ def main() -> int:
     # Self-verification gates
     assert len(list(AUDIO_DIR.glob("pres_*.mp3"))) == 24, "Expected 24 MP3 files"
     assert all(timings[j["file_name"]][0] > 0 for j in jobs), "All clips must have sec > 0"
-    assert TARGET_MIN_SEC <= total_rehearsal_sec <= TARGET_MAX_SEC, (
-        f"totalRehearsalSec={total_rehearsal_sec} outside [{TARGET_MIN_SEC}, {TARGET_MAX_SEC}]"
-    )
+    if not only_names:
+        assert TARGET_MIN_SEC <= total_rehearsal_sec <= TARGET_MAX_SEC, (
+            f"totalRehearsalSec={total_rehearsal_sec} outside [{TARGET_MIN_SEC}, {TARGET_MAX_SEC}]"
+        )
+    else:
+        print(
+            f"[voiceover] Pilot mode (--only): totalRehearsalSec={total_rehearsal_sec:.2f}s "
+            f"(full-run gate [{TARGET_MIN_SEC}, {TARGET_MAX_SEC}] deferred).",
+            flush=True,
+        )
     assert total_mb < 6.0, f"docs/audio size {total_mb:.2f} MB >= 6.0 MB"
     print("[voiceover] ALL VERIFICATION GATES PASSED.", flush=True)
     return 0
