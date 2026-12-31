@@ -82,12 +82,12 @@
     {
       p0: 0.34,
       p1: 0.68,
-      text: '汇总总成绩单，完整策略在 $8.2$ 年将 $1$ 亿元增值至 $1.94$ 亿元，跑赢 $1.56$ 亿元基准，年化 $+8.73\\%$，全样本夏普 $0.614$（样本外 $0.887$），且 $9$ 年中 $8$ 年跑赢或持平。左下方直方图印证了随机规划基本不等式 $\\text{WS} \\le \\text{RP} \\le \\text{EEV}$ 与 $1{,}995$ 日零违约，在 $2020$ 年危机期兑现 $+0.63\\%$ 随机解价值；右下方 $\\text{DRO}$ 有效前沿显示 $\\rho=0.05$ 位于最佳拐点，而完整策略进一步实现帕累托支配。'
+      text: '汇总总成绩单：同期大盘 50ETF 全收益仅将 $1$ 亿元增值至 $1.16$ 亿元、年化 $+1.94\\%$ 且最大回撤 $-41.95\\%$；红利底仓本身已十分强势，增值至 $1.56$ 亿元、年化 $+5.74\\%$；而完整策略在强势红利之上更进一步，增值至 $1.94$ 亿元，年化 $+8.73\\%$，全样本夏普 $0.614$（样本外 $0.887$），且 $9$ 年中有 $8$ 年跑赢或持平。左下方直方图印证了随机规划基本不等式 $\\text{WS} \\le \\text{RP} \\le \\text{EEV}$ 与 $1{,}995$ 日零违约，在 $2020$ 年危机期兑现 $+0.63\\%$ 随机解价值；右下方 $\\text{DRO}$ 有效前沿显示 $\\rho=0.05$ 位于最佳拐点，而完整策略进一步实现帕累托支配。'
     },
     {
       p0: 0.68,
       p1: 1.00,
-      text: '最后看 $8.2$ 年全历史 K 线总览，系统在 $2018$ 熊市、$2020$ 疫情冲击和 $2024$ 年 $9$ 月样本外政策脉冲中精准启动期货与期权对冲，将疫情回撤由 $-17.13\\%$ 压至 $-9.38\\%$，并在该次脉冲中贡献 $+2.70\\%$ 阶段超额收益，走出稳健净值曲线。'
+      text: '最后看 $8.2$ 年全历史 K 线总览，系统在 $2018$ 熊市、$2020$ 疫情冲击和 $2024$ 年 $9$ 月样本外政策脉冲中精准启动期货与期权对冲，将疫情回撤由 $-17.13\\%$ 压至 $-9.38\\%$，并在该次脉冲中贡献 $+2.70\\%$ 阶段超额收益；对照全历史曲线，策略不仅远远甩开 $1.16$ 倍的 50ETF 大盘，更在 $1.56$ 倍强势红利底仓之上再攀 $1.94$ 倍新高。'
     }
   ];
 
@@ -506,6 +506,7 @@
       var dates = Array.isArray(bt.dates) && bt.dates.length === N ? bt.dates : [];
       var navSpot = bt.nav_spot;
       var navModel = bt.nav_model;
+      var nav50 = Array.isArray(bt.nav_50) && bt.nav_50.length === N ? bt.nav_50 : null;
       var ddSpot = Array.isArray(bt.dd_spot_pct) && bt.dd_spot_pct.length === N
         ? bt.dd_spot_pct : computeRunningDD(navSpot);
       var ddModel = Array.isArray(bt.dd_model_pct) && bt.dd_model_pct.length === N
@@ -526,6 +527,7 @@
         dates: dates,
         navSpot: navSpot,
         navModel: navModel,
+        nav50: nav50,
         spotCandles: buildSpotCandles(navSpot, NUM_KLINES),
         ddSpot: ddSpot,
         ddModel: ddModel,
@@ -1299,8 +1301,8 @@
         eyebrow: '8.2 年期末净值',
         hero: '$1.94$ 亿',
         heroSz: 22.0,
-        comp: 'vs $1.56$ 亿 裸持基准',
-        foot: '净增 $+0.38$ 亿（$+24.6\\%$）',
+        comp: '红利 $1.56$ 亿 · 50ETF $1.16$ 亿',
+        foot: '较红利 $+0.38$ 亿 · 较50ETF $+0.78$ 亿',
         col: C.gold,
         bright: C.goldBright
       },
@@ -1308,8 +1310,8 @@
         eyebrow: '全样本 / 样本外夏普',
         hero: '$0.614\\,/\\,0.887$',
         heroSz: 18.2,
-        comp: '全样本 SR $0.614$ · OOS $0.887$',
-        foot: '基准 $0.412\\,/\\,0.793$',
+        comp: '红利 $0.412$ · 50ETF $0.196$',
+        foot: 'OOS: 策略 $0.887$ vs 红利 $0.793$',
         col: C.emerald,
         bright: C.emeraldBright
       },
@@ -1317,8 +1319,8 @@
         eyebrow: '年化收益与尾部回撤',
         hero: '$+8.73\\%$',
         heroSz: 22.0,
-        comp: 'MaxDD $-20.31\\%$',
-        foot: '疫情回撤 $-17.13\\%\\to -9.38\\%$',
+        comp: '红利 $+5.74\\%$ · 50ETF $+1.94\\%$',
+        foot: 'MaxDD $-20.31\\%$ vs 50ETF $-41.95\\%$',
         col: C.cyan,
         bright: C.cyanBright
       },
@@ -1795,47 +1797,59 @@
     drawM(ctx, '全历史 8.2 年 K 线与衍生品对冲总览（2018–2026）', 34, 20, {
       size: 10.4, color: C.ivory, align: 'left', weight: 'bold'
     });
-    drawM(ctx, '1,995 交易日 · 68 根 OHLC K 线 · 策略 $1.94\\times$ vs 现货 $1.56\\times$', 34, 36, {
-      size: 8.8, color: C.goldBright, align: 'left'
+    drawM(ctx, '1,995 交易日 · 策略 $1.94\\times$ vs 红利 $1.56\\times$ vs 50ETF $1.16\\times$', 34, 36, {
+      size: 8.6, color: C.goldBright, align: 'left'
     });
 
-    drawGlassBox(ctx, 442, 8, 380, 38, {
+    drawGlassBox(ctx, 420, 8, 402, 38, {
       fill: 'rgba(10,18,34,0.88)',
       stroke: 'rgba(148,163,184,0.22)',
       topAccent: C.cyan,
       r: 7
     });
 
-    // Row 1 Legend: K-Line icon + Project V v3.0 glowing curve
+    // Row 1 Legend: K-Line + Two-Period DRO + 50ETF TR
     ctx.fillStyle = C.up;
-    ctx.fillRect(454, 15, 4, 9);
+    ctx.fillRect(430, 15, 4, 9);
     ctx.fillStyle = C.down;
-    ctx.fillRect(460, 17, 4, 7);
-    drawM(ctx, '510880 K线（红涨绿跌）', 470, 20, { size: 8.8, color: C.slate, align: 'left' });
+    ctx.fillRect(436, 17, 4, 7);
+    drawM(ctx, '510880 K线', 446, 20, { size: 8.4, color: C.slate, align: 'left' });
 
     ctx.strokeStyle = C.gold;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(618, 20);
-    ctx.lineTo(636, 20);
+    ctx.moveTo(526, 20);
+    ctx.lineTo(542, 20);
     ctx.stroke();
-    drawM(ctx, '两期 DRO 策略 ($1.94\\times$)', 642, 20, { size: 9.0, color: C.goldBright, align: 'left', weight: 'bold' });
+    drawM(ctx, '两期 DRO ($1.94\\times$)', 548, 20, { size: 8.4, color: C.goldBright, align: 'left', weight: 'bold' });
+
+    ctx.save();
+    setDashSafe(ctx, [4, 2]);
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(676, 20);
+    ctx.lineTo(692, 20);
+    ctx.stroke();
+    setDashSafe(ctx, []);
+    ctx.restore();
+    drawM(ctx, '50ETF 全收益 ($1.16\\times$)', 698, 20, { size: 8.4, color: '#93c5fd', align: 'left' });
 
     // Row 2 Legend: IH, Put, OOS
     ctx.fillStyle = C.cyan;
-    ctx.fillRect(454, 33, 10, 6);
-    drawM(ctx, 'IH 期货空头', 470, 36, { size: 8.5, color: C.cyanBright, align: 'left' });
+    ctx.fillRect(430, 33, 10, 6);
+    drawM(ctx, 'IH 期货空头', 446, 36, { size: 8.3, color: C.cyanBright, align: 'left' });
 
     ctx.fillStyle = C.violet;
-    ctx.fillRect(554, 33, 10, 6);
-    drawM(ctx, '50ETF Put 多头', 570, 36, { size: 8.5, color: C.violetBright, align: 'left' });
+    ctx.fillRect(526, 33, 10, 6);
+    drawM(ctx, '50ETF Put 多头', 542, 36, { size: 8.3, color: C.violetBright, align: 'left' });
 
     ctx.fillStyle = 'rgba(34,211,238,0.20)';
-    ctx.fillRect(686, 32, 12, 8);
+    ctx.fillRect(676, 32, 12, 8);
     ctx.strokeStyle = 'rgba(34,211,238,0.58)';
     ctx.lineWidth = 0.8;
-    ctx.strokeRect(686, 32, 12, 8);
-    drawM(ctx, '538日严格 OOS', 704, 36, { size: 8.5, color: C.cyanBright, align: 'left' });
+    ctx.strokeRect(676, 32, 12, 8);
+    drawM(ctx, '538日严格 OOS', 694, 36, { size: 8.3, color: C.cyanBright, align: 'left' });
 
     // -------------------------------------------------------------------------
     // 2. Main K-Line Chart & Aligned Drawdown / IH-Put Sub-Pane Geometry
@@ -2025,7 +2039,24 @@
     ctx.closePath();
     ctx.fill();
 
-    // Luminous Project V v3.0 Strategy NAV Curve
+    // 50ETF Total-Return Broad Market Benchmark Curve (1.16x)
+    if (bt.nav50 && bt.nav50.length === N) {
+      ctx.save();
+      setDashSafe(ctx, [5, 3]);
+      ctx.strokeStyle = 'rgba(147,197,253,0.82)';
+      ctx.lineWidth = 1.55;
+      ctx.beginPath();
+      for (var n5 = 0; n5 <= curIdx; n5++) {
+        var nx5 = xAt(n5);
+        var ny5 = yNav(bt.nav50[n5]);
+        if (n5 === 0) ctx.moveTo(nx5, ny5); else ctx.lineTo(nx5, ny5);
+      }
+      ctx.stroke();
+      setDashSafe(ctx, []);
+      ctx.restore();
+    }
+
+    // Luminous Strategy NAV Curve (1.94x)
     ctx.save();
     var lineGrad = ctx.createLinearGradient(cL, 0, cR, 0);
     lineGrad.addColorStop(0.00, C.gold);
@@ -2162,6 +2193,12 @@
       drawM(ctx, '$+0.38\\times$', cR + 6, (yEndM + yEndS) * 0.5, {
         size: 8.8, color: C.emeraldBright, align: 'left', weight: 'bold', alpha: endCapA
       });
+      if (bt.nav50 && bt.nav50.length === N) {
+        var yEnd50 = yNav(bt.nav50[N - 1]);
+        drawM(ctx, '$1.16\\times$', cR + 6, yEnd50, {
+          size: 9.2, color: '#93c5fd', align: 'left', weight: 'bold', alpha: endCapA
+        });
+      }
     }
 
     // -------------------------------------------------------------------------
@@ -2232,8 +2269,8 @@
         alpha: kpiA
       });
       drawM(ctx, '8.2年全样本', 32, 420, { size: 8.8, color: C.goldBright, align: 'left', weight: 'bold', alpha: kpiA });
-      drawM(ctx, '净值 $1.94\\times$ vs $1.56\\times$ · 年化 $+8.73\\%$ · SR $0.614$', 32, 436, {
-        size: 9.8, color: C.ivory, align: 'left', weight: 'bold', alpha: kpiA
+      drawM(ctx, '策略 $1.94\\times$ > 红利 $1.56\\times$ > 50ETF $1.16\\times$ · SR $0.614$', 32, 436, {
+        size: 9.2, color: C.ivory, align: 'left', weight: 'bold', alpha: kpiA
       });
       drawM(ctx, 'MaxDD $-20.31\\%$', 402, 420, { size: 8.8, color: C.emeraldBright, align: 'right', weight: 'bold', alpha: kpiA });
 
