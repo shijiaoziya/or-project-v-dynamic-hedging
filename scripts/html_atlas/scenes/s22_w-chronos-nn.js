@@ -79,7 +79,7 @@
     {
       p0: 0.000,
       p1: 0.780,
-      text: '时序基础模型 Chronos-2 首先将 $510880$ 与 $510050$ 过去 $252$ 个交易日的行情数据，连同隐含波动率、偏度、期限斜率与基差等 $11$ 维市场协变量切分为时间特征块（动画以 $5$ 块示意）并进行投影编码。接着，模型采用 Encoder-only 时间与跨变量自注意力架构，结合外层滚动历史切片与隔离带杜绝未来泄漏，同时捕捉历史危机记忆（动画中以第 $2$ 个危机切片的键向量 $K_2=0.62$ 示意注意力聚焦）。在此基础上，我们冻结主干网络权重，仅训练低秩微调 $\\text{LoRA}$ 旁路（秩 $r=8$，可训练参数占比低于 $1\\%$），以极低自由度防止金融日频小样本过拟合；最后，特征经过 $\\text{ReLU}$ 残差层输出对数波动率 $\\ln\\text{RV}_5$ 的条件分位数分布（动画以九条代表分位线示意），并通过 $[0.1\\%, 50\\%]$ 截断护栏防止极端外推，最终提取中位数预测 $e^{q_{0.5}}=10.45\\%$。'
+      text: '时序基础模型 Chronos-2 首先将 $510880$ 与 $510050$ 过去 $252$ 个交易日的行情数据，连同隐含波动率、偏度、期限斜率与基差等 $11$ 维市场协变量切分为时间特征块（动画以 $5$ 块示意）并进行投影编码。接着，模型采用 Encoder-only 时间与跨变量自注意力架构，外层自 $2015$ 年 $5$ 月起训，自 $2018$ 年起按年执行 $9$ 折扩展窗口滚动微调并设隔离带杜绝未来泄漏，同时捕捉历史危机记忆（动画中以第 $2$ 个危机切片的键向量 $K_2=0.62$ 示意注意力聚焦）。在此基础上，我们冻结主干网络权重，仅训练低秩微调 $\\text{LoRA}$ 旁路（秩 $r=8$，可训练参数占比低于 $1\\%$），以极低自由度防止金融日频小样本过拟合；最后，特征经过 $\\text{ReLU}$ 残差层输出对数波动率 $\\ln\\text{RV}_5$ 的条件分位数分布（动画以九条代表分位线示意），并通过 $[0.1\\%, 50\\%]$ 截断护栏防止极端外推，最终提取中位数预测 $e^{q_{0.5}}=10.45\\%$。'
     },
     {
       p0: 0.780,
@@ -1411,6 +1411,59 @@
         for (var s3o = 0; s3o < 5; s3o++) {
           drawPortSocket(ctx, s3OutX, loraOutY + 16 + s3o * 22, s3o === 2 ? C.goldPure : C.emerald, 3.6);
         }
+
+        // Compact 2015.05 -> 2018..2026 9-Fold Expanding Rolling LoRA Ribbon (y = 364..404)
+        ctx.save();
+        var rbX = 1338, rbY = 376, rbW = 544, rbH = 20;
+        roundRectPath(ctx, rbX, rbY, rbW, rbH, 5);
+        ctx.fillStyle = 'rgba(13,20,36,0.88)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(247,183,49,0.28)';
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        drawTag(ctx, '滚动微调:', rbX + 8, rbY + rbH * 0.5, { size: 9.0, color: C.goldBright, weight: '700' });
+
+        var trL = rbX + 64, trR = rbX + rbW - 8, trW = trR - trL;
+        var baseW = trW * 0.24; // 2015.05-2017 base training
+        var rollW = trW * 0.52; // 2018-2023 IS rolling folds (F1-F6)
+        var oosW  = trW * 0.24; // 2024-2026 Strict OOS folds (F7-F9)
+        var rollU = (0.35 + 0.65 * clamp((pArch - 0.36) / 0.28, 0, 1));
+        var sweepX = trL + baseW + (rollW + oosW * 0.65) * rollU;
+
+        // 2015.05-2017 Base Pre-2018 Training Window
+        ctx.fillStyle = 'rgba(56,189,248,0.24)';
+        ctx.fillRect(trL, rbY + 3, baseW, rbH - 6);
+        drawTag(ctx, '2015.05–17 首训', trL + baseW * 0.5, rbY + rbH * 0.5, {
+          size: 8.5, color: C.cyanBright, align: 'center', weight: '600'
+        });
+
+        // Expanding 2018->2026 9-fold rolling sweep + Purge+Embargo crimson divider
+        ctx.fillStyle = 'rgba(247,183,49,0.22)';
+        ctx.fillRect(trL + baseW, rbY + 3, Math.max(4, sweepX - (trL + baseW)), rbH - 6);
+        drawTag(ctx, '2018→2026 按年 9 折扩展滚动', trL + baseW + rollW * 0.5, rbY + rbH * 0.5, {
+          size: 8.5, color: C.goldPure, align: 'center', weight: '600'
+        });
+
+        // 2024-2026 OOS band
+        ctx.fillStyle = 'rgba(34,211,238,0.14)';
+        ctx.fillRect(trL + baseW + rollW, rbY + 3, oosW, rbH - 6);
+        drawTag(ctx, '24–26 严格OOS', trL + baseW + rollW + oosW * 0.5, rbY + rbH * 0.5, {
+          size: 8.4, color: C.emerald, align: 'center', weight: '600'
+        });
+
+        // Crimson Purge(5d)+Embargo(1d) moving laser bar
+        ctx.strokeStyle = C.crimson;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(sweepX, rbY + 2);
+        ctx.lineTo(sweepX, rbY + rbH - 2);
+        ctx.stroke();
+        drawGlowDot(ctx, sweepX, rbY + rbH * 0.5, 2.4, C.crimsonBright, 0.7);
+        drawTag(ctx, 'Purge 5d + Embargo 1d 隔离带杜绝泄漏', rbX + rbW * 0.5, rbY + rbH + 9, {
+          size: 8.5, color: C.title, align: 'center'
+        });
+        ctx.restore();
 
         // =====================================================================
         // CONDUIT 3 -> 4 (x = 1890..1998): h_LoRA Bus plugs straight into Stage 4 MLP & Residual Skip
