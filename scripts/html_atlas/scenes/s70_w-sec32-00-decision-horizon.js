@@ -707,12 +707,30 @@
               390, 366,
               { size: 14.5, color: C.goldBright, align: 'center', weight: 'bold' }
             );
-            root.drawMath(
-              ctx,
-              '$4$ 个决策变量 $\\rightarrow$ 覆盖完整 $10$ 个交易日',
-              390, 396,
-              { size: 12.2, color: C.text, align: 'center' }
-            );
+            var oldFootFade = 1 - easeOutCubic(seg(p, 0.555, 0.578));
+            var bridgeFade = easeOutCubic(seg(p, 0.575, 0.602));
+            if (oldFootFade > 0.01) {
+              ctx.save();
+              ctx.globalAlpha *= oldFootFade;
+              root.drawMath(
+                ctx,
+                '$4$ 个决策变量 $\\rightarrow$ 覆盖完整 $10$ 个交易日',
+                390, 396,
+                { size: 12.2, color: C.text, align: 'center' }
+              );
+              ctx.restore();
+            }
+            if (bridgeFade > 0.01) {
+              ctx.save();
+              ctx.globalAlpha *= bridgeFade;
+              root.drawMath(
+                ctx,
+                '$W_1^{(s)},\\,W_{10}^{(s)} \\;\\Rightarrow\\; \\min\\,(0.25\\,\\text{CVaR}_{5\\text{d}} + 0.75\\,\\text{CVaR}_{10\\text{d}})$',
+                390, 396,
+                { size: 12.4, color: C.goldBright, align: 'center', weight: 'bold' }
+              );
+              ctx.restore();
+            }
 
             // Subtle gold lock flash at brace tip
             var bFlash = seg(p, 0.575, 0.615);

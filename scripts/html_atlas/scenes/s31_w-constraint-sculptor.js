@@ -131,10 +131,13 @@
           : { apply: function () {}, reset: function () {} };
         cam.apply(ctx);
 
-        // Guarded impact shake during tank burst & C3 slice (p in 0.58..0.72)
+        // Map Acts 1-3 (0.00..0.92 original) losslessly into p in [0.00, 0.78]
+        var q = clamp01(p / 0.848);
+
+        // Guarded impact shake during tank burst & C3 slice (q in 0.58..0.72)
         var shakeImp = 0;
-        if (p > 0.58 && p < 0.72) {
-          shakeImp = Math.sin(seg(p, 0.58, 0.72) * Math.PI) * 0.75;
+        if (q > 0.58 && q < 0.72) {
+          shakeImp = Math.sin(seg(q, 0.58, 0.72) * Math.PI) * 0.75;
         }
         var shake = (shakeImp > 0.01 && typeof root.applyImpactShake === 'function')
           ? root.applyImpactShake(ctx, shakeImp, t, { maxAmp: 3.2, freq: 38 })
@@ -185,19 +188,18 @@
         drawMathSafe(ctx, '$x_{\\text{put}}$', ox - 10, pT + 10, { size: 11.5, color: C.put, align: 'right' });
         ctx.restore();
 
-        // Act progress variables
-        var pLaser = easeOutCubic(seg(p, 0.02, 0.20));
-        var pCarve = easeOutCubic(seg(p, 0.08, 0.26));
-        var pTankIn = easeOutCubic(seg(p, 0.26, 0.34));
-        var pPush = easeInOutCubic(seg(p, 0.30, 0.46));
-        var pSurge = easeInOutCubic(seg(p, 0.52, 0.64));
-        var pKnife = easeInOutCubic(seg(p, 0.62, 0.72));
-        var pDetach = seg(p, 0.70, 0.80);
-        var pGlide = easeInOutCubic(seg(p, 0.76, 0.92));
-        var pCoda = easeOutCubic(seg(p, 0.93, 0.99));
+        // Act progress variables (Acts 1-3 mapped via q; C8 L1 turnover in p in [0.78, 1.00])
+        var pLaser = easeOutCubic(seg(q, 0.02, 0.20));
+        var pCarve = easeOutCubic(seg(q, 0.08, 0.26));
+        var pTankIn = easeOutCubic(seg(q, 0.26, 0.34));
+        var pPush = easeInOutCubic(seg(q, 0.30, 0.46));
+        var pSurge = easeInOutCubic(seg(q, 0.52, 0.64));
+        var pKnife = easeInOutCubic(seg(q, 0.62, 0.72));
+        var pDetach = seg(q, 0.70, 0.80);
+        var pGlide = easeInOutCubic(seg(q, 0.76, 0.92));
 
         // Act 1: Forbidden quadrant hatching (bright in Act 1, dimmed cleanly in Acts 2-3)
-        var hatchAlpha = p < 0.28 ? pLaser : lerp(1.0, 0.16, seg(p, 0.26, 0.36));
+        var hatchAlpha = q < 0.28 ? pLaser : lerp(1.0, 0.16, seg(q, 0.26, 0.36));
         if (hatchAlpha > 0.01) {
           ctx.save();
           ctx.globalAlpha = hatchAlpha;
@@ -217,7 +219,7 @@
           ctx.moveTo(pL, oy); ctx.lineTo(pL + pw * pLaser, oy);
           ctx.stroke();
 
-          if (p < 0.36) {
+          if (q < 0.36) {
             drawTag(ctx, '做多期货 ✕', (ox + pL + pw) * 0.5, mapY(0.50), { size: 11, color: C.up, align: 'center' });
             drawTag(ctx, '裸卖认沽 ✕', mapX(-0.55), (oy + pT + ph) * 0.5, { size: 11, color: C.up, align: 'center' });
           }
@@ -256,7 +258,7 @@
 
         // C1 & C2 micro-tags (C1 shifted left over x=-0.85 so zero collision with (-0.50, 1))
         ctx.save();
-        ctx.globalAlpha = p < 0.28 ? pCarve : (knifeProg > 0.4 ? 0.25 : 0.45);
+        ctx.globalAlpha = q < 0.28 ? pCarve : (knifeProg > 0.4 ? 0.25 : 0.45);
         drawMathSafe(ctx, '$C_1:\\,-1 \\le x_{\\text{fut}} \\le 0$', mapX(-0.85), mapY(1) - 26, {
           size: 10, color: C.fut, align: 'center'
         });
@@ -328,8 +330,8 @@
           }
           ctx.restore();
 
-          if (p > 0.65 && p < 0.76 && typeof root.drawImpactFlash === 'function') {
-            var fCut = seg(p, 0.65, 0.76);
+          if (q > 0.65 && q < 0.76 && typeof root.drawImpactFlash === 'function') {
+            var fCut = seg(q, 0.65, 0.76);
             root.drawImpactFlash(ctx, mapX(-0.50), mapY(1.0), 30, fCut, { color: C.up, sparks: 7 });
             root.drawImpactFlash(ctx, mapX(-1.0), mapY(0.75), 26, fCut, { color: C.spot, sparks: 6 });
           }
@@ -337,12 +339,12 @@
 
         // Active Cyan Portfolio Bead (Acts 2 & 3)
         var beadX = -0.40, beadY = 0.40;
-        if (p >= 0.28) {
-          if (p < 0.64) {
+        if (q >= 0.28) {
+          if (q < 0.64) {
             beadX = lerp(-0.40, -1.0, pPush);
             beadY = lerp(0.40, 1.0, pPush);
-          } else if (p < 0.76) {
-            var pSnapIn = easeOutCubic(seg(p, 0.64, 0.74));
+          } else if (q < 0.76) {
+            var pSnapIn = easeOutCubic(seg(q, 0.64, 0.74));
             beadX = -1.0;
             beadY = lerp(1.0, 0.75, pSnapIn);
           } else {
@@ -448,8 +450,8 @@
           });
 
           // Guarded Impact Flash on 30% valve when fluid bursts past 30%
-          if (p > 0.58 && p < 0.68 && typeof root.drawImpactFlash === 'function') {
-            root.drawImpactFlash(ctx, tankX + tankW * 0.5, y30, 34, seg(p, 0.58, 0.68), { color: C.up, sparks: 8 });
+          if (q > 0.58 && q < 0.68 && typeof root.drawImpactFlash === 'function') {
+            root.drawImpactFlash(ctx, tankX + tankW * 0.5, y30, 34, seg(q, 0.58, 0.68), { color: C.up, sparks: 8 });
           }
 
           // Draw active cyan bead on top
@@ -469,37 +471,132 @@
           ctx.restore();
         }
 
-        // Coda Baton Pass (0.93..1.00): hidden until p >= 0.93, then drop labeled gold anchor at -0.20
-        if (p >= 0.93 && pCoda > 0.01) {
-          var handX = mapX(-0.20);
-          var handTopY = mapY(0.45);
-          var dropY = lerp(handTopY, oy, pCoda);
+        // C8 L1 Turnover Linearization (p in 0.78..1.00)
+        if (p >= 0.78) {
+          var pAnchor = easeOutCubic(seg(p, 0.78, 0.85));
+          var pDecomp = easeInOutCubic(seg(p, 0.85, 0.93));
+          var pC8Formula = easeOutCubic(seg(p, 0.90, 0.98));
 
-          ctx.save();
-          ctx.globalAlpha = pCoda;
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 1.4;
-          ctx.setLineDash([3, 3]);
-          ctx.beginPath();
-          ctx.moveTo(handX, handTopY);
-          ctx.lineTo(handX, dropY);
-          ctx.stroke();
-          ctx.setLineDash([]);
+          var xPrevPx = mapX(-0.20);
+          var xNextPx = mapX(-0.72);
+          var yNextPx = mapY(0.89);
 
-          ctx.fillStyle = C.spot;
-          ctx.strokeStyle = C.bg;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.arc(handX, dropY, 5.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+          // 0.78..0.85: Gold anchor dot x_{t-1}^{eff} = (-0.20, 0) drops into Q-II
+          if (pAnchor > 0.01) {
+            var handTopY = mapY(0.45);
+            var dropY = lerp(handTopY, oy, pAnchor);
 
-          if (pCoda > 0.10) {
-            drawMathSafe(ctx, '$x_{t-1}^{\\text{eff}}=-0.20$', handX - 10, oy - 16, {
-              size: 10, color: C.spot, align: 'right'
-            });
+            ctx.save();
+            ctx.globalAlpha = pAnchor;
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(xPrevPx, handTopY);
+            ctx.lineTo(xPrevPx, dropY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = C.spot;
+            ctx.strokeStyle = C.bg;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(xPrevPx, dropY, 5.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            if (pAnchor > 0.20) {
+              drawPill(ctx, xPrevPx - 58, oy + 10, 116, 17, 4);
+              drawMathSafe(ctx, '$x_{t-1}^{\\text{eff}}=(-0.20,0)$', xPrevPx, oy + 18.5, {
+                size: 9.5, color: C.spot, align: 'center', baseline: 'middle'
+              });
+            }
+            ctx.restore();
           }
-          ctx.restore();
+
+          // 0.85..0.93: Orthogonal turnover decomposition arrows u_fut^- & u_put^+
+          if (pDecomp > 0.01) {
+            var hProg = clamp01(pDecomp / 0.55);
+            var vProg = clamp01((pDecomp - 0.35) / 0.65);
+
+            ctx.save();
+            if (hProg > 0.01) {
+              var curX = lerp(xPrevPx, xNextPx, hProg);
+              ctx.strokeStyle = C.up;
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(xPrevPx, oy);
+              ctx.lineTo(curX, oy);
+              ctx.stroke();
+              if (hProg > 0.15) {
+                drawArrowHead(ctx, xPrevPx, oy, curX, oy, 6.5, C.up);
+              }
+              if (hProg > 0.55) {
+                var midHx = (xPrevPx + xNextPx) * 0.5;
+                ctx.save();
+                ctx.globalAlpha = clamp01((hProg - 0.55) / 0.45);
+                drawPill(ctx, midHx - 40, oy - 25, 80, 16, 4);
+                drawMathSafe(ctx, '$u_{\\text{fut}}^- = 0.52$', midHx, oy - 17, {
+                  size: 9.5, color: C.up, align: 'center', baseline: 'middle'
+                });
+                ctx.restore();
+              }
+            }
+
+            if (vProg > 0.01) {
+              var curY = lerp(oy, yNextPx, vProg);
+              ctx.strokeStyle = C.down;
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(xNextPx, oy);
+              ctx.lineTo(xNextPx, curY);
+              ctx.stroke();
+              if (vProg > 0.15) {
+                drawArrowHead(ctx, xNextPx, oy, xNextPx, curY, 6.5, C.down);
+              }
+              if (vProg > 0.55) {
+                var midVy = (oy + yNextPx) * 0.5 + 8;
+                ctx.save();
+                ctx.globalAlpha = clamp01((vProg - 0.55) / 0.45);
+                drawPill(ctx, xNextPx + 7, midVy - 8, 82, 16, 4);
+                drawMathSafe(ctx, '$u_{\\text{put}}^+ = 0.89$', xNextPx + 48, midVy, {
+                  size: 9.5, color: C.down, align: 'center', baseline: 'middle'
+                });
+                ctx.restore();
+              }
+            }
+            ctx.restore();
+          }
+
+          // 0.90..1.00: C8 formula callout in open Quadrant I area (x: 362..528, y: 174..250)
+          if (pC8Formula > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = pC8Formula;
+            drawPill(ctx, 362, 174, 166, 76, 6, 'rgba(11,15,25,0.92)');
+            ctx.strokeStyle = 'rgba(247,183,49,0.45)';
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            if (typeof ctx.roundRect === 'function') {
+              ctx.roundRect(362, 174, 166, 76, 6);
+            } else {
+              ctx.rect(362, 174, 166, 76);
+            }
+            ctx.stroke();
+
+            drawTag(ctx, 'C8 · L1 换手线性化', 445, 188, {
+              size: 10, color: C.spot, align: 'center'
+            });
+            drawMathSafe(ctx, '$x_t = x_{t-1}^{\\text{eff}} + u_t^+ - u_t^-$', 445, 207, {
+              size: 9.8, color: C.text, align: 'center'
+            });
+            drawMathSafe(ctx, '$\\|x_t - x_{t-1}^{\\text{eff}}\\|_1 = u_t^+ + u_t^-$', 445, 224, {
+              size: 9.8, color: C.spot, align: 'center'
+            });
+            drawMathSafe(ctx, '$u_t^+,\\,u_t^- \\ge 0$', 445, 240, {
+              size: 9.5, color: C.title, align: 'center'
+            });
+            ctx.restore();
+          }
         }
 
         if (shake && typeof shake.restore === 'function') {

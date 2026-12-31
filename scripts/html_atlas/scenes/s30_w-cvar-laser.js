@@ -368,11 +368,11 @@
         // -------------------------------------------------------------------
         // Phase envelopes (clean handoffs, ZERO overlapping prose)
         // -------------------------------------------------------------------
-        var sortU = manual ? 1 : easeInOutCubic(seg(p, 0.032, 0.068));
-        var sortErrA = manual ? 0 : (easeOutCubic(seg(p, 0.004, 0.016)) * (1 - easeInOutCubic(seg(p, 0.030, 0.042))));
-        var l20HintA = manual ? 0 : (easeOutCubic(seg(p, 0.064, 0.076)) * (1 - easeInOutCubic(seg(p, 0.095, 0.112))));
+        var sortU = manual ? 1 : easeInOutCubic(seg(p, 0.052, 0.088));
+        var sortErrA = manual ? 0 : (easeOutCubic(seg(p, 0.004, 0.016)) * (1 - easeInOutCubic(seg(p, 0.052, 0.068))));
+        var l20HintA = manual ? 0 : (easeOutCubic(seg(p, 0.074, 0.088)) * (1 - easeInOutCubic(seg(p, 0.098, 0.114))));
 
-        var etaLineA = manual ? 1 : easeOutCubic(seg(p, 0.080, 0.108));
+        var etaLineA = manual ? 1 : easeOutCubic(seg(p, 0.085, 0.112));
         var tipIgniteA = manual ? 1 : easeOutCubic(seg(p, 0.104, 0.135));
         var tipNumsA = manual ? 0 : (easeOutCubic(seg(p, 0.125, 0.148)) * (1 - easeInOutCubic(seg(p, 0.258, 0.280))));
         var zDefA = manual ? 0 : (easeOutCubic(seg(p, 0.118, 0.145)) * (1 - easeInOutCubic(seg(p, 0.258, 0.280))));
@@ -1037,7 +1037,7 @@
           root.drawMath(ctx, '$S=300:\\;\\min_{\\eta,z\\ge 0}\\,\\eta + \\frac{1}{15}\\sum_{s=1}^{300} z_s\\quad (z_s \\ge L^{(s)}-\\eta)$', 390, 392, {
             size: 13.0, color: C.ivory, align: 'center', baseline: 'middle'
           });
-          root.drawMath(ctx, '无需排序 $\\cdot$ 纯 LP', 390, 416, {
+          root.drawMath(ctx, '无需排序 $\\cdot$ 纯 LP $\\cdot$ $L^{(s)}=-w_s \\Rightarrow z_s \\ge -w_s - \\eta$', 390, 416, {
             size: 10.5, color: C.tealBright, align: 'center', baseline: 'middle'
           });
           ctx.restore();

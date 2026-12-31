@@ -588,8 +588,8 @@
         });
         ctx.restore();
 
-        // Top formula anchor above Column 4
-        drawMathSafe(ctx, 'W = h + \\Sigma x', cxs[3], 174, {
+        // Top formula anchor above Column 4 (matches sidebar O1)
+        drawMathSafe(ctx, 'W_1 = h_1 + \\Sigma_1 x_t', cxs[3], 174, {
           size: 13, color: C.spot, align: 'center', weight: '700'
         });
 
@@ -735,6 +735,9 @@
             drawTag(ctx, '线性托举', cxs[1], yFutEnd - 33, {
               size: 10, color: C.ref50, weight: '600'
             });
+            drawMathSafe(ctx, 'x_{\\text{fut}} \\in [-1, 0]', cxs[1], yFutEnd - 50, {
+              size: 9.5, color: '#7dd3fc', align: 'center'
+            });
           }
           ctx.restore();
         }
@@ -796,6 +799,9 @@
             });
             drawTag(ctx, '凸性推进', cxs[2], yPutEnd - 49, {
               size: 10, color: C.put, weight: '700'
+            });
+            drawMathSafe(ctx, 'x_{\\text{put}} \\in [0, 1]', cxs[2], yFutEnd + 18, {
+              size: 9.5, color: '#d8b4fe', align: 'center'
             });
           }
           ctx.restore();

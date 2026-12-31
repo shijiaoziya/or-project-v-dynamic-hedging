@@ -87,12 +87,14 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
         "但五一零八八零传统红利占百分之八十七点九、五零 E T F 科技消费占百分之四十一点一，"
         "仅十三只成分股重合，因此基差风险突出。"
     ),
-    # Scene 02: w-crash-rescue-waterfall (1 beat)
+    # Scene 02: w-crash-rescue-waterfall (2 beats)
     ("w-crash-rescue-waterfall", 0): (
-        "具体来说，单期组合损益记为 W 一等于 h 一加上西格玛一乘以 x t，"
-        "其中 h 一是底仓现货收益，西格玛一是衍生品收益向量，"
-        "仓位 x t 严格限定为期货纯空头与认沽纯多头，并在到期前五日即 T 减五展期。"
-        "当市场极端暴跌时，股指期货与认沽期权同步提供线性与凸性保护。"
+        "单期损益记为 W 一等于 h 一加西格玛一 x t。"
+        "二零二零年二月三日暴跌中，两只标的同跌、隐含波动率跳至百分之三十八，算例底仓裸亏负百分之四点五；"
+    ),
+    ("w-crash-rescue-waterfall", 1): (
+        "在纯防守约束与 T 减五展期下，期货空头线性托举正百分之二，"
+        "认沽多头凸性推进正百分之零点七，将净损收窄至负百分之一点八、少亏百分之六十。"
     ),
     # Scene 03: w-chronos-nn (2 beats)
     ("w-chronos-nn", 0): (
@@ -107,47 +109,63 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ),
     # Scene 04: w-fhs-pipeline-6scen (3 beats)
     ("w-fhs-pipeline-6scen", 0): (
-        "衔接预测与优化的关键，是大小乘以形状的双因子式 r 等于西格玛帽乘以 z："
-        "前面 Chronos 只输出第一个因子，负责波动率大小西格玛帽；"
-        "本幕滤波历史模拟抽取第二个因子，负责方向、厚尾与跨资产联动形状 z。"
+        "不过，Chronos 预测的西格玛帽只刻画涨跌幅度，没有给出方向与联动。"
+        "因此，我们把未来情景拆为波动大小乘以走势形状："
+        "Chronos 决定幅度西格玛帽，滤波历史模拟抽取两只标的联合形状 z；"
+        "西格玛帽缩放时，所有形状同步伸缩，相乘即得未来情景。"
     ),
     ("w-fhs-pipeline-6scen", 1): (
-        "具体来说，情景模块从五百日标准化残差池同日抽取两品种收益率残差与隐含波动率冲击作为第二个因子，"
-        "并与预测波动率相乘，生成三百条联合情景，完整保留尾部相关性、基差联动与波动冲击特征。"
+        "具体来说，系统将五百日两只标的标准化走势与波动率冲击同日封装，"
+        "有放回抽取 S 等于三百组并乘以今日西格玛帽，完整保留尾部联动。"
     ),
     ("w-fhs-pipeline-6scen", 2): (
         "为了支撑两期决策，系统通过随机置换，派 s，打乱样本并衔接第二期冲击，"
         "生成三百条十日联合路径，动画仅抽取六条路径示意。"
         "在此基础上，我们分别用持有成本模型与布莱克 斯科尔斯公式对期货和认沽期权定价，生成收益矩阵。"
     ),
-    # Scene 05: w-cvar-laser (1 beat)
+    # Scene 05: w-cvar-laser (3 beats)
     ("w-cvar-laser", 0): (
-        "进入优化层后，我们用百分之九十五 C V A R 度量最坏百分之五情景的尾部期望亏损。"
-        "虽然它本身是分段线性凸函数，但直接求均值需反复排序，因此我们采用洛克菲勒 乌里亚谢夫线性化，"
-        "引入阈值伊塔和非负松弛变量 z s，等价化为纯线性目标与线性不等式，从而无需排序即可求解。"
+        "优化层用百分之九十五 C VaR 度量最坏百分之五尾损，但直接求均值需反复排序。"
+        "为此用洛克菲勒 乌里亚谢夫方法引入阈值伊塔与松弛 z s，将基底与红尖叠成 F 伊塔。"
     ),
-    # Scene 06: w-sec32-00-decision-horizon (1 beat)
+    ("w-cvar-laser", 1): (
+        "拖动伊塔可见，斜率 F 撇伊塔等于一减 k 由负转零落入谷底，再转为正一抬升。"
+    ),
+    ("w-cvar-laser", 2): (
+        "回落至伊塔星等于百分之九时，金色激光贯通百分之九加百分之三等于百分之十二；"
+        "推广到三百情景，即化为无需排序的纯线性规划。"
+    ),
+    # Scene 06: w-sec32-00-decision-horizon (3 beats)
     ("w-sec32-00-decision-horizon", 0): (
-        "围绕一亿元底仓，系统每日收盘联合求解两段五日规划期的对冲仓位 x t 与 x t 加一，"
-        "最小化五日与十日风险的加权目标。"
-        "按滚动时域原则，当日只执行当期最优解 x t 星，次期方案仅作前瞻参考并丢弃，次日顺延一天重算。"
+        "围绕一亿元底仓，每日十四点五十七联合求解两段五日规划期的四个仓位变量 x t 与 x t 加一。"
     ),
-    # Scene 07: w-constraint-sculptor (1 beat)
+    ("w-sec32-00-decision-horizon", 1): (
+        "未来十日路径分段配对合成 W 十 s，据此最小化五日与十日加权尾险。"
+    ),
+    ("w-sec32-00-decision-horizon", 2): (
+        "按滚动时域原则，当日只执行 x t 星，次期影子丢弃，次日右移一天重算。"
+    ),
+    # Scene 07: w-constraint-sculptor (2 beats)
     ("w-constraint-sculptor", 0): (
-        "实际交易还需满足严格风控约束。首先，纯防守要求将仓位限定在第二象限；"
-        "其次，危机期间权利金攀升时，百分之三十保证金上限会动态切出凸五边形可行域。"
-        "同时，系统以展期后的有效前仓为基准，通过非负变量 u t 正和 u t 负将 L 一换手成本转化为线性目标项与线性等式。"
+        "实际交易还需满足风控约束：首先，纯防守将可行域锁定在第二象限；"
+        "其次，危机推高权利金使资金槽冲破百分之三十红线时，保证金约束动态切出凸五边形，边界处恰好占满百分之三十。"
+    ),
+    ("w-constraint-sculptor", 1): (
+        "同时，以有效前仓 x t 减一为起点，引入非负变量 u t 正与 u t 负将 L 一换手化为线性结构。"
     ),
     # Scene 08: w-two-stage-receding-horizon (1 beat)
     ("w-two-stage-receding-horizon", 0): (
         "采用两期滚动框架，是因为合约到期前五日必须强制换月，单期模型容易剧烈震荡；"
         "而两期模型借助跨期耦合与次期影子仓位 x t 加一星提供前瞻阻尼，使轨迹大幅平滑。"
     ),
-    # Scene 09: w-sec33-02-transport-plan (1 beat)
+    # Scene 09: w-sec33-02-transport-plan (2 beats)
     ("w-sec33-02-transport-plan", 0): (
-        "但是，名义 C V A R 零点九五，只依赖最坏十五个尾部样本，抽样噪声很容易诱发无效条仓。"
-        "为了解决这一问题，我们引入分布鲁棒优化，D R O，构建极小极大防御框架，"
-        "并在衍生品收益平面上用一阶瓦瑟斯坦距离衡量最小搬运代价。"
+        "但是，名义 C VaR 零点九五只依赖最坏十五个样本，噪声易诱发无效条仓。"
+        "为此引入分布鲁棒优化，D R O，用一阶瓦瑟斯坦距离度量收益平面上的分布差异，由矩阵派 i j 守恒搬运。"
+    ),
+    ("w-sec33-02-transport-plan", 1): (
+        "可见交叉搬运成本零点零一六一被否决；"
+        "就近一一对应将平均代价压至零点零零二五，在六种配对中取最小即得 W 一。"
     ),
     # Scene 10: w-sec33-03-ball-tail-20x (2 beats)
     ("w-sec33-03-ball-tail-20x", 0): (
@@ -159,16 +177,19 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
         "因为其余尾部样本会耗尽预算而无法移动，而 C V A R 零点九五取最坏十五个样本的平均，"
         "所以平均偏移仍严格封顶于有效鲁棒半径柔，等于零点零五。"
     ),
-    # Scene 11: w-sec33-05-duality-collapse (2 beats)
+    # Scene 11: w-sec33-05-duality-collapse (3 beats)
     ("w-sec33-05-duality-collapse", 0): (
-        "虽然模糊球包含无穷多个分布而无法枚举，但如果将扰动德尔塔定义为收益缩减，对应衍生品收益偏移负德尔塔，"
-        "由柯西 施瓦茨不等式可知，只有最坏扰动德尔塔星与持仓 x k 同向时额外亏损最大；"
-        "且沿该方向构造的最坏分布 Q 星所给下界，与理论乘积上界完全重合。"
+        "模糊球包含无穷分布而无法枚举，我们借上下夹逼证明强对偶："
+        "先平移最差十五个情景构造 Q 星，顶出可达下界零点零二五。"
     ),
     ("w-sec33-05-duality-collapse", 1): (
-        "上下界无间隙重合，这就直观印证了埃斯法哈尼 库恩精确强对偶定理。"
-        "也就是说，内层关于分布 Q 的无穷维上确界被彻底消去，"
-        "单期分布鲁棒对冲精确等价转化为单层凸优化：名义 C V A R 加上鲁棒半径柔乘以 x k 的二范数。"
+        "再从上方收紧乘积上界：先由尾部封顶压低位移，"
+        "再由柯西 施瓦茨在扰动与 x k 同向时压低灵敏度，"
+        "上下界在零点零二五处精确夹逼，分布球坍缩为圆盘。"
+    ),
+    ("w-sec33-05-duality-collapse", 2): (
+        "这直观印证了埃斯法哈尼 库恩精确强对偶："
+        "将柔乘 x k 的二范数叠加到名义风险，彻底消去无穷维上确界，等价化为单层凸优化。"
     ),
     # Scene 12: w-sec33-05b-two-period-dro (2 beats)
     ("w-sec33-05b-two-period-dro", 0): (
@@ -188,22 +209,24 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
         "根据 K K T 条件，平静期只要梯度 g 的二范数，落在盘内，仓位就严格锁定为零；"
         "只有危机推高梯度突破边界时模型才沿负梯度建仓，且交易摩擦会进一步增厚门槛。"
     ),
-    # Scene 14: w-sec33-09-socp-pipeline (2 beats)
+    # Scene 14: w-sec33-09-socp-pipeline (3 beats)
     ("w-sec33-09-socp-pipeline", 0): (
-        "完成强对偶转化后，我们把问题标准化以便高速求解。"
-        "具体来说，我们对三百条联合情景的五日与十日风险，合计六百项尾损，作洛克菲勒 乌里亚谢夫线性化以消除排序，"
-        "并用非负买卖变量拆分条仓绝对值，将主体全部转化为线性结构。"
+        "汇总转化链条：原始问题含无穷维上确界、排序尾损与绝对值三大障碍，第一步借强对偶消去上确界。"
     ),
     ("w-sec33-09-socp-pipeline", 1): (
-        "在此基础上，我们为两期欧氏范数引入 epigraph 变量 t 一和 t 二，"
-        "并附加两个三维二阶锥约束，使目标函数化为纯线性。"
-        "至此，两期分布鲁棒对冲就被严格封装为包含六百一十六个变量与六百零八条主约束的标准二阶锥规划，即 S O C P 问题。"
+        "第二步对两期六百项尾损作线性化消去排序，第三步用非负买卖变量拆分条仓绝对值。"
     ),
-    # Scene 15: w-socp-616-blueprint (1 beat)
+    ("w-sec33-09-socp-pipeline", 2): (
+        "最后为两期范数引入 epigraph 变量 t 一与 t 二及两个三维二阶锥约束，"
+        "将目标化为纯线性，封装为六百一十六变量、六百零八条主约束的标准 S O C P 问题。"
+    ),
+    # Scene 15: w-socp-616-blueprint (2 beats)
     ("w-socp-616-blueprint", 0): (
-        "装配完成的主约束蓝图高度稀疏，六百零八航、六百一十六列结构中零元素超百分之九十九，绝大部分行是独立情景松弛块。"
-        "因此，内点法，利用舒尔补消去六百个松弛变量，将牛顿系统压缩为围绕十六个核心主变量的极小稠密核，"
-        "从而在毫秒级，约十余毫秒内，求得原始最优解并送入滞回带。"
+        "将递推、保证金、两个三维二阶锥与两期六百条 C VaR 约束依次装配，即得六百零八乘六百一十六稀疏蓝图。"
+    ),
+    ("w-socp-616-blueprint", 1): (
+        "蓝图零元素超百分之九十九，内点法利用舒尔补消去六百个松弛变量，"
+        "压缩为十六维极小稠密核，毫秒级求得最优解送入滞回带。"
     ),
     # Scene 16: w-kkt-hysteresis (1 beat)
     ("w-kkt-hysteresis", 0): (
@@ -1394,7 +1417,7 @@ def main() -> int:
         flush=True,
     )
     assert len(config) == 17, f"Expected 17 scenes, got {len(config)}"
-    assert len(jobs) == 27, f"Expected 27 beats, got {len(jobs)}"
+    assert len(jobs) == 37, f"Expected 37 beats, got {len(jobs)}"
 
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     expected_names = {j["file_name"] for j in jobs}
@@ -1501,7 +1524,7 @@ def main() -> int:
     print(f"[voiceover] Wrote {MANIFEST_PATH} | docs/audio total size = {total_mb:.2f} MB", flush=True)
 
     # Self-verification gates
-    assert len(list(AUDIO_DIR.glob("pres_*.mp3"))) == 27, "Expected 27 MP3 files"
+    assert len(list(AUDIO_DIR.glob("pres_*.mp3"))) == 37, "Expected 37 MP3 files"
     assert all(timings[j["file_name"]][0] > 0 for j in jobs), "All clips must have sec > 0"
     if not only_names:
         assert TARGET_MIN_SEC <= total_rehearsal_sec <= TARGET_MAX_SEC, (
