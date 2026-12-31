@@ -3144,9 +3144,9 @@ __SCENE_STUDIO_SCRIPTS__
           { id: 'O6', atP: 0.84, fx: 0.54, fy: 0.50, kind: 'obj' }
         ],
         'w-sec33-09-socp-pipeline': [
-          { id: 'C9', atP: 0.36, fx: 0.50, fy: 0.50, kind: 'cons' },
-          { id: 'C11', atP: 0.66, fx: 0.55, fy: 0.50, kind: 'cons' },
-          { id: 'O7', atP: 0.82, fx: 0.50, fy: 0.55, kind: 'obj' }
+          { id: 'C9', atP: 0.48, fx: 0.50, fy: 0.50, kind: 'cons', dir: 'none' },
+          { id: 'C11', atP: 0.64, fx: 0.55, fy: 0.50, kind: 'cons', dir: 'none' },
+          { id: 'O7', atP: 0.82, fx: 0.50, fy: 0.55, kind: 'obj', dir: 'none' }
         ],
         'w-kkt-hysteresis': [
           { id: 'C12', atP: 0.34, fx: 0.42, fy: 0.52, kind: 'cons' }
@@ -3199,19 +3199,35 @@ __SCENE_STUDIO_SCRIPTS__
               presLastWatchedP = p;
               var canvasEl = card ? card.querySelector('canvas') : null;
               var newlyFired = false;
+              var gentlePulses = [];
               for (var ti = 0; ti < trigs.length; ti++) {
                 var trig = trigs[ti];
                 if (!presFiredMap[trig.id] && p >= trig.atP) {
                   presFiredMap[trig.id] = true;
                   newlyFired = true;
-                  if (canvasEl && typeof window.__launchHudFlyIn === 'function') {
-                    var col = trig.kind === 'obj' ? '#f7b731' : '#38bdf8';
+                  var col = trig.kind === 'obj' ? '#f7b731' : '#38bdf8';
+                  if (trig.dir === 'none') {
+                    gentlePulses.push({ id: trig.id, color: col });
+                  } else if (canvasEl && typeof window.__launchHudFlyIn === 'function') {
                     window.__launchHudFlyIn(trig.id, canvasEl, trig.fx, trig.fy, col, 0);
                   }
                 }
               }
               if (newlyFired) {
                 updatePresHUD(presIdx, presFiredMap);
+                for (var pi = 0; pi < gentlePulses.length; pi++) {
+                  (function (gp) {
+                    var hudItem = document.querySelector('#hud-list .hud-item[data-constraint="' + gp.id + '"]')
+                      || document.querySelector('#hud-obj-list .hud-item[data-obj="' + gp.id + '"]');
+                    if (hudItem) {
+                      hudItem.style.setProperty('--portal-col', gp.color);
+                      hudItem.classList.add('portal-pulse');
+                      window.setTimeout(function () {
+                        hudItem.classList.remove('portal-pulse');
+                      }, 520);
+                    }
+                  })(gentlePulses[pi]);
+                }
               }
             }
           }

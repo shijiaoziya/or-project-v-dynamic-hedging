@@ -1,15 +1,12 @@
 /**
  * Scene 68 (#w-sec33-09-socp-pipeline): 全流程：原始极小极大问题五步化为标准 SOCP
- * Duration: 40.0 s | Stage: 780x440 | zoom = 1.0 | Dark full-bleed #060910 (Wave R23D Coexistence Slow-Evolution)
- * 本幕唯一使命：慢节奏并存对照每一步等价转化（先旧新同屏对比，再划线爆裂替换），看清四个障碍如何逐步化为 616 变量、608 主约束的标准 SOCP。
+ * Duration: 40.0 s | Stage: 780x440 | zoom = 1.0 | Dark full-bleed #060910
+ * Complete Clean Redesign — Calm, Persistent Two-Column Blackboard, Zero Chaotic Flying
  *
- * Step Schedule (40.0 s):
- *   - Step 0 (0.000-0.140, 5.6 s): 承接 s67 (y=150) -> 完整原始极小极大问题 + 高亮障碍 ①②③（④ 虚影），账本 4 / 2
- *   - Step 1 (0.140-0.290, 6.0 s): 强对偶 + 两期保守上界 — 中景并存停留 3.0s（旧 sup_Q CVaR^Q <=> 新 CVaR^P_hat + rho(||x_t||_2 + 0.80||x_{t+1}||_2)）-> 划线爆裂替换，点亮 ④
- *   - Step 2 (0.290-0.440, 6.0 s): CVaR 线性化（RU epigraph）— 中景并存停留 2.9s（旧 CVaR <=> 新 eta + (1/15) sum z_s + 600 条不等式）-> 划线爆裂 + 瀑布落账（4->606 / 2->602）
- *   - Step 3 (0.440-0.590, 6.0 s): L1 非负拆分 — 中景并存停留 2.9s（旧 |Delta x| <=> 新 u^+ + u^- + 等式）-> 划线爆裂替换（606->614 / 602->606）
- *   - Step 4 (0.590-0.770, 7.2 s): epigraph -> 二阶锥（重点放慢！）— 中景并存停留 3.7s（旧 rho(||x_t||_2 + 0.80||x_{t+1}||_2) <=> 新 rho(t_1 + 0.80 t_2) + 两只 3D 金锥 Q^3）-> 划线爆裂替换（614->616 / 606->608）
- *   - Step 5 (0.770-1.000, 9.2 s): 0.77-0.90 四块已转化具体项与标准 SOCP 模板彩色连线一一对应；0.90-1.00 收拢为纯净标准 SOCP + 616/608 金色脉冲
+ * Layout:
+ *   - Top Header (y = 24): Title + quiet step dots (第 0–5 步)
+ *   - Left Column (x = 22..524, y = 46..418): Persistent Derivation Sheet (Rows 0..5 never vanish)
+ *   - Right Column (x = 538..762, y = 48..412): Memory Flashback Panel (cross-fading geometric echoes)
  *
  * Registers: window.SCENE_STUDIO['w-sec33-09-socp-pipeline']
  */
@@ -22,7 +19,6 @@
   var WORLD_H = 440;
   var DURATION = 40.0;
 
-  // Strict Visual Bible §1.2 Lifetime Color Mapping
   var C = {
     bg: '#060910',
     crimson: '#ef5350',
@@ -31,6 +27,8 @@
     goldBright: '#fde68a',
     lime: '#a3e635',
     limeBright: '#d9f99d',
+    cyan: '#5eead4',
+    sky: '#38bdf8',
     ivory: '#f8fafc',
     slate: '#94a3b8',
     slateBright: '#cbd5e1',
@@ -39,7 +37,6 @@
   };
 
   var SANS = '"PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif';
-  var NUM_FONT = 'KaTeX_Main, "Segoe UI", "Microsoft YaHei", sans-serif';
 
   // 5 consolidated formal subtitles aligned to pipeline steps [0.000, 1.010)
   var SUBTITLES = [
@@ -64,30 +61,6 @@
       text: '第 5 步将全部转化成果汇总封装为标准二阶锥规划 $\\min_{y \\in \\mathbb{R}^{616}} c^\\top y$。此时目标函数已经是纯线性内积，约束体系则精确地由 $4$ 条线性仓位递推等式、$602$ 条线性情景与资金不等式以及 $2$ 个三维二阶锥 $\\mathcal{Q}^3$ 共同组成；由于该问题是高度稀疏的凸优化问题，现代内点法求解器在毫秒级时间内就能稳定求得全局最优解。'
     }
   ];
-
-  // Deterministic 600-line waterfall particles for Step 2 (z_s >= L^{(s)} - eta)
-  var WATERFALL = (function () {
-    var arr = [];
-    var seed = 20261227;
-    function rand() {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 4294967296;
-    }
-    for (var i = 0; i < 600; i++) {
-      var group = i < 300 ? 0 : 1;
-      var u = (i % 300) / 300;
-      arr.push({
-        group: group,
-        delay: u * 0.52 + rand() * 0.14,
-        speed: 0.30 + rand() * 0.12,
-        xStart: group === 0 ? (210 + (rand() - 0.5) * 120) : (405 + (rand() - 0.5) * 125),
-        xTarget: (i % 2 === 0) ? (300 + (rand() - 0.5) * 76) : (480 + (rand() - 0.5) * 76),
-        len: 8 + rand() * 14,
-        alpha: 0.18 + rand() * 0.28
-      });
-    }
-    return arr;
-  })();
 
   // ---------------------------------------------------------------------------
   // Pure Math, Color & Easing Utilities
@@ -139,16 +112,6 @@
     return [226, 232, 240];
   }
 
-  function mixColor(hexA, hexB, t) {
-    var u = clamp01(t);
-    var a = hexToRgb(hexA);
-    var b = hexToRgb(hexB);
-    var r = Math.round(lerp(a[0], b[0], u));
-    var g = Math.round(lerp(a[1], b[1], u));
-    var bl = Math.round(lerp(a[2], b[2], u));
-    return 'rgb(' + r + ',' + g + ',' + bl + ')';
-  }
-
   function rgbaHex(hex, a) {
     var rgb = hexToRgb(hex);
     return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + clamp01(a).toFixed(3) + ')';
@@ -165,294 +128,25 @@
     if (typeof ctx.setLineDash === 'function') ctx.setLineDash(arr || []);
   }
 
-  // Borderless dark feather halo behind floating text (Visual Bible §1.1)
-  function drawSoftDarkHalo(ctx, cx, cy, rx, ry, alpha) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(1, ry / Math.max(1, rx));
-    var g = ctx.createRadialGradient(0, 0, rx * 0.2, 0, 0, rx);
-    g.addColorStop(0, 'rgba(6,9,16,' + (0.76 * alpha).toFixed(3) + ')');
-    g.addColorStop(0.65, 'rgba(6,9,16,' + (0.42 * alpha).toFixed(3) + ')');
-    g.addColorStop(1, 'rgba(6,9,16,0)');
-    ctx.fillStyle = g;
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    var rad = Math.min(r, w * 0.5, h * 0.5);
     ctx.beginPath();
-    ctx.arc(0, 0, rx, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Crisp double-bar equivalence glyph (⟺) rendered cleanly in Canvas
-  function drawEquivArrow(ctx, cx, cy, alpha, color) {
-    if (alpha <= 0.01) return;
-    var col = color || C.goldBright;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.strokeStyle = col;
-    ctx.fillStyle = col;
-    ctx.lineWidth = 1.65;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // Double horizontal shaft
-    ctx.beginPath();
-    ctx.moveTo(cx - 10, cy - 2.6);
-    ctx.lineTo(cx + 10, cy - 2.6);
-    ctx.moveTo(cx - 10, cy + 2.6);
-    ctx.lineTo(cx + 10, cy + 2.6);
-    ctx.stroke();
-
-    // Left arrowhead
-    ctx.beginPath();
-    ctx.moveTo(cx - 8, cy - 6.2);
-    ctx.lineTo(cx - 14.5, cy);
-    ctx.lineTo(cx - 8, cy + 6.2);
-    ctx.stroke();
-
-    // Right arrowhead
-    ctx.beginPath();
-    ctx.moveTo(cx + 8, cy - 6.2);
-    ctx.lineTo(cx + 14.5, cy);
-    ctx.lineTo(cx + 8, cy + 6.2);
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
-  // Crisp animated CRIMSON slash strikethrough across retired old expression
-  function drawStrikeSlash(ctx, cx, cy, halfW, prog, alpha) {
-    if (prog <= 0.01 || alpha <= 0.01) return;
-    var x0 = cx - halfW - 6;
-    var x1 = lerp(x0, cx + halfW + 6, clamp01(prog));
-    var y0 = cy + 6;
-    var y1 = lerp(y0, cy - 6, clamp01(prog));
-
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.strokeStyle = C.crimson;
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(x1, y1);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Crisp colored vertical/curved mapping arrow for Step 5A
-  function drawMapArrow(ctx, x0, y0, x1, y1, color, prog, alpha) {
-    if (prog <= 0.01 || alpha <= 0.01) return;
-    var curX = lerp(x0, x1, prog);
-    var curY = lerp(y0, y1, prog);
-    var ang = Math.atan2(y1 - y0, x1 - x0);
-    var hl = 6.5;
-
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.strokeStyle = color;
-    ctx.fillStyle = color;
-    ctx.lineWidth = 1.65;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x0, y0);
-    ctx.lineTo(curX, curY);
-    ctx.stroke();
-
-    if (prog > 0.35) {
-      ctx.beginPath();
-      ctx.moveTo(curX, curY);
-      ctx.lineTo(curX - hl * Math.cos(ang - 0.45), curY - hl * Math.sin(ang - 0.45));
-      ctx.lineTo(curX - hl * Math.cos(ang + 0.45), curY - hl * Math.sin(ang + 0.45));
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  // Soft glowing ellipse halo for solver obstacles
-  function drawObstacleGlow(ctx, cx, cy, halfW, halfH, color, alpha, dashed) {
-    if (alpha <= 0.01) return;
-    var rx = Math.max(13, halfW + 5);
-    var ry = Math.max(10, halfH + 3.5);
-
-    ctx.save();
-    ctx.translate(cx, cy);
-
-    ctx.save();
-    ctx.scale(1, ry / rx);
-    var g = ctx.createRadialGradient(0, 0, rx * 0.12, 0, 0, rx * 1.18);
-    g.addColorStop(0, rgbaHex(color, 0.24 * alpha));
-    g.addColorStop(0.65, rgbaHex(color, 0.09 * alpha));
-    g.addColorStop(1, rgbaHex(color, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(0, 0, rx * 1.18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.strokeStyle = rgbaHex(color, (dashed ? 0.55 : 0.84) * alpha);
-    ctx.lineWidth = dashed ? 1.2 : 1.5;
-    if (dashed) setDashSafe(ctx, [4, 3]);
-    ctx.beginPath();
-    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    if (dashed) setDashSafe(ctx, []);
-
-    ctx.restore();
-  }
-
-  // Miniature GOLD disk icon (persistent radius-0.05 object)
-  function drawMiniGoldDisk(ctx, cx, cy, r, alpha) {
-    if (alpha <= 0.01 || r <= 0.5) return;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-
-    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.2);
-    g.addColorStop(0, rgbaHex(C.gold, 0.48));
-    g.addColorStop(0.55, rgbaHex(C.gold, 0.18));
-    g.addColorStop(1, rgbaHex(C.gold, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 2.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = rgbaHex(C.gold, 0.22);
-    ctx.strokeStyle = C.gold;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = C.goldBright;
-    ctx.lineWidth = 1.05;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + r * 0.78, cy - r * 0.45);
-    ctx.stroke();
-
-    ctx.fillStyle = C.goldBright;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 1.9, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  // Miniature 3D GOLD second-order cone icon Q^3
-  function drawMiniGoldCone(ctx, apexX, apexY, heightPx, radX, radY, alpha, spinRad) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-
-    var topY = apexY - heightPx;
-
-    ctx.fillStyle = rgbaHex(C.gold, 0.12);
-    ctx.beginPath();
-    ctx.moveTo(apexX, apexY);
-    ctx.lineTo(apexX - radX, topY);
-    ctx.ellipse(apexX, topY, radX, radY, 0, Math.PI, 0, false);
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
     ctx.closePath();
-    ctx.fill();
-
-    var nGen = 8;
-    for (var i = 0; i < nGen; i++) {
-      var ang = (i / nGen) * Math.PI * 2 + (spinRad || 0);
-      var gx = apexX + Math.cos(ang) * radX;
-      var gy = topY + Math.sin(ang) * radY;
-      var isFront = Math.sin(ang) >= 0;
-      ctx.strokeStyle = rgbaHex(C.gold, isFront ? 0.56 : 0.22);
-      ctx.lineWidth = isFront ? 1.0 : 0.7;
-      ctx.beginPath();
-      ctx.moveTo(apexX, apexY);
-      ctx.lineTo(gx, gy);
-      ctx.stroke();
-    }
-
-    ctx.strokeStyle = C.gold;
-    ctx.lineWidth = 1.45;
-    ctx.beginPath();
-    ctx.moveTo(apexX - radX, topY);
-    ctx.lineTo(apexX, apexY);
-    ctx.lineTo(apexX + radX, topY);
-    ctx.stroke();
-
-    ctx.strokeStyle = C.goldBright;
-    ctx.lineWidth = 1.35;
-    ctx.beginPath();
-    ctx.ellipse(apexX, topY, radX, radY, 0, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = rgbaHex(C.ivory, 0.85);
-    ctx.lineWidth = 1.05;
-    setDashSafe(ctx, [2, 2]);
-    ctx.beginPath();
-    ctx.moveTo(apexX, apexY);
-    ctx.lineTo(apexX, topY - 3);
-    ctx.stroke();
-    setDashSafe(ctx, []);
-
-    ctx.fillStyle = C.ivory;
-    ctx.beginPath();
-    ctx.arc(apexX, topY, 2.0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
   }
 
-  // Small crisp LIME equality glyph (=)
-  function drawMiniEqGlyph(ctx, cx, cy, alpha) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.strokeStyle = C.lime;
-    ctx.lineWidth = 2.0;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx - 11, cy - 4);
-    ctx.lineTo(cx + 11, cy - 4);
-    ctx.moveTo(cx - 11, cy + 4);
-    ctx.lineTo(cx + 11, cy + 4);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Small crisp SLATE half-space wall glyph (<=)
-  function drawMiniHalfspaceGlyph(ctx, cx, cy, alpha) {
-    if (alpha <= 0.01) return;
-    ctx.save();
-    ctx.globalAlpha *= alpha;
-    ctx.fillStyle = 'rgba(203,213,225,0.20)';
-    ctx.beginPath();
-    ctx.moveTo(cx - 13, cy + 10);
-    ctx.lineTo(cx + 11, cy - 10);
-    ctx.lineTo(cx + 14, cy + 10);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = C.slateBright;
-    ctx.lineWidth = 1.8;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx - 13, cy + 10);
-    ctx.lineTo(cx + 11, cy - 10);
-    ctx.stroke();
-
-    ctx.lineWidth = 1.0;
-    ctx.strokeStyle = 'rgba(203,213,225,0.82)';
-    for (var i = -1; i <= 1; i++) {
-      var px = cx + i * 6;
-      var py = cy - i * 5;
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      ctx.lineTo(px + 3.5, py + 4.5);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  // Measure & lay out an inline row of segments centered at cx
-  function measureRow(ctx, items, baseSize, maxWidth) {
+  // ---------------------------------------------------------------------------
+  // Segmented Math Row Layout (Left-Aligned with exact [xLeft, xRight] slots)
+  // ---------------------------------------------------------------------------
+  function measureRowLeft(ctx, items, baseSize, maxWidth) {
     var size = baseSize;
     var widths = [];
     var total = 0;
@@ -476,8 +170,9 @@
     }
 
     var positions = [];
-    var cursor = -total * 0.5;
+    var cursor = 0;
     for (i = 0; i < items.length; i++) {
+      var g = (items[i].gap || 0) * (maxWidth && total > 0 ? Math.min(1, size / baseSize) : 1);
       positions.push({
         id: items[i].id || '',
         expr: items[i].expr,
@@ -485,17 +180,17 @@
         weight: items[i].weight || 'normal',
         alpha: items[i].alpha !== undefined ? items[i].alpha : 1,
         dy: items[i].dy || 0,
-        scale: items[i].scale !== undefined ? items[i].scale : 1,
         xLeft: cursor,
+        xRight: cursor + widths[i],
         xCenter: cursor + widths[i] * 0.5,
         width: widths[i]
       });
-      cursor += widths[i] + (items[i].gap || 0);
+      cursor += widths[i] + g;
     }
 
     return {
       size: size,
-      totalWidth: total,
+      totalWidth: cursor,
       items: positions
     };
   }
@@ -507,7 +202,7 @@
     return null;
   }
 
-  function drawRow(ctx, row, cx, cy, rowAlpha) {
+  function drawRowLeft(ctx, row, x0, cy, rowAlpha) {
     if (rowAlpha <= 0.01) return;
     for (var i = 0; i < row.items.length; i++) {
       var it = row.items[i];
@@ -515,435 +210,10 @@
       if (a <= 0.01) continue;
       ctx.save();
       ctx.globalAlpha *= a;
-      var px = cx + it.xCenter;
-      var py = cy + it.dy;
-      if (it.scale !== 1) {
-        ctx.translate(px, py);
-        ctx.scale(it.scale, it.scale);
-        root.drawMath(ctx, it.expr, 0, 0, {
-          size: row.size,
-          color: it.color,
-          weight: it.weight,
-          align: 'center',
-          baseline: 'middle'
-        });
-      } else {
-        root.drawMath(ctx, it.expr, px, py, {
-          size: row.size,
-          color: it.color,
-          weight: it.weight,
-          align: 'center',
-          baseline: 'middle'
-        });
-      }
-      ctx.restore();
-    }
-  }
-
-  // Generic Midground Side-by-Side Coexistence Comparison Drawer (NO PPT box!)
-  //   Old (left, CRIMSON)  <=>  New (right, signature color)
-  //   1) Coexistence hold -> 2) CRIMSON slash strike -> 3) ImpactFlash burst & exit
-  function drawCoexistenceStage(ctx, cfg) {
-    var envA = cfg.envA;
-    if (envA <= 0.01) return;
-
-    var mainY = cfg.mainY || 224;
-    var eyeY = mainY - 30;
-    var subY = cfg.subY || (mainY + 34);
-    var size = cfg.size || 13.8;
-    var arrowGap = 46;
-
-    var mOld = root.measureMath(ctx, cfg.oldExpr, { size: size });
-    var mNew = root.measureMath(ctx, cfg.newExpr, { size: size });
-    var extraIconW = cfg.iconW || 0;
-    var totalW = mOld.width + arrowGap + extraIconW + mNew.width;
-
-    // Auto-scale cleanly if needed so width stays strictly inside [36, 744]
-    if (totalW > 690) {
-      var k = 690 / totalW;
-      size *= k;
-      mOld = root.measureMath(ctx, cfg.oldExpr, { size: size });
-      mNew = root.measureMath(ctx, cfg.newExpr, { size: size });
-      totalW = mOld.width + arrowGap + extraIconW + mNew.width;
-    }
-
-    var startX = 390 - totalW * 0.5;
-    var oldCx = startX + mOld.width * 0.5;
-    var arrowCx = startX + mOld.width + arrowGap * 0.5;
-    var newStartX = startX + mOld.width + arrowGap;
-    var newCx = newStartX + extraIconW + mNew.width * 0.5;
-
-    // Soft borderless dark halo behind the comparison zone
-    drawSoftDarkHalo(ctx, 390, mainY + (cfg.subExpr ? 12 : 0), Math.min(350, totalW * 0.56 + 24), cfg.subExpr ? 46 : 30, envA);
-
-    // Subtle horizontal divider hairline separating top formula from comparison stage
-    ctx.save();
-    ctx.globalAlpha *= envA * 0.25;
-    var hGrad = ctx.createLinearGradient(120, eyeY - 12, 660, eyeY - 12);
-    hGrad.addColorStop(0, 'rgba(148,163,184,0)');
-    hGrad.addColorStop(0.5, rgbaHex(cfg.newColor, 0.9));
-    hGrad.addColorStop(1, 'rgba(148,163,184,0)');
-    ctx.strokeStyle = hGrad;
-    ctx.lineWidth = 1.0;
-    ctx.beginPath();
-    ctx.moveTo(120, eyeY - 12);
-    ctx.lineTo(660, eyeY - 12);
-    ctx.stroke();
-    ctx.restore();
-
-    // Old side (left): stays bright during coexistence, gets slashed, then bursts out
-    var oldExit = cfg.burstT > 0 ? (1 - easeInOutCubic(cfg.burstT)) : 1;
-    var oldScale = cfg.burstT > 0 ? lerp(1.0, 0.72, easeInOutCubic(cfg.burstT)) : 1.0;
-    var oldA = envA * oldExit;
-    if (oldA > 0.01) {
-      ctx.save();
-      ctx.globalAlpha *= oldA;
-      root.drawMath(ctx, cfg.oldTag, oldCx, eyeY, {
-        size: 10.8, color: C.crimsonBright, align: 'center', baseline: 'middle'
-      });
-
-      ctx.save();
-      ctx.translate(oldCx, mainY);
-      ctx.scale(oldScale, oldScale);
-      root.drawMath(ctx, cfg.oldExpr, 0, 0, {
-        size: size, color: C.crimsonBright, align: 'center', baseline: 'middle'
-      });
-      ctx.restore();
-
-      if (cfg.strikeT > 0.01) {
-        drawStrikeSlash(ctx, oldCx, mainY, mOld.width * 0.5, cfg.strikeT, oldA);
-      }
-      ctx.restore();
-    }
-
-    // Impact burst right on the slashed old expression
-    if (cfg.burstT > 0.01 && cfg.burstT < 0.99 && typeof root.drawImpactFlash === 'function') {
-      root.drawImpactFlash(ctx, oldCx, mainY, 34, cfg.burstT, {
-        color: C.crimson, sparks: 10
-      });
-    }
-
-    // Equivalence arrow in center (fades gently when old bursts out)
-    var eqA = envA * lerp(1.0, 0.25, clamp01(cfg.burstT));
-    if (eqA > 0.01) {
-      drawEquivArrow(ctx, arrowCx, mainY, eqA, cfg.newColor);
-    }
-
-    // New side (right): slides subtly upward toward top formula in lockstep with eyebrow
-    var slideDy = -12 * easeInOutCubic(clamp01(cfg.slideT || 0));
-    var newA = envA * (cfg.newFadeIn !== undefined ? cfg.newFadeIn : 1);
-    if (newA > 0.01) {
-      ctx.save();
-      ctx.globalAlpha *= newA;
-
-      root.drawMath(ctx, cfg.newTag, newCx, eyeY + slideDy, {
-        size: 10.8, color: cfg.newColor, align: 'center', baseline: 'middle'
-      });
-
-      if (typeof cfg.drawIcon === 'function') {
-        cfg.drawIcon(ctx, newStartX + extraIconW * 0.5, mainY + slideDy, newA);
-      }
-
-      root.drawMath(ctx, cfg.newExpr, newStartX + extraIconW, mainY + slideDy, {
-        size: size, color: cfg.newColor, align: 'left', baseline: 'middle'
-      });
-
-      if (cfg.subExpr) {
-        if (typeof cfg.drawSubIcons === 'function') {
-          var mSub = root.measureMath(ctx, cfg.subExpr, { size: 12.0 });
-          var subIconsW = cfg.subIconsW || 0;
-          var subStart = 390 - (subIconsW + mSub.width) * 0.5;
-          cfg.drawSubIcons(ctx, subStart, subY, newA);
-          root.drawMath(ctx, cfg.subExpr, subStart + subIconsW, subY, {
-            size: 12.0, color: cfg.subColor || cfg.newColor, align: 'left', baseline: 'middle'
-          });
-        } else {
-          root.drawMath(ctx, cfg.subExpr, 390, subY, {
-            size: 12.0, color: cfg.subColor || cfg.newColor, align: 'center', baseline: 'middle'
-          });
-        }
-      }
-
-      ctx.restore();
-    }
-  }
-
-  // Compute ledger numbers and active delta badge at progress p
-  function evalLedger(p) {
-    var vars = 4;
-    var cons = 2;
-    var deltaV = '';
-    var deltaC = '';
-    var deltaVSub = '';
-    var deltaColor = C.slateBright;
-    var deltaAlpha = 0;
-
-    if (p >= 0.392 && p < 0.440) {
-      var t2 = easeInOutCubic(seg(p, 0.394, 0.426));
-      vars = Math.round(lerp(4, 606, t2));
-      cons = Math.round(lerp(2, 602, t2));
-      deltaV = '+602';
-      deltaC = '+600';
-      deltaVSub = '(2 个 $\\eta$ + 600 个 $z$)';
-      deltaColor = C.slateBright;
-      deltaAlpha = easeOutCubic(seg(p, 0.392, 0.404)) * (1 - easeInOutCubic(seg(p, 0.430, 0.439)));
-    } else if (p >= 0.440 && p < 0.542) {
-      vars = 606;
-      cons = 602;
-    } else if (p >= 0.542 && p < 0.590) {
-      var t3 = easeInOutCubic(seg(p, 0.544, 0.574));
-      vars = Math.round(lerp(606, 614, t3));
-      cons = Math.round(lerp(602, 606, t3));
-      deltaV = '+8';
-      deltaC = '+4';
-      deltaColor = C.limeBright;
-      deltaAlpha = easeOutCubic(seg(p, 0.542, 0.554)) * (1 - easeInOutCubic(seg(p, 0.578, 0.589)));
-    } else if (p >= 0.590 && p < 0.718) {
-      vars = 614;
-      cons = 606;
-    } else if (p >= 0.718 && p < 0.770) {
-      var t4 = easeInOutCubic(seg(p, 0.720, 0.752));
-      vars = Math.round(lerp(614, 616, t4));
-      cons = Math.round(lerp(606, 608, t4));
-      deltaV = '+2';
-      deltaC = '+2';
-      deltaColor = C.goldBright;
-      deltaAlpha = easeOutCubic(seg(p, 0.718, 0.730)) * (1 - easeInOutCubic(seg(p, 0.758, 0.769)));
-    } else if (p >= 0.770) {
-      vars = 616;
-      cons = 608;
-    }
-
-    return {
-      vars: vars,
-      cons: cons,
-      deltaV: deltaV,
-      deltaC: deltaC,
-      deltaVSub: deltaVSub,
-      deltaColor: deltaColor,
-      deltaAlpha: deltaAlpha
-    };
-  }
-
-  // Draw the persistent bottom Ledger (y = 312..344) — NO box, pure typography
-  function drawLedger(ctx, p, ledgerAlpha) {
-    if (ledgerAlpha <= 0.01) return;
-    var ld = evalLedger(p);
-
-    var goldMorph = easeInOutCubic(seg(p, 0.908, 0.935));
-    var pulsePhase = seg(p, 0.912, 0.958);
-    var pulseScale = 1 + 0.11 * Math.sin(pulsePhase * Math.PI);
-    var numColor = mixColor(C.text, C.goldBright, goldMorph);
-    var capColor = mixColor(C.muted, C.gold, goldMorph * 0.85);
-
-    var leftX = 300;
-    var rightX = 480;
-    var numY = 314;
-    var capY = 344;
-
-    ctx.save();
-    ctx.globalAlpha *= ledgerAlpha;
-
-    // Subtle hairline separator
-    var divGrad = ctx.createLinearGradient(390, 298, 390, 352);
-    divGrad.addColorStop(0, 'rgba(148,163,184,0)');
-    divGrad.addColorStop(0.5, rgbaHex(goldMorph > 0.2 ? C.gold : C.slate, 0.30));
-    divGrad.addColorStop(1, 'rgba(148,163,184,0)');
-    ctx.strokeStyle = divGrad;
-    ctx.lineWidth = 1.0;
-    ctx.beginPath();
-    ctx.moveTo(390, 298);
-    ctx.lineTo(390, 352);
-    ctx.stroke();
-
-    if (goldMorph > 0.02) {
-      for (var gi = 0; gi < 2; gi++) {
-        var gx = gi === 0 ? leftX : rightX;
-        var rad = ctx.createRadialGradient(gx, numY, 4, gx, numY, 54);
-        rad.addColorStop(0, rgbaHex(C.gold, 0.20 * goldMorph));
-        rad.addColorStop(1, rgbaHex(C.gold, 0));
-        ctx.fillStyle = rad;
-        ctx.beginPath();
-        ctx.arc(gx, numY, 54, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    ctx.font = '700 28px ' + NUM_FONT;
-    ctx.fillStyle = numColor;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    ctx.save();
-    ctx.translate(leftX, numY);
-    ctx.scale(pulseScale, pulseScale);
-    ctx.fillText(String(ld.vars), 0, 0);
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(rightX, numY);
-    ctx.scale(pulseScale, pulseScale);
-    ctx.fillText(String(ld.cons), 0, 0);
-    ctx.restore();
-
-    ctx.font = '500 12px ' + SANS;
-    ctx.fillStyle = capColor;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('变量', leftX, capY);
-    ctx.fillText('主约束', rightX, capY);
-
-    if (ld.deltaAlpha > 0.01 && ld.deltaV) {
-      ctx.save();
-      ctx.globalAlpha *= ld.deltaAlpha;
-      ctx.font = '600 12.5px ' + NUM_FONT;
-      ctx.fillStyle = ld.deltaColor;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(ld.deltaV, leftX + 42, numY - 2);
-      ctx.fillText(ld.deltaC, rightX + 42, numY - 2);
-      if (ld.deltaVSub) {
-        root.drawMath(ctx, ld.deltaVSub, leftX, capY + 23, {
-          size: 11.2,
-          color: C.slateBright,
-          align: 'center',
-          baseline: 'middle'
-        });
-      }
-      ctx.restore();
-    }
-
-    ctx.restore();
-
-    if (pulsePhase > 0.01 && pulsePhase < 0.99 && typeof root.drawImpactFlash === 'function') {
-      root.drawImpactFlash(ctx, leftX, numY, 36, pulsePhase, { color: C.gold, sparks: 8 });
-      root.drawImpactFlash(ctx, rightX, numY, 36, pulsePhase, { color: C.gold, sparks: 8 });
-    }
-  }
-
-  // Draw 6 progress dots 0-5 at y = 398 (spacing 70px starting at x = 215)
-  function drawProgressDots(ctx, p, barAlpha) {
-    if (barAlpha <= 0.01) return;
-
-    var dotY = 398;
-    var startX = 215;
-    var stepX = 70;
-    var milestones = [0.045, 0.255, 0.410, 0.560, 0.740, 0.912];
-    var stepColors = [C.crimson, C.gold, C.slate, C.lime, C.ivory, C.gold];
-
-    var litProgress = 0;
-    for (var m = 1; m < milestones.length; m++) {
-      var prevM = milestones[m - 1];
-      var curM = milestones[m];
-      if (p >= curM) {
-        litProgress = m;
-      } else if (p > prevM) {
-        litProgress = (m - 1) + easeInOutCubic((p - prevM) / (curM - prevM));
-        break;
-      } else {
-        break;
-      }
-    }
-    var allGold = easeInOutCubic(seg(p, 0.912, 0.945));
-
-    ctx.save();
-    ctx.globalAlpha *= barAlpha;
-
-    ctx.strokeStyle = 'rgba(100,116,139,0.30)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(startX, dotY);
-    ctx.lineTo(startX + stepX * 5, dotY);
-    ctx.stroke();
-
-    if (litProgress > 0.005) {
-      var endLitX = startX + stepX * litProgress;
-      var railGrad = ctx.createLinearGradient(startX, dotY, endLitX, dotY);
-      railGrad.addColorStop(0, mixColor(C.slate, C.gold, 0.45 + 0.55 * allGold));
-      railGrad.addColorStop(1, C.gold);
-      ctx.strokeStyle = railGrad;
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(startX, dotY);
-      ctx.lineTo(endLitX, dotY);
-      ctx.stroke();
-    }
-
-    for (var i = 0; i < 6; i++) {
-      var dx = startX + i * stepX;
-      var lit = easeOutCubic(seg(p, milestones[i] - 0.010, milestones[i] + 0.014));
-      var dotCol = mixColor(stepColors[i], C.gold, allGold);
-
-      if (lit > 0.02) {
-        var hg = ctx.createRadialGradient(dx, dotY, 0, dx, dotY, 15);
-        hg.addColorStop(0, rgbaHex(dotCol, 0.42 * lit));
-        hg.addColorStop(1, rgbaHex(dotCol, 0));
-        ctx.fillStyle = hg;
-        ctx.beginPath();
-        ctx.arc(dx, dotY, 15, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.fillStyle = lit > 0.05 ? mixColor('#0f172a', dotCol, lit) : '#0f172a';
-      ctx.strokeStyle = lit > 0.05 ? dotCol : C.muted;
-      ctx.lineWidth = lit > 0.5 ? 1.8 : 1.2;
-      ctx.beginPath();
-      ctx.arc(dx, dotY, lit > 0.5 ? 5.6 : 4.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.font = (lit > 0.5 ? '600 ' : '500 ') + '10.5px ' + NUM_FONT;
-      ctx.fillStyle = lit > 0.5 ? (allGold > 0.5 ? C.goldBright : C.text) : C.muted;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(i), dx, dotY + 15);
-    }
-
-    ctx.restore();
-  }
-
-  // Top step caption at y = 34 (strictly mutually exclusive across Steps 0..5)
-  function drawStepCaption(ctx, p) {
-    var caption = null;
-    var color = C.text;
-    var a = 0;
-
-    if (p >= 0.028 && p < 0.136) {
-      caption = '第 0 步 · 原始极小极大问题与四大障碍';
-      color = C.text;
-      a = easeOutCubic(seg(p, 0.030, 0.050)) * (1 - easeInOutCubic(seg(p, 0.126, 0.136)));
-    } else if (p >= 0.142 && p < 0.286) {
-      caption = '第 1 步 · 强对偶 + 两期保守上界';
-      color = C.goldBright;
-      a = easeOutCubic(seg(p, 0.144, 0.160)) * (1 - easeInOutCubic(seg(p, 0.276, 0.286)));
-    } else if (p >= 0.292 && p < 0.436) {
-      caption = '第 2 步 · CVaR 线性化（RU epigraph）';
-      color = C.slateBright;
-      a = easeOutCubic(seg(p, 0.294, 0.310)) * (1 - easeInOutCubic(seg(p, 0.426, 0.436)));
-    } else if (p >= 0.442 && p < 0.592) {
-      caption = '第 3 步 · $L_1$ 非负拆分';
-      color = C.limeBright;
-      a = easeOutCubic(seg(p, 0.444, 0.460)) * (1 - easeInOutCubic(seg(p, 0.586, 0.592)));
-    } else if (p >= 0.592 && p < 0.766) {
-      caption = '第 4 步 · epigraph $\\rightarrow$ 三维二阶锥 $\\mathcal{Q}^3$';
-      color = C.goldBright;
-      a = easeOutCubic(seg(p, 0.594, 0.610)) * (1 - easeInOutCubic(seg(p, 0.756, 0.766)));
-    } else if (p >= 0.772 && p < 0.896) {
-      caption = '第 5 步 · 四块转化项一一归位标准 SOCP';
-      color = C.goldBright;
-      a = easeOutCubic(seg(p, 0.774, 0.790)) * (1 - easeInOutCubic(seg(p, 0.886, 0.896)));
-    } else if (p >= 0.904) {
-      caption = '第 5 步 · 标准 SOCP（可直接交付内点法求解）';
-      color = C.goldBright;
-      a = easeOutCubic(seg(p, 0.906, 0.924));
-    }
-
-    if (caption && a > 0.01) {
-      ctx.save();
-      ctx.globalAlpha *= a;
-      root.drawMath(ctx, caption, 390, 34, {
-        size: 13.0,
-        color: color,
+      root.drawMath(ctx, it.expr, x0 + it.xCenter, cy + it.dy, {
+        size: row.size,
+        color: it.color,
+        weight: it.weight,
         align: 'center',
         baseline: 'middle'
       });
@@ -951,37 +221,942 @@
     }
   }
 
-  // Step 2 600-line SLATE waterfall pouring into Ledger during burst/roll (p = 0.390..0.436)
-  function drawWaterfall(ctx, p) {
-    if (p < 0.390 || p > 0.438) return;
-    var u = seg(p, 0.390, 0.432);
-    var globalFade = easeOutCubic(seg(p, 0.390, 0.398)) * (1 - easeInOutCubic(seg(p, 0.424, 0.437)));
-    if (globalFade <= 0.01) return;
+  // Pixel-exact crimson diagonal strikethrough slash across [xLeft, xRight]
+  function drawSlotSlash(ctx, x0, cy, slot, prog, alpha) {
+    if (!slot || prog <= 0.01 || alpha <= 0.01) return;
+    var pad = 2;
+    var xl = x0 + slot.xLeft - pad;
+    var xr = x0 + slot.xRight + pad;
+    var x1 = lerp(xl, xr, clamp01(prog));
+    var y0 = cy + 6.5;
+    var y1 = lerp(y0, cy - 6.5, clamp01(prog));
 
     ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.strokeStyle = C.crimson;
+    ctx.lineWidth = 1.95;
     ctx.lineCap = 'round';
-    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(xl, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+    ctx.restore();
+  }
 
-    for (var i = 0; i < WATERFALL.length; i++) {
-      var pt = WATERFALL[i];
-      var localT = (u - pt.delay) / pt.speed;
-      if (localT <= 0 || localT >= 1) continue;
-
-      var e = easeInOutCubic(localT);
-      var x = lerp(pt.xStart, pt.xTarget, e);
-      var y = lerp(128, 298, e);
-      var env = Math.sin(localT * Math.PI);
-      var a = pt.alpha * env * globalFade;
-      if (a <= 0.01) continue;
-
-      ctx.strokeStyle = rgbaHex(C.slate, a);
-      ctx.beginPath();
-      ctx.moveTo(x - pt.len * 0.5, y);
-      ctx.lineTo(x + pt.len * 0.5, y);
+  // Left pill badge
+  function drawPillTag(ctx, cx, cy, w, h, label, fgColor, fillRgba, strokeRgba, alpha, solid) {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    drawRoundRect(ctx, cx - w * 0.5, cy - h * 0.5, w, h, h * 0.5);
+    ctx.fillStyle = fillRgba;
+    ctx.fill();
+    if (strokeRgba) {
+      ctx.strokeStyle = strokeRgba;
+      ctx.lineWidth = solid ? 1.25 : 1.0;
       ctx.stroke();
+    }
+    ctx.fillStyle = fgColor;
+    ctx.font = (solid ? '600 ' : '500 ') + '10px ' + SANS;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, cx, cy + 0.5);
+    ctx.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Top Header (y = 24): Title + Quiet Step Dots (第 0–5 步)
+  // ---------------------------------------------------------------------------
+  function drawHeader(ctx, p) {
+    var headerA = easeOutCubic(seg(p, 0.000, 0.035));
+    if (headerA <= 0.01) return;
+
+    ctx.save();
+    ctx.globalAlpha *= headerA;
+
+    // Left title
+    ctx.fillStyle = C.slateBright;
+    ctx.font = '600 12px ' + SANS;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('标准 SOCP 转化总览', 26, 24);
+
+    // Subtle divider line under header
+    ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(24, 38);
+    ctx.lineTo(758, 38);
+    ctx.stroke();
+
+    // Right quiet step indicator (第 0–5 步)
+    var activeIdx = 0;
+    if (p >= 0.880) activeIdx = 5;
+    else if (p >= 0.605) activeIdx = 4;
+    else if (p >= 0.455) activeIdx = 3;
+    else if (p >= 0.305) activeIdx = 2;
+    else if (p >= 0.155) activeIdx = 1;
+
+    ctx.fillStyle = C.muted;
+    ctx.font = '500 10.5px ' + SANS;
+    ctx.textAlign = 'right';
+    ctx.fillText('第 ' + activeIdx + ' / 5 步', 674, 24);
+
+    var dotColors = [C.crimson, C.gold, C.cyan, C.lime, C.gold, C.sky];
+    for (var i = 0; i < 6; i++) {
+      var dx = 690 + i * 12;
+      var dy = 24;
+      var isAct = i === activeIdx;
+      var isPast = i < activeIdx;
+
+      ctx.beginPath();
+      ctx.arc(dx, dy, isAct ? 3.4 : 2.3, 0, Math.PI * 2);
+      if (isAct) {
+        ctx.fillStyle = dotColors[i];
+      } else if (isPast) {
+        ctx.fillStyle = rgbaHex(dotColors[i], 0.55);
+      } else {
+        ctx.fillStyle = 'rgba(100,116,139,0.32)';
+      }
+      ctx.fill();
     }
 
     ctx.restore();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Left Column: Persistent Derivation Sheet (x = 22..524, y = 46..418)
+  // ---------------------------------------------------------------------------
+  function drawDerivationSheet(ctx, p) {
+    // Subtle dark blackboard backing for left column
+    ctx.save();
+    drawRoundRect(ctx, 22, 46, 502, 372, 10);
+    ctx.fillStyle = 'rgba(10,15,28,0.42)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    // Global calm dimming when Step 5 arrives (p >= 0.880)
+    var s5T = easeInOutCubic(seg(p, 0.880, 0.915));
+    var nonStruckMult = lerp(1.0, 0.62, s5T);
+    var struckAlpha = lerp(0.42, 0.36, s5T);
+
+    // Strikethrough progress variables (permanent once triggered)
+    var slashSupProg  = easeOutCubic(seg(p, 0.165, 0.210));
+    var slashCvarProg = easeOutCubic(seg(p, 0.315, 0.360));
+    var slashL1Prog   = easeOutCubic(seg(p, 0.465, 0.510));
+    var slashNormProg = easeOutCubic(seg(p, 0.615, 0.660));
+
+    // Left gutter hairline connectors (x = 66, connecting widened step pills vertically)
+    var pillX = 66;
+    var formulaX0 = 112;
+    var connAnchors = [
+      { y0: 80,  y1: 114, a: easeOutCubic(seg(p, 0.155, 0.195)) },
+      { y0: 142, y1: 176, a: easeOutCubic(seg(p, 0.305, 0.345)) },
+      { y0: 204, y1: 238, a: easeOutCubic(seg(p, 0.455, 0.495)) },
+      { y0: 266, y1: 300, a: easeOutCubic(seg(p, 0.605, 0.645)) },
+      { y0: 328, y1: 368, a: easeOutCubic(seg(p, 0.880, 0.915)) }
+    ];
+    for (var ci = 0; ci < connAnchors.length; ci++) {
+      var ca = connAnchors[ci];
+      if (ca.a > 0.01) {
+        ctx.save();
+        ctx.globalAlpha *= ca.a * 0.45;
+        ctx.strokeStyle = C.slate;
+        ctx.lineWidth = 1;
+        setDashSafe(ctx, [2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pillX, ca.y0);
+        ctx.lineTo(pillX, ca.y1);
+        ctx.stroke();
+        setDashSafe(ctx, []);
+        ctx.restore();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Row 0 — 原始问题 (p >= 0.00, glides from y=185 scale=1.06 to y=66 scale=1.0)
+    // -------------------------------------------------------------------------
+    var r0Appear = easeOutCubic(seg(p, 0.000, 0.035));
+    var r0Glide = easeInOutCubic(seg(p, 0.115, 0.155));
+    var r0Y = lerp(185, 66, r0Glide);
+    var r0Scale = lerp(1.06, 1.00, r0Glide);
+    var r0PillX = lerp(76, pillX, r0Glide);
+    var r0TextX = lerp(124, formulaX0, r0Glide);
+
+    if (r0Appear > 0.01) {
+      ctx.save();
+      ctx.globalAlpha *= r0Appear;
+      drawPillTag(
+        ctx, r0PillX, r0Y, 76, 20, '原始问题',
+        C.crimsonBright, rgbaHex(C.crimson, 0.18 * nonStruckMult), rgbaHex(C.crimson, 0.45 * nonStruckMult),
+        lerp(1.0, 0.72, s5T), false
+      );
+
+      var r0PlusDim = lerp(nonStruckMult, struckAlpha, Math.max(slashCvarProg, slashL1Prog));
+      var r0Items = [
+        { id: 'min',  expr: '$\\min_{x_t, x_{t+1}}\\; $', color: C.ivory, alpha: nonStruckMult, gap: 1 },
+        { id: 'sup',  expr: '$\\sup_{Q \\in \\mathcal{B}}\\, $', color: slashSupProg > 0.1 ? C.slate : C.crimsonBright, alpha: lerp(nonStruckMult, struckAlpha, slashSupProg), gap: 1 },
+        { id: 'cvar', expr: '$\\text{CVaR}_{0.95}^{Q}(L)$', color: slashCvarProg > 0.1 ? C.slate : C.crimsonBright, alpha: lerp(nonStruckMult, struckAlpha, slashCvarProg), gap: 2 },
+        { id: 'plus', expr: '$+$', color: C.slateBright, alpha: r0PlusDim, gap: 2 },
+        { id: 'l1',   expr: '$\\lambda|\\Delta x|$', color: slashL1Prog > 0.1 ? C.slate : C.crimsonBright, alpha: lerp(nonStruckMult, struckAlpha, slashL1Prog), gap: 0 }
+      ];
+
+      ctx.save();
+      ctx.translate(r0TextX, r0Y);
+      ctx.scale(r0Scale, r0Scale);
+      var r0Row = measureRowLeft(ctx, r0Items, 12.8, 386);
+      drawRowLeft(ctx, r0Row, 0, 0, 1.0);
+      drawSlotSlash(ctx, 0, 0, findSlot(r0Row, 'sup'),  slashSupProg,  lerp(0.95, 0.55, s5T));
+      drawSlotSlash(ctx, 0, 0, findSlot(r0Row, 'cvar'), slashCvarProg, lerp(0.95, 0.55, s5T));
+      drawSlotSlash(ctx, 0, 0, findSlot(r0Row, 'l1'),   slashL1Prog,   lerp(0.95, 0.55, s5T));
+      ctx.restore();
+
+      // Sub-caption for Row 0 (fades out softly at p = 0.115..0.145)
+      var r0SubA = (1 - easeOutCubic(seg(p, 0.115, 0.145))) * easeOutCubic(seg(p, 0.025, 0.065));
+      if (r0SubA > 0.01) {
+        ctx.save();
+        ctx.globalAlpha *= r0SubA;
+        root.drawMath(
+          ctx,
+          '三大障碍：① 无穷维 $\\sup_Q$   ② 需排序 $\\text{CVaR}$   ③ 绝对值折角 $|\\Delta x|$',
+          r0TextX, r0Y + 32,
+          { size: 11.0, color: C.slate, align: 'left', baseline: 'middle' }
+        );
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // Row 1 — 第 1 步 · 强对偶 + 两期上界 (p >= 0.155, y = 128)
+    // -------------------------------------------------------------------------
+    var r1A = easeOutCubic(seg(p, 0.155, 0.200));
+    if (r1A > 0.01) {
+      var r1Y = 128;
+      var r1X = formulaX0;
+      drawPillTag(
+        ctx, pillX, r1Y, 76, 20, '① 强对偶',
+        C.goldBright, rgbaHex(C.gold, 0.16 * nonStruckMult), rgbaHex(C.gold, 0.45 * nonStruckMult),
+        r1A * lerp(1.0, 0.72, s5T), false
+      );
+
+      var r1Plus1Dim = lerp(nonStruckMult, struckAlpha, Math.max(slashCvarProg, slashNormProg));
+      var r1Plus2Dim = lerp(nonStruckMult, struckAlpha, Math.max(slashNormProg, slashL1Prog));
+      var r1Items = [
+        { id: 'cvar',  expr: '$\\text{CVaR}_{0.95}^{\\hat{P}}(L)$', color: slashCvarProg > 0.1 ? C.slate : C.cyan, alpha: lerp(nonStruckMult, struckAlpha, slashCvarProg), gap: 2 },
+        { id: 'plus1', expr: '$+$', color: C.slateBright, alpha: r1Plus1Dim, gap: 2 },
+        { id: 'norm',  expr: '$\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$', color: slashNormProg > 0.1 ? C.slate : C.goldBright, alpha: lerp(nonStruckMult, struckAlpha, slashNormProg), gap: 2 },
+        { id: 'plus2', expr: '$+$', color: C.slateBright, alpha: r1Plus2Dim, gap: 2 },
+        { id: 'l1',    expr: '$\\lambda|\\Delta x|$', color: slashL1Prog > 0.1 ? C.slate : C.limeBright, alpha: lerp(nonStruckMult, struckAlpha, slashL1Prog), gap: 0 }
+      ];
+      var r1Row = measureRowLeft(ctx, r1Items, 12.0, 404);
+      drawRowLeft(ctx, r1Row, r1X, r1Y, r1A);
+      drawSlotSlash(ctx, r1X, r1Y, findSlot(r1Row, 'cvar'), slashCvarProg, r1A * lerp(0.95, 0.55, s5T));
+      drawSlotSlash(ctx, r1X, r1Y, findSlot(r1Row, 'l1'),   slashL1Prog,   r1A * lerp(0.95, 0.55, s5T));
+      drawSlotSlash(ctx, r1X, r1Y, findSlot(r1Row, 'norm'), slashNormProg, r1A * lerp(0.95, 0.55, s5T));
+    }
+
+    // -------------------------------------------------------------------------
+    // Row 2 — 第 2 步 · RU 线性化 (p >= 0.305, y = 190: Line A 179, Line B 207)
+    // -------------------------------------------------------------------------
+    var r2A = easeOutCubic(seg(p, 0.305, 0.350));
+    if (r2A > 0.01) {
+      var r2X = formulaX0;
+      drawPillTag(
+        ctx, pillX, 190, 76, 20, '② RU 线性',
+        C.cyan, rgbaHex(C.cyan, 0.14 * nonStruckMult), rgbaHex(C.cyan, 0.42 * nonStruckMult),
+        r2A * lerp(1.0, 0.72, s5T), false
+      );
+
+      ctx.save();
+      ctx.globalAlpha *= r2A * nonStruckMult;
+      root.drawMath(ctx, '$\\eta + \\frac{1}{15}\\sum_{s=1}^{300} z_s$', r2X, 179, {
+        size: 12.2, color: C.cyan, align: 'left', baseline: 'middle'
+      });
+      var r2B = easeOutCubic(seg(p, 0.320, 0.365));
+      ctx.globalAlpha *= r2B;
+      root.drawMath(ctx, '$\\text{s.t. }\\; z_s \\ge L^{(s)} - \\eta,\\quad z_s \\ge 0$（两期共 600 条线性不等式）', r2X, 207, {
+        size: 10.6, color: C.slateBright, align: 'left', baseline: 'middle'
+      });
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // Row 3 — 第 3 步 · 非负拆分 (p >= 0.455, y = 252: Line A 243, Line B 266)
+    // -------------------------------------------------------------------------
+    var r3A = easeOutCubic(seg(p, 0.455, 0.500));
+    if (r3A > 0.01) {
+      var r3X = formulaX0;
+      drawPillTag(
+        ctx, pillX, 252, 76, 20, '③ 非负拆分',
+        C.limeBright, rgbaHex(C.lime, 0.14 * nonStruckMult), rgbaHex(C.lime, 0.42 * nonStruckMult),
+        r3A * lerp(1.0, 0.72, s5T), false
+      );
+
+      ctx.save();
+      ctx.globalAlpha *= r3A * nonStruckMult;
+      root.drawMath(ctx, '$\\lambda(u^+ + u^-)$', r3X, 243, {
+        size: 12.4, color: C.lime, align: 'left', baseline: 'middle'
+      });
+      var r3B = easeOutCubic(seg(p, 0.470, 0.515));
+      ctx.globalAlpha *= r3B;
+      root.drawMath(ctx, '$\\text{s.t. }\\; x = x^{\\text{eff}} + u^+ - u^-,\\quad u^\\pm \\ge 0$（4 条线性等式）', r3X, 266, {
+        size: 10.6, color: C.slateBright, align: 'left', baseline: 'middle'
+      });
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // Row 4 — 第 4 步 · 二阶锥重构 (p >= 0.605, y = 314: Line A 305, Line B 328)
+    // -------------------------------------------------------------------------
+    var r4A = easeOutCubic(seg(p, 0.605, 0.655));
+    if (r4A > 0.01) {
+      var r4X = formulaX0;
+      drawPillTag(
+        ctx, pillX, 314, 76, 20, '④ 二阶锥',
+        C.goldBright, rgbaHex(C.gold, 0.16 * nonStruckMult), rgbaHex(C.gold, 0.45 * nonStruckMult),
+        r4A * lerp(1.0, 0.72, s5T), false
+      );
+
+      ctx.save();
+      ctx.globalAlpha *= r4A * nonStruckMult;
+      root.drawMath(ctx, '$\\rho(t_1 + 0.80\\,t_2)$', r4X, 305, {
+        size: 12.4, color: C.gold, align: 'left', baseline: 'middle'
+      });
+      var r4B = easeOutCubic(seg(p, 0.625, 0.675));
+      ctx.globalAlpha *= r4B;
+      root.drawMath(ctx, '$\\text{s.t. }\\; (x_t, t_1) \\in \\mathcal{Q}^3,\\quad (x_{t+1}, t_2) \\in \\mathcal{Q}^3$（2 个三维二阶锥）', r4X, 328, {
+        size: 10.6, color: C.slateBright, align: 'left', baseline: 'middle'
+      });
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // Row 5 — 标准 SOCP 终态 (p >= 0.880, y = 382: Line A 372, Line B 396)
+    // -------------------------------------------------------------------------
+    var r5A = easeOutCubic(seg(p, 0.880, 0.925));
+    if (r5A > 0.01) {
+      var r5X = formulaX0;
+      ctx.save();
+      ctx.globalAlpha *= r5A;
+
+      // Calm gold-bordered highlight card
+      drawRoundRect(ctx, 26, 354, 492, 58, 8);
+      ctx.fillStyle = 'rgba(247,183,49,0.08)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(247,183,49,0.52)';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+
+      drawPillTag(
+        ctx, pillX, 383, 76, 21, '标准 SOCP',
+        '#060910', C.gold, C.goldBright,
+        1.0, true
+      );
+
+      root.drawMath(ctx, '$\\min_{y \\in \\mathbb{R}^{616}}\\; c^\\top y$', r5X, 372, {
+        size: 14.5, color: C.goldBright, align: 'left', baseline: 'middle'
+      });
+
+      var r5B = easeOutCubic(seg(p, 0.900, 0.945));
+      ctx.globalAlpha *= r5B;
+      root.drawMath(ctx, '$\\text{s.t. }\\; Ay=b\\,(4),\\; Gy\\le h\\,(602),\\; (x_k,t_k)\\in\\mathcal{Q}^3\\,(2)$', r5X, 396, {
+        size: 11.0, color: C.ivory, align: 'left', baseline: 'middle'
+      });
+
+      ctx.restore();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Right Column: Memory Flashback Panel Helpers
+  // ---------------------------------------------------------------------------
+  function drawMiniGoldCone(ctx, apexX, apexY, heightPx, radX, radY, alpha, spinRad) {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    var topY = apexY - heightPx;
+
+    ctx.fillStyle = rgbaHex(C.gold, 0.12);
+    ctx.beginPath();
+    ctx.moveTo(apexX, apexY);
+    ctx.lineTo(apexX - radX, topY);
+    ctx.ellipse(apexX, topY, radX, radY, 0, Math.PI, 0, false);
+    ctx.closePath();
+    ctx.fill();
+
+    var nGen = 8;
+    for (var i = 0; i < nGen; i++) {
+      var ang = (i / nGen) * Math.PI * 2 + (spinRad || 0);
+      var gx = apexX + Math.cos(ang) * radX;
+      var gy = topY + Math.sin(ang) * radY;
+      var isFront = Math.sin(ang) >= 0;
+      ctx.strokeStyle = rgbaHex(C.gold, isFront ? 0.58 : 0.22);
+      ctx.lineWidth = isFront ? 1.0 : 0.7;
+      ctx.beginPath();
+      ctx.moveTo(apexX, apexY);
+      ctx.lineTo(gx, gy);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(apexX - radX, topY);
+    ctx.lineTo(apexX, apexY);
+    ctx.lineTo(apexX + radX, topY);
+    ctx.stroke();
+
+    ctx.strokeStyle = C.goldBright;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(apexX, topY, radX, radY, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Glowing horizontal disk slice
+    ctx.fillStyle = rgbaHex(C.goldBright, 0.18);
+    ctx.beginPath();
+    ctx.ellipse(apexX, topY, radX, radY, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = C.ivory;
+    ctx.beginPath();
+    ctx.arc(apexX, topY, 2.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPanelSubBox(ctx, x, y, w, h, label) {
+    drawRoundRect(ctx, x, y, w, h, 7);
+    ctx.fillStyle = 'rgba(6,9,16,0.45)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    if (label) {
+      ctx.fillStyle = C.slate;
+      ctx.font = '500 10px ' + SANS;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, x + 10, y + 14);
+    }
+  }
+
+  // Step 0 Flashback: 三大求解障碍
+  function drawFlashbackStep0(ctx, p, alpha) {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+
+    ctx.fillStyle = C.slateBright;
+    ctx.font = '600 11.5px ' + SANS;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('三大求解障碍', 552, 65);
+
+    // 1. sup_Q 模糊球 (clean circle + formula below, zero dot overlapping text)
+    drawPanelSubBox(ctx, 550, 84, 200, 96, '① 无穷维分布球');
+    ctx.strokeStyle = rgbaHex(C.crimson, 0.72);
+    ctx.lineWidth = 1.4;
+    setDashSafe(ctx, [3, 3]);
+    ctx.beginPath();
+    ctx.arc(650, 126, 16, 0, Math.PI * 2);
+    ctx.stroke();
+    setDashSafe(ctx, []);
+    ctx.fillStyle = rgbaHex(C.crimson, 0.14);
+    ctx.fill();
+    root.drawMath(ctx, '$Q \\in \\mathcal{B}(\\hat{P},\\tilde{\\rho})$', 650, 162, {
+      size: 10.5, color: C.crimsonBright, align: 'center', baseline: 'middle'
+    });
+
+    // 2. CVaR 排序尾
+    drawPanelSubBox(ctx, 550, 192, 200, 96, '② 需排序尾部平均 CVaR');
+    var bars = [14, 20, 26, 32, 42, 54];
+    for (var i = 0; i < bars.length; i++) {
+      var bx = 576 + i * 24;
+      var bh = bars[i] * 0.85;
+      var isTail = i >= 4;
+      ctx.fillStyle = isTail ? rgbaHex(C.crimson, 0.78) : 'rgba(148,163,184,0.32)';
+      ctx.fillRect(bx, 272 - bh, 16, bh);
+    }
+
+    // 3. |Δx| V 尖角
+    drawPanelSubBox(ctx, 550, 300, 200, 96, '③ 绝对值不可导尖角 |Δx|');
+    ctx.strokeStyle = C.crimson;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(602, 336);
+    ctx.lineTo(650, 376);
+    ctx.lineTo(698, 336);
+    ctx.stroke();
+    ctx.fillStyle = C.crimsonBright;
+    ctx.beginPath();
+    ctx.arc(650, 376, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Step 1 Flashback: 记忆回放 · 第 11 / 12 幕
+  function drawFlashbackStep1(ctx, p, alpha) {
+    if (alpha <= 0.01) return;
+    var loc = seg(p, 0.155, 0.305);
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+
+    ctx.fillStyle = C.goldBright;
+    ctx.font = '600 11.5px ' + SANS;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('记忆回放 · 第 11 / 12 幕', 552, 65);
+
+    // Top Box (y = 78..224): Mini 第 11 幕强对偶夹逼
+    drawPanelSubBox(ctx, 550, 82, 200, 142, '第 11 幕 · 强对偶夹逼');
+    var cx = 650, cy = 154;
+    var r = 34;
+    var g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r * 1.3);
+    g.addColorStop(0, rgbaHex(C.gold, 0.25));
+    g.addColorStop(1, rgbaHex(C.gold, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Shifting red tail points + clamp brackets
+    var shift = Math.sin(loc * Math.PI * 2) * 5;
+    var pts = [[-14, -8], [10, -14], [18, 6], [-8, 16]];
+    ctx.fillStyle = C.crimson;
+    for (var i = 0; i < pts.length; i++) {
+      ctx.beginPath();
+      ctx.arc(cx + pts[i][0] + shift * 0.4, cy + pts[i][1] - shift * 0.3, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = C.goldBright;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - r - 10, cy - 14);
+    ctx.lineTo(cx - r - 16, cy - 14);
+    ctx.lineTo(cx - r - 16, cy + 14);
+    ctx.lineTo(cx - r - 10, cy + 14);
+    ctx.moveTo(cx + r + 10, cy - 14);
+    ctx.lineTo(cx + r + 16, cy - 14);
+    ctx.lineTo(cx + r + 16, cy + 14);
+    ctx.lineTo(cx + r + 10, cy + 14);
+    ctx.stroke();
+
+    root.drawMath(ctx, '$\\sup_Q \\equiv \\text{名义} + \\rho\\|x_k\\|_2$', 650, 208, {
+      size: 10.5, color: C.goldBright, align: 'center', baseline: 'middle'
+    });
+
+    // Bottom Box (y = 236..382): Mini 第 12 幕正交三角上界
+    drawPanelSubBox(ctx, 550, 236, 200, 146, '第 12 幕 · 正交三角上界');
+    var tx0 = 592, ty0 = 342;
+    var tw = 96, th = 54;
+    ctx.strokeStyle = C.slateBright;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tx0, ty0);
+    ctx.lineTo(tx0 + tw, ty0);
+    ctx.lineTo(tx0 + tw, ty0 - th);
+    ctx.stroke();
+
+    // Right angle mark
+    ctx.strokeStyle = C.slate;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(tx0 + tw - 8, ty0 - 8, 8, 8);
+
+    // Hypotenuse
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(tx0, ty0);
+    ctx.lineTo(tx0 + tw, ty0 - th);
+    ctx.stroke();
+
+    ctx.fillStyle = C.slateBright;
+    ctx.font = '500 10px ' + SANS;
+    ctx.textAlign = 'center';
+    ctx.fillText('a', tx0 + tw * 0.5, ty0 + 12);
+    ctx.fillText('b', tx0 + tw + 10, ty0 - th * 0.5);
+    ctx.fillStyle = C.goldBright;
+    ctx.fillText('√(a² + b²) ≤ a + b', 650, 368);
+
+    ctx.restore();
+  }
+
+  // Step 2 Flashback: 记忆回放 · 第 5 幕
+  function drawFlashbackStep2(ctx, p, alpha) {
+    if (alpha <= 0.01) return;
+    var loc = seg(p, 0.305, 0.455);
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+
+    ctx.fillStyle = C.cyan;
+    ctx.font = '600 11.5px ' + SANS;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('记忆回放 · 第 5 幕', 552, 65);
+
+    // Top Box: CVaR 排序柱 + 扫动金激光 η
+    drawPanelSubBox(ctx, 550, 82, 200, 142, '排序柱 + 扫动金激光 η');
+    var bars = [18, 25, 32, 41, 50, 62, 78];
+    var laserX = lerp(572, 686, easeOutCubic(Math.min(1, loc * 1.45)));
+    for (var i = 0; i < bars.length; i++) {
+      var bx = 572 + i * 22;
+      var bh = bars[i] * 0.85;
+      var inTail = bx >= laserX - 4;
+      ctx.fillStyle = inTail ? rgbaHex(C.cyan, 0.78) : 'rgba(148,163,184,0.28)';
+      ctx.fillRect(bx, 198 - bh, 15, bh);
+    }
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(laserX, 114);
+    ctx.lineTo(laserX, 204);
+    ctx.stroke();
+    ctx.fillStyle = C.goldBright;
+    ctx.font = '600 10px ' + SANS;
+    ctx.textAlign = 'center';
+    ctx.fillText('η', laserX, 108);
+    ctx.fillStyle = C.cyan;
+    ctx.fillText('5% 尾损切分', 650, 212);
+
+    // Bottom Box: 凸函数 F(η) 谷底 (asymmetric piecewise-linear convex polyline + live gold laser)
+    drawPanelSubBox(ctx, 550, 236, 200, 146, '凸函数 F(η) 谷底锁定');
+    var pwPts = [
+      { u: 0.00, y: 268 },
+      { u: 0.28, y: 310 },
+      { u: 0.58, y: 336 },
+      { u: 0.82, y: 320 },
+      { u: 1.00, y: 302 }
+    ];
+    function evalPwY(uVal) {
+      for (var s = 0; s < pwPts.length - 1; s++) {
+        if (uVal <= pwPts[s + 1].u || s === pwPts.length - 2) {
+          var tSeg = (uVal - pwPts[s].u) / Math.max(1e-6, pwPts[s + 1].u - pwPts[s].u);
+          return lerp(pwPts[s].y, pwPts[s + 1].y, clamp01(tSeg));
+        }
+      }
+      return pwPts[pwPts.length - 1].y;
+    }
+
+    ctx.strokeStyle = C.cyan;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (var k = 0; k < pwPts.length; k++) {
+      var kx = 574 + pwPts[k].u * 152;
+      if (k === 0) ctx.moveTo(kx, pwPts[k].y);
+      else ctx.lineTo(kx, pwPts[k].y);
+    }
+    ctx.stroke();
+
+    // 3 interior kink vertices
+    ctx.fillStyle = C.cyan;
+    for (var kv = 1; kv <= 3; kv++) {
+      ctx.beginPath();
+      ctx.arc(574 + pwPts[kv].u * 152, pwPts[kv].y, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Live vertical gold laser line + glowing bead synchronized with top box laserX
+    var sweepT = easeOutCubic(Math.min(1, loc * 1.45));
+    var curU = lerp(0.08, 0.58, sweepT);
+    var beadX = 574 + curU * 152;
+    var beadY = evalPwY(curU);
+
+    ctx.strokeStyle = rgbaHex(C.gold, 0.72);
+    ctx.lineWidth = 1.25;
+    setDashSafe(ctx, [3, 2]);
+    ctx.beginPath();
+    ctx.moveTo(beadX, 260);
+    ctx.lineTo(beadX, 348);
+    ctx.stroke();
+    setDashSafe(ctx, []);
+
+    ctx.fillStyle = rgbaHex(C.gold, 0.35);
+    ctx.beginPath();
+    ctx.arc(beadX, beadY, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = C.goldBright;
+    ctx.beginPath();
+    ctx.arc(beadX, beadY, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = C.goldBright;
+    ctx.font = '500 10px ' + SANS;
+    ctx.textAlign = 'center';
+    ctx.fillText('η* = 9% → CVaR = 12%', 650, 368);
+
+    ctx.restore();
+  }
+
+  // Step 3 Flashback: 记忆回放 · 第 7 幕
+  function drawFlashbackStep3(ctx, p, alpha) {
+    if (alpha <= 0.01) return;
+    var loc = seg(p, 0.455, 0.605);
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+
+    ctx.fillStyle = C.limeBright;
+    ctx.font = '600 11.5px ' + SANS;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('记忆回放 · 第 7 幕', 552, 65);
+
+    // Top Box: |Δx| 折角拆分
+    drawPanelSubBox(ctx, 550, 82, 200, 142, '|Δx| 折角拆分为两条射线');
+    var vx = 650, vy = 186;
+    ctx.strokeStyle = rgbaHex(C.crimson, 0.45);
+    ctx.lineWidth = 1.6;
+    setDashSafe(ctx, [3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(590, 128);
+    ctx.lineTo(vx, vy);
+    ctx.lineTo(710, 128);
+    ctx.stroke();
+    setDashSafe(ctx, []);
+
+    var rayP = easeOutCubic(Math.min(1, loc * 1.6));
+    ctx.strokeStyle = C.lime;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(vx, vy);
+    ctx.lineTo(lerp(vx, 710, rayP), lerp(vy, 128, rayP));
+    ctx.moveTo(vx, vy);
+    ctx.lineTo(lerp(vx, 590, rayP), lerp(vy, 128, rayP));
+    ctx.stroke();
+
+    ctx.fillStyle = C.limeBright;
+    ctx.font = '500 10px ' + SANS;
+    ctx.textAlign = 'center';
+    ctx.fillText('u⁻ ≥ 0', 602, 168);
+    ctx.fillText('u⁺ ≥ 0', 698, 168);
+    root.drawMath(ctx, '$x = x^{\\text{eff}} + u^+ - u^-$', 650, 210, {
+      size: 10.5, color: C.limeBright, align: 'center', baseline: 'middle'
+    });
+
+    // Bottom Box: 第二象限凸五边形 (30% 保证金斜切)
+    drawPanelSubBox(ctx, 550, 236, 200, 146, '第二象限凸五边形（30% 保证金）');
+    var rx = 594, ry = 274, rw = 112, rh = 72;
+    var cutT = easeOutCubic(Math.min(1, loc * 1.5));
+
+    // Feasible pentagon (clipped top-left corner)
+    ctx.fillStyle = rgbaHex(C.lime, 0.16);
+    ctx.strokeStyle = C.lime;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(rx + lerp(0, 38, cutT), ry);
+    ctx.lineTo(rx + rw, ry);
+    ctx.lineTo(rx + rw, ry + rh);
+    ctx.lineTo(rx, ry + rh);
+    ctx.lineTo(rx, ry + lerp(0, 34, cutT));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Margin cut line
+    ctx.strokeStyle = C.crimson;
+    ctx.lineWidth = 1.4;
+    setDashSafe(ctx, [3, 2]);
+    ctx.beginPath();
+    ctx.moveTo(rx - 8, ry + 40);
+    ctx.lineTo(rx + 46, ry - 6);
+    ctx.stroke();
+    setDashSafe(ctx, []);
+
+    ctx.fillStyle = C.slateBright;
+    ctx.font = '500 10px ' + SANS;
+    ctx.textAlign = 'center';
+    ctx.fillText('4 条线性递推等式 · 凸多面体', 650, 368);
+
+    ctx.restore();
+  }
+
+  // Step 4 Flashback: 二阶锥几何升维
+  function drawFlashbackStep4(ctx, p, alpha) {
+    if (alpha <= 0.01) return;
+    var spin = (p - 0.605) * 6.0;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+
+    ctx.fillStyle = C.goldBright;
+    ctx.font = '600 11.5px ' + SANS;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('二阶锥几何升维', 552, 65);
+
+    drawPanelSubBox(ctx, 550, 84, 200, 282, null);
+
+    // Top cone: (x_t, t_1) in Q^3
+    drawMiniGoldCone(ctx, 650, 198, 72, 42, 13, 1.0, spin);
+    root.drawMath(ctx, '$(x_t, t_1) \\in \\mathcal{Q}^3$', 650, 214, {
+      size: 11.0, color: C.goldBright, align: 'center', baseline: 'middle'
+    });
+
+    // Bottom cone: (x_{t+1}, t_2) in Q^3
+    drawMiniGoldCone(ctx, 650, 326, 72, 42, 13, 1.0, -spin * 0.8);
+    root.drawMath(ctx, '$(x_{t+1}, t_2) \\in \\mathcal{Q}^3$', 650, 342, {
+      size: 11.0, color: C.goldBright, align: 'center', baseline: 'middle'
+    });
+
+    root.drawMath(ctx, '$\\|x_k\\|_2 \\le t_k$（范数 $\\rightarrow$ 3D 凸锥）', 650, 386, {
+      size: 10.5, color: C.slateBright, align: 'center', baseline: 'middle'
+    });
+
+    ctx.restore();
+  }
+
+  // Step 5 Flashback: 全链条收束一览 (2x2 mini icons + quiet metadata badge)
+  function drawFlashbackStep5(ctx, p, alpha) {
+    if (alpha <= 0.01) return;
+    var spin = (p - 0.880) * 4.5;
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+
+    ctx.fillStyle = C.goldBright;
+    ctx.font = '600 11.5px ' + SANS;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('全链条收束一览', 552, 65);
+
+    // 2x2 grid (y = 84..304)
+    var cells = [
+      { x: 550, y: 84,  title: '① 强对偶金盘' },
+      { x: 654, y: 84,  title: '② F(η) 激光' },
+      { x: 550, y: 198, title: '③ u± 凸多面体' },
+      { x: 654, y: 198, title: '④ Q³ 3D 金锥' }
+    ];
+    for (var i = 0; i < cells.length; i++) {
+      drawPanelSubBox(ctx, cells[i].x, cells[i].y, 96, 106, null);
+      ctx.fillStyle = C.slateBright;
+      ctx.font = '500 9.5px ' + SANS;
+      ctx.textAlign = 'center';
+      ctx.fillText(cells[i].title, cells[i].x + 48, cells[i].y + 92);
+    }
+
+    // Cell 1: Gold disk + [ ] clamp brackets + 3 crimson interior points
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 1.4;
+    ctx.fillStyle = rgbaHex(C.gold, 0.16);
+    ctx.beginPath();
+    ctx.arc(598, 128, 20, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = C.goldBright;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(573, 118);
+    ctx.lineTo(569, 118);
+    ctx.lineTo(569, 138);
+    ctx.lineTo(573, 138);
+    ctx.moveTo(623, 118);
+    ctx.lineTo(627, 118);
+    ctx.lineTo(627, 138);
+    ctx.lineTo(623, 138);
+    ctx.stroke();
+
+    var miniPts = [[-7, -4], [6, -6], [1, 7]];
+    ctx.fillStyle = C.crimson;
+    for (var mp = 0; mp < miniPts.length; mp++) {
+      ctx.beginPath();
+      ctx.arc(598 + miniPts[mp][0], 128 + miniPts[mp][1], 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Cell 2: F(η) asymmetric piecewise-linear convex V-kink + vertical gold laser
+    ctx.strokeStyle = C.cyan;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(672, 108);
+    ctx.lineTo(687, 132);
+    ctx.lineTo(705, 148);
+    ctx.lineTo(720, 138);
+    ctx.lineTo(732, 124);
+    ctx.stroke();
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(705, 104);
+    ctx.lineTo(705, 152);
+    ctx.stroke();
+    ctx.fillStyle = C.goldBright;
+    ctx.beginPath();
+    ctx.arc(705, 148, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cell 3: u± pentagon
+    ctx.fillStyle = rgbaHex(C.lime, 0.16);
+    ctx.strokeStyle = C.lime;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(590, 220);
+    ctx.lineTo(622, 220);
+    ctx.lineTo(622, 256);
+    ctx.lineTo(574, 256);
+    ctx.lineTo(574, 234);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cell 4: Q^3 gold cone
+    drawMiniGoldCone(ctx, 702, 262, 42, 22, 7.5, 1.0, spin);
+
+    // Bottom quiet metadata badge (y = 336..396) — subordinate 11.5px typography
+    drawRoundRect(ctx, 550, 336, 200, 60, 8);
+    ctx.fillStyle = 'rgba(247,183,49,0.08)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(247,183,49,0.34)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = C.ivory;
+    ctx.font = '600 11.5px ' + SANS;
+    ctx.textAlign = 'center';
+    ctx.fillText('616 变量 · 608 主约束', 650, 357);
+
+    ctx.fillStyle = C.goldBright;
+    ctx.font = '500 11.5px ' + SANS;
+    ctx.fillText('内点法 · 毫秒级全局最优', 650, 379);
+
+    ctx.restore();
+  }
+
+  function drawMemoryPanel(ctx, p) {
+    // Dark-glass panel container (x = 538..762, y = 48..412)
+    ctx.save();
+    drawRoundRect(ctx, 538, 48, 224, 364, 10);
+    ctx.fillStyle = 'rgba(15,23,42,0.48)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    // Smooth cross-fading windows for Steps 0..5
+    var a0 = easeOutCubic(seg(p, 0.000, 0.035)) * (1 - easeOutCubic(seg(p, 0.140, 0.170)));
+    var a1 = easeOutCubic(seg(p, 0.150, 0.180)) * (1 - easeOutCubic(seg(p, 0.290, 0.320)));
+    var a2 = easeOutCubic(seg(p, 0.300, 0.330)) * (1 - easeOutCubic(seg(p, 0.440, 0.470)));
+    var a3 = easeOutCubic(seg(p, 0.450, 0.480)) * (1 - easeOutCubic(seg(p, 0.590, 0.620)));
+    var a4 = easeOutCubic(seg(p, 0.600, 0.635)) * (1 - easeOutCubic(seg(p, 0.865, 0.895)));
+    var a5 = easeOutCubic(seg(p, 0.875, 0.910));
+
+    drawFlashbackStep0(ctx, p, a0);
+    drawFlashbackStep1(ctx, p, a1);
+    drawFlashbackStep2(ctx, p, a2);
+    drawFlashbackStep3(ctx, p, a3);
+    drawFlashbackStep4(ctx, p, a4);
+    drawFlashbackStep5(ctx, p, a5);
   }
 
   // ---------------------------------------------------------------------------
@@ -1011,15 +1186,13 @@
         var ox = (w - WORLD_W * sc) * 0.5;
         var oy = (h - WORLD_H * sc) * 0.5;
 
-        // ---------------------------------------------------------------------
-        // CROSS-DOM PORTAL LAUNCH DISPATCH (5 evolutionary milestones)
-        // ---------------------------------------------------------------------
+        // Strictly-In Cross-DOM Meteors (Right Sidebar -> Canvas, landing on left step pills)
         var portalDefs = [
-          { blockIdx: 101, pStart: 0.246, pEnd: 0.34, direction: 'in',  cids: ['O5', 'O6'],       wx: 390, wy: 98,  color: C.cyan || '#22d3ee' },
-          { blockIdx: 102, pStart: 0.394, pEnd: 0.49, direction: 'out', cids: ['C7'],             wx: 330, wy: 104, color: '#5eead4' },
-          { blockIdx: 103, pStart: 0.544, pEnd: 0.64, direction: 'out', cids: ['C8', 'C9', 'C10'], wx: 390, wy: 138, color: '#38bdf8' },
-          { blockIdx: 104, pStart: 0.720, pEnd: 0.82, direction: 'out', cids: ['C11', 'O7'],      wx: 560, wy: 112, color: '#f7b731' },
-          { blockIdx: 105, pStart: 0.910, pEnd: 0.99, direction: 'in',  cids: ['O7', 'C11'],      wx: 390, wy: 150, color: '#f7b731' }
+          { blockIdx: 101, pStart: 0.160, pEnd: 0.27, direction: 'in', cids: ['O5', 'O6'],           wx: 62, wy: 128, color: '#f7b731' },
+          { blockIdx: 102, pStart: 0.310, pEnd: 0.42, direction: 'in', cids: ['O2', 'C7'],           wx: 62, wy: 190, color: '#5eead4' },
+          { blockIdx: 103, pStart: 0.460, pEnd: 0.57, direction: 'in', cids: ['C8', 'C10'],          wx: 62, wy: 252, color: '#a3e635' },
+          { blockIdx: 104, pStart: 0.610, pEnd: 0.74, direction: 'in', cids: ['O3', 'O4'],           wx: 62, wy: 314, color: '#f7b731' },
+          { blockIdx: 105, pStart: 0.880, pEnd: 0.96, direction: 'in', cids: ['C1', 'C2', 'C3', 'C6'], wx: 62, wy: 382, color: '#38bdf8' }
         ];
 
         for (var pi = 0; pi < portalDefs.length; pi++) {
@@ -1048,626 +1221,15 @@
         ctx.scale(sc, sc);
 
         // Subtle deep-space radial ambient glow
-        var bgGrad = ctx.createRadialGradient(390, 210, 30, 390, 210, 470);
-        bgGrad.addColorStop(0, 'rgba(30,41,59,0.20)');
+        var bgGrad = ctx.createRadialGradient(390, 220, 30, 390, 220, 460);
+        bgGrad.addColorStop(0, 'rgba(30,41,59,0.16)');
         bgGrad.addColorStop(1, 'rgba(6,9,16,0)');
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // ===================================================================
-        // HANDOFF FROM SCENE 8 s67 (p = 0.000..0.025): exact baseline y = 150
-        // ===================================================================
-        if (p < 0.027) {
-          var handoffA = 1 - easeInOutCubic(seg(p, 0.004, 0.025));
-          if (handoffA > 0.01) {
-            ctx.save();
-            ctx.globalAlpha *= handoffA;
-            root.drawMath(
-              ctx,
-              '$\\min\\ c^\\top y$ s.t. $Ay = b$，$Gy \\le h$，$\\|A_i y + b_i\\|_2 \\le c_i^\\top y + d_i$',
-              390, 150,
-              { size: 14, color: C.text, align: 'center', baseline: 'middle' }
-            );
-            ctx.restore();
-          }
-        }
-
-        // Top step caption (y = 34)
-        drawStepCaption(ctx, p);
-
-        // Step 2 waterfall (behind formula & ledger)
-        drawWaterfall(ctx, p);
-
-        // ===================================================================
-        // STEPS 0..4 (p = 0.028..0.772): 2-Line Evolving Pipeline Formula + Coexistence Stage
-        // ===================================================================
-        var pipeIn = easeOutCubic(seg(p, 0.028, 0.056));
-        var pipeOut = 1 - easeInOutCubic(seg(p, 0.758, 0.772));
-        var pipeA = pipeIn * pipeOut;
-
-        if (pipeA > 0.01 && p >= 0.028 && p < 0.774) {
-          var y1Draw = 98;
-          var y2Draw = 138;
-
-          // Replacement trigger points (strictly AFTER >= 2.4s / >= 3.2s coexistence dwells!)
-          var useSup = p < 0.246;
-          var useRho = p >= 0.246;
-          var useRu  = p >= 0.394;
-          var useU   = p >= 0.544;
-          var useT   = p >= 0.720;
-
-          // Obstacle highlight intensities
-          var ob1A = easeOutCubic(seg(p, 0.072, 0.088)) * (1 - easeInOutCubic(seg(p, 0.236, 0.246)));
-          var ob2Base = easeOutCubic(seg(p, 0.088, 0.104)) * (1 - easeInOutCubic(seg(p, 0.384, 0.394)));
-          var ob2A = (p >= 0.140 && p < 0.290) ? ob2Base * 0.40 : ob2Base;
-          var ob3Base = easeOutCubic(seg(p, 0.104, 0.120)) * (1 - easeInOutCubic(seg(p, 0.534, 0.544)));
-          var ob3A = (p >= 0.140 && p < 0.440) ? ob3Base * 0.45 : ob3Base;
-          var ob4GhostA = easeOutCubic(seg(p, 0.118, 0.132)) * (1 - easeInOutCubic(seg(p, 0.136, 0.144)));
-          var ob4Base = easeOutCubic(seg(p, 0.260, 0.278)) * (1 - easeInOutCubic(seg(p, 0.710, 0.720)));
-          var ob4A = (p >= 0.290 && p < 0.590) ? ob4Base * 0.45 : ob4Base;
-
-          // ---------------------------------------------------------------
-          // Build Line 1 (y = 98)
-          // ---------------------------------------------------------------
-          var supOut = 1 - easeInOutCubic(seg(p, 0.236, 0.246));
-          var rhoIn  = easeOutCubic(seg(p, 0.246, 0.266));
-          var cvarOut = 1 - easeInOutCubic(seg(p, 0.384, 0.394));
-          var ruIn   = easeOutCubic(seg(p, 0.394, 0.414));
-          var normOut = 1 - easeInOutCubic(seg(p, 0.710, 0.720));
-          var tIn    = easeOutCubic(seg(p, 0.720, 0.742));
-
-          var cvarCol = p < 0.085 ? C.text : C.crimsonBright;
-          var ruCol   = mixColor(C.ivory, C.slateBright, easeOutCubic(seg(p, 0.394, 0.422)));
-
-          var line1Items = [];
-          if (!useRu) {
-            line1Items.push({ id: 'min', expr: '$\\min_{x_t, x_{t+1}}$', color: C.text, gap: 6 });
-          } else {
-            line1Items.push({ id: 'min', expr: '$\\min$', color: C.text, gap: 5 });
-          }
-
-          if (useSup) {
-            var supCol = mixColor(C.text, C.crimsonBright, easeOutCubic(seg(p, 0.072, 0.088)));
-            line1Items.push({
-              id: 'sup',
-              expr: '$\\sup_{Q \\in \\mathcal{B}}$',
-              color: supCol,
-              alpha: supOut,
-              scale: lerp(1, 0.65, 1 - supOut),
-              gap: 10
-            });
-          }
-
-          if (!useRu) {
-            var distSym = useRho ? '\\hat{P}' : 'Q';
-            line1Items.push({ id: 'brL', expr: '$[(1-w)\\,$', color: C.text, gap: 6 });
-            line1Items.push({
-              id: 'cvar1',
-              expr: '$\\text{CVaR}^{' + distSym + '}_{5\\text{d}}$',
-              color: cvarCol,
-              alpha: cvarOut,
-              gap: 8
-            });
-            line1Items.push({ id: 'plusW', expr: '$+\\ w\\,$', color: C.text, gap: 6 });
-            line1Items.push({
-              id: 'cvar2',
-              expr: '$\\text{CVaR}^{' + distSym + '}_{10\\text{d}}$',
-              color: cvarCol,
-              alpha: cvarOut,
-              gap: 6
-            });
-            line1Items.push({ id: 'brR', expr: '$]$', color: C.text, gap: useRho ? 8 : 0 });
-          } else {
-            var ruSlideDy = lerp(10, 0, ruIn);
-            line1Items.push({ id: 'brL', expr: '$[(1-w)$', color: C.text, gap: 1 });
-            line1Items.push({
-              id: 'ru1',
-              expr: '$(\\eta_1 + \\frac{1}{15}\\sum z_{1,s})$',
-              color: ruCol,
-              alpha: ruIn,
-              dy: ruSlideDy,
-              gap: 4
-            });
-            line1Items.push({ id: 'plusW', expr: '$+\\ w$', color: C.text, gap: 1 });
-            line1Items.push({
-              id: 'ru2',
-              expr: '$(\\eta_{10} + \\frac{1}{15}\\sum z_{10,s})$',
-              color: ruCol,
-              alpha: ruIn,
-              dy: ruSlideDy,
-              gap: 1
-            });
-            line1Items.push({ id: 'brR', expr: '$]$', color: C.text, gap: 8 });
-          }
-
-          if (useRho) {
-            var rhoSlideDy = lerp(12, 0, rhoIn);
-            if (!useT) {
-              var nCol = mixColor(C.goldBright, C.crimsonBright, ob4A * 0.65);
-              line1Items.push({ id: 'rhoPre', expr: '$+\\ \\rho($', color: C.goldBright, alpha: rhoIn, dy: rhoSlideDy, gap: 1 });
-              line1Items.push({
-                id: 'norm1',
-                expr: '$\\|x_t\\|_2$',
-                color: nCol,
-                alpha: rhoIn * normOut,
-                dy: rhoSlideDy,
-                gap: 4
-              });
-              line1Items.push({ id: 'rhoMid', expr: '$+\\ 0.80$', color: C.goldBright, alpha: rhoIn, dy: rhoSlideDy, gap: 2 });
-              line1Items.push({
-                id: 'norm2',
-                expr: '$\\|x_{t+1}\\|_2$',
-                color: nCol,
-                alpha: rhoIn * normOut,
-                dy: rhoSlideDy,
-                gap: 1
-              });
-              line1Items.push({ id: 'rhoEnd', expr: '$)$', color: C.goldBright, alpha: rhoIn, dy: rhoSlideDy, gap: 0 });
-            } else {
-              var tSlideDy = lerp(14, 0, tIn);
-              line1Items.push({ id: 'rhoPre', expr: '$+\\ \\rho($', color: C.goldBright, gap: 1 });
-              line1Items.push({
-                id: 't1',
-                expr: '$t_1$',
-                color: C.ivory,
-                alpha: tIn,
-                dy: tSlideDy,
-                gap: 4
-              });
-              line1Items.push({ id: 'rhoMid', expr: '$+\\ 0.80\\,$', color: C.goldBright, gap: 1 });
-              line1Items.push({
-                id: 't2',
-                expr: '$t_2$',
-                color: C.ivory,
-                alpha: tIn,
-                dy: tSlideDy,
-                gap: 1
-              });
-              line1Items.push({ id: 'rhoEnd', expr: '$)$', color: C.goldBright, gap: 0 });
-            }
-          }
-
-          var row1 = measureRow(ctx, line1Items, useRu ? 13.0 : 14.0, 712);
-
-          // ---------------------------------------------------------------
-          // Build Line 2 (y = 138)
-          // ---------------------------------------------------------------
-          var absCol = mixColor(C.text, C.crimsonBright, ob3A);
-          var absOut = 1 - easeInOutCubic(seg(p, 0.534, 0.544));
-          var uIn = easeOutCubic(seg(p, 0.544, 0.566));
-          var uSlideDy = lerp(10, 0, uIn);
-
-          var line2Items = [];
-          line2Items.push({ id: 'ac1', expr: '$+\\ \\alpha c^\\top$', color: C.text, gap: 4 });
-          if (!useU) {
-            line2Items.push({
-              id: 'abs1',
-              expr: '$|x_t - x_{t-1}^{\\text{eff}}|$',
-              color: absCol,
-              alpha: absOut,
-              gap: 6
-            });
-          } else {
-            line2Items.push({
-              id: 'u1',
-              expr: '$(u_t^+ + u_t^-)$',
-              color: C.limeBright,
-              alpha: uIn,
-              dy: uSlideDy,
-              gap: 6
-            });
-          }
-          line2Items.push({ id: 'ac2', expr: '$+\\ 0.80\\,\\alpha c^\\top$', color: C.text, gap: 4 });
-          if (!useU) {
-            line2Items.push({
-              id: 'abs2',
-              expr: '$|x_{t+1} - (1-r)\\odot x_t|$',
-              color: absCol,
-              alpha: absOut,
-              gap: 6
-            });
-          } else {
-            line2Items.push({
-              id: 'u2',
-              expr: '$(u_{t+1}^+ + u_{t+1}^-)$',
-              color: C.limeBright,
-              alpha: uIn,
-              dy: uSlideDy,
-              gap: 6
-            });
-          }
-          line2Items.push({ id: 'roll', expr: '$+\\ \\text{展期项}$', color: C.text, gap: 0 });
-
-          var row2 = measureRow(ctx, line2Items, 13.8, 712);
-
-          // Obstacle Glows behind formula text
-          var slotSup = findSlot(row1, 'sup');
-          if (slotSup && ob1A > 0.01) {
-            drawObstacleGlow(ctx, 390 + slotSup.xCenter, y1Draw, slotSup.width * 0.5, 11, C.crimson, ob1A * pipeA, false);
-          }
-          var slotCvar1 = findSlot(row1, 'cvar1');
-          var slotCvar2 = findSlot(row1, 'cvar2');
-          if (slotCvar1 && ob2A > 0.01) {
-            drawObstacleGlow(ctx, 390 + slotCvar1.xCenter, y1Draw, slotCvar1.width * 0.5, 11, C.crimson, ob2A * pipeA, false);
-          }
-          if (slotCvar2 && ob2A > 0.01) {
-            drawObstacleGlow(ctx, 390 + slotCvar2.xCenter, y1Draw, slotCvar2.width * 0.5, 11, C.crimson, ob2A * pipeA, false);
-          }
-          var slotAbs1 = findSlot(row2, 'abs1');
-          var slotAbs2 = findSlot(row2, 'abs2');
-          if (slotAbs1 && ob3A > 0.01) {
-            drawObstacleGlow(ctx, 390 + slotAbs1.xCenter, y2Draw, slotAbs1.width * 0.5, 10, C.crimson, ob3A * pipeA, false);
-          }
-          if (slotAbs2 && ob3A > 0.01) {
-            drawObstacleGlow(ctx, 390 + slotAbs2.xCenter, y2Draw, slotAbs2.width * 0.5, 10, C.crimson, ob3A * pipeA, false);
-          }
-          var slotNorm1 = findSlot(row1, 'norm1');
-          var slotNorm2 = findSlot(row1, 'norm2');
-          if (slotNorm1 && ob4A > 0.01) {
-            drawObstacleGlow(ctx, 390 + slotNorm1.xCenter, y1Draw, slotNorm1.width * 0.5, 10, C.crimson, ob4A * pipeA, false);
-          }
-          if (slotNorm2 && ob4A > 0.01) {
-            drawObstacleGlow(ctx, 390 + slotNorm2.xCenter, y1Draw, slotNorm2.width * 0.5, 10, C.crimson, ob4A * pipeA, false);
-          }
-
-          // Render main evolving formula rows
-          drawRow(ctx, row1, 390, y1Draw, pipeA);
-          drawRow(ctx, row2, 390, y2Draw, pipeA);
-
-          // Strikethrough flashes on the top main formula right before replacement
-          if (slotSup && p >= 0.228 && p < 0.246) {
-            drawStrikeSlash(ctx, 390 + slotSup.xCenter, y1Draw, slotSup.width * 0.5, seg(p, 0.228, 0.240), pipeA);
-          }
-          if (slotCvar1 && slotCvar2 && p >= 0.376 && p < 0.394) {
-            var st2 = seg(p, 0.376, 0.388);
-            drawStrikeSlash(ctx, 390 + slotCvar1.xCenter, y1Draw, slotCvar1.width * 0.5, st2, pipeA);
-            drawStrikeSlash(ctx, 390 + slotCvar2.xCenter, y1Draw, slotCvar2.width * 0.5, st2, pipeA);
-          }
-          if (slotAbs1 && slotAbs2 && p >= 0.526 && p < 0.544) {
-            var st3 = seg(p, 0.526, 0.538);
-            drawStrikeSlash(ctx, 390 + slotAbs1.xCenter, y2Draw, slotAbs1.width * 0.5, st3, pipeA);
-            drawStrikeSlash(ctx, 390 + slotAbs2.xCenter, y2Draw, slotAbs2.width * 0.5, st3, pipeA);
-          }
-          if (slotNorm1 && slotNorm2 && p >= 0.700 && p < 0.720) {
-            var st4 = seg(p, 0.700, 0.714);
-            drawStrikeSlash(ctx, 390 + slotNorm1.xCenter, y1Draw, slotNorm1.width * 0.5, st4, pipeA);
-            drawStrikeSlash(ctx, 390 + slotNorm2.xCenter, y1Draw, slotNorm2.width * 0.5, st4, pipeA);
-          }
-
-          // Obstacle Badges ① ② ③ ④ (cleanly at y = 66 above Line 1 and y = 166 below Line 2)
-          if (slotSup && ob1A > 0.02) {
-            ctx.save();
-            ctx.globalAlpha *= ob1A * pipeA;
-            root.drawMath(ctx, '①', 390 + slotSup.xCenter, 66, {
-              size: 12.2, color: C.crimsonBright, align: 'center', baseline: 'middle'
-            });
-            ctx.restore();
-          }
-          if (slotCvar1 && slotCvar2 && ob2A > 0.02) {
-            ctx.save();
-            ctx.globalAlpha *= ob2A * pipeA;
-            root.drawMath(ctx, '②', 390 + (slotCvar1.xCenter + slotCvar2.xCenter) * 0.5, 66, {
-              size: 12.2, color: C.crimsonBright, align: 'center', baseline: 'middle'
-            });
-            ctx.restore();
-          }
-          if (slotAbs1 && slotAbs2 && ob3A > 0.02) {
-            ctx.save();
-            ctx.globalAlpha *= ob3A * pipeA;
-            root.drawMath(ctx, '③', 390 + (slotAbs1.xCenter + slotAbs2.xCenter) * 0.5, 166, {
-              size: 12.2, color: C.crimsonBright, align: 'center', baseline: 'middle'
-            });
-            ctx.restore();
-          }
-          if (ob4GhostA > 0.02) {
-            var g4X = 602;
-            var g4Y = 168;
-            drawObstacleGlow(ctx, g4X, g4Y, 46, 10, C.muted, ob4GhostA * pipeA * 0.85, true);
-            ctx.save();
-            ctx.globalAlpha *= ob4GhostA * pipeA;
-            root.drawMath(ctx, '④ 第 1 步后出现', g4X, g4Y, {
-              size: 11.0, color: C.slate, align: 'center', baseline: 'middle'
-            });
-            ctx.restore();
-          }
-          if (slotNorm1 && slotNorm2 && ob4A > 0.02) {
-            ctx.save();
-            ctx.globalAlpha *= ob4A * pipeA;
-            root.drawMath(ctx, '④', 390 + (slotNorm1.xCenter + slotNorm2.xCenter) * 0.5, 66, {
-              size: 12.2, color: C.crimsonBright, align: 'center', baseline: 'middle'
-            });
-            ctx.restore();
-          }
-
-          // ---------------------------------------------------------------
-          // MIDGROUND COEXISTENCE STAGES (y = 200..264, strictly mutually exclusive!)
-          // Every step holds Old <=> New side-by-side >= 2.4s (>= 3.2s for Step 4),
-          // then slashes Old, bursts with drawImpactFlash, and slides New into main formula!
-          // ---------------------------------------------------------------
-
-          // Step 1 Coexistence (p = 0.146..0.282, dwell 0.155..0.228 = 2.92 s >= 2.4 s)
-          if (p >= 0.145 && p < 0.285) {
-            var env1 = easeOutCubic(seg(p, 0.146, 0.160)) * (1 - easeInOutCubic(seg(p, 0.268, 0.282)));
-            drawCoexistenceStage(ctx, {
-              envA: env1 * pipeA,
-              mainY: 226,
-              size: 13.6,
-              oldTag: '旧 ① · 无穷维最坏分布',
-              oldExpr: '$\\sup_Q\\,\\text{CVaR}^Q$',
-              newTag: '新 · 强对偶 + 两期保守上界',
-              newExpr: '$\\text{CVaR}^{\\hat{P}} + \\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$',
-              newColor: C.goldBright,
-              newFadeIn: easeOutCubic(seg(p, 0.152, 0.168)),
-              iconW: 26,
-              drawIcon: function (c, ix, iy, a) {
-                drawMiniGoldDisk(c, ix - 2, iy, 9.0, a);
-              },
-              strikeT: seg(p, 0.228, 0.242),
-              burstT: seg(p, 0.242, 0.266),
-              slideT: seg(p, 0.244, 0.266)
-            });
-          }
-
-          // Step 2 Coexistence (p = 0.296..0.432, dwell 0.305..0.376 = 2.84 s >= 2.4 s)
-          if (p >= 0.295 && p < 0.435) {
-            var env2 = easeOutCubic(seg(p, 0.296, 0.310)) * (1 - easeInOutCubic(seg(p, 0.418, 0.432)));
-            drawCoexistenceStage(ctx, {
-              envA: env2 * pipeA,
-              mainY: 224,
-              subY: 260,
-              size: 13.8,
-              oldTag: '旧 ② · 需排序的尾部均值',
-              oldExpr: '$\\text{CVaR}_{0.95}^{\\hat{P}}(L)$',
-              newTag: '新 · RU epigraph 线性化',
-              newExpr: '$\\eta + \\frac{1}{15}\\sum_{s=1}^{300} z_s$',
-              newColor: C.slateBright,
-              newFadeIn: easeOutCubic(seg(p, 0.302, 0.318)),
-              subExpr: '$z_s \\ge L^{(s)} - \\eta,\\quad z_s \\ge 0$（600 条线性不等式）',
-              subColor: C.slateBright,
-              strikeT: seg(p, 0.376, 0.390),
-              burstT: seg(p, 0.390, 0.414),
-              slideT: seg(p, 0.392, 0.414)
-            });
-          }
-
-          // Step 3 Coexistence (p = 0.446..0.556) + Full-Contrast Settled Equivalence (p = 0.548..0.594)
-          if (p >= 0.445 && p < 0.558) {
-            var env3 = easeOutCubic(seg(p, 0.446, 0.460)) * (1 - easeInOutCubic(seg(p, 0.544, 0.556)));
-            drawCoexistenceStage(ctx, {
-              envA: env3 * pipeA,
-              mainY: 224,
-              subY: 260,
-              size: 14.0,
-              oldTag: '旧 ③ · 绝对值折角',
-              oldExpr: '$|\\Delta x|$',
-              newTag: '新 · 非负拆分',
-              newExpr: '$u^+ + u^-$',
-              newColor: C.limeBright,
-              newFadeIn: easeOutCubic(seg(p, 0.452, 0.468)),
-              subExpr: '$x = x^{\\text{eff}} + u^+ - u^-,\\quad u^\\pm \\ge 0$（4 条线性等式）',
-              subColor: C.limeBright,
-              strikeT: seg(p, 0.526, 0.540),
-              burstT: seg(p, 0.540, 0.554),
-              slideT: seg(p, 0.542, 0.554)
-            });
-          }
-          if (p >= 0.548 && p < 0.594) {
-            var set3A = easeOutCubic(seg(p, 0.548, 0.558)) * (1 - easeInOutCubic(seg(p, 0.588, 0.594))) * pipeA;
-            if (set3A > 0.01) {
-              var s3MainY = 224;
-              var s3EyeY = 194;
-              var s3SubY = 260;
-              var s3Sz = 14.2;
-              var s3Gap = 44;
-              var m3L = root.measureMath(ctx, '$|\\Delta x|$', { size: s3Sz });
-              var m3R = root.measureMath(ctx, '$u^+ + u^-$', { size: s3Sz });
-              var s3Tot = m3L.width + s3Gap + m3R.width;
-              var s3X0 = 390 - s3Tot * 0.5;
-              var s3LCx = s3X0 + m3L.width * 0.5;
-              var s3ArrCx = s3X0 + m3L.width + s3Gap * 0.5;
-              var s3RCx = s3X0 + m3L.width + s3Gap + m3R.width * 0.5;
-
-              drawSoftDarkHalo(ctx, 390, s3MainY + 12, Math.max(195, s3Tot * 0.65 + 40), 48, set3A);
-
-              ctx.save();
-              ctx.globalAlpha *= set3A * 0.30;
-              var s3Grad = ctx.createLinearGradient(160, s3EyeY - 12, 620, s3EyeY - 12);
-              s3Grad.addColorStop(0, 'rgba(148,163,184,0)');
-              s3Grad.addColorStop(0.5, rgbaHex(C.limeBright, 0.9));
-              s3Grad.addColorStop(1, 'rgba(148,163,184,0)');
-              ctx.strokeStyle = s3Grad;
-              ctx.lineWidth = 1.0;
-              ctx.beginPath();
-              ctx.moveTo(160, s3EyeY - 12);
-              ctx.lineTo(620, s3EyeY - 12);
-              ctx.stroke();
-              ctx.restore();
-
-              ctx.save();
-              ctx.globalAlpha *= set3A;
-              root.drawMath(ctx, '新 · 非负拆分', 390, s3EyeY, {
-                size: 11.2, color: C.limeBright, align: 'center', baseline: 'middle'
-              });
-              root.drawMath(ctx, '$|\\Delta x|$', s3LCx, s3MainY, {
-                size: s3Sz, color: C.crimsonBright, align: 'center', baseline: 'middle'
-              });
-              drawEquivArrow(ctx, s3ArrCx, s3MainY, 1.0, C.limeBright);
-              root.drawMath(ctx, '$u^+ + u^-$', s3RCx, s3MainY, {
-                size: s3Sz, color: C.limeBright, align: 'center', baseline: 'middle'
-              });
-              root.drawMath(ctx, '$x = x^{\\text{eff}} + u^+ - u^-,\\quad u^\\pm \\ge 0$（4 条线性等式）', 390, s3SubY, {
-                size: 12.0, color: C.limeBright, align: 'center', baseline: 'middle'
-              });
-              ctx.restore();
-            }
-          }
-
-          // Step 4 Coexistence (p = 0.596..0.760, EXTRA-SLOW dwell 0.606..0.700 = 3.76 s >= 3.2 s!)
-          if (p >= 0.595 && p < 0.762) {
-            var env4 = easeOutCubic(seg(p, 0.596, 0.610)) * (1 - easeInOutCubic(seg(p, 0.744, 0.760)));
-            var spin4 = (p - 0.60) * 6.5;
-            drawCoexistenceStage(ctx, {
-              envA: env4 * pipeA,
-              mainY: 224,
-              subY: 262,
-              size: 13.8,
-              oldTag: '旧 ④ · 非线性平方根',
-              oldExpr: '$\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$',
-              newTag: '新 · 一步 epigraph（纯线性目标）',
-              newExpr: '$\\rho(t_1 + 0.80\\,t_2)$',
-              newColor: C.goldBright,
-              newFadeIn: easeOutCubic(seg(p, 0.602, 0.618)),
-              subIconsW: 54,
-              drawSubIcons: function (c, sx, sy, a) {
-                drawMiniGoldCone(c, sx + 12, sy + 11, 22, 9.5, 3.2, a, spin4);
-                drawMiniGoldCone(c, sx + 36, sy + 11, 22, 9.5, 3.2, a, -spin4 * 0.8);
-              },
-              subExpr: '$(x_t, t_1) \\in \\mathcal{Q}^3,\\quad (x_{t+1}, t_2) \\in \\mathcal{Q}^3$',
-              subColor: C.ivory,
-              strikeT: seg(p, 0.700, 0.716),
-              burstT: seg(p, 0.716, 0.742),
-              slideT: seg(p, 0.718, 0.742)
-            });
-          }
-        }
-
-        // ===================================================================
-        // STEP 5A (p = 0.774..0.902): Coexistence 1-to-1 Mapping into Standard SOCP
-        // ===================================================================
-        if (p >= 0.774 && p < 0.904) {
-          var mapEnv = easeOutCubic(seg(p, 0.775, 0.794)) * (1 - easeInOutCubic(seg(p, 0.888, 0.902)));
-          if (mapEnv > 0.01) {
-            ctx.save();
-            ctx.globalAlpha *= mapEnv;
-
-            var cols = [
-              {
-                x: 112,
-                color: C.ivory,
-                topTag: '纯线性目标',
-                topExpr: '$\\eta,\\; z,\\; u^\\pm,\\; t_1, t_2$',
-                botExpr: '$\\min\\; c^\\top y$',
-                botTag: '616 维线性目标'
-              },
-              {
-                x: 294,
-                color: C.limeBright,
-                topTag: '换手拆分',
-                topExpr: '$x = x^{\\text{eff}} + u^+ - u^-$',
-                botExpr: '$Ay = b$',
-                botTag: '4 条线性等式'
-              },
-              {
-                x: 478,
-                color: C.slateBright,
-                topTag: 'RU 约束 + 保证金',
-                topExpr: '$z_s \\ge L^{(s)} - \\eta$',
-                botExpr: '$Gy \\le h$',
-                botTag: '602 条线性不等式'
-              },
-              {
-                x: 662,
-                color: C.goldBright,
-                topTag: 'epigraph 二阶锥',
-                topExpr: '$(x_t, t_1),\\,(x_{t+1}, t_2) \\in \\mathcal{Q}^3$',
-                botExpr: '$\\|A_i y + b_i\\|_2 \\le c_i^\\top y + d_i$',
-                botTag: '2 个三维二阶锥'
-              }
-            ];
-
-            var arrProg = easeOutCubic(seg(p, 0.795, 0.835));
-            var botA = easeOutCubic(seg(p, 0.808, 0.838));
-
-            for (var ci = 0; ci < cols.length; ci++) {
-              var col = cols[ci];
-              // Top concrete converted piece
-              root.drawMath(ctx, col.topTag, col.x, 82, {
-                size: 10.8, color: C.muted, align: 'center', baseline: 'middle'
-              });
-              root.drawMath(ctx, col.topExpr, col.x, 108, {
-                size: ci === 3 ? 11.4 : 12.2, color: col.color, align: 'center', baseline: 'middle'
-              });
-
-              // Colored mapping arrow from top converted piece to standard SOCP template
-              drawMapArrow(ctx, col.x, 128, col.x, 188, col.color, arrProg, mapEnv * 0.85);
-
-              // Bottom standard SOCP template piece
-              if (botA > 0.01) {
-                ctx.save();
-                ctx.globalAlpha = mapEnv * botA;
-                root.drawMath(ctx, col.botExpr, col.x, 212, {
-                  size: ci === 3 ? 11.6 : 14.0, color: col.color, align: 'center', baseline: 'middle'
-                });
-                root.drawMath(ctx, col.botTag, col.x, 240, {
-                  size: 10.8, color: C.muted, align: 'center', baseline: 'middle'
-                });
-                ctx.restore();
-              }
-            }
-
-            ctx.restore();
-          }
-        }
-
-        // ===================================================================
-        // STEP 5B (p = 0.904..1.000): Pure Standard SOCP Finale + Gold 616/608 Pulse
-        // ===================================================================
-        if (p >= 0.904) {
-          var act3A = easeOutCubic(seg(p, 0.904, 0.922));
-          var stLineA = easeOutCubic(seg(p, 0.910, 0.928));
-          var glyphA = easeOutCubic(seg(p, 0.918, 0.938));
-          var finalLineA = easeOutCubic(seg(p, 0.946, 0.972));
-
-          if (act3A > 0.01) {
-            ctx.save();
-            ctx.globalAlpha *= act3A;
-            root.drawMath(ctx, '$\\min_{y \\in \\mathbb{R}^{616}}\\ c^\\top y$', 390, 126, {
-              size: 18.0, color: C.ivory, align: 'center', baseline: 'middle'
-            });
-            ctx.restore();
-          }
-
-          if (stLineA > 0.01) {
-            var stItems = [
-              { id: 'st',   expr: 's.t. ', color: C.slateBright, gap: 4 },
-              { id: 'eq',   expr: '$Ay = b$（4 条），', color: C.limeBright, gap: 6 },
-              { id: 'ineq', expr: '$Gy \\le h$（602 条），', color: C.text, gap: 6 },
-              { id: 'soc',  expr: '$(x_k, t_k) \\in \\mathcal{Q}^3$（2 个）', color: C.goldBright, gap: 0 }
-            ];
-            var stRow = measureRow(ctx, stItems, 13.5, 700);
-            drawRow(ctx, stRow, 390, 174, stLineA);
-
-            if (glyphA > 0.01) {
-              var sEq   = findSlot(stRow, 'eq');
-              var sIneq = findSlot(stRow, 'ineq');
-              var sSoc  = findSlot(stRow, 'soc');
-              if (sEq)   drawMiniEqGlyph(ctx, 390 + sEq.xCenter - 6, 214, glyphA);
-              if (sIneq) drawMiniHalfspaceGlyph(ctx, 390 + sIneq.xCenter - 6, 214, glyphA);
-              if (sSoc)  drawMiniGoldCone(ctx, 390 + sSoc.xCenter - 4, 228, 26, 12, 4.2, glyphA, (p - 0.91) * 8.0);
-            }
-          }
-
-          if (finalLineA > 0.01) {
-            ctx.save();
-            ctx.globalAlpha *= finalLineA;
-            root.drawMath(ctx, '$\\rightarrow$ 内点法 · 毫秒级 · 全局最优', 390, 368, {
-              size: 14.0, color: C.goldBright, align: 'center', baseline: 'middle'
-            });
-            ctx.restore();
-          }
-
-          var vigP = seg(p, 0.912, 0.958);
-          if (vigP > 0.01 && vigP < 0.99 && typeof root.drawVignettePulse === 'function') {
-            root.drawVignettePulse(ctx, WORLD_W, WORLD_H, Math.sin(vigP * Math.PI) * 0.28, C.gold);
-          }
-        }
-
-        // ===================================================================
-        // PERSISTENT LEDGER (4/2 -> 606/602 -> 614/606 -> 616/608) & PROGRESS DOTS
-        // ===================================================================
-        var chromeA = easeOutCubic(seg(p, 0.036, 0.068));
-        drawLedger(ctx, p, chromeA);
-        drawProgressDots(ctx, p, chromeA);
+        drawHeader(ctx, p);
+        drawDerivationSheet(ctx, p);
+        drawMemoryPanel(ctx, p);
 
         ctx.restore();
       }
