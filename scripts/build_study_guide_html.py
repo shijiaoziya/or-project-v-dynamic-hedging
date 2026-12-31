@@ -99,7 +99,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-chronos2-step3-dual-attn": "Chronos-2 第 3 步：12 层双轴编码器（时间 RoPE 与跨变量组注意力）",
     "w-chronos2-step4-lora-pinball": "Chronos-2 第 4 步：48 组 LoRA 低秩旁路与 21 分位弹球损失",
     "w-chronos2-step5-output-handoff": "Chronos-2 第 5–6 步：残差输出头、sinh 逆还原与 Paired FHS 交棒",
-    "w-engines-covariates": "三引擎与 11 协变量",
+    "w-engines-covariates": "多模型预测波动率 vs 真实已实现波动率（RV5）全周期走势对比",
     "w-walkforward-timeline-oos": "9 折滚动微调与 538 日零泄漏样本外",
     "w-q9-vs-s300": "9 个分位点不够用",
     "w-t5-norm-wash": "事前标尺防稀释",
@@ -149,13 +149,15 @@ def safe_inline_script(text: str) -> str:
 
 def rewrite_prose_figure_refs(text: str) -> str:
     """Rewrite static figure references in prose for pure-animation HTML."""
-    text = re.sub(r"综上(?:可见)?\s*[（(]\s*见图\s*[\d–\-~,、与和\s]+\s*[）)]", "综上可见", text)
-    text = re.sub(r"下面(?:结合|对照|我们用)图\s*\d+[^。：\n]*[。：]", "", text)
-    text = re.sub(r"[（(]\s*[^（）()\n]*?见图\s*[\d–\-~,、与和\s]+\s*[）)]", "", text)
-    text = re.sub(r"[（(]\s*图\s*\d+(?:\s*[–\-~,、与和]\s*(?:图\s*)?\d+)*\s*[）)]", "", text)
-    text = re.sub(r"如图\s*[\d–\-~,、与和\s]+所示", "如下方动画所示", text)
-    text = re.sub(r"见图\s*[\d–\-~,、与和\s]+", "见下方动画", text)
-    text = re.sub(r"图\s*\d+\s*[与和–\-~至到]\s*(?:图\s*)?\d+", "下方动画", text)
+    fig_num = r"\d+[a-z]?"
+    fig_range = rf"{fig_num}(?:\s*[–\-~,、与和]\s*(?:图\s*)?{fig_num})*"
+    text = re.sub(rf"综上(?:可见)?\s*[（(]\s*见图\s*{fig_range}\s*[）)]", "综上可见", text)
+    text = re.sub(rf"下面(?:结合|对照|我们用)图\s*{fig_num}[^。：\n]*[。：]", "", text)
+    text = re.sub(rf"[（(]\s*[^（）()\n]*?见图\s*{fig_range}\s*[）)]", "", text)
+    text = re.sub(rf"[（(]\s*图\s*{fig_range}\s*[）)]", "", text)
+    text = re.sub(rf"如图\s*{fig_range}\s*所示", "如下方动画所示", text)
+    text = re.sub(rf"见图\s*{fig_range}", "见下方动画", text)
+    text = re.sub(rf"图\s*{fig_num}\s*[与和–\-~至到]\s*(?:图\s*)?{fig_num}", "下方动画", text)
     return text
 
 
@@ -786,6 +788,10 @@ __KATEX_INLINED_CSS__
       border-radius: 5px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 0.9em;
+      white-space: nowrap;
+    }
+    #content pre code {
+      white-space: pre;
     }
 
     .math-display {
@@ -831,6 +837,11 @@ __KATEX_INLINED_CSS__
       padding: 9px 12px;
       border-bottom: 1px solid var(--border);
       vertical-align: top;
+    }
+
+    #content table th:first-child,
+    #content table td:first-child {
+      white-space: nowrap;
     }
 
     #content tbody tr:nth-child(even) { background: var(--table-stripe); }

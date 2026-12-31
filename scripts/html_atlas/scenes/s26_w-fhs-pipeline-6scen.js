@@ -47,12 +47,13 @@
   var DH = 440;
 
   var STATIONS = [
-    { p0: 0.00, p1: 0.28, label: '① 500抽300' },
-    { p0: 0.28, p1: 0.58, label: '② 乘今日尺' },
-    { p0: 0.58, p1: 0.80, label: '③ 置换接第2期' },
-    { p0: 0.80, p1: 1.00, label: '④ 300条10日路径' }
+    { p0: 0.00, p1: 0.16, label: '⓪ 大小×形状' },
+    { p0: 0.16, p1: 0.38, label: '① 因子2: 500抽300' },
+    { p0: 0.38, p1: 0.62, label: '② 因子1×因子2' },
+    { p0: 0.62, p1: 0.82, label: '③ 置换接第2期' },
+    { p0: 0.82, p1: 1.00, label: '④ 300条10日路径' }
   ];
-  var RIBBON_X = [110, 290, 470, 650];
+  var RIBBON_X = [75, 228, 380, 533, 685];
 
   // Exact copy of the real bundle record (fhs_6scenarios_real, anchor 2024-10-11) so that the `{}`
   // fallback still tells the true story of #28 -> #333.
@@ -212,9 +213,37 @@
     var bw = Math.max(1.5, w * 0.16);
     for (var i = 0; i < 3; i++) {
       var bx = cx + (i - 1) * w * 0.26;
-      var len = clamp((vals[i] || 0) / 3, -1, 1) * h * 0.40;
+      var len = clamp((vals[i] || 0) / 3, -1, 1) * h * 0.36;
       ctx.fillStyle = cols[i];
       ctx.fillRect(bx - bw * 0.5, len >= 0 ? cy - len : cy, bw, Math.max(1, Math.abs(len)));
+    }
+
+    // Pairing clasp / lock band linking the 3 assets together
+    var strapY = cy - h * 0.14;
+    ctx.strokeStyle = o.hero ? 'rgba(247,183,49,0.85)' : 'rgba(56,189,248,0.72)';
+    ctx.lineWidth = Math.max(1.0, h * 0.028);
+    ctx.beginPath();
+    ctx.moveTo(cx - w * 0.34, strapY);
+    ctx.lineTo(cx + w * 0.34, strapY);
+    ctx.stroke();
+
+    var ringR = Math.max(1.3, w * 0.055);
+    for (var ri = -1; ri <= 1; ri += 2) {
+      var rx = cx + ri * w * 0.13;
+      ctx.fillStyle = '#0b0f19';
+      ctx.beginPath();
+      ctx.arc(rx, strapY, ringR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = o.hero ? C.gold : C.sky;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    if (h >= 34) {
+      drawTag(ctx, '成对', cx, cy - h * 0.36, {
+        size: clamp(w * 0.20, 6.5, 8.5), weight: '700', align: 'center',
+        color: o.hero ? C.gold : C.sky
+      });
     }
     ctx.restore();
   }
@@ -248,8 +277,9 @@
     ctx.strokeStyle = 'rgba(148,163,184,0.22)';
     ctx.lineWidth = 2;
     ctx.beginPath();
+    var lastIdx = STATIONS.length - 1;
     ctx.moveTo(RIBBON_X[0], y);
-    ctx.lineTo(RIBBON_X[3], y);
+    ctx.lineTo(RIBBON_X[lastIdx], y);
     ctx.stroke();
 
     var k = 0;
@@ -258,7 +288,7 @@
     }
     var st = STATIONS[k];
     var frac = clamp((p - st.p0) / (st.p1 - st.p0), 0, 1);
-    var progX = k < 3 ? lerp(RIBBON_X[k], RIBBON_X[k + 1], frac) : RIBBON_X[3];
+    var progX = k < lastIdx ? lerp(RIBBON_X[k], RIBBON_X[k + 1], frac) : RIBBON_X[lastIdx];
     ctx.strokeStyle = 'rgba(247,183,49,0.75)';
     ctx.beginPath();
     ctx.moveTo(RIBBON_X[0], y);
@@ -267,7 +297,7 @@
 
     for (var j = 0; j < STATIONS.length; j++) {
       var s = STATIONS[j];
-      var act = sstep(s.p0 - 0.012, s.p0 + 0.012, p) * (j === 3 ? 1 : (1 - sstep(s.p1 - 0.012, s.p1 + 0.012, p)));
+      var act = sstep(s.p0 - 0.012, s.p0 + 0.012, p) * (j === lastIdx ? 1 : (1 - sstep(s.p1 - 0.012, s.p1 + 0.012, p)));
       var alpha = 0.25 + 0.75 * act;
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -281,7 +311,7 @@
       ctx.fill();
       ctx.restore();
       drawTag(ctx, s.label, RIBBON_X[j], y + 18, {
-        size: 11.5, weight: '700', align: 'center', alpha: alpha,
+        size: 10.5, weight: '700', align: 'center', alpha: alpha,
         color: act > 0.5 ? C.ivory : C.title
       });
     }
@@ -398,11 +428,46 @@
         var u2 = rnd();
         return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
       }
+      function buildBridge10(r1, r2, amp1, amp2, seed, bias1, bias2) {
+        var r = mulberry32(seed);
+        function rn() {
+          var a = Math.max(1e-9, r());
+          return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * r());
+        }
+        var pts = [0];
+        var e1 = [], s1 = 0;
+        for (var k = 0; k < 5; k++) {
+          var v = rn() * amp1 + (bias1 ? bias1[k] : 0);
+          e1.push(v);
+          s1 += v;
+        }
+        var acc = 0;
+        for (var k1 = 0; k1 < 5; k1++) {
+          acc += (r1 / 5) + (e1[k1] - s1 / 5);
+          pts.push(acc);
+        }
+        pts[5] = r1;
+        var e2 = [], s2 = 0;
+        for (var m = 0; m < 5; m++) {
+          var v2 = rn() * amp2 + (bias2 ? bias2[m] : 0);
+          e2.push(v2);
+          s2 += v2;
+        }
+        acc = r1;
+        for (var m1 = 0; m1 < 5; m1++) {
+          acc += (r2 / 5) + (e2[m1] - s2 / 5);
+          pts.push(acc);
+        }
+        pts[10] = r1 + r2;
+        return pts;
+      }
       var out = [];
       for (var i = 0; i < 300; i++) {
         var t1 = rnd() < 0.08 ? 1.7 : 1;
         var t2 = rnd() < 0.08 ? 1.7 : 1;
-        out.push([randn() * t1, randn() * t2]);
+        var dr1 = randn() * t1 * baseSig50;
+        var dr2 = randn() * t2 * baseSig50;
+        out.push(buildBridge10(dr1, dr2, baseSig50 * 0.42 * t1, baseSig50 * 0.42 * t2, 20241011 + i * 37));
       }
       return out;
     })();
@@ -416,6 +481,47 @@
       470: '冲高横盘',
       332: '强势连涨'
     };
+    var REGIME_BRIDGE_CFG = {
+      112: { amp: 0.018, b1: [0.01, -0.008, 0.012, -0.006, 0.01], b2: [0.008, -0.007, 0.01, -0.005, 0.01] },
+      286: { amp: 0.024, b1: [0.014, -0.018, 0.016, -0.015, 0.008], b2: [-0.012, 0.016, -0.014, 0.012, -0.008] },
+      380: { amp: 0.026, b1: [-0.025, -0.018, 0.022, 0.015, 0.012], b2: [0.018, -0.014, 0.020, -0.010, 0.015] },
+      470: { amp: 0.024, b1: [0.022, 0.018, -0.010, 0.014, -0.012], b2: [-0.018, 0.010, -0.014, 0.008, -0.012] },
+      332: { amp: 0.028, b1: [-0.030, -0.022, 0.028, 0.022, 0.018], b2: [0.020, -0.012, 0.018, 0.012, 0.014] }
+    };
+    function buildRepBridge(r1, r2, idx) {
+      var cfg = REGIME_BRIDGE_CFG[idx] || { amp: 0.022 };
+      var r = mulberry32((idx || 100) * 997 + 17);
+      function rn() {
+        var a = Math.max(1e-9, r());
+        return Math.sqrt(-2 * Math.log(a)) * Math.cos(2 * Math.PI * r());
+      }
+      var pts = [0];
+      var e1 = [], s1 = 0;
+      for (var k = 0; k < 5; k++) {
+        var v = rn() * cfg.amp + (cfg.b1 ? cfg.b1[k] : 0);
+        e1.push(v);
+        s1 += v;
+      }
+      var acc = 0;
+      for (var k1 = 0; k1 < 5; k1++) {
+        acc += (r1 / 5) + (e1[k1] - s1 / 5);
+        pts.push(acc);
+      }
+      pts[5] = r1;
+      var e2 = [], s2 = 0;
+      for (var m = 0; m < 5; m++) {
+        var v2 = rn() * cfg.amp + (cfg.b2 ? cfg.b2[m] : 0);
+        e2.push(v2);
+        s2 += v2;
+      }
+      acc = r1;
+      for (var m1 = 0; m1 < 5; m1++) {
+        acc += (r2 / 5) + (e2[m1] - s2 / 5);
+        pts.push(acc);
+      }
+      pts[10] = r1 + r2;
+      return pts;
+    }
     var reps = [];
     var hasHeroRep = false;
     for (var ri = 0, ci = 0; ri < scen.length; ri++) {
@@ -426,6 +532,7 @@
       var repName = isHero ? '暴跌反抽' : (STAGE4_NAME_MAP[s.idx_in_pool] || shortName(s.label));
       reps.push({
         r1: s.r1_50_scaled, r2: s.p2_r_50, hero: isHero, name: repName,
+        pts: isHero ? null : buildRepBridge(s.r1_50_scaled, s.p2_r_50, s.idx_in_pool),
         color: isHero ? C.gold : REP_COLORS[(ci++) % REP_COLORS.length]
       });
     }
@@ -444,12 +551,12 @@
     function trayX(j) { return 148 + j * 58; }
     var HERO_PI = 4;
     var FLIGHTS = [
-      { pi: HERO_PI, tj: 4, t0: 0.060, t1: 0.110, hero: true },
-      { pi: 1, tj: 0, t0: 0.085, t1: 0.130 },
-      { pi: 7, tj: 8, t0: 0.100, t1: 0.145 },
-      { pi: 3, tj: 1, t0: 0.115, t1: 0.160 },
-      { pi: 0, tj: 2, t0: 0.130, t1: 0.175 },
-      { pi: HERO_PI, tj: 6, t0: 0.175, t1: 0.220, hero: true }
+      { pi: HERO_PI, tj: 4, t0: 0.205, t1: 0.245, hero: true },
+      { pi: 1, tj: 0, t0: 0.225, t1: 0.260 },
+      { pi: 7, tj: 8, t0: 0.238, t1: 0.273 },
+      { pi: 3, tj: 1, t0: 0.250, t1: 0.285 },
+      { pi: 0, tj: 2, t0: 0.262, t1: 0.297 },
+      { pi: HERO_PI, tj: 6, t0: 0.297, t1: 0.333, hero: true }
     ];
     var flightBySlot = {};
     for (var fi = 0; fi < FLIGHTS.length; fi++) flightBySlot[FLIGHTS[fi].tj] = FLIGHTS[fi];
@@ -474,8 +581,8 @@
     // Station ③ shuffle deck
     var DECK_Y = 122;
     function deckX(j) { return 420 + j * 34; }
-    var SWAPS = [{ a: 1, b: 3, t0: 0.600 }, { a: 0, b: 5, t0: 0.620 }, { a: 3, b: 6, t0: 0.640 }];
-    var SWAP_DUR = 0.018;
+    var SWAPS = [{ a: 1, b: 3, t0: 0.638 }, { a: 0, b: 5, t0: 0.656 }, { a: 3, b: 6, t0: 0.674 }];
+    var SWAP_DUR = 0.016;
     var CHOSEN_SLOT = 3;
     var chosenCard = (function () {
       var order = [0, 1, 2, 3, 4, 5, 6];
@@ -563,10 +670,9 @@
     var lblEl = null;
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 0.245, text: '滤波历史模拟（$\\text{FHS}$）的第一步是执行有放回的同日成对重抽样。具体来说，系统从 $500$ 日标准化历史残差池中随机抽取 $S=300$ 组三维联合向量（包含 $510880$ 残差 $z$、$510050$ 残差 $z$ 与隐含波动率变动 $\\Delta\\ln\\text{IV}$）；抽中危机样本 #28 后将其克隆进情景集再放回残差池，这样既能完整保留跨资产的同日联动结构，又能保留极端尾部样本重复出现的概率。' },
-      { p0: 0.245, p1: 0.555, text: '第二步按照公式 $r = z \\cdot \\hat{\\sigma}_t$ 执行波动率重标定，将历史无量纲冲击映射到当前市场状态。以样本 #28 为例，它的历史原始跌幅为 $-4.99\\%$（事前标尺为 $2.09\\%$，标准残差为 $z_{880}=-2.39\\sigma$），乘以当日预测标尺 $10.45\\%$ 后自动放大 $5$ 倍至 $-24.99\\%$；与此同时，同日配对的对冲标的 $510050$ 同步映射为 $-29.04\\%$，对应价格从 $2.794$ 跌至 $2.090$。' },
-      { p0: 0.555, p1: 0.800, text: '第三步为了支撑两阶段动态对冲优化，需要在第一期（$D_0\\to D_5$）之后继续拼接第二期（$D_5\\to D_{10}$）情景。我们通过随机置换 $\\pi(s)$ 将 $300$ 组样本独立打乱并重新配对，从而打破历史上前后两期的固定时间绑定、覆盖更丰富的行情转折组合；例如这里将暴跌样本 #28 与急跌后深 V 反弹样本 #333 相衔接，使 $510050$ 的价格路径从 $D_5=2.090$ 连续过渡到 $D_{10}=2.463$。' },
-      { p0: 0.800, p1: 1.010, text: '第四步汇总生成完整的未来情景分布。系统生成了 $300$ 条跨越 $10$ 个交易日的两期联合路径，从当前基准价 $D_0=2.794$ 呈扇形发散；为了便于直观观察，动画中从中抽取了 $6$ 条不同走势的 $510050$ 样本路径作为示例展示（包括强势连涨、慢牛上行、冲高横盘、窄幅横盘、先抑后扬与暴跌反抽），随后全部 $300$ 条路径直接输入下游的 Black–Scholes 重定价与 $\\text{CVaR}$ 鲁棒优化求解器。' }
+      { p0: 0.000, p1: 0.160, text: '衔接预测与优化的关键，是大小乘以形状的双因子式 $r = \\hat{\\sigma} \\cdot z$：前面 Chronos 只输出第一个因子，负责波动率大小 $\\hat{\\sigma}$；本幕滤波历史模拟抽取第二个因子，负责方向、厚尾与跨资产联动形状 $z$。' },
+      { p0: 0.160, p1: 0.620, text: '具体来说，情景模块从 $500$ 日标准化残差池同日抽取两品种收益率残差与隐含波动率冲击作为第二个因子，并与预测波动率相乘，生成 $S=300$ 条联合情景，完整保留尾部相关性、基差联动与波动冲击特征。' },
+      { p0: 0.620, p1: 1.010, text: '为了支撑两期决策，系统通过随机置换 $\\pi(s)$ 打乱样本并衔接第二期冲击，生成 $300$ 条十日联合路径，动画仅抽取 $6$ 条路径示意。在此基础上，我们分别用持有成本模型与 Black–Scholes 公式对期货和认沽期权定价，生成收益矩阵。' }
     ];
 
     global.createStudioStage(el, {
@@ -600,7 +706,7 @@
 
         sliderEl.addEventListener('input', function () {
           st.paused = true;
-          st.t = st.duration * 0.545; // end of station ② (stretched ruler fully visible)
+          st.t = st.duration * 0.590; // end of station ② (stretched ruler fully visible)
           sigmaPct = parseFloat(sliderEl.value);
           valEl.textContent = sigmaPct.toFixed(2) + '%';
           if (bus && typeof bus.emit === 'function') bus.emit('sigma_hat', sigmaPct / 100);
@@ -628,7 +734,7 @@
         var P10 = P5 * Math.exp(p2r50 * sr);          // 2.463
 
         // ---- Station ② live quantities ----
-        var stretchT = sstep(0.40, 0.49, p);
+        var stretchT = sstep(0.475, 0.550, p);
         var calPct = lerp(sigExPct, sigmaPct, stretchT);
         var kMul = calPct / sigExPct;
         var K = Math.min(9.5, 278 / Math.max(Math.abs(zH) * sigmaPct, Math.abs(z50) * sig50Pct, 1));
@@ -638,7 +744,7 @@
 
         // Keep bottom slider strictly synchronized with the live canvas scale during Station ②
         if (sliderEl && valEl) {
-          var inStation2 = (p >= 0.285 && p < 0.58);
+          var inStation2 = (p >= 0.385 && p < 0.62);
           var dispPct = inStation2 ? calPct : sigmaPct;
           var dispStr = dispPct.toFixed(2);
           if (sliderEl.value !== dispStr) sliderEl.value = dispStr;
@@ -659,14 +765,308 @@
         ctx.scale(sc, sc);
 
         // ======================================================================
+        // STATION ⓪  Two-Factor Equation: σ̂ × z → 4 Paired K-Line Shapes (p ∈ [0.00, 0.16])
+        //            + Seamless Packing Transition (p ∈ [0.145, 0.195])
+        // ======================================================================
+        var packU = sstep(0.145, 0.195, p);
+        var uiFade = 1 - sstep(0.145, 0.168, p);
+        var a0 = sstep(0.0, 0.015, p) * (p < 0.198 ? 1 : 0);
+        if (a0 > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = a0;
+
+          // Oscillate σ̂ across Station ⓪: 2.0% -> 9.8% -> 2.2% -> 8.8%
+          var u0 = clamp(p / 0.155, 0, 1);
+          var sigmaLive;
+          if (u0 < 0.30) {
+            sigmaLive = lerp(2.0, 9.8, sstep(0.0, 0.30, u0));
+          } else if (u0 < 0.62) {
+            sigmaLive = lerp(9.8, 2.2, sstep(0.30, 0.62, u0));
+          } else {
+            sigmaLive = lerp(2.2, 8.8, sstep(0.62, 1.00, u0));
+          }
+          var scaleFactor = sigmaLive / 10.0;
+
+          if (uiFade > 0.01) {
+            ctx.save();
+            ctx.globalAlpha *= uiFade;
+
+            // 1. Top Core Formula Banner (y ≈ 56)
+            rrectPath(ctx, 118, 44, 524, 24, 12);
+            ctx.fillStyle = 'rgba(15,23,42,0.90)';
+            ctx.fill();
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = 'rgba(247,183,49,0.55)';
+            ctx.stroke();
+            drawTag(ctx, '大小（来自 Chronos：σ̂） × 形状（来自 FHS：z） = 双标的未来 5 日联合情景', 380, 56, {
+              size: 11.2, weight: '800', align: 'center', color: C.ivory
+            });
+
+            // 2. Left Global σ̂ Multiplier Gauge (x: 22..148, y: 84..394)
+            ctx.save();
+            ctx.shadowColor = 'rgba(247,183,49,0.22)';
+            ctx.shadowBlur = 14;
+            rrectPath(ctx, 22, 84, 124, 310, 12);
+            ctx.fillStyle = 'rgba(247,183,49,0.08)';
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = 'rgba(247,183,49,0.75)';
+            ctx.stroke();
+
+            drawTag(ctx, 'σ̂ (来自 Chronos)', 84, 102, {
+              size: 11, weight: '800', align: 'center', color: C.gold
+            });
+            drawTag(ctx, '全局振幅标尺', 84, 119, {
+              size: 9.5, weight: '600', align: 'center', color: C.title
+            });
+
+            var mX = 84, mTop = 138, mBot = 326, mH = mBot - mTop;
+            rrectPath(ctx, mX - 13, mTop, 26, mH, 6);
+            ctx.fillStyle = 'rgba(15,23,42,0.82)';
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+            ctx.stroke();
+
+            // Gauge ticks (2%, 5%, 10%)
+            var gTicks = [2, 5, 10];
+            for (var gt = 0; gt < gTicks.length; gt++) {
+              var gyT = mBot - (gTicks[gt] / 10.5) * mH;
+              ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+              ctx.beginPath();
+              ctx.moveTo(mX + 14, gyT);
+              ctx.lineTo(mX + 20, gyT);
+              ctx.stroke();
+              drawTag(ctx, gTicks[gt] + '%', mX + 23, gyT, {
+                size: 8.5, mono: true, align: 'left', color: C.muted
+              });
+            }
+
+            var fillH = clamp(sigmaLive / 10.5, 0.04, 1) * (mH - 4);
+            ctx.save();
+            ctx.shadowColor = 'rgba(247,183,49,0.75)';
+            ctx.shadowBlur = 12;
+            rrectPath(ctx, mX - 10, mBot - 2 - fillH, 20, fillH, 4);
+            ctx.fillStyle = 'rgba(247,183,49,0.88)';
+            ctx.fill();
+            ctx.restore();
+
+            drawTag(ctx, 'σ̂ = ' + sigmaLive.toFixed(1) + '%', 84, 350, {
+              size: 13.5, mono: true, weight: '800', align: 'center', color: C.gold
+            });
+            drawTag(ctx, '×' + scaleFactor.toFixed(2) + ' 倍缩放', 84, 372, {
+              size: 10.5, mono: true, weight: '700', align: 'center', color: '#fde68a'
+            });
+            ctx.restore();
+
+            // Glowing × operator & rightward distribution arrows into all 4 K-line groups
+            ctx.save();
+            ctx.strokeStyle = 'rgba(247,183,49,0.75)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(146, 239);
+            ctx.lineTo(164, 239);
+            ctx.moveTo(164, 158);
+            ctx.lineTo(164, 320);
+            ctx.moveTo(164, 158);
+            ctx.lineTo(175, 158);
+            ctx.moveTo(164, 320);
+            ctx.lineTo(175, 320);
+            ctx.stroke();
+            ctx.fillStyle = C.gold;
+            ctx.beginPath();
+            ctx.moveTo(178, 158); ctx.lineTo(172, 154); ctx.lineTo(172, 162); ctx.closePath();
+            ctx.moveTo(178, 320); ctx.lineTo(172, 316); ctx.lineTo(172, 324); ctx.closePath();
+            ctx.fill();
+            drawTag(ctx, '×', 162, 218, {
+              size: 22, weight: '800', align: 'center', color: C.ivory, glow: 'rgba(247,183,49,0.85)'
+            });
+            ctx.restore();
+            ctx.restore();
+          }
+
+          // 3. Right 2x2 Grid of 4 Paired K-Line Groups (x: 178..740, y: 84..394)
+          var SHAPES_4 = [
+            {
+              title: '组 ① · 同步暴跌',
+              env: [-2.1, -2.3, 1.4],
+              k880: [
+                { o: 0.00, h: 0.06, l: -0.26, c: -0.22 },
+                { o: -0.22, h: -0.16, l: -0.46, c: -0.42 },
+                { o: -0.42, h: -0.35, l: -0.68, c: -0.62 },
+                { o: -0.62, h: -0.52, l: -0.82, c: -0.76 },
+                { o: -0.76, h: -0.68, l: -0.96, c: -0.90 }
+              ],
+              k050: [
+                { o: 0.00, h: 0.05, l: -0.30, c: -0.25 },
+                { o: -0.25, h: -0.18, l: -0.52, c: -0.48 },
+                { o: -0.48, h: -0.40, l: -0.76, c: -0.70 },
+                { o: -0.70, h: -0.60, l: -0.90, c: -0.84 },
+                { o: -0.84, h: -0.76, l: -1.04, c: -0.98 }
+              ]
+            },
+            {
+              title: '组 ② · 同步拉升',
+              env: [2.0, 2.2, -1.1],
+              k880: [
+                { o: 0.00, h: 0.24, l: -0.06, c: 0.20 },
+                { o: 0.20, h: 0.44, l: 0.14, c: 0.38 },
+                { o: 0.38, h: 0.64, l: 0.30, c: 0.58 },
+                { o: 0.58, h: 0.80, l: 0.50, c: 0.74 },
+                { o: 0.74, h: 0.94, l: 0.68, c: 0.88 }
+              ],
+              k050: [
+                { o: 0.00, h: 0.28, l: -0.05, c: 0.24 },
+                { o: 0.24, h: 0.50, l: 0.18, c: 0.45 },
+                { o: 0.45, h: 0.72, l: 0.38, c: 0.66 },
+                { o: 0.66, h: 0.88, l: 0.58, c: 0.82 },
+                { o: 0.82, h: 1.02, l: 0.74, c: 0.96 }
+              ]
+            },
+            {
+              title: '组 ③ · 风格分化',
+              env: [0.8, -2.0, 0.9],
+              k880: [
+                { o: 0.00, h: 0.16, l: -0.06, c: 0.12 },
+                { o: 0.12, h: 0.24, l: 0.04, c: 0.18 },
+                { o: 0.18, h: 0.28, l: 0.08, c: 0.22 },
+                { o: 0.22, h: 0.34, l: 0.12, c: 0.28 },
+                { o: 0.28, h: 0.38, l: 0.16, c: 0.32 }
+              ],
+              k050: [
+                { o: 0.00, h: 0.05, l: -0.26, c: -0.22 },
+                { o: -0.22, h: -0.14, l: -0.48, c: -0.42 },
+                { o: -0.42, h: -0.34, l: -0.68, c: -0.62 },
+                { o: -0.62, h: -0.54, l: -0.84, c: -0.78 },
+                { o: -0.78, h: -0.70, l: -0.96, c: -0.90 }
+              ]
+            },
+            {
+              title: '组 ④ · 先跌后拉（深V）',
+              env: [1.2, 1.4, -0.8],
+              k880: [
+                { o: 0.00, h: 0.06, l: -0.42, c: -0.36 },
+                { o: -0.36, h: -0.28, l: -0.78, c: -0.72 },
+                { o: -0.72, h: -0.24, l: -0.82, c: -0.32 },
+                { o: -0.32, h: 0.18, l: -0.40, c: 0.12 },
+                { o: 0.12, h: 0.56, l: 0.04, c: 0.48 }
+              ],
+              k050: [
+                { o: 0.00, h: 0.05, l: -0.48, c: -0.42 },
+                { o: -0.42, h: -0.34, l: -0.88, c: -0.80 },
+                { o: -0.80, h: -0.28, l: -0.92, c: -0.36 },
+                { o: -0.36, h: 0.22, l: -0.44, c: 0.16 },
+                { o: 0.16, h: 0.64, l: 0.06, c: 0.56 }
+              ]
+            }
+          ];
+
+          function scaleShape(bars, sf) {
+            var out = [];
+            for (var i = 0; i < bars.length; i++) {
+              var b = bars[i];
+              out.push({ o: b.o * sf, h: b.h * sf, l: b.l * sf, c: b.c * sf });
+            }
+            return out;
+          }
+
+          var cardW = 274, cardH = 149, gapX = 14, gapY = 12;
+          var PACK_SLOTS = [1, 3, 5, 7];
+          for (var gi0 = 0; gi0 < 4; gi0++) {
+            var col = gi0 % 2;
+            var row = Math.floor(gi0 / 2);
+            var srcX = 178 + col * (cardW + gapX);
+            var srcY = 84 + row * (cardH + gapY);
+            var grp = SHAPES_4[gi0];
+
+            var dstSlot = PACK_SLOTS[gi0];
+            var dstX = poolX(dstSlot) - CARD_W * 0.5;
+            var dstY = POOL_Y - CARD_H * 0.5;
+            var rx = lerp(srcX, dstX, packU);
+            var ry = lerp(srcY, dstY, packU);
+            var rw = lerp(cardW, CARD_W, packU);
+            var rh = lerp(cardH, CARD_H, packU);
+
+            var cardA = 1 - sstep(0.25, 0.72, packU);
+            if (cardA > 0.01) {
+              ctx.save();
+              ctx.globalAlpha *= cardA;
+              ctx.translate(rx, ry);
+              ctx.scale(rw / cardW, rh / cardH);
+
+              rrectPath(ctx, 0, 0, cardW, cardH, 10);
+              ctx.fillStyle = 'rgba(15,23,42,0.82)';
+              ctx.fill();
+              ctx.lineWidth = 1.2;
+              ctx.strokeStyle = 'rgba(56,189,248,0.42)';
+              ctx.stroke();
+
+              drawTag(ctx, grp.title, 12, 15, {
+                size: 11, weight: '800', align: 'left', color: C.ivory
+              });
+              drawTag(ctx, '形状 z', cardW - 12, 15, {
+                size: 9.5, weight: '700', align: 'right', color: C.sky
+              });
+
+              var kx = 76, kw = 186;
+              var strips = [
+                { lbl: '510880', sub: '红利', col: C.gold, y: 28, bars: grp.k880 },
+                { lbl: '510050', sub: '上证50', col: C.sky, y: 87, bars: grp.k050 }
+              ];
+              for (var si0 = 0; si0 < 2; si0++) {
+                var sp = strips[si0];
+                var sH = 52;
+                var zeroY = sp.y + sH * 0.5;
+
+                drawTag(ctx, sp.lbl, 12, zeroY - 7, {
+                  size: 9.5, mono: true, weight: '700', align: 'left', color: sp.col
+                });
+                drawTag(ctx, sp.sub, 12, zeroY + 7, {
+                  size: 9, weight: '600', align: 'left', color: C.title
+                });
+
+                ctx.save();
+                ctx.setLineDash([3, 3]);
+                ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(kx, zeroY);
+                ctx.lineTo(kx + kw, zeroY);
+                ctx.stroke();
+                ctx.restore();
+
+                candles(ctx, scaleShape(sp.bars, scaleFactor), kx, sp.y + 2, kw, sH - 4, {
+                  minPrice: -1.12, maxPrice: 1.12, gridLines: 0, compactWhenSparse: false
+                });
+              }
+              ctx.restore();
+            }
+
+            // Cross-fade into sealed paired envelope as the card lands in the pool
+            var envA = sstep(0.35, 0.85, packU) * (1 - sstep(0.92, 1.0, packU));
+            if (envA > 0.01) {
+              drawEnvelope(ctx, rx + rw * 0.5, ry + rh * 0.5, rw, rh, grp.env, {
+                hero: false, glow: 0.45 * (1 - packU), alpha: envA
+              });
+            }
+          }
+
+          ctx.restore();
+        }
+
+        // ======================================================================
         // STATION ①  500 → 300 with-replacement paired bootstrap
         // ======================================================================
-        var a1 = 1 - sstep(0.245, 0.285, p);
+        var a1 = sstep(0.165, 0.192, p) * (1 - sstep(0.355, 0.385, p));
         if (a1 > 0.01) {
           ctx.save();
-          ctx.globalAlpha = a1 * sstep(0.0, 0.025, p + 0.004);
+          ctx.globalAlpha = a1;
 
           drawTag(ctx, '500 历史池', poolX(0) - CARD_W * 0.5, 80, { size: 12.5, weight: '700', color: C.title });
+          drawTag(ctx, '[510880 z  🔗  510050 z  🔗  ΔlnIV] 同日成对封装 (Paired)', poolX(7) + CARD_W * 0.5, 80, {
+            size: 10, weight: '700', align: 'right', color: C.sky
+          });
           drawBracket(ctx, poolX(0) - CARD_W * 0.5, poolX(7) + CARD_W * 0.5, 96, 6, false, 'rgba(148,163,184,0.45)');
           // colour legend for the 3 micro-bars (left → right inside every envelope)
           var legend = ['510880 z', '510050 z', 'ΔlnIV'];
@@ -679,8 +1079,8 @@
 
           // Pool cards — the original #28 never leaves the pool
           var grabGlow = Math.max(
-            Math.sin(Math.PI * clamp((p - 0.040) / 0.06, 0, 1)),
-            Math.sin(Math.PI * clamp((p - 0.160) / 0.06, 0, 1))
+            Math.sin(Math.PI * clamp((p - 0.190) / 0.05, 0, 1)),
+            Math.sin(Math.PI * clamp((p - 0.285) / 0.05, 0, 1))
           );
           for (var pi = 0; pi < POOL.length; pi++) {
             var it = POOL[pi];
@@ -696,6 +1096,11 @@
               size: it.hero ? 11 : 9.5, mono: true, align: 'center', weight: it.hero ? '700' : '500',
               color: it.hero ? C.gold : C.muted
             });
+            if (it.hero) {
+              drawTag(ctx, '因子 2（方向·厚尾·联动 z）', px, POOL_Y + 54, {
+                size: 10, weight: '700', align: 'center', color: C.sky
+              });
+            }
           }
 
           // 放回 pulse on the original each time a clone leaves
@@ -734,7 +1139,7 @@
             ctx.strokeRect(tx - CARD_W * 0.5, TRAY_Y - CARD_H * 0.5, CARD_W, CARD_H);
             ctx.restore();
             if (!f || p < f.t1) continue;
-            if (tj === 4 && p >= 0.25) continue; // the first #28 copy lifts off toward station ②
+            if (tj === 4 && p >= 0.355) continue; // the first #28 copy lifts off toward station ②
             var srcId = POOL[f.pi].id;
             drawEnvelope(ctx, tx, TRAY_Y, CARD_W, CARD_H, f.hero ? heroVals : peerVals(srcId), {
               hero: !!f.hero, glow: f.hero ? 0.6 : 0
@@ -775,8 +1180,8 @@
 
           // Crane (two separate grabs of the same #28)
           var craneDown = 0;
-          if (p >= 0.020 && p < 0.115) craneDown = sstep(0.020, 0.048, p) - sstep(0.070, 0.110, p);
-          else if (p >= 0.150 && p < 0.235) craneDown = sstep(0.150, 0.172, p) - sstep(0.190, 0.230, p);
+          if (p >= 0.175 && p < 0.248) craneDown = sstep(0.175, 0.198, p) - sstep(0.215, 0.245, p);
+          else if (p >= 0.278 && p < 0.345) craneDown = sstep(0.278, 0.295, p) - sstep(0.312, 0.342, p);
           if (craneDown > 0.01) {
             var kx = poolX(HERO_PI);
             var yTip = lerp(58, POOL_Y - CARD_H * 0.5 - 3, craneDown);
@@ -797,7 +1202,7 @@
           }
 
           // Counter under the tray
-          var nDrawn = Math.round(300 * sstep(0.06, 0.24, p));
+          var nDrawn = Math.round(300 * sstep(0.205, 0.350, p));
           drawBracket(ctx, trayX(0) - CARD_W * 0.5, trayX(8) + CARD_W * 0.5, TRAY_Y + 50, 6, true, 'rgba(247,183,49,0.55)');
           drawTag(ctx, '已抽 ' + nDrawn + ' / 300', (trayX(0) + trayX(8)) * 0.5, TRAY_Y + 66, {
             size: 12, mono: true, weight: '700', align: 'center', color: C.gold
@@ -806,7 +1211,7 @@
         }
 
         // Hand-off ① → ②: the first #28 copy lifts out of the tray and opens into its 5-day K-line
-        var lift = sstep(0.25, 0.31, p);
+        var lift = sstep(0.355, 0.405, p);
         if (lift > 0 && lift < 1) {
           tween(ctx, lift, { x: trayX(4) - CARD_W * 0.5, y: TRAY_Y - CARD_H * 0.5, w: CARD_W, h: CARD_H }, R2, function (c2d, r) {
             var open = sstep(0.35, 0.85, lift);
@@ -822,12 +1227,25 @@
         // ======================================================================
         // STATION ②  multiply by today's ruler: r = z · σ̂_t
         // ======================================================================
-        var a2 = sstep(0.285, 0.31, p) * (1 - sstep(0.57, 0.595, p));
+        var a2 = sstep(0.385, 0.405, p) * (1 - sstep(0.610, 0.630, p));
         if (a2 > 0.01) {
-          var imp = (p >= 0.49 && p < 0.515) ? (1 - (p - 0.49) / 0.025) : 0;
+          var imp = (p >= 0.550 && p < 0.572) ? (1 - (p - 0.550) / 0.022) : 0;
           var shake = (imp > 0 && global.applyImpactShake) ? global.applyImpactShake(ctx, imp * 0.8, t, { maxAmp: 4 }) : null;
           ctx.save();
           ctx.globalAlpha = a2;
+
+          // Compact top formula pill
+          ctx.save();
+          rrectPath(ctx, 145, 48, 470, 22, 11);
+          ctx.fillStyle = 'rgba(15,23,42,0.88)';
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(247,183,49,0.45)';
+          ctx.stroke();
+          drawTag(ctx, '因子 1 (Chronos 大小 σ̂) × 因子 2 (FHS 形状 z) = 情景收益 r', 380, 59, {
+            size: 10.5, weight: '700', align: 'center', color: C.ivory
+          });
+          ctx.restore();
 
           // Full vertical % gridlines (0% .. -30%) so lower canvas area is structured & balanced before inflation
           var gridPcts = [0, -5, -10, -15, -20, -25, -30];
@@ -846,8 +1264,8 @@
             });
           }
 
-          // Pre-inflation target expansion blueprint (balances lower canvas at Beat 2 p=0.35, fades as live stretch fills it)
-          var preGhostA = sstep(0.30, 0.33, p) * (1 - sstep(0.40, 0.46, p));
+          // Pre-inflation target expansion blueprint (balances lower canvas at Beat 2, fades as live stretch fills it)
+          var preGhostA = sstep(0.395, 0.420, p) * (1 - sstep(0.475, 0.525, p));
           if (preGhostA > 0.01) {
             var targetDrop880 = Math.abs(zH * sigmaPct) * K;
             var targetDrop50 = Math.abs(z50 * sig50Pct) * K;
@@ -919,14 +1337,14 @@
             var hc = heroLog[hk];
             kSet.push({ o: hc.o * kMul, h: hc.h * kMul, l: hc.l * kMul, c: hc.c * kMul });
           }
-          if (p >= 0.31 && p < 0.555) {
+          if (p >= 0.405 && p < 0.600) {
             candles(ctx, kSet, R2.x, R2.y, R2.w, R2.h, { minPrice: -30, maxPrice: 5, gridLines: 0, compactWhenSparse: false });
           }
           drawTag(ctx, '#' + heroIdx, R2.x, 76, { size: 13, mono: true, weight: '700', color: C.gold });
           drawTag(ctx, '510880', BAR_X, BASE2 - 12, { size: 10.5, mono: true, weight: '700', align: 'center', color: C.gold });
 
           // The drop itself: one dashed column whose height is always the real return
-          var o2 = sstep(0.295, 0.315, p);
+          var o2 = sstep(0.392, 0.410, p);
           var dropPx = Math.abs(rNow) * K;
           ctx.save();
           ctx.globalAlpha *= o2;
@@ -954,8 +1372,8 @@
           var frac = zAbs - nFull;
           var nBlocks = nFull + (frac > 0.01 ? 1 : 0);
           for (var bj = 0; bj < nBlocks; bj++) {
-            var t0b = 0.315 + bj * 0.022;
-            var bt = sstep(t0b, t0b + 0.018, p);
+            var t0b = 0.410 + bj * 0.018;
+            var bt = sstep(t0b, t0b + 0.015, p);
             if (bt <= 0) continue;
             var partial = (bj === nFull);
             var bh = (partial ? frac : 1) * u;
@@ -981,19 +1399,19 @@
             }
           }
 
-          // z badge: anchored strictly to 510880 (bright & legible right after blocks stack at p=0.34)
-          var zt = sstep(0.325, 0.348, p);
+          // z badge: anchored strictly to 510880 (bright & legible right after blocks stack)
+          var zt = sstep(0.420, 0.440, p);
           drawTag(ctx, 'z₈₈₀ = ' + (zH < 0 ? '−' : '') + zAbs.toFixed(2) + 'σ', BAR_X + BAR_W * 0.5 + 12, BASE2 + zAbs * u * 0.5 - (frac * u < 14 ? 8 : 0), {
             size: 13.5, mono: true, weight: '800', color: C.gold, alpha: zt, glow: 'rgba(247,183,49,0.6)'
           });
 
           // The ruler: caliper spanning exactly one σ block
-          var calA = sstep(0.30, 0.32, p);
+          var calA = sstep(0.398, 0.415, p);
           if (global.drawPhysicalRuler && calA > 0.01) {
             global.drawPhysicalRuler(ctx, CAL_X, BASE2, BASE2 + u, 4, {
               side: 'left',
               color: stretchT > 0.001 ? C.gold : '#7dd3fc',
-              locked: p >= 0.49,
+              locked: p >= 0.550,
               alpha: calA,
               label: '1σ = ' + calPct.toFixed(2) + '%',
               labelSize: 12
@@ -1004,18 +1422,18 @@
             color: stretchT > 0.001 ? C.gold : '#7dd3fc'
           });
           if (stretchT > 0.05) {
-            drawTag(ctx, '×' + kMul.toFixed(1), CAL_X - (p >= 0.49 ? 32 : 16), BASE2 + u * 0.5 + 17, {
+            drawTag(ctx, '×' + kMul.toFixed(1), CAL_X - (p >= 0.550 ? 32 : 16), BASE2 + u * 0.5 + 17, {
               size: 12, mono: true, weight: '800', align: 'right', color: C.gold, alpha: sstep(0.05, 0.3, stretchT)
             });
           }
 
           // Lock flash at the bottom of the inflated drop
-          if (global.drawImpactFlash && p >= 0.49 && p <= 0.55) {
-            global.drawImpactFlash(ctx, BAR_X, BASE2 + dropPx, 42, (p - 0.49) / 0.06, { color: C.gold });
+          if (global.drawImpactFlash && p >= 0.550 && p <= 0.600) {
+            global.drawImpactFlash(ctx, BAR_X, BASE2 + dropPx, 42, (p - 0.550) / 0.05, { color: C.gold });
           }
 
           // Paired 510050 bar (same day, same ruler logic)
-          var tw = sstep(0.50, 0.53, p);
+          var tw = sstep(0.558, 0.585, p);
           if (tw > 0.001) {
             var twinPct = z50 * sig50Pct;
             var twinPx = Math.abs(twinPct) * K * tw;
@@ -1054,8 +1472,8 @@
         // ======================================================================
         // STATION ③ / ④  shared 510050 price chart (④ = zoom-out of ③)
         // ======================================================================
-        var a3 = sstep(0.585, 0.61, p);
-        var hand = sstep(0.57, 0.61, p);
+        var a3 = sstep(0.622, 0.645, p);
+        var hand = sstep(0.610, 0.645, p);
 
         // current price range: ③ tight around #28's path, ④ wide enough for the fan
         var c1 = [];
@@ -1077,7 +1495,7 @@
         hi3 += pad3;
         var lo4 = Math.min(lo3, s0 * Math.exp(-0.70 * sr));
         var hi4 = Math.max(hi3, s0 * Math.exp(0.38 * sr));
-        var z4 = sstep(0.80, 0.86, p);
+        var z4 = sstep(0.820, 0.875, p);
         var loP = lerp(lo3, lo4, z4);
         var hiP = lerp(hi3, hi4, z4);
         function yOf(v) {
@@ -1128,23 +1546,23 @@
           }
           drawTag(ctx, '510050', XD0 + 6, TOP3 + 8, { size: 10.5, mono: true, weight: '700', color: C.title });
 
-          var dimCandles = 1 - 0.8 * sstep(0.81, 0.86, p);
+          var dimCandles = 1 - 0.8 * sstep(0.828, 0.875, p);
 
           // Period 1 — #28 (15 crisp intraday bars across D0..D5, bodyW/stepX = 0.74 TV standard)
           var c1Tight = subdivideIntraday(c1);
           candles(ctx, c1Tight, XD0, TOP3, 5 * DAY_W, H3, {
             minPrice: loP, maxPrice: hiP, gridLines: 0, compactWhenSparse: false,
-            alpha: sstep(0.585, 0.60, p) * dimCandles
+            alpha: sstep(0.622, 0.638, p) * dimCandles
           });
           drawTag(ctx, '第1期 · #' + heroIdx, (XD0 + XD5) * 0.5, TOP3 + 8, {
-            size: 11.5, weight: '700', align: 'center', color: C.gold, alpha: sstep(0.60, 0.62, p) * (1 - z4)
+            size: 11.5, weight: '700', align: 'center', color: C.gold, alpha: sstep(0.638, 0.655, p) * (1 - z4)
           });
 
           // π(s) shuffle deck (period-2 draws are a 300→300 permutation of the tray)
-          var deckIn = sstep(0.59, 0.605, p);
-          var sel = sstep(0.66, 0.68, p);
-          var othersOut = 1 - sstep(0.67, 0.70, p);
-          if (deckIn > 0.01 && p < 0.73) {
+          var deckIn = sstep(0.628, 0.642, p);
+          var sel = sstep(0.692, 0.710, p);
+          var othersOut = 1 - sstep(0.700, 0.728, p);
+          if (deckIn > 0.01 && p < 0.755) {
             var ds = deckState(p);
             if (ds.active) {
               ctx.save();
@@ -1167,14 +1585,14 @@
             for (var dc = 0; dc < 7; dc++) {
               var dp = ds.pos[dc];
               var isChosen = dc === chosenCard;
-              if (isChosen && p >= 0.68) continue;
+              if (isChosen && p >= 0.710) continue;
               var dAlpha = deckIn * (isChosen ? 1 : othersOut);
               if (dAlpha <= 0.01) continue;
               drawEnvelope(ctx, dp.x, dp.y - (isChosen ? 14 * sel : 0), 28, 38, isChosen ? p2Vals : peerVals(600 + dc), {
                 hero: isChosen && sel > 0.05, glow: isChosen ? sel : 0, alpha: dAlpha
               });
             }
-            if (sel > 0.01 && p < 0.68) {
+            if (sel > 0.01 && p < 0.710) {
               var cp = ds.pos[chosenCard];
               drawTag(ctx, '#' + p2Idx, cp.x, cp.y - 14 * sel - 30, {
                 size: 12, mono: true, weight: '800', align: 'center', color: C.gold, alpha: sel
@@ -1184,14 +1602,14 @@
 
           // Period 2 — #333 flies in, hovers, then magnetically welds onto D5 (15 crisp intraday bars, bodyW/stepX = 0.74)
           var P2R = { x: XD5, y: TOP3, w: 5 * DAY_W, h: H3 };
-          var wt = clamp((p - 0.73) / 0.03, 0, 1);
+          var wt = clamp((p - 0.755) / 0.028, 0, 1);
           var off = 0.40 * (1 - easeOutBack(wt)) * (hiP - loP) / 1.45;
           var c2s = [];
           for (var cs = 0; cs < 5; cs++) {
             c2s.push({ o: c2[cs].o + off, h: c2[cs].h + off, l: c2[cs].l + off, c: c2[cs].c + off });
           }
           var c2sTight = subdivideIntraday(c2s);
-          var flyIn = sstep(0.68, 0.73, p);
+          var flyIn = sstep(0.710, 0.755, p);
           if (flyIn > 0 && flyIn < 1) {
             var cpos = { x: deckX(CHOSEN_SLOT), y: DECK_Y - 14 };
             tween(ctx, flyIn, { x: cpos.x - 14, y: cpos.y - 19, w: 28, h: 38 }, P2R, function (c2d, r) {
@@ -1207,15 +1625,15 @@
               minPrice: loP, maxPrice: hiP, gridLines: 0, compactWhenSparse: false, alpha: dimCandles
             });
           }
-          if (global.drawImpactFlash && p >= 0.755 && p <= 0.815) {
-            global.drawImpactFlash(ctx, XD5, yOf(P5), 30, (p - 0.755) / 0.06, { color: C.gold });
+          if (global.drawImpactFlash && p >= 0.778 && p <= 0.832) {
+            global.drawImpactFlash(ctx, XD5, yOf(P5), 30, (p - 0.778) / 0.054, { color: C.gold });
           }
           drawTag(ctx, '第2期 · #' + p2Idx, (XD5 + XD10) * 0.5, TOP3 + 8, {
-            size: 11.5, weight: '700', align: 'center', color: C.gold, alpha: sstep(0.76, 0.78, p) * (1 - z4)
+            size: 11.5, weight: '700', align: 'center', color: C.gold, alpha: sstep(0.782, 0.800, p) * (1 - z4)
           });
 
           // #28's continuous close path (period 1, then period 2 once welded)
-          var lineA = sstep(0.60, 0.63, p);
+          var lineA = sstep(0.638, 0.665, p);
           if (lineA > 0.01) {
             ctx.save();
             ctx.globalAlpha *= lineA * lerp(0.55, 1, z4);
@@ -1241,21 +1659,21 @@
           ctx.fill();
           drawTag(ctx, s0.toFixed(3), XD0 - 8, y0, { size: 11.5, mono: true, weight: '700', align: 'right', color: C.ivory });
           drawTag(ctx, P5.toFixed(3), XD5 - 6, yOf(P5) + 22, {
-            size: 11.5, mono: true, weight: '700', align: 'right', color: C.put, alpha: sstep(0.60, 0.62, p)
+            size: 11.5, mono: true, weight: '700', align: 'right', color: C.put, alpha: sstep(0.638, 0.655, p)
           });
-          var repT = sstep(0.87, 0.92, p);
+          var repT = sstep(0.885, 0.930, p);
           if (wt >= 1) {
             ctx.fillStyle = C.gold;
             ctx.beginPath();
             ctx.arc(XD10, yOf(P10), 4.5, 0, Math.PI * 2);
             ctx.fill();
             drawTag(ctx, P10.toFixed(3), XD10 + 9, yOf(P10), {
-              size: 12, mono: true, weight: '800', align: 'left', color: C.gold, alpha: sstep(0.76, 0.78, p) * (1 - repT)
+              size: 12, mono: true, weight: '800', align: 'left', color: C.gold, alpha: sstep(0.782, 0.800, p) * (1 - repT)
             });
           }
 
-          // ---- Station ④: 300 hairlines fan out from D0 ----
-          var fanT = sstep(0.83, 0.89, p);
+          // ---- Station ④: 300 hairlines fan out from D0 (10-day Brownian-bridge paths) ----
+          var fanT = sstep(0.848, 0.902, p);
           if (fanT > 0.01) {
             ctx.save();
             ctx.beginPath();
@@ -1263,32 +1681,35 @@
             ctx.clip();
             ctx.strokeStyle = 'rgba(165,180,252,0.10)';
             ctx.lineWidth = 0.8;
+            ctx.lineJoin = 'round';
+            var fanProg = fanT * 10;
+            var fanFull = Math.floor(fanProg);
+            var fanRem = fanProg - fanFull;
             ctx.beginPath();
             for (var fh = 0; fh < FAN.length; fh++) {
-              var ya = yOfC(s0 * Math.exp(FAN[fh][0] * baseSig50 * sr));
-              var yb = yOfC(s0 * Math.exp((FAN[fh][0] + FAN[fh][1]) * baseSig50 * sr));
+              var fpts = FAN[fh];
               ctx.moveTo(XD0, y0);
-              if (fanT <= 0.5) {
-                var fa = fanT / 0.5;
-                ctx.lineTo(lerp(XD0, XD5, fa), lerp(y0, ya, fa));
-              } else {
-                var fb = (fanT - 0.5) / 0.5;
-                ctx.lineTo(XD5, ya);
-                ctx.lineTo(lerp(XD5, XD10, fb), lerp(ya, yb, fb));
+              for (var fd = 1; fd <= fanFull; fd++) {
+                ctx.lineTo(XD0 + fd * DAY_W, yOfC(s0 * Math.exp(fpts[fd] * sr)));
+              }
+              if (fanFull < 10 && fanRem > 0.001) {
+                var yPrev = yOfC(s0 * Math.exp(fpts[fanFull] * sr));
+                var yNext = yOfC(s0 * Math.exp(fpts[fanFull + 1] * sr));
+                ctx.lineTo(XD0 + (fanFull + fanRem) * DAY_W, lerp(yPrev, yNext, fanRem));
               }
             }
             ctx.stroke();
             ctx.restore();
           }
 
-          // 6 real representative regimes
+          // 6 real representative regimes (10-day daily Brownian-bridge paths pinned at D0, D5, D10)
           if (repT > 0.01) {
             var labs = [];
             for (var rp = 0; rp < reps.length; rp++) {
               var R = reps[rp];
               var e5 = s0 * Math.exp(R.r1 * sr);
               var e10 = e5 * Math.exp(R.r2 * sr);
-              if (!R.hero) {
+              if (!R.hero && R.pts) {
                 ctx.save();
                 ctx.globalAlpha *= repT;
                 ctx.strokeStyle = R.color;
@@ -1296,8 +1717,9 @@
                 ctx.lineJoin = 'round';
                 ctx.beginPath();
                 ctx.moveTo(XD0, y0);
-                ctx.lineTo(XD5, yOfC(e5));
-                ctx.lineTo(XD10, yOfC(e10));
+                for (var rd = 1; rd <= 10; rd++) {
+                  ctx.lineTo(XD0 + rd * DAY_W, yOfC(s0 * Math.exp(R.pts[rd] * sr)));
+                }
                 ctx.stroke();
                 ctx.fillStyle = R.color;
                 ctx.beginPath();
@@ -1323,7 +1745,7 @@
             }
           }
           drawTag(ctx, '→ BS 重定价 · CVaR', XD10, TOP3 - 12, {
-            size: 10.5, weight: '700', align: 'center', color: C.gold, alpha: sstep(0.93, 0.97, p)
+            size: 10.5, weight: '700', align: 'center', color: C.gold, alpha: sstep(0.938, 0.975, p)
           });
 
           ctx.restore();

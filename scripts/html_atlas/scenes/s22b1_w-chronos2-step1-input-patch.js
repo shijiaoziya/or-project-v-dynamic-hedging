@@ -207,11 +207,11 @@
       stroke: 'rgba(103, 232, 249, ' + (0.55 + 0.35 * pulse).toFixed(2) + ')'
     });
     drawText(ctx, 'STEP 1 / 5', 74, 25, { size: 10.0, weight: 'bold', color: C.cyanBright, mono: true });
-    drawText(ctx, '13×252 因果输入 · arcsinh 尖峰压缩 · 左补 4 格切分 16 分块', 392, 25, {
-      size: 11.2, weight: 'bold', color: C.ivory
+    drawText(ctx, '13×252 因果输入 · arcsinh 尖峰压缩 · 左补 4 格切分 16 分块', 355, 25, {
+      size: 11.0, weight: 'bold', color: C.ivory
     });
-    drawBox(ctx, 636, 14, 118, 22, { r: 11, fill: 'rgba(52, 211, 153, 0.14)', stroke: 'rgba(52, 211, 153, 0.45)' });
-    drawText(ctx, '零未来协变量', 695, 25, { size: 9.6, weight: 'bold', color: C.emeraldBright });
+    drawBox(ctx, 588, 14, 118, 22, { r: 11, fill: 'rgba(52, 211, 153, 0.14)', stroke: 'rgba(52, 211, 153, 0.45)' });
+    drawText(ctx, '零未来协变量', 647, 25, { size: 9.6, weight: 'bold', color: C.emeraldBright });
   }
 
   function drawScene(ctx, p, tSec) {

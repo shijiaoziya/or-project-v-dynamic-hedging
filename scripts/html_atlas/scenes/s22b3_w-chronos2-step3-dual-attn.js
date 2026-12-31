@@ -190,25 +190,28 @@
     drawBox(ctx, 18, 10, 744, 30, { r: 8, fill: C.pillBg, stroke: 'rgba(56, 189, 248, 0.35)' });
     drawBox(ctx, 26, 14, 96, 22, { r: 11, fill: 'rgba(56, 189, 248, 0.16)', stroke: C.blue });
     drawText(ctx, 'STEP 3 / 5', 74, 25, { size: 10.0, weight: 'bold', color: C.cyanBright, mono: true });
-    drawText(ctx, '12 层 Pre-RMSNorm 双轴编码器 (Dual-Axis Encoder)', 346, 25, {
-      size: 11.0, weight: 'bold', color: C.ivory
+    drawText(ctx, '12 层 Pre-RMSNorm 双轴编码器 (Dual-Axis Encoder)', 317, 25, {
+      size: 10.6, weight: 'bold', color: C.ivory
     });
-    drawBox(ctx, 560, 14, 92, 22, { r: 11, fill: 'rgba(34, 211, 238, 0.14)', stroke: C.cyan });
-    drawText(ctx, 'Layer ' + activeLayer + ' / 12', 606, 25, { size: 9.6, weight: 'bold', color: C.cyanBright, mono: true });
-    drawBox(ctx, 660, 14, 94, 22, { r: 11, fill: 'rgba(247, 183, 49, 0.14)', stroke: C.gold });
-    drawText(ctx, '12×64 = 768', 707, 25, { size: 9.4, weight: 'bold', color: C.goldBright, mono: true });
+    drawBox(ctx, 512, 14, 92, 22, { r: 11, fill: 'rgba(34, 211, 238, 0.14)', stroke: C.cyan });
+    drawText(ctx, 'Layer ' + activeLayer + ' / 12', 558, 25, { size: 9.6, weight: 'bold', color: C.cyanBright, mono: true });
+    drawBox(ctx, 612, 14, 94, 22, { r: 11, fill: 'rgba(247, 183, 49, 0.14)', stroke: C.gold });
+    drawText(ctx, '12×64 = 768', 659, 25, { size: 9.4, weight: 'bold', color: C.goldBright, mono: true });
   }
 
   function drawScene(ctx, p, tSec) {
     var timeP = easeOutCubic(seg(p, 0.02, 0.38));
     var groupP = easeOutCubic(seg(p, 0.30, 0.68));
     var ffnP = easeOutCubic(seg(p, 0.60, 0.94));
+    var timeFrameA = Math.max(0.45, timeP);
+    var groupFrameA = Math.max(0.45, groupP);
+    var ffnFrameA = Math.max(0.45, ffnP);
 
     // Column 1: Time Self-Attention (18-token axis + RoPE)
-    drawBox(ctx, 18, 48, 226, 380, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.45)', alpha: timeP });
-    drawText(ctx, '① 时间自注意力 (Time Attn)', 131, 66, { size: 10.8, weight: 'bold', color: C.cyanBright, alpha: timeP });
-    drawBox(ctx, 42, 78, 178, 20, { r: 10, fill: C.pillBg, stroke: 'rgba(56, 189, 248, 0.35)', alpha: timeP });
-    drawText(ctx, 'Pre-RMSNorm · 18 词元轴', 131, 88, { size: 9.0, weight: 'bold', color: C.blue, mono: true, alpha: timeP });
+    drawBox(ctx, 18, 48, 226, 380, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.45)', alpha: timeFrameA });
+    drawText(ctx, '① 时间自注意力 (Time Attn)', 131, 66, { size: 10.8, weight: 'bold', color: C.cyanBright, alpha: timeFrameA });
+    drawBox(ctx, 42, 78, 178, 20, { r: 10, fill: C.pillBg, stroke: 'rgba(56, 189, 248, 0.35)', alpha: timeFrameA });
+    drawText(ctx, 'Pre-RMSNorm · 18 词元轴', 131, 88, { size: 9.0, weight: 'bold', color: C.blue, mono: true, alpha: timeFrameA });
 
     // 18-token strip
     for (var i = 0; i < 18; i++) {
@@ -273,10 +276,10 @@
     drawText(ctx, '18×13', 266, 258, { size: 7.8, color: C.ivory, mono: true, alpha: groupP });
 
     // Column 2: Group Self-Attention (13-channel axis, NO RoPE)
-    drawBox(ctx, 288, 48, 226, 380, { r: 10, fill: C.panel, stroke: 'rgba(52, 211, 153, 0.45)', alpha: groupP });
-    drawText(ctx, '② 组自注意力 (Group Attn)', 401, 66, { size: 10.8, weight: 'bold', color: C.emeraldBright, alpha: groupP });
-    drawBox(ctx, 314, 78, 174, 20, { r: 10, fill: 'rgba(239, 83, 80, 0.14)', stroke: 'rgba(239, 83, 80, 0.50)', alpha: groupP });
-    drawText(ctx, '无 RoPE · 通道置换对称', 401, 88, { size: 9.0, weight: 'bold', color: C.crimsonBright, alpha: groupP });
+    drawBox(ctx, 288, 48, 226, 380, { r: 10, fill: C.panel, stroke: 'rgba(52, 211, 153, 0.45)', alpha: groupFrameA });
+    drawText(ctx, '② 组自注意力 (Group Attn)', 401, 66, { size: 10.8, weight: 'bold', color: C.emeraldBright, alpha: groupFrameA });
+    drawBox(ctx, 314, 78, 174, 20, { r: 10, fill: 'rgba(239, 83, 80, 0.14)', stroke: 'rgba(239, 83, 80, 0.50)', alpha: groupFrameA });
+    drawText(ctx, '无 RoPE · 通道置换对称', 401, 88, { size: 9.0, weight: 'bold', color: C.crimsonBright, alpha: groupFrameA });
 
     var tgtY1 = 166, tgtY2 = 236;
     drawBox(ctx, 302, tgtY1 - 16, 82, 32, { r: 6, fill: 'rgba(34, 211, 238, 0.18)', stroke: C.cyanBright, alpha: groupP });
@@ -308,10 +311,10 @@
     if (ffnP > 0.2) drawPulseDot(ctx, 516, 224, 536, 224, tSec * 1.3, C.violetBright, 2.6);
 
     // Column 3: FFN + 12-Layer Residual Stack
-    drawBox(ctx, 538, 48, 224, 380, { r: 10, fill: C.panel, stroke: 'rgba(167, 139, 250, 0.42)', alpha: ffnP });
-    drawText(ctx, '③ 前馈网络 FFN + 残差', 650, 66, { size: 10.8, weight: 'bold', color: C.violetBright, alpha: ffnP });
-    drawBox(ctx, 566, 78, 168, 20, { r: 10, fill: C.pillBg, stroke: 'rgba(167, 139, 250, 0.35)', alpha: ffnP });
-    drawText(ctx, 'Pre-RMSNorm + Skip', 650, 88, { size: 9.0, weight: 'bold', color: C.violetBright, mono: true, alpha: ffnP });
+    drawBox(ctx, 538, 48, 224, 380, { r: 10, fill: C.panel, stroke: 'rgba(167, 139, 250, 0.42)', alpha: ffnFrameA });
+    drawText(ctx, '③ 前馈网络 FFN + 残差', 650, 66, { size: 10.8, weight: 'bold', color: C.violetBright, alpha: ffnFrameA });
+    drawBox(ctx, 566, 78, 168, 20, { r: 10, fill: C.pillBg, stroke: 'rgba(167, 139, 250, 0.35)', alpha: ffnFrameA });
+    drawText(ctx, 'Pre-RMSNorm + Skip', 650, 88, { size: 9.0, weight: 'bold', color: C.violetBright, mono: true, alpha: ffnFrameA });
 
     // FFN Pipeline Boxes
     drawBox(ctx, 560, 114, 180, 34, { r: 7, fill: C.subBg, stroke: C.cyan, alpha: ffnP });

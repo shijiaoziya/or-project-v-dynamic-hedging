@@ -105,13 +105,17 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
         "每折以隔离带切断未来泄漏，并在二零二四年起锁定全部超参数进入严格样本外检验。"
         "实测对比显示，两标的预测曲线紧密贴合真实波动，平滑相关性达零点八零与零点八二，精准捕获二零二零年与二零二四年危机尖峰。"
     ),
-    # Scene 04: w-fhs-pipeline-6scen (2 beats)
+    # Scene 04: w-fhs-pipeline-6scen (3 beats)
     ("w-fhs-pipeline-6scen", 0): (
-        "获得波动率标尺后，情景模块采用滤波历史模拟，从五百日标准化残差池同日抽取两品种收益率残差与隐含波动率冲击，"
-        "并按预测波动率缩放，生成三百条联合情景。"
-        "因为三项冲击同日成对抽取，所以完整保留了尾部相关性、基差联动与波动冲击特征。"
+        "衔接预测与优化的关键，是大小乘以形状的双因子式 r 等于西格玛帽乘以 z："
+        "前面 Chronos 只输出第一个因子，负责波动率大小西格玛帽；"
+        "本幕滤波历史模拟抽取第二个因子，负责方向、厚尾与跨资产联动形状 z。"
     ),
     ("w-fhs-pipeline-6scen", 1): (
+        "具体来说，情景模块从五百日标准化残差池同日抽取两品种收益率残差与隐含波动率冲击作为第二个因子，"
+        "并与预测波动率相乘，生成三百条联合情景，完整保留尾部相关性、基差联动与波动冲击特征。"
+    ),
+    ("w-fhs-pipeline-6scen", 2): (
         "为了支撑两期决策，系统通过随机置换，派 s，打乱样本并衔接第二期冲击，"
         "生成三百条十日联合路径，动画仅抽取六条路径示意。"
         "在此基础上，我们分别用持有成本模型与布莱克 斯科尔斯公式对期货和认沽期权定价，生成收益矩阵。"
@@ -1390,7 +1394,7 @@ def main() -> int:
         flush=True,
     )
     assert len(config) == 17, f"Expected 17 scenes, got {len(config)}"
-    assert len(jobs) == 26, f"Expected 26 beats, got {len(jobs)}"
+    assert len(jobs) == 27, f"Expected 27 beats, got {len(jobs)}"
 
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     expected_names = {j["file_name"] for j in jobs}
@@ -1497,7 +1501,7 @@ def main() -> int:
     print(f"[voiceover] Wrote {MANIFEST_PATH} | docs/audio total size = {total_mb:.2f} MB", flush=True)
 
     # Self-verification gates
-    assert len(list(AUDIO_DIR.glob("pres_*.mp3"))) == 26, "Expected 26 MP3 files"
+    assert len(list(AUDIO_DIR.glob("pres_*.mp3"))) == 27, "Expected 27 MP3 files"
     assert all(timings[j["file_name"]][0] > 0 for j in jobs), "All clips must have sec > 0"
     if not only_names:
         assert TARGET_MIN_SEC <= total_rehearsal_sec <= TARGET_MAX_SEC, (

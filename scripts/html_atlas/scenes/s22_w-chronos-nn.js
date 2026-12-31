@@ -580,6 +580,18 @@
     var ctxPack = buildContextCandles(rvSeries);
     var candles = ctxPack.candles;
     var barRv = ctxPack.barRv;
+    var kMinP = Infinity, kMaxP = -Infinity;
+    for (var ci = 0; ci < candles.length; ci++) {
+      var ch = candles[ci].h !== undefined ? candles[ci].h : candles[ci].high;
+      var cl = candles[ci].l !== undefined ? candles[ci].l : candles[ci].low;
+      if (ch > kMaxP) kMaxP = ch;
+      if (cl < kMinP) kMinP = cl;
+    }
+    if (!isFinite(kMinP) || !isFinite(kMaxP) || kMaxP <= kMinP) {
+      kMinP = 2.40;
+      kMaxP = 3.60;
+    }
+    var kMidP = (kMinP + kMaxP) * 0.5;
 
     global.createStudioStage(el, {
       subtitles: SUBTITLES,
@@ -645,7 +657,7 @@
           size: 11.2, color: C.goldBright, align: 'right', weight: 'bold'
         });
 
-        var chartX = 64, chartW = 304;
+        var chartX = 88, chartW = 280;
         var kTopY = 58, kH = 74;
         var rvSubY = 138, rvSubH = 50;
         var nPatch = 5, pGap = 5;
@@ -696,6 +708,10 @@
             highlightColor: 'rgba(239,83,80,0.11)'
           });
         }
+        drawTag(ctx, '价格(元)', chartX - 4, 48, { size: 8.5, color: C.title, align: 'right' });
+        drawTag(ctx, kMaxP.toFixed(2), chartX - 5, kTopY + 3, { size: 8.0, color: C.title, align: 'right', mono: true });
+        drawTag(ctx, kMidP.toFixed(2), chartX - 5, kTopY + kH * 0.5, { size: 8.0, color: C.title, align: 'right', mono: true });
+        drawTag(ctx, kMinP.toFixed(2), chartX - 5, kTopY + kH - 3, { size: 8.0, color: C.title, align: 'right', mono: true });
         drawTag(ctx, '510880', chartX + 2, 48, { size: 9.5, color: C.title, mono: true });
         drawTag(ctx, '252日 · 5块示意', chartX + chartW - 2, 48, { size: 9.5, color: C.goldBright, align: 'right' });
 
@@ -733,11 +749,15 @@
 
         dm(ctx, '$\\text{RV}_5$', chartX + 4, rvSubY + 8, { size: 9.2, color: C.cyanBright, align: 'left' });
         dm(ctx, '$' + endRv.toFixed(2) + '\\%$', chartX + chartW - 4, rvSubY + 8, { size: 9.2, color: C.gold, weight: 'bold', align: 'right' });
+        drawTag(ctx, '5日波%', chartX - 4, rvSubY + 2, { size: 8.0, color: C.cyanBright, align: 'right' });
+        drawTag(ctx, '12%', chartX - 5, rvSubY + 12, { size: 7.8, color: C.title, align: 'right', mono: true });
+        drawTag(ctx, '6%', chartX - 5, rvSubY + 12 + (rvSubH - 12) * 0.5, { size: 7.8, color: C.title, align: 'right', mono: true });
+        drawTag(ctx, '0%', chartX - 5, rvSubY + rvSubH - 2, { size: 7.8, color: C.title, align: 'right', mono: true });
 
         // 11 Covariates compact 2-column matrix (x = 64..368, y = 242..392)
         drawTag(ctx, '11 维市场协变量', 64, 246, { size: 10.0, color: C.cyanBright, weight: '700' });
-        var covColA = ['IV 41%', '偏度', '期限斜率', 'PCR情绪', '期货基差', '跨标的比'];
-        var covColB = ['成交量', '持仓比', 'SHIBOR', '动量', '日历'];
+        var covColA = ['IV 41%', '认沽-认购差', '偏度', '期限斜率', '成交量PCR', '持仓PCR'];
+        var covColB = ['IH贴水', 'IF贴水', 'SHIBOR', '成交量', '20日波'];
         var covOutPorts = [];
 
         for (var ca = 0; ca < covColA.length; ca++) {
@@ -1678,8 +1698,8 @@
         });
 
         // Volatility Distribution Axis & [0.5%, 25%] Guardrail Walls
-        var distL = 2774, distR = 3134;
-        var distT = 68, distB = 362, distH = distB - distT;
+        var distL = 2784, distR = 3134;
+        var distT = 56, distB = 362, distH = distB - distT;
         var maxPct = 27;
         function yVolPct(v) { return distB - (clamp(v, 0, maxPct) / maxPct) * distH; }
 
@@ -1699,13 +1719,14 @@
         drawTag(ctx, '上限 50%', distR, yUpper - 10, { size: 9.6, color: C.title, align: 'right', mono: true });
         drawTag(ctx, '下限 0.1%', distR, yLower + 12, { size: 9.6, color: C.title, align: 'right', mono: true });
 
-        // Vertical axis spine
+        // Vertical axis spine & title
         ctx.strokeStyle = 'rgba(148,163,184,0.40)';
         ctx.lineWidth = 1.3;
         ctx.beginPath();
         ctx.moveTo(distL, distT);
         ctx.lineTo(distL, distB);
         ctx.stroke();
+        drawTag(ctx, '未来5日波(%)', distL - 4, distT - 10, { size: 8.8, color: C.title, align: 'right', weight: '600' });
 
         // Conditional volatility density bell condensing onto targetMedian (10.45%)
         var morph = smoothstep(0.66, 0.92, pArch);
@@ -1789,6 +1810,23 @@
           }
         }
         drawTensorBus(ctx, fanStrands, t, { speed: 0.85, activeBoost: b5 });
+
+        // Crisp Y-axis ticks on top of fan beams with dark pill backdrop
+        for (var vt = 0; vt <= 20; vt += 5) {
+          var yvt = yVolPct(vt);
+          ctx.strokeStyle = 'rgba(148,163,184,0.55)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(distL - 4, yvt);
+          ctx.lineTo(distL, yvt);
+          ctx.stroke();
+          var vtLbl = vt + '%';
+          var pillW = vt >= 10 ? 25 : 19;
+          roundRectPath(ctx, distL - 6 - pillW, yvt - 6.5, pillW, 13, 3);
+          ctx.fillStyle = C.pillBg;
+          ctx.fill();
+          drawTag(ctx, vtLbl, distL - 8, yvt, { size: 8.2, color: C.title, align: 'right', mono: true });
+        }
 
         // Guardrail bounce dots with subtle impact flash
         var wallHit = smoothstep(0.84, 0.91, pArch);
@@ -1891,7 +1929,8 @@
         ctx.stroke();
 
         // Micro-legend inside top pane header (y = 60)
-        drawTag(ctx, '2015.05 起训 · 9 折按年滚动', stX + 12, stY + 12, { size: 9.6, color: C.ivory, weight: '700' });
+        drawTag(ctx, '折次', stX + 28, stY + 12, { size: 8.4, color: C.title, align: 'right' });
+        drawTag(ctx, '2015.05 起训 · 9 折按年滚动', stX + 34, stY + 12, { size: 9.6, color: C.ivory, weight: '700' });
         ctx.fillStyle = C.gold;
         ctx.fillRect(stX + 194, stY + 9, 10, 5);
         drawTag(ctx, '训练窗', stX + 208, stY + 12, { size: 8.4, color: C.title });
@@ -2039,7 +2078,7 @@
           ctx.save();
           ctx.strokeStyle = 'rgba(148,163,184,0.13)';
           ctx.lineWidth = 0.8;
-          var yTicks = [10, 20, 30, 40];
+          var yTicks = yMaxVal >= 45 ? [0, 15, 30, 45] : [0, 10, 20, 30, 40];
           for (var ti = 0; ti < yTicks.length; ti++) {
             if (yTicks[ti] > yMaxVal) continue;
             var ytk = gy + gh - (yTicks[ti] / yMaxVal) * gh;
@@ -2047,8 +2086,9 @@
             ctx.moveTo(gx, ytk);
             ctx.lineTo(gx + gw, ytk);
             ctx.stroke();
-            drawTag(ctx, yTicks[ti] + '%', gx - 4, ytk, { size: 7.8, color: C.muted, align: 'right', mono: true });
+            drawTag(ctx, yTicks[ti] + '%', gx - 4, ytk, { size: 7.8, color: C.title, align: 'right', mono: true });
           }
+          drawTag(ctx, '年化波(%)', gx + 2, gy - 8, { size: 8.0, color: C.title, align: 'left' });
           ctx.restore();
 
           // Title + correlation pill + compact legend

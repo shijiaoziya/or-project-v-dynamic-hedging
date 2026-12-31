@@ -189,23 +189,25 @@
       stroke: 'rgba(253, 230, 138, ' + (0.55 + 0.35 * pulse).toFixed(2) + ')'
     });
     drawText(ctx, 'STEP 4 / 5', 74, 25, { size: 10.0, weight: 'bold', color: C.goldBright, mono: true });
-    drawText(ctx, 'LoRA r=8 低秩微调旁路  ×  21 分位点非对称 Pinball 损失', 392, 25, {
-      size: 11.2, weight: 'bold', color: C.ivory
+    drawText(ctx, 'LoRA r=8 低秩微调旁路  ×  21 分位点非对称 Pinball 损失', 355, 25, {
+      size: 11.0, weight: 'bold', color: C.ivory
     });
-    drawBox(ctx, 636, 14, 118, 22, { r: 11, fill: 'rgba(52, 211, 153, 0.14)', stroke: 'rgba(52, 211, 153, 0.45)' });
-    drawText(ctx, '589,824 (<0.5%)', 695, 25, { size: 9.2, weight: 'bold', color: C.emeraldBright, mono: true });
+    drawBox(ctx, 588, 14, 118, 22, { r: 11, fill: 'rgba(52, 211, 153, 0.14)', stroke: 'rgba(52, 211, 153, 0.45)' });
+    drawText(ctx, '589,824 (<0.5%)', 647, 25, { size: 9.2, weight: 'bold', color: C.emeraldBright, mono: true });
   }
 
   function drawScene(ctx, p, tSec) {
     var loraP = easeOutCubic(seg(p, 0.02, 0.48));
     var lossP = easeOutCubic(seg(p, 0.32, 0.88));
+    var loraFrameA = Math.max(0.45, loraP);
+    var lossFrameA = Math.max(0.45, lossP);
 
     // =========================================================================
     // LEFT PANEL: LoRA r=8 Bypass (Clean wire-only pulse dots)
     // =========================================================================
-    drawBox(ctx, 18, 48, 364, 380, { r: 10, fill: C.panel, stroke: 'rgba(247, 183, 49, 0.38)', alpha: loraP });
-    drawText(ctx, '① LoRA r=8 低秩微调旁路 (48 对)', 200, 66, { size: 11.0, weight: 'bold', color: C.goldBright, alpha: loraP });
-    drawText(ctx, '挂载于双轴注意力的 W_Q, W_V · 主干 >99.5% 冻结', 200, 84, { size: 9.2, color: C.muted, alpha: loraP });
+    drawBox(ctx, 18, 48, 364, 380, { r: 10, fill: C.panel, stroke: 'rgba(247, 183, 49, 0.38)', alpha: loraFrameA });
+    drawText(ctx, '① LoRA r=8 低秩微调旁路 (48 对)', 200, 66, { size: 11.0, weight: 'bold', color: C.goldBright, alpha: loraFrameA });
+    drawText(ctx, '挂载于双轴注意力的 W_Q, W_V · 主干 >99.5% 冻结', 200, 84, { size: 9.2, color: C.muted, alpha: loraFrameA });
 
     // Input bus node (left) & Output adder node (right)
     drawBox(ctx, 32, 168, 40, 32, { r: 6, fill: C.pillBg, stroke: C.cyan, alpha: loraP });
@@ -266,12 +268,12 @@
     // =========================================================================
     // RIGHT PANEL: 21-Quantile Pinball Loss Asymmetric V-Curve
     // =========================================================================
-    drawBox(ctx, 398, 48, 364, 380, { r: 10, fill: C.panel, stroke: 'rgba(239, 83, 80, 0.38)', alpha: lossP });
-    drawText(ctx, '② 21 分位点 Pinball 损失函数', 580, 66, { size: 11.0, weight: 'bold', color: C.crimsonBright, alpha: lossP });
-    drawText(ctx, '非对称 V 形惩罚 · 无需高斯假设刻画厚尾右尾', 580, 84, { size: 9.2, color: C.muted, alpha: lossP });
+    drawBox(ctx, 398, 48, 364, 380, { r: 10, fill: C.panel, stroke: 'rgba(239, 83, 80, 0.38)', alpha: lossFrameA });
+    drawText(ctx, '② 21 分位点 Pinball 损失函数', 580, 66, { size: 11.0, weight: 'bold', color: C.crimsonBright, alpha: lossFrameA });
+    drawText(ctx, '非对称 V 形惩罚 · 无需高斯假设刻画厚尾右尾', 580, 84, { size: 9.2, color: C.muted, alpha: lossFrameA });
 
     var px0 = 416, py0 = 102, pw0 = 328, ph0 = 186;
-    drawBox(ctx, px0, py0, pw0, ph0, { r: 8, fill: C.subBg, stroke: C.border, alpha: lossP });
+    drawBox(ctx, px0, py0, pw0, ph0, { r: 8, fill: C.subBg, stroke: C.border, alpha: lossFrameA });
 
     var originX = px0 + pw0 * 0.5;
     var originY = py0 + ph0 - 26;

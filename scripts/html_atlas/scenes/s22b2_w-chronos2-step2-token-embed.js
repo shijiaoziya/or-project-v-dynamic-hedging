@@ -194,21 +194,24 @@
       stroke: 'rgba(253, 230, 138, ' + (0.55 + 0.35 * pulse).toFixed(2) + ')'
     });
     drawText(ctx, 'STEP 2 / 5', 74, 25, { size: 10.0, weight: 'bold', color: C.goldBright, mono: true });
-    drawText(ctx, '分块 m 48 维组装 · 残差 MLP 升维 · 13×18×768 张量成形', 392, 25, {
-      size: 11.2, weight: 'bold', color: C.ivory
+    drawText(ctx, '分块 m 48 维组装 · 残差 MLP 升维 · 13×18×768 张量成形', 355, 25, {
+      size: 11.0, weight: 'bold', color: C.ivory
     });
-    drawBox(ctx, 636, 14, 118, 22, { r: 11, fill: 'rgba(34, 211, 238, 0.14)', stroke: 'rgba(34, 211, 238, 0.45)' });
-    drawText(ctx, '48 → 768 维', 695, 25, { size: 9.6, weight: 'bold', color: C.cyanBright, mono: true });
+    drawBox(ctx, 588, 14, 118, 22, { r: 11, fill: 'rgba(34, 211, 238, 0.14)', stroke: 'rgba(34, 211, 238, 0.45)' });
+    drawText(ctx, '48 → 768 维', 647, 25, { size: 9.6, weight: 'bold', color: C.cyanBright, mono: true });
   }
 
   function drawScene(ctx, p, tSec) {
     var bandP = easeOutCubic(seg(p, 0.02, 0.35));
     var mlpP = easeOutCubic(seg(p, 0.28, 0.66));
     var seqP = easeOutCubic(seg(p, 0.56, 0.94));
+    var bandFrameA = Math.max(0.45, bandP);
+    var mlpFrameA = Math.max(0.45, mlpP);
+    var seqFrameA = Math.max(0.45, seqP);
 
     // 1. Left Card: Patch m -> 3-band 48-dim vector
-    drawBox(ctx, 18, 48, 192, 250, { r: 10, fill: C.panel, stroke: 'rgba(247, 183, 49, 0.38)', alpha: bandP });
-    drawText(ctx, '分块 m · 48 维向量', 114, 65, { size: 10.8, weight: 'bold', color: C.goldBright, alpha: bandP });
+    drawBox(ctx, 18, 48, 192, 250, { r: 10, fill: C.panel, stroke: 'rgba(247, 183, 49, 0.38)', alpha: bandFrameA });
+    drawText(ctx, '分块 m · 48 维向量', 114, 65, { size: 10.8, weight: 'bold', color: C.goldBright, alpha: bandFrameA });
 
     var bands = [
       { title: '16 相对时间坐标', sub: 'τ ∈ [-256/8192, -1/8192]', col: C.cyan, y: 84 },
@@ -236,8 +239,8 @@
     if (mlpP > 0.2) drawPulseDot(ctx, 212, 173, 236, 173, tSec * 1.4, C.goldBright, 2.8);
 
     // 2. Center Card: 2-Layer Residual MLP
-    drawBox(ctx, 238, 48, 240, 250, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.35)', alpha: mlpP });
-    drawText(ctx, '2 层残差投影 MLP', 358, 65, { size: 10.8, weight: 'bold', color: C.cyanBright, alpha: mlpP });
+    drawBox(ctx, 238, 48, 240, 250, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.35)', alpha: mlpFrameA });
+    drawText(ctx, '2 层残差投影 MLP', 358, 65, { size: 10.8, weight: 'bold', color: C.cyanBright, alpha: mlpFrameA });
 
     // Overhead Skip Arc
     ctx.save();
@@ -317,8 +320,8 @@
     if (seqP > 0.2) drawPulseDot(ctx, 480, 173, 502, 173, tSec * 1.4, C.cyanBright, 2.8);
 
     // 3. Right Card: 18-Token Sequence Assembly
-    drawBox(ctx, 504, 48, 258, 250, { r: 10, fill: C.panel, stroke: 'rgba(167, 139, 250, 0.35)', alpha: seqP });
-    drawText(ctx, '单通道 18 词元序列组装', 633, 65, { size: 10.8, weight: 'bold', color: C.violetBright, alpha: seqP });
+    drawBox(ctx, 504, 48, 258, 250, { r: 10, fill: C.panel, stroke: 'rgba(167, 139, 250, 0.35)', alpha: seqFrameA });
+    drawText(ctx, '单通道 18 词元序列组装', 633, 65, { size: 10.8, weight: 'bold', color: C.violetBright, alpha: seqFrameA });
 
     for (var tk = 0; tk < 16; tk++) {
       var tr = tk < 8 ? 0 : 1;
@@ -359,8 +362,8 @@
     drawText(ctx, '16 历史 + 1 [REG] + 1 考卷 = 18 词元', 633, 260, { size: 9.8, weight: 'bold', color: C.ivory, alpha: seqP });
 
     // 4. Bottom Banner: Full 13 x 18 x 768 Tensor
-    drawBox(ctx, 18, 310, 744, 118, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.32)', alpha: seqP });
-    drawText(ctx, '13 通道完整输入张量：13 × 18 × 768', 142, 330, { size: 10.8, weight: 'bold', color: C.cyanBright, alpha: seqP });
+    drawBox(ctx, 18, 310, 744, 118, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.32)', alpha: seqFrameA });
+    drawText(ctx, '13 通道完整输入张量：13 × 18 × 768', 142, 330, { size: 10.8, weight: 'bold', color: C.cyanBright, alpha: seqFrameA });
 
     var scanCol = Math.floor((tSec * 4.0) % 18);
     for (var r = 0; r < 13; r++) {

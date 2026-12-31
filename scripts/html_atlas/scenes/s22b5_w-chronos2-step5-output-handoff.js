@@ -194,11 +194,11 @@
       stroke: 'rgba(110, 231, 183, ' + (0.55 + 0.35 * pulse).toFixed(2) + ')'
     });
     drawText(ctx, 'STEP 5 / 5', 74, 25, { size: 10.0, weight: 'bold', color: C.emeraldBright, mono: true });
-    drawText(ctx, '切片 h₁₈ · 输出残差头 · sinh 逆还原 · exp 护栏交棒 FHS', 392, 25, {
-      size: 11.0, weight: 'bold', color: C.ivory
+    drawText(ctx, '切片 h₁₈ · 输出残差头 · sinh 逆还原 · exp 护栏交棒 FHS', 355, 25, {
+      size: 10.8, weight: 'bold', color: C.ivory
     });
-    drawBox(ctx, 636, 14, 118, 22, { r: 11, fill: 'rgba(247, 183, 49, 0.14)', stroke: 'rgba(247, 183, 49, 0.45)' });
-    drawText(ctx, '3.02% / 3.44%', 695, 25, { size: 9.4, weight: 'bold', color: C.goldBright, mono: true });
+    drawBox(ctx, 588, 14, 118, 22, { r: 11, fill: 'rgba(247, 183, 49, 0.14)', stroke: 'rgba(247, 183, 49, 0.45)' });
+    drawText(ctx, '3.02% / 3.44%', 647, 25, { size: 9.4, weight: 'bold', color: C.goldBright, mono: true });
   }
 
   function drawScene(ctx, p, tSec) {
@@ -206,20 +206,24 @@
     var matP = easeOutCubic(seg(p, 0.22, 0.58));
     var invP = easeOutCubic(seg(p, 0.46, 0.78));
     var handP = easeOutCubic(seg(p, 0.68, 0.96));
+    var headFrameA = Math.max(0.45, headP);
+    var matFrameA = Math.max(0.45, matP);
+    var invFrameA = Math.max(0.45, invP);
+    var handFrameA = Math.max(0.45, handP);
 
     // =========================================================================
     // LEFT COLUMN: Slice h18 -> Output Residual Head -> sinh Inverse Scaling
     // =========================================================================
-    drawBox(ctx, 18, 48, 210, 88, { r: 10, fill: C.panel, stroke: 'rgba(247, 183, 49, 0.45)', alpha: headP });
-    drawText(ctx, '① 仅切片第 18 号词元 h₁₈', 123, 68, { size: 10.6, weight: 'bold', color: C.goldBright, alpha: headP });
+    drawBox(ctx, 18, 48, 210, 88, { r: 10, fill: C.panel, stroke: 'rgba(247, 183, 49, 0.45)', alpha: headFrameA });
+    drawText(ctx, '① 仅切片第 18 号词元 h₁₈', 123, 68, { size: 10.6, weight: 'bold', color: C.goldBright, alpha: headFrameA });
     drawBox(ctx, 32, 84, 182, 38, { r: 7, fill: C.pillBg, stroke: 'rgba(247, 183, 49, 0.35)', alpha: headP });
     drawText(ctx, 'h₁₈ ∈ ℝ⁷⁶⁸ (未来考卷位)', 123, 103, { size: 9.6, color: C.ivory, mono: true, alpha: headP });
 
     drawArrow(ctx, 123, 138, 123, 158, { color: C.cyanBright, lw: 1.8, alpha: headP });
     if (headP > 0.2) drawPulseDot(ctx, 123, 138, 123, 158, tSec * 1.2, C.cyanBright, 2.5);
 
-    drawBox(ctx, 18, 160, 210, 140, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.40)', alpha: headP });
-    drawText(ctx, '② 输出残差头 (Output Head)', 123, 179, { size: 10.4, weight: 'bold', color: C.cyanBright, alpha: headP });
+    drawBox(ctx, 18, 160, 210, 140, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.40)', alpha: headFrameA });
+    drawText(ctx, '② 输出残差头 (Output Head)', 123, 179, { size: 10.4, weight: 'bold', color: C.cyanBright, alpha: headFrameA });
     drawBox(ctx, 32, 195, 182, 38, { r: 7, fill: C.pillBg, stroke: 'rgba(34, 211, 238, 0.32)', alpha: headP });
     drawMathSafe(ctx, '768 \\to 3072\\text{ (ReLU)} \\to 336', 123, 214, {
       size: 9.6, color: C.cyanBright, align: 'center', baseline: 'middle', alpha: headP
@@ -230,8 +234,8 @@
     drawArrow(ctx, 123, 302, 123, 322, { color: C.emeraldBright, lw: 1.8, alpha: invP });
     if (invP > 0.2) drawPulseDot(ctx, 123, 302, 123, 322, tSec * 1.2, C.emeraldBright, 2.5);
 
-    drawBox(ctx, 18, 324, 210, 104, { r: 10, fill: C.panel, stroke: 'rgba(52, 211, 153, 0.45)', alpha: invP });
-    drawText(ctx, '③ 严格单调逆标准化还原', 123, 344, { size: 10.4, weight: 'bold', color: C.emeraldBright, alpha: invP });
+    drawBox(ctx, 18, 324, 210, 104, { r: 10, fill: C.panel, stroke: 'rgba(52, 211, 153, 0.45)', alpha: invFrameA });
+    drawText(ctx, '③ 严格单调逆标准化还原', 123, 344, { size: 10.4, weight: 'bold', color: C.emeraldBright, alpha: invFrameA });
     drawBox(ctx, 32, 360, 182, 40, { r: 7, fill: C.pillBg, stroke: 'rgba(52, 211, 153, 0.35)', alpha: invP });
     drawMathSafe(ctx, '\\sinh(\\cdot)\\cdot s_c + \\mu_c', 123, 380, {
       size: 11.0, color: C.emeraldBright, align: 'center', baseline: 'middle', alpha: invP
@@ -241,8 +245,8 @@
     // =========================================================================
     // CENTER COLUMN: Parallel 21 x 16 Quantile Matrix
     // =========================================================================
-    drawBox(ctx, 240, 48, 256, 380, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.35)', alpha: matP });
-    drawText(ctx, '并行 21×16 分位预测矩阵', 368, 66, { size: 10.6, weight: 'bold', color: C.cyanBright, alpha: matP });
+    drawBox(ctx, 240, 48, 256, 380, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.35)', alpha: matFrameA });
+    drawText(ctx, '并行 21×16 分位预测矩阵', 368, 66, { size: 10.6, weight: 'bold', color: C.cyanBright, alpha: matFrameA });
 
     var gx = 286, gy = 98, cw = 12.2, ch = 12.4;
     var step5Col = 4; // 0-indexed Step 5
@@ -280,8 +284,8 @@
     // RIGHT COLUMN: Step 5 Median -> exp(.) -> [0.1%, 50.0%] -> FHS Handoff
     // =========================================================================
     // 1. Step 5 Median Extraction
-    drawBox(ctx, 508, 48, 254, 108, { r: 10, fill: C.panel, stroke: 'rgba(247, 183, 49, 0.42)', alpha: invP });
-    drawText(ctx, '④ 纯未来第 5 步中位数提取', 635, 66, { size: 10.4, weight: 'bold', color: C.goldBright, alpha: invP });
+    drawBox(ctx, 508, 48, 254, 108, { r: 10, fill: C.panel, stroke: 'rgba(247, 183, 49, 0.42)', alpha: invFrameA });
+    drawText(ctx, '④ 纯未来第 5 步中位数提取', 635, 66, { size: 10.4, weight: 'bold', color: C.goldBright, alpha: invFrameA });
 
     drawBox(ctx, 520, 82, 230, 28, { r: 6, fill: C.pillBg, stroke: 'rgba(34, 211, 238, 0.45)', alpha: invP });
     drawText(ctx, '510880', 556, 96, { size: 9.6, weight: 'bold', color: C.cyanBright, mono: true, alpha: invP });
@@ -294,8 +298,8 @@
     drawArrow(ctx, 635, 158, 635, 174, { color: C.emeraldBright, lw: 1.8, alpha: handP });
 
     // 2. exp(.) + [0.1%, 50.0%] Safety Rail
-    drawBox(ctx, 508, 176, 254, 128, { r: 10, fill: C.panel, stroke: 'rgba(52, 211, 153, 0.42)', alpha: handP });
-    drawText(ctx, '⑤ exp(·) 还原 + [0.1%, 50.0%] 护栏', 635, 194, { size: 10.2, weight: 'bold', color: C.emeraldBright, alpha: handP });
+    drawBox(ctx, 508, 176, 254, 128, { r: 10, fill: C.panel, stroke: 'rgba(52, 211, 153, 0.42)', alpha: handFrameA });
+    drawText(ctx, '⑤ exp(·) 还原 + [0.1%, 50.0%] 护栏', 635, 194, { size: 10.2, weight: 'bold', color: C.emeraldBright, alpha: handFrameA });
 
     var rx = 524, ry = 236, rw = 222, rh = 14;
     drawBox(ctx, rx, ry, rw, rh, { r: 7, fill: C.panelAlt, stroke: C.border, alpha: handP });
@@ -331,15 +335,15 @@
 
     // 3. Handoff Badges to Paired FHS
     var glow = 0.5 + 0.5 * Math.sin(tSec * 3.6);
-    drawBox(ctx, 508, 324, 254, 104, {
+    drawBox(ctx, 494, 324, 272, 104, {
       r: 10,
       fill: 'rgba(34, 211, 238, 0.12)',
       stroke: 'rgba(103, 232, 249, ' + (0.50 + 0.35 * glow).toFixed(2) + ')',
       lw: 1.6,
       shadow: 'rgba(34, 211, 238, 0.25)',
-      alpha: handP
+      alpha: handFrameA
     });
-    drawText(ctx, '⑥ 交棒配对 FHS 联合情景引擎', 635, 344, { size: 10.4, weight: 'bold', color: C.cyanBright, alpha: handP });
+    drawText(ctx, '因子 1（仅波动率大小 σ̂）→ 交棒 FHS × 因子 2（方向/厚尾/联动 z）', 630, 344, { size: 8.2, weight: 'bold', color: C.cyanBright, alpha: handFrameA });
     drawBox(ctx, 522, 360, 226, 24, { r: 6, fill: C.pillBg, stroke: C.cyan, alpha: handP });
     drawText(ctx, 'σ̂₅₁₀₈₈₀ = 3.02%  →  300 情景缩放', 635, 372, { size: 9.2, weight: 'bold', color: C.ivory, alpha: handP });
     drawBox(ctx, 522, 390, 226, 24, { r: 6, fill: C.pillBg, stroke: C.gold, alpha: handP });

@@ -2428,32 +2428,7 @@
       renderNow(true);
     };
 
-    // Click anywhere on canvas or subtitle strip -> immediately jump to next mini-slide (PPT style)
-    canvas.addEventListener('click', function (e) {
-      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-      if (typeof root.__onManualPresInterrupt === 'function') {
-        try { root.__onManualPresInterrupt('canvas'); } catch (err) {}
-      }
-      state.advanceBeat();
-    });
-    var subElClick = stage.querySelector('.cinema-subtitle');
-    if (subElClick) {
-      subElClick.style.cursor = 'pointer';
-      subElClick.style.pointerEvents = 'auto';
-      subElClick.addEventListener('click', function (e) {
-        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-        if (typeof root.__onManualPresInterrupt === 'function') {
-          try { root.__onManualPresInterrupt('subtitle'); } catch (err) {}
-        }
-        state.advanceBeat();
-      });
-    }
-
-    btn.addEventListener('click', function (e) {
-      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
-      if (typeof root.__onManualPresInterrupt === 'function') {
-        try { root.__onManualPresInterrupt('playbtn'); } catch (err) {}
-      }
+    function togglePlayPause() {
       if (state.t >= finalBeatStopTime() - 0.02) {
         state.startFirstBeat();
       } else {
@@ -2468,8 +2443,49 @@
         notifyBeatUpdate();
         if (!state.paused) {
           startLoop();
+        } else {
+          cancelLoop();
         }
       }
+    }
+
+    // Learning Mode: click toggles play/pause; Presentation Mode: click advances mini-slide
+    canvas.addEventListener('click', function (e) {
+      if (e && e.defaultPrevented) return;
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      if (typeof root.__onManualPresInterrupt === 'function') {
+        try { root.__onManualPresInterrupt('canvas'); } catch (err) {}
+      }
+      if (!state._presModeActive) {
+        togglePlayPause();
+      } else {
+        state.advanceBeat();
+      }
+    });
+    var subElClick = stage.querySelector('.cinema-subtitle');
+    if (subElClick) {
+      subElClick.style.cursor = 'pointer';
+      subElClick.style.pointerEvents = 'auto';
+      subElClick.addEventListener('click', function (e) {
+        if (e && e.defaultPrevented) return;
+        if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+        if (typeof root.__onManualPresInterrupt === 'function') {
+          try { root.__onManualPresInterrupt('subtitle'); } catch (err) {}
+        }
+        if (!state._presModeActive) {
+          togglePlayPause();
+        } else {
+          state.advanceBeat();
+        }
+      });
+    }
+
+    btn.addEventListener('click', function (e) {
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+      if (typeof root.__onManualPresInterrupt === 'function') {
+        try { root.__onManualPresInterrupt('playbtn'); } catch (err) {}
+      }
+      togglePlayPause();
     });
 
     if (typeof root.ResizeObserver === 'function') {
