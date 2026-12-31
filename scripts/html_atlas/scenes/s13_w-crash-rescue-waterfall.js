@@ -386,12 +386,13 @@
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '在极端暴跌行情下，两类衍生品的跨品种协同救援正是双工具对冲的价值核心。回顾 $2020\\text{-}02\\text{-}03$ 疫情开盘日，红利现货 $510880$ 单日深跌 $-8.58\\%$，对冲标的 $510050$ 同步下跌 $-7.01\\%$，同时期权隐含波动率由 $15\\%$ 跳升至 $38\\%$。映射到标准暴跌算例的组合线性损益 $W=h+\\Sigma x$（其中 $h$ 为底仓现货收益，$\\Sigma$ 为期货与期权收益向量，$x$ 为对冲仓位）中，期货空头提供了 $+2.00\\%$ 的线性对冲收益，凸性认沽期权又额外托举了 $+0.70\\%$，两者合力将 $-4.50\\%$ 的现货裸跌收窄至 $-1.80\\%$，在该标准暴跌算例中削减了 $60\\%$ 的极端亏损。' }
+      { p0: 0.000, p1: 0.500, text: '单期组合损益记为 $W_1 = h_1 + \\Sigma_1 x_t$：其中 $h_1$ 是红利底仓的现货收益，$\\Sigma_1$ 是期货与期权的单位收益，$x_t$ 是对冲仓位。$2020$ 年 $2$ 月 $3$ 日市场暴跌、隐含波动率跳至 $38\\%$，算例底仓 $h_1$ 裸亏 $-4.5\\%$；' },
+      { p0: 0.500, p1: 1.010, text: '此时衍生品项 $\\Sigma_1 x_t$ 启动救援：期货空头线性托举 $+2.0\\%$，认沽多头借凸性推进 $+0.7\\%$，最终将组合净损 $W_1$ 收窄至 $-1.8\\%$、少亏 $60\\%$。' }
     ];
 
     return root.createStudioStage(el, {
       height: 430,
-      duration: 10.5,
+      duration: 14.0,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
@@ -400,8 +401,11 @@
         var cam = applyCamSafe(ctx, w, h, worldW, worldH, keyframes, p);
         cam.apply(ctx);
 
+        // Background dim during Phase 0 formula intro (p: 0.00..0.26)
+        var bgVis = 0.18 + 0.82 * easeOutCubic(seg(p, 0.25, 0.34));
+
         // Peak 1 FX envelope: 2020-02-03 crisis plunge (-8.58%) micro-shake + crimson vignette
-        var pCrashFx = seg(p, 0.11, 0.22);
+        var pCrashFx = seg(p, 0.38, 0.49);
         var crashImpulse = (pCrashFx > 0 && pCrashFx < 1)
           ? Math.sin(pCrashFx * Math.PI) * Math.pow(1 - pCrashFx, 0.65)
           : 0;
@@ -412,6 +416,9 @@
         // =====================================================================
         // TOP STRIP: Authentic 2020-02-03 Crisis 510880 & 510050 TV K-Lines
         // =====================================================================
+        ctx.save();
+        ctx.globalAlpha = bgVis;
+
         var kY = 26;
         var kH = 98;
         var kW = 284;
@@ -424,10 +431,10 @@
 
         // Visible candle count starts with 16 calm pre-crisis real days -> 2020-02-03 plunge -> full 31 days
         var nVis;
-        if (p < 0.22) {
-          nVis = Math.max(16, Math.min(CRASH_IDX + 1, 16 + Math.round(easeOutCubic(seg(p, 0.01, 0.16)) * (CRASH_IDX + 1 - 16))));
+        if (p < 0.46) {
+          nVis = Math.max(16, Math.min(CRASH_IDX + 1, 16 + Math.round(easeOutCubic(seg(p, 0.28, 0.44)) * (CRASH_IDX + 1 - 16))));
         } else {
-          nVis = Math.max(CRASH_IDX + 1, Math.min(nTotal, CRASH_IDX + 1 + Math.round(easeOutCubic(seg(p, 0.24, 0.44)) * (nTotal - 1 - CRASH_IDX))));
+          nVis = Math.max(CRASH_IDX + 1, Math.min(nTotal, CRASH_IDX + 1 + Math.round(easeOutCubic(seg(p, 0.48, 0.68)) * (nTotal - 1 - CRASH_IDX))));
         }
 
         // Open axes visible from t = 0
@@ -442,11 +449,11 @@
         drawTag(ctx, '对冲标的', kRightX + 52, 13, { size: 10.5, color: C.title, align: 'left' });
 
         var crashReached = nVis > CRASH_IDX;
-        var crashGlow = crashReached ? easeOutCubic(seg(p, 0.11, 0.20)) : 0;
+        var crashGlow = crashReached ? easeOutCubic(seg(p, 0.36, 0.48)) : 0;
 
         if (crashGlow > 0.02) {
           ctx.save();
-          ctx.globalAlpha = crashGlow;
+          ctx.globalAlpha = bgVis * crashGlow;
           drawMathSafe(ctx, '-8.58\\%', kLeftX + kW, 13, { size: 11, color: C.down, align: 'right', weight: '700' });
           drawMathSafe(ctx, '-7.01\\%', kRightX + kW - 20, 13, { size: 11, color: C.down, align: 'right', weight: '700' });
           ctx.restore();
@@ -491,7 +498,7 @@
         if (crashGlow > 0.05) {
           var midYCrash = kY + kH * 0.44;
           ctx.save();
-          ctx.globalAlpha = crashGlow * 0.92;
+          ctx.globalAlpha = bgVis * crashGlow * 0.92;
           ctx.strokeStyle = 'rgba(247,183,49,0.55)';
           ctx.lineWidth = 1.2;
           ctx.setLineDash([3, 3]);
@@ -524,7 +531,7 @@
 
         var bw = 80;
         var cxs = [142, 296, 450, 604];
-        var colLabels = ['现货裸跌', '期货空头', '凸性认沽', '组合净损'];
+        var colLabels = ['现货裸跌 (h₁)', '期货空头', '凸性认沽', '组合净损 (W₁)'];
         var colColors = [C.down, C.fut, C.put, C.ivory];
 
         // Full Y-axis grid & ticks (0% .. -5%) visible from t = 0
@@ -588,19 +595,140 @@
         });
         ctx.restore();
 
-        // Top formula anchor above Column 4 (matches sidebar O1)
-        drawMathSafe(ctx, 'W_1 = h_1 + \\Sigma_1 x_t', cxs[3], 174, {
-          size: 13, color: C.spot, align: 'center', weight: '700'
-        });
+        ctx.restore(); // end bgVis dim
 
         // =====================================================================
-        // WATERFALL BEAT TIMING (Spot drop finishes cleanly by p = 0.16)
+        // PHASE 0 (0.00..0.28) + GLIDE & DOCK (0.24..0.32):
+        // Centered Giant Color-Coded Formula Intro -> Top-Center Banner
         // =====================================================================
-        var pSpotDrop = easeOutCubic(seg(p, 0.04, 0.16));
-        var pFutLift = easeOutCubic(seg(p, 0.30, 0.49));
-        var pPutLaunch = easeOutBack(seg(p, 0.49, 0.70));
-        var pPutRaw = clamp01(seg(p, 0.49, 0.70));
-        var pNetSettle = easeOutCubic(seg(p, 0.72, 0.89));
+        var emerald = '#34d399';
+        var heroCardAlpha = 1 - easeOutCubic(seg(p, 0.24, 0.30));
+        var tagsFadeOut = 1 - easeOutCubic(seg(p, 0.23, 0.28));
+        var glideT = easeInOutCubic(seg(p, 0.24, 0.32));
+
+        // 1. Dark glass hero backing card (x: 110..630, y: 125..268)
+        if (heroCardAlpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = heroCardAlpha;
+          roundRectPath(ctx, 110, 125, 520, 143, 12);
+          ctx.fillStyle = 'rgba(15,23,42,0.92)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(148,163,184,0.30)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 2. Term reveal envelopes & docked waterfall highlights
+        var revW1 = easeOutCubic(seg(p, 0.00, 0.06));
+        var revH1 = easeOutCubic(seg(p, 0.05, 0.11));
+        var revSig = easeOutCubic(seg(p, 0.10, 0.17));
+        var revXt = easeOutCubic(seg(p, 0.16, 0.24));
+
+        // Active waterfall highlights in docked formula
+        var hlH1 = (p >= 0.30 && p <= 0.50) ? Math.sin(seg(p, 0.30, 0.50) * Math.PI) : 0;
+        var hlSigXt = (p >= 0.50 && p <= 0.84) ? Math.sin(seg(p, 0.50, 0.84) * Math.PI) : 0;
+        var hlW1 = (p >= 0.84 && p <= 1.00) ? Math.sin(seg(p, 0.84, 1.00) * Math.PI) : 0;
+
+        // Hero spotlight pulses during Phase 0
+        var spotW1 = (p >= 0.00 && p <= 0.07) ? Math.sin(seg(p, 0.00, 0.07) * Math.PI) : 0;
+        var spotH1 = (p >= 0.05 && p <= 0.12) ? Math.sin(seg(p, 0.05, 0.12) * Math.PI) : 0;
+        var spotSig = (p >= 0.10 && p <= 0.18) ? Math.sin(seg(p, 0.10, 0.18) * Math.PI) : 0;
+        var spotXt = (p >= 0.16 && p <= 0.25) ? Math.sin(seg(p, 0.16, 0.25) * Math.PI) : 0;
+
+        // Docked glow pills behind active terms (when docked / gliding)
+        if (glideT > 0.6) {
+          var dockPillAlpha = clamp01((glideT - 0.6) / 0.4);
+          if (hlH1 > 0.05) {
+            ctx.save();
+            ctx.globalAlpha = dockPillAlpha * hlH1 * 0.45;
+            roundRectPath(ctx, 383, 162, 28, 24, 5);
+            ctx.fillStyle = 'rgba(247,183,49,0.28)';
+            ctx.fill();
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+          }
+          if (hlSigXt > 0.05) {
+            ctx.save();
+            ctx.globalAlpha = dockPillAlpha * hlSigXt * 0.45;
+            roundRectPath(ctx, 431, 162, 50, 24, 5);
+            ctx.fillStyle = 'rgba(56,189,248,0.24)';
+            ctx.fill();
+            ctx.strokeStyle = C.fut;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+          }
+          if (hlW1 > 0.05) {
+            ctx.save();
+            ctx.globalAlpha = dockPillAlpha * hlW1 * 0.50;
+            roundRectPath(ctx, 333, 162, 32, 24, 5);
+            ctx.fillStyle = 'rgba(248,250,252,0.22)';
+            ctx.fill();
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        // Term definitions: hero (x0, y=195, size=27) -> docked (x1, y=174, size=14.5)
+        var terms = [
+          { expr: 'W_1', x0: 232, x1: 349, color: C.ivory, rev: revW1, glow: Math.max(spotW1, hlW1), tag: '组合总损益', tagColor: C.ivory },
+          { expr: '=', x0: 274, x1: 373, color: C.title, rev: revH1, glow: 0, tag: null },
+          { expr: 'h_1', x0: 318, x1: 397, color: C.spot, rev: revH1, glow: Math.max(spotH1, hlH1), tag: '底仓现货收益', tagColor: C.spot },
+          { expr: '+', x0: 364, x1: 421, color: C.title, rev: revSig, glow: 0, tag: null },
+          { expr: '\\Sigma_1', x0: 416, x1: 446, color: C.fut, rev: revSig, glow: Math.max(spotSig, hlSigXt), tag: '期货与期权收益', tagColor: C.fut },
+          { expr: 'x_t', x0: 496, x1: 468, color: emerald, rev: revXt, glow: Math.max(spotXt, hlSigXt), tag: '对冲仓位', tagColor: emerald }
+        ];
+
+        var formulaY = lerp(195, 174, glideT);
+        var baseSize = lerp(27, 14.5, glideT);
+
+        for (var ti = 0; ti < terms.length; ti++) {
+          var tm = terms[ti];
+          if (tm.rev <= 0.01) continue;
+          var tx = lerp(tm.x0, tm.x1, glideT);
+          var ty = formulaY + (1 - tm.rev) * 8;
+          var tSize = baseSize * (1 + tm.glow * 0.08);
+
+          ctx.save();
+          ctx.globalAlpha = tm.rev;
+          if (tm.glow > 0.05) {
+            ctx.shadowColor = tm.color;
+            ctx.shadowBlur = 10 * tm.glow;
+          }
+          drawMathSafe(ctx, tm.expr, tx, ty, {
+            size: tSize,
+            color: tm.color,
+            align: 'center',
+            weight: '700'
+          });
+          ctx.restore();
+
+          // Under-tag during Phase 0
+          if (tm.tag && tagsFadeOut > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = tm.rev * tagsFadeOut;
+            drawTag(ctx, tm.tag, tm.x0, 238, {
+              size: 10.5,
+              color: tm.tagColor,
+              weight: '700'
+            });
+            ctx.restore();
+          }
+        }
+
+        // =====================================================================
+        // WATERFALL BEAT TIMING (Remapped cleanly into [0.34, 0.96])
+        // =====================================================================
+        var pSpotDrop = easeOutCubic(seg(p, 0.34, 0.48));
+        var pFutLift = easeOutCubic(seg(p, 0.51, 0.67));
+        var pPutLaunch = easeOutBack(seg(p, 0.67, 0.83));
+        var pPutRaw = clamp01(seg(p, 0.67, 0.83));
+        var pNetSettle = easeOutCubic(seg(p, 0.84, 0.96));
 
         // =====================================================================
         // COLUMN 1: Heavy Spot-Loss Block plunging downward (h = -4.50%)
@@ -641,8 +769,8 @@
           }
 
           // Impact floor shock ripple when landing at -4.50%
-          if (p >= 0.15 && p <= 0.25) {
-            var imp = seg(p, 0.15, 0.25);
+          if (p >= 0.46 && p <= 0.53) {
+            var imp = seg(p, 0.46, 0.53);
             ctx.strokeStyle = 'rgba(38,166,154,' + ((1 - imp) * 0.75).toFixed(3) + ')';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
@@ -776,7 +904,7 @@
           drawPutRocket(ctx, cxs[2], curPutTopY, yFutEnd, bw * 0.72, pPutRaw, t);
 
           // Peak 2 FX: Purple flash ignition burst right at Put rocket launch base
-          var pPutIgnite = seg(p, 0.49, 0.63);
+          var pPutIgnite = seg(p, 0.67, 0.80);
           if (pPutIgnite > 0 && pPutIgnite < 1 && typeof root.drawImpactFlash === 'function') {
             root.drawImpactFlash(ctx, cxs[2], yFutEnd, 32, pPutIgnite, {
               color: C.put,

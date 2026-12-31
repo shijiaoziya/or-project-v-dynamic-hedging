@@ -1,21 +1,23 @@
 /**
- * Scene 61 (ID: w-sec33-02-transport-plan) — Duration: 24.0 s
- * Section 3.3.2: Wasserstein-1 距离：3 点运输问题手算 W_1 = 0.0025
- *
- * 本幕唯一使命：把 W_1 看成“运输问题的最小成本”，并逐项手算出 0.0025。
+ * Scene 61 (ID: w-sec33-02-transport-plan) — Duration: 26.0 s
+ * Section 3.3.2: Wasserstein-1 距离：尾部噪声 → DRO 防御 → 3 点运输问题手算 W_1 = 0.0025
  *
  * Stage: 780 x 440, zoom = 1.0, dark #060910 full-bleed canvas, ZERO PPT boxes,
  * ZERO top title bar.
  *
  * 3-Act Structure:
- *   - Act 1 (p = 0.00..0.30, 7.2 s): 什么叫运输方案 — 3 个 CYAN 经验点与 3 个 AMBER
- *     候选点各带 1/3 概率，右侧 3x3 耦合矩阵展示行和、列和守恒。
- *   - Act 2 (p = 0.30..0.66, 8.6 s): 方案不同，成本不同 — 交叉方案 (0.0161，REJECT 样式
- *     淡出 + 呼吸帧) 对比一一对应方案 (勾股定理 0.0030 / 0.0020 / 0.0025 与右侧三段
- *     堆叠 VIOLET 成本柱)。
- *   - Act 3 (p = 0.66..1.00, 8.2 s): 取最便宜的方案 = W_1 — 逐项同步手算 0.0025，
- *     6 种配对横向条形对比取 min，一般线性规划定义，末段平滑过渡为以 (250, 225)
- *     为圆心、半径 110 px 的 GOLD 单点扰动圆 (d = 0.05)，无缝交接 §3.3.3 (s63)。
+ *   - Act 1 (p = 0.00..0.36):
+ *       1a (0.00..0.22): 40-bar sorted empirical loss spectrum (worst 5% / 15 tail
+ *          samples jittering in crimson #ef5350) -> DRO Minimax Defense visual.
+ *       1b (0.22..0.36): Derivative-return plane (3 CYAN \xi_i, 3 AMBER \xi'_j) +
+ *          3x3 transport matrix \pi_{ij} (row sum = col sum = 1/3).
+ *   - Act 2 (p = 0.36..0.72):
+ *       2a (0.36..0.54): Crossing plan (0.0161) rejected with strikethrough.
+ *       2b (0.54..0.72): 1-to-1 optimal matching (0.0030, 0.0020, 0.0025) + diagonal
+ *          matrix + stacked VIOLET cost bar + synchronized hand calculation = 0.0025.
+ *   - Act 3 (p = 0.72..1.00):
+ *       3a (0.72..0.86): 6-permutation cost bars (min = 0.0025 vs 0.0154..0.0303).
+ *       3b (0.86..1.00): General W_1 linear programming definition (stays visible).
  *
  * Registers: window.SCENE_STUDIO['w-sec33-02-transport-plan']
  */
@@ -26,7 +28,7 @@
 
   var WORLD_W = 780;
   var WORLD_H = 440;
-  var DURATION = 24.0;
+  var DURATION = 26.0;
 
   // Visual Bible Section 1.2 — Lifelong Color Semantics
   var C = {
@@ -39,6 +41,8 @@
     violetBright: '#c4b5fd',
     gold: '#f7b731',
     goldBright: '#fde68a',
+    crimson: '#ef5350',
+    crimsonBright: '#fca5a5',
     slate: '#94a3b8',
     text: '#e2e8f0',
     muted: '#64748b'
@@ -46,8 +50,16 @@
 
   var SUBTITLES = [
     {
-      p0: 0.000, p1: 1.010,
-      text: 'Wasserstein 距离 $W_1(\\hat{P},Q)$ 借助最优搬运思想来度量两个概率分布之间的几何差异。具体来看，将 $3$ 个等权经验点 $\\xi_i$（各占 $\\frac{1}{3}$ 质量）搬运至候选点 $\\xi\'_j$ 时，运输矩阵 $\\pi_{ij}$ 必须满足行和与列和的质量守恒约束。其中，交叉错配方案的总搬运成本高达 $0.0161$，而按就近一一配对计算得到的平均位移为 $\\frac{1}{3}(0.0030+0.0020+0.0025)=0.0025$；在全部 $6$ 种配对方案中取最小搬运成本，便精确定义了 $W_1(\\hat{P},Q)=0.0025$。'
+      p0: 0.000, p1: 0.360,
+      text: '经验分布最坏 $5\\%$ 的 $15$ 个尾部样本受抽样噪声主导，极易引发仓位无效抖动；引入分布鲁棒优化（DRO）$\\min_x\\sup_{Q\\in\\mathcal{B}(\\hat{P})}\\text{CVaR}^Q$ 防范邻域内最坏分布 $Q$。在收益平面上，将 $3$ 个等权经验点 $\\xi_i$ 搬运至候选点 $\\xi\'_j$，运输矩阵 $\\pi_{ij}$ 需满足行和与列和均为 $\\frac{1}{3}$ 的质量守恒约束。'
+    },
+    {
+      p0: 0.360, p1: 0.720,
+      text: '运输方案不同，总搬运成本差异巨大：交叉错配方案路程偏长，总成本高达 $0.0161$ 而被否决；改用就近一一配对后，三段勾股距离分别为 $0.0030$、$0.0020$ 与 $0.0025$，加权平均恰好得到 $W_1(\\hat{P},Q)=\\frac{1}{3}(0.0030+0.0020+0.0025)=0.0025$。'
+    },
+    {
+      p0: 0.720, p1: 1.010,
+      text: '遍历全部 $6$ 种配对方案对比，一一配对以 $0.0025$ 远低于其余方案（$0.0154$ 至 $0.0303$）取得最小值；推广到一般情景数 $S$，$W_1(\\hat{P},Q)=\\min_{\\pi\\ge 0}\\sum_{i,j}\\pi_{ij}\\|\\xi_i-\\xi\'_j\\|_2$（行和 $=\\frac{1}{S}$、列和 $=q_j$）正是一个标准的线性规划运输问题。'
     }
   ];
 
@@ -156,6 +168,17 @@
     if (typeof ctx.setLineDash === 'function') {
       ctx.setLineDash(arr);
     }
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    var rad = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
   }
 
   function quadPt(x0, y0, cx, cy, x1, y1, u) {
@@ -345,86 +368,266 @@
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
         // ---------------------------------------------------------------------
-        // Timeline Envelopes (clean non-overlapping Act handoffs)
+        // Timeline Envelopes (clean non-overlapping 3-Act handoffs)
         // ---------------------------------------------------------------------
-        var handoffT = easeInOutCubic(seg(p, 0.94, 0.985));
-        var sceneFadeOut = 1 - easeOutCubic(seg(p, 0.935, 0.955));
-        var ballReveal = easeOutCubic(seg(p, 0.962, 0.994));
+        // Sub-act 1a (0.00..0.22): Tail noise spectrum -> DRO Minimax Defense
+        var sub1aExit = 1 - easeOutCubic(seg(p, 0.20, 0.23));
+        var sub1aAlpha = sub1aExit;
+        var barsSpectrumIn = 0.22 + 0.78 * easeOutCubic(seg(p, 0.00, 0.055));
+        var droIn = easeOutCubic(seg(p, 0.06, 0.14));
+        var droBallIn = easeOutCubic(seg(p, 0.08, 0.16));
 
-        // Act 1 envelopes (matrix header & conservation sums legible by p = 0.15)
-        var massTagIn = easeOutCubic(seg(p, 0.015, 0.055));
-        var amberIn = easeOutCubic(seg(p, 0.03, 0.085));
-        var gridIn = easeOutCubic(seg(p, 0.08, 0.135));
-        var gridTitleIn = easeOutCubic(seg(p, 0.095, 0.14));
-        var gridSumsIn = easeOutCubic(seg(p, 0.105, 0.15));
+        // Sub-act 1b (0.22..0.36): 3 Cyan xi_i + 3 Amber xi'_j + 3x3 matrix
+        var planeIn = easeOutCubic(seg(p, 0.215, 0.25));
+        var cyanIn = easeOutCubic(seg(p, 0.22, 0.26));
+        var massTagIn = easeOutCubic(seg(p, 0.235, 0.275));
+        var amberIn = easeOutCubic(seg(p, 0.25, 0.295));
+        var gridIn = easeOutCubic(seg(p, 0.28, 0.325));
+        var gridTitleIn = easeOutCubic(seg(p, 0.295, 0.335));
+        var gridSumsIn = easeOutCubic(seg(p, 0.31, 0.35));
 
-        // Fade per-point 1/3 badges cleanly right before Act 2b triangles enter (0.56..0.585)
-        var pointMassAlpha = massTagIn * (1 - easeOutCubic(seg(p, 0.56, 0.585))) * sceneFadeOut;
-        var amberMassAlpha = amberIn * (1 - easeOutCubic(seg(p, 0.56, 0.585))) * sceneFadeOut;
+        // Fade per-point 1/3 badges cleanly right before Act 2b triangles enter (0.52..0.54)
+        var pointMassAlpha = massTagIn * (1 - easeOutCubic(seg(p, 0.52, 0.54)));
+        var amberMassAlpha = amberIn * (1 - easeOutCubic(seg(p, 0.52, 0.54)));
 
-        // Matrix overall lifecycle: full in Act 1 & 2, dimmed in Act 3a (0.675..0.77), gone before 3b (0.78)
-        var matrixExit = 1 - easeOutCubic(seg(p, 0.765, 0.782));
-        var matrixDim3a = lerp(1.0, 0.55, easeOutCubic(seg(p, 0.675, 0.70)));
-        var matrixAlpha = gridIn * matrixExit * matrixDim3a;
-        var colSumExit = 1 - easeOutCubic(seg(p, 0.66, 0.678));
+        // Matrix lifecycle: full in Act 1b & Act 2a, slightly dimmed in Act 2b formula, exits 0.70..0.72
+        var matrixExit = 1 - easeOutCubic(seg(p, 0.70, 0.72));
+        var matrixDim2b = lerp(1.0, 0.65, easeOutCubic(seg(p, 0.64, 0.66)));
+        var matrixAlpha = gridIn * matrixExit * matrixDim2b;
+        var colSumExit = 1 - easeOutCubic(seg(p, 0.635, 0.65));
 
-        // Act 2a: Crossing plan held at full brightness (alpha >= 0.96) through p = 0.56,
-        // then cleanly fades to 0 over 0.56..0.585 before Act 2b optimal plan enters.
-        var crossIn = easeOutCubic(seg(p, 0.30, 0.335));
-        var crossExit = 1 - easeOutCubic(seg(p, 0.562, 0.585));
+        // Act 2a (0.36..0.54): Crossing plan (0.0161) -> strikethrough rejection -> clean exit
+        var crossIn = easeOutCubic(seg(p, 0.36, 0.39));
+        var crossExit = 1 - easeOutCubic(seg(p, 0.52, 0.54));
         var crossArcAlpha = crossIn * crossExit;
-        var crossCostIn = easeOutCubic(seg(p, 0.37, 0.405));
-        var crossRejectProg = easeOutCubic(seg(p, 0.42, 0.455));
+        var crossCostIn = easeOutCubic(seg(p, 0.42, 0.45));
+        var crossRejectProg = easeOutCubic(seg(p, 0.46, 0.50));
         var crossCostAlpha = crossCostIn * crossExit;
 
-        // Act 2b: 1-to-1 optimal plan (0.585..0.675), stays active through Act 3c until handoff (0.94)
+        // Act 2b (0.54..0.72): 1-to-1 optimal plan (0.0025), stays active through p = 1.00
         var pairProg = [
-          easeOutCubic(seg(p, 0.585, 0.615)),
-          easeOutCubic(seg(p, 0.615, 0.645)),
-          easeOutCubic(seg(p, 0.645, 0.675))
+          easeOutCubic(seg(p, 0.54, 0.575)),
+          easeOutCubic(seg(p, 0.57, 0.605)),
+          easeOutCubic(seg(p, 0.60, 0.638))
         ];
         var optMatrixIn = [
-          easeOutCubic(seg(p, 0.59, 0.615)),
-          easeOutCubic(seg(p, 0.62, 0.645)),
-          easeOutCubic(seg(p, 0.65, 0.675))
+          easeOutCubic(seg(p, 0.545, 0.575)),
+          easeOutCubic(seg(p, 0.575, 0.605)),
+          easeOutCubic(seg(p, 0.605, 0.638))
         ];
-        var offDiagIn = easeOutCubic(seg(p, 0.645, 0.675));
+        var offDiagIn = easeOutCubic(seg(p, 0.61, 0.64));
 
-        // Act 3a: Synchronized hand-calculation formula (0.675..0.78), stays crisp in 3b, gone before 3c (0.86)
-        var eq3aEnter = easeOutCubic(seg(p, 0.675, 0.695));
-        var eq3aDim = lerp(1.0, 0.88, easeOutCubic(seg(p, 0.78, 0.80)));
-        var eq3aExit = 1 - easeOutCubic(seg(p, 0.848, 0.865));
+        // Synchronized 3-term formula pulse (0.64..0.72), stays crisp in Act 3a, exits 0.84..0.86
+        var eq3aEnter = easeOutCubic(seg(p, 0.64, 0.655));
+        var eq3aDim = lerp(1.0, 0.88, easeOutCubic(seg(p, 0.72, 0.74)));
+        var eq3aExit = 1 - easeOutCubic(seg(p, 0.84, 0.86));
         var eq3aAlpha = eq3aEnter * eq3aDim * eq3aExit;
 
-        // Term sync pulses (Act 3a)
-        var term1In = easeOutCubic(seg(p, 0.682, 0.708));
-        var term2In = easeOutCubic(seg(p, 0.708, 0.734));
-        var term3In = easeOutCubic(seg(p, 0.734, 0.76));
-        var eqResIn = easeOutCubic(seg(p, 0.76, 0.778));
+        var term1In = easeOutCubic(seg(p, 0.642, 0.662));
+        var term2In = easeOutCubic(seg(p, 0.662, 0.682));
+        var term3In = easeOutCubic(seg(p, 0.682, 0.702));
+        var eqResIn = easeOutCubic(seg(p, 0.702, 0.715));
         var termPulse = [
-          Math.sin(seg(p, 0.682, 0.712) * Math.PI),
-          Math.sin(seg(p, 0.708, 0.738) * Math.PI),
-          Math.sin(seg(p, 0.734, 0.764) * Math.PI)
+          Math.sin(seg(p, 0.642, 0.666) * Math.PI),
+          Math.sin(seg(p, 0.662, 0.686) * Math.PI),
+          Math.sin(seg(p, 0.682, 0.706) * Math.PI)
         ];
 
-        // Act 3b: 6 horizontal matching cost bars (0.78..0.86)
-        var barsIn = easeOutCubic(seg(p, 0.782, 0.808));
-        var barsExit = 1 - easeOutCubic(seg(p, 0.848, 0.865));
+        // Act 3a (0.72..0.86): 6 horizontal matching cost bars
+        var barsIn = easeOutCubic(seg(p, 0.72, 0.745));
+        var barsExit = 1 - easeOutCubic(seg(p, 0.84, 0.86));
         var barsAlpha = barsIn * barsExit;
 
-        // Act 3c: General LP definition (0.86..0.94)
-        var defIn = easeOutCubic(seg(p, 0.865, 0.892));
-        var defAlpha = defIn * sceneFadeOut;
+        // Act 3b (0.86..1.00): General LP definition (stays visible through p = 1.00)
+        var defIn = easeOutCubic(seg(p, 0.86, 0.89));
+        var defAlpha = defIn;
 
-        // Keep Pythagorean callouts clearly legible in Act 3b/3c, exit at 0.94
-        var pythDim = lerp(1.0, 0.72, easeOutCubic(seg(p, 0.78, 0.81)));
+        // Keep Pythagorean callouts clearly legible in Act 3
+        var pythDim = lerp(1.0, 0.72, easeOutCubic(seg(p, 0.72, 0.75)));
 
         // =====================================================================
-        // 1. LEFT HALF: xi-PLANE AXES (fades out at handoff 0.935..0.955)
+        // 0. SUB-ACT 1a (0.00..0.22): TAIL NOISE SPECTRUM -> DRO MINIMAX DEFENSE
         // =====================================================================
-        if (sceneFadeOut > 0.01) {
+        if (sub1aAlpha > 0.01) {
           ctx.save();
-          ctx.globalAlpha = sceneFadeOut;
+          ctx.globalAlpha = sub1aAlpha;
+
+          // --- Left half (x: 34..376): 40-bar sorted empirical loss spectrum ---
+          var specBaseY = 306;
+          var specX0 = 42;
+          var specSlot = 8.15;
+          var specBarW = 5.4;
+
+          // Subtle baseline
+          ctx.strokeStyle = 'rgba(148,163,184,0.30)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(36, specBaseY);
+          ctx.lineTo(374, specBaseY);
+          ctx.stroke();
+
+          // Dashed divider between 95% bulk (i=0..35) and worst 5% tail (i=36..39)
+          var divX = specX0 + 35.6 * specSlot;
+          ctx.save();
+          setDashSafe(ctx, [4, 4]);
+          ctx.strokeStyle = 'rgba(239,83,80,0.45)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(divX, 94);
+          ctx.lineTo(divX, specBaseY);
+          ctx.stroke();
+          setDashSafe(ctx, []);
+          ctx.restore();
+
+          // 40 sorted bars
+          for (var bi = 0; bi < 40; bi++) {
+            var isTail = bi >= 36;
+            var bx = specX0 + bi * specSlot;
+            var bhRaw;
+            if (!isTail) {
+              var bu = bi / 35;
+              bhRaw = 16 + 76 * bu + 30 * bu * bu * bu;
+            } else {
+              var tailHeights = [148, 166, 184, 202];
+              var jitter = Math.sin(t * 7.0 + bi * 1.7) * 5;
+              bhRaw = Math.max(20, tailHeights[bi - 36] + jitter);
+            }
+            var bh = bhRaw * barsSpectrumIn;
+
+            if (isTail) {
+              ctx.save();
+              ctx.shadowColor = 'rgba(239,83,80,0.75)';
+              ctx.shadowBlur = 10;
+              ctx.fillStyle = C.crimson;
+              ctx.fillRect(bx, specBaseY - bh, specBarW, bh);
+              ctx.restore();
+            } else {
+              ctx.fillStyle = 'rgba(34,211,238,0.52)';
+              ctx.fillRect(bx, specBaseY - bh, specBarW, bh);
+            }
+          }
+
+          // Crimson badge: 最坏 5%（15 个尾部样本）· 抽样噪声
+          ctx.save();
+          roundRectPath(ctx, 146, 62, 228, 24, 12);
+          ctx.fillStyle = 'rgba(239,83,80,0.16)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(239,83,80,0.62)';
+          ctx.lineWidth = 1.0;
+          ctx.stroke();
+          root.drawMath(ctx, '最坏 5%（15 个尾部样本）· 抽样噪声', 260, 74, {
+            size: 10.8, color: C.crimsonBright, align: 'center', baseline: 'middle'
+          });
+          ctx.restore();
+
+          // Spectrum caption
+          root.drawMath(ctx, '300 个历史情景损失排序 ($i = 1 \\dots 300$)', 205, 326, {
+            size: 10.6, color: C.slate, align: 'center'
+          });
+
+          // Bottom warning pill: 噪声波动 → 仓位无效抖动
+          ctx.save();
+          roundRectPath(ctx, 97, 349, 216, 26, 13);
+          ctx.fillStyle = 'rgba(239,83,80,0.14)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(239,83,80,0.55)';
+          ctx.lineWidth = 1.0;
+          ctx.stroke();
+          root.drawMath(ctx, '噪声波动 $\\rightarrow$ 仓位无效抖动', 205, 362, {
+            size: 11.4, color: C.crimsonBright, align: 'center', baseline: 'middle'
+          });
+          ctx.restore();
+
+          // --- Right half (x: 406..746, enters 0.06..0.16): DRO Minimax Defense ---
+          if (droIn > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = sub1aAlpha * droIn;
+
+            var droCx = 576;
+            var droCy = 252;
+            var droR = 90 * droBallIn;
+
+            // Hero math at top
+            root.drawMath(ctx, '$\\min_x \\sup_{Q \\in \\mathcal{B}(\\hat{P})} \\text{CVaR}^Q$', droCx, 72, {
+              size: 14.8, color: C.goldBright, align: 'center'
+            });
+
+            // Concise subtitle
+            root.drawMath(ctx, '引入分布鲁棒优化（DRO）· 防范最坏分布 $Q$', droCx, 104, {
+              size: 11.5, color: C.text, align: 'center'
+            });
+
+            if (droBallIn > 0.01) {
+              // Glowing gold/violet neighborhood ball B(P_hat)
+              var ballGrad = ctx.createRadialGradient(droCx, droCy, 6, droCx, droCy, Math.max(12, droR));
+              ballGrad.addColorStop(0, 'rgba(247,183,49,0.14)');
+              ballGrad.addColorStop(0.65, 'rgba(167,139,250,0.08)');
+              ballGrad.addColorStop(1, 'rgba(247,183,49,0.02)');
+              ctx.fillStyle = ballGrad;
+              ctx.beginPath();
+              ctx.arc(droCx, droCy, droR, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Dashed neighborhood boundary
+              ctx.save();
+              ctx.shadowColor = 'rgba(247,183,49,0.55)';
+              ctx.shadowBlur = 10;
+              setDashSafe(ctx, [6, 5]);
+              ctx.strokeStyle = C.gold;
+              ctx.lineWidth = 2.0;
+              ctx.beginPath();
+              ctx.arc(droCx, droCy, droR, 0, Math.PI * 2);
+              ctx.stroke();
+              setDashSafe(ctx, []);
+              ctx.restore();
+
+              // Neighborhood label
+              root.drawMath(ctx, '邻域 $\\mathcal{B}(\\hat{P})$', droCx + 68, droCy + 80, {
+                size: 11.4, color: C.goldBright, align: 'left'
+              });
+
+              // Candidate worst-case Q inside/near boundary
+              var qAng = -0.68 + 0.12 * Math.sin(t * 2.1);
+              var qDist = droR * 0.76;
+              var qx = droCx + qDist * Math.cos(qAng);
+              var qy = droCy + qDist * Math.sin(qAng);
+
+              // Transport/radius link from P_hat to Q
+              setDashSafe(ctx, [3, 3]);
+              ctx.strokeStyle = 'rgba(167,139,250,0.68)';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(droCx, droCy);
+              ctx.lineTo(qx, qy);
+              ctx.stroke();
+              setDashSafe(ctx, []);
+
+              // Center empirical distribution P_hat
+              drawGlowPoint(ctx, droCx, droCy, 7.2, C.cyan, C.cyanBright, droBallIn, 0.3);
+              root.drawMath(ctx, '经验分布 $\\hat{P}$', droCx, droCy + 22, {
+                size: 11.4, color: C.cyanBright, align: 'center'
+              });
+
+              // Candidate Q point
+              var qPulse = 0.5 + 0.5 * Math.sin(t * 3.5);
+              drawGlowPoint(ctx, qx, qy, 6.8, C.violet, C.violetBright, droBallIn, qPulse);
+              root.drawMath(ctx, '最坏候选 $Q$', qx + 10, qy - 12, {
+                size: 11.4, color: C.violetBright, align: 'left'
+              });
+            }
+
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        // =====================================================================
+        // 1. LEFT HALF: xi-PLANE AXES (enters in Sub-act 1b 0.215..0.25)
+        // =====================================================================
+        if (planeIn > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = planeIn;
 
           // Subtle coordinate axes through (260, 220)
           ctx.strokeStyle = 'rgba(148,163,184,0.22)';
@@ -470,13 +673,13 @@
         // 2. ACT 2a: CROSSING TRANSPORT PLAN ARCS (1->1', 2->3', 3->2')
         // =====================================================================
         if (crossArcAlpha > 0.01) {
-          var isRejected = p >= 0.425;
+          var isRejected = p >= 0.46;
           var arcColor = isRejected ? C.slate : C.violet;
           var arcDashed = isRejected;
 
-          var cArc1 = easeOutCubic(seg(p, 0.30, 0.335));
-          var cArc2 = easeOutCubic(seg(p, 0.315, 0.365));
-          var cArc3 = easeOutCubic(seg(p, 0.34, 0.39));
+          var cArc1 = easeOutCubic(seg(p, 0.36, 0.395));
+          var cArc2 = easeOutCubic(seg(p, 0.375, 0.415));
+          var cArc3 = easeOutCubic(seg(p, 0.395, 0.44));
 
           ctx.save();
           ctx.globalAlpha = crossArcAlpha;
@@ -489,11 +692,11 @@
           drawQuadArc(ctx, XI[2].x, XI[2].y, 318, 344, XIP[1].x, XIP[1].y, cArc3, arcColor, 2.4, arcDashed, 7.2);
 
           // Traveling VIOLET mass packets along the 3 crossing arcs (before rejection)
-          if (p < 0.435) {
-            var pktA = 1 - easeOutCubic(seg(p, 0.415, 0.435));
-            var u1 = easeInOutCubic(seg(p, 0.305, 0.365));
-            var u2 = easeInOutCubic(seg(p, 0.325, 0.395));
-            var u3 = easeInOutCubic(seg(p, 0.35, 0.415));
+          if (p < 0.465) {
+            var pktA = 1 - easeOutCubic(seg(p, 0.445, 0.465));
+            var u1 = easeInOutCubic(seg(p, 0.365, 0.415));
+            var u2 = easeInOutCubic(seg(p, 0.38, 0.435));
+            var u3 = easeInOutCubic(seg(p, 0.40, 0.45));
 
             if (u1 > 0.01 && u1 < 0.99) {
               var p1 = quadPt(XI[0].x, XI[0].y, 95, 130, XIP[0].x, XIP[0].y, u1);
@@ -527,7 +730,7 @@
         // =====================================================================
         // 3. ACT 2b & ACT 3: 1-TO-1 OPTIMAL ARROWS + RIGHT-ANGLE TRIANGLES
         // =====================================================================
-        if (p >= 0.58 && sceneFadeOut > 0.01) {
+        if (p >= 0.54) {
           for (var k = 0; k < 3; k++) {
             var pk = pairProg[k];
             if (pk <= 0.01) continue;
@@ -537,7 +740,7 @@
             var pulseK = termPulse[k];
 
             ctx.save();
-            ctx.globalAlpha = sceneFadeOut * pk;
+            ctx.globalAlpha = pk;
 
             // Right-angle triangle (dashed horizontal + vertical legs at corner (dst.x, src.y))
             var triA = easeOutCubic(seg(pk, 0.15, 0.85)) * pythDim;
@@ -571,9 +774,9 @@
             var arrowLw = 2.1 + 1.3 * pulseK;
             drawStraightArrow(ctx, src.x, src.y, dst.x, dst.y, pk, arrowColor, arrowLw, 6.2, 6.5);
 
-            // Subtle traveling pulse packet during Act 3a synchronization
+            // Subtle traveling pulse packet during Act 2b formula synchronization
             if (pulseK > 0.05) {
-              var uSync = seg(p, 0.682 + k * 0.026, 0.708 + k * 0.026);
+              var uSync = seg(p, 0.642 + k * 0.02, 0.662 + k * 0.02);
               var spx = lerp(src.x, dst.x, uSync);
               var spy = lerp(src.y, dst.y, uSync);
               drawGlowPoint(ctx, spx, spy, 3.8, C.violet, C.violetBright, pulseK, 0.8);
@@ -583,7 +786,7 @@
             var lblIn = easeOutCubic(seg(pk, 0.35, 1.0));
             if (lblIn > 0.01) {
               ctx.save();
-              ctx.globalAlpha = sceneFadeOut * lblIn * Math.max(pythDim, 0.55 + 0.45 * pulseK);
+              ctx.globalAlpha = lblIn * Math.max(pythDim, 0.55 + 0.45 * pulseK);
 
               ctx.strokeStyle = pulseK > 0.08
                 ? 'rgba(196,181,253,0.72)'
@@ -607,11 +810,10 @@
         }
 
         // =====================================================================
-        // 4. POINTS: 3 CYAN EMPIRICAL POINTS (merge -> P_hat at (240, 220))
-        //    & 3 AMBER CANDIDATE POINTS
+        // 4. POINTS: 3 CYAN EMPIRICAL POINTS & 3 AMBER CANDIDATE POINTS
         // =====================================================================
-        // AMBER points (fade in Act 1, fade out before handoff)
-        if (amberIn > 0.01 && sceneFadeOut > 0.01) {
+        // AMBER points (fade in Sub-act 1b, stay visible through p = 1.00)
+        if (amberIn > 0.01) {
           var amberLblPos = [
             { lx: 98,  ly: 168, mx: 108, my: 168 },
             { lx: 274, ly: 254, mx: 284, my: 254 },
@@ -620,7 +822,7 @@
           for (var j = 0; j < 3; j++) {
             var qj = XIP[j];
             var ap = amberLblPos[j];
-            var aAlpha = amberIn * sceneFadeOut;
+            var aAlpha = amberIn;
             drawGlowPoint(ctx, qj.x, qj.y, 7 * lerp(0.55, 1.0, amberIn), C.amber, C.amberBright, aAlpha, termPulse[j] * 0.6);
 
             ctx.save();
@@ -641,30 +843,24 @@
           }
         }
 
-        // CYAN points (exact opening at (80,130), (260,220), (440,310), radius 7; converge gently into (250,225) & fade)
-        var cyanLblPos = [
-          { lx: 68,  ly: 122, mx: 68,  my: 146 },
-          { lx: 248, ly: 212, mx: 248, my: 238 },
-          { lx: 428, ly: 304, mx: 428, my: 330 }
-        ];
-        if (handoffT < 0.96) {
+        // CYAN points (fade in Sub-act 1b, stay visible through p = 1.00)
+        if (cyanIn > 0.01) {
+          var cyanLblPos = [
+            { lx: 68,  ly: 122, mx: 68,  my: 146 },
+            { lx: 248, ly: 212, mx: 248, my: 238 },
+            { lx: 428, ly: 304, mx: 428, my: 330 }
+          ];
           for (var i = 0; i < 3; i++) {
             var pi = XI[i];
             var cp = cyanLblPos[i];
-            var cx = lerp(pi.x, BALL_CX, handoffT);
-            var cy = lerp(pi.y, BALL_CY, handoffT);
-            var ptR = lerp(7.0, 4.2, handoffT);
-            var cA = 1 - easeOutCubic(seg(handoffT, 0.25, 0.96));
-            drawGlowPoint(ctx, cx, cy, ptR, C.cyan, C.cyanBright, cA, termPulse[i] * 0.6);
+            drawGlowPoint(ctx, pi.x, pi.y, 7 * lerp(0.55, 1.0, cyanIn), C.cyan, C.cyanBright, cyanIn, termPulse[i] * 0.6);
 
-            if (sceneFadeOut > 0.01) {
-              ctx.save();
-              ctx.globalAlpha = sceneFadeOut;
-              root.drawMath(ctx, pi.label, cp.lx, cp.ly, {
-                size: 12.8, color: C.cyanBright, align: 'right'
-              });
-              ctx.restore();
-            }
+            ctx.save();
+            ctx.globalAlpha = cyanIn;
+            root.drawMath(ctx, pi.label, cp.lx, cp.ly, {
+              size: 12.8, color: C.cyanBright, align: 'right'
+            });
+            ctx.restore();
 
             if (pointMassAlpha > 0.01) {
               ctx.save();
@@ -752,15 +948,15 @@
             ctx.restore();
           }
 
-          // Act 2a Matrix entries for Crossing Plan: (0,0), (1,2), (2,1) — full brightness through p = 0.56
-          if (p >= 0.30 && p < 0.588) {
+          // Act 2a Matrix entries for Crossing Plan: (0,0), (1,2), (2,1) — full brightness through p = 0.52
+          if (p >= 0.36 && p < 0.542) {
             var crossCells = [
-              { r: 0, c: 0, prog: easeOutCubic(seg(p, 0.31, 0.34)) },
-              { r: 1, c: 2, prog: easeOutCubic(seg(p, 0.33, 0.365)) },
-              { r: 2, c: 1, prog: easeOutCubic(seg(p, 0.355, 0.39)) }
+              { r: 0, c: 0, prog: easeOutCubic(seg(p, 0.37, 0.395)) },
+              { r: 1, c: 2, prog: easeOutCubic(seg(p, 0.385, 0.41)) },
+              { r: 2, c: 1, prog: easeOutCubic(seg(p, 0.405, 0.43)) }
             ];
             var cCellAlpha = crossExit;
-            var cIsRej = p >= 0.425;
+            var cIsRej = p >= 0.46;
             for (var cc = 0; cc < crossCells.length; cc++) {
               var item = crossCells[cc];
               if (item.prog <= 0.01) continue;
@@ -779,7 +975,7 @@
           }
 
           // Act 2b Matrix entries for 1-to-1 Optimal Plan: diagonal (0,0), (1,1), (2,2) + off-diag 0
-          if (p >= 0.585) {
+          if (p >= 0.54) {
             for (var mr = 0; mr < 3; mr++) {
               for (var mc = 0; mc < 3; mc++) {
                 var mcx = GRID_X + mc * CELL + CELL * 0.5;
@@ -925,12 +1121,12 @@
           var barStartX = 592;
           var maxBarW = 84;
           var maxVal = 0.0303;
-          var minGlow = 0.5 + 0.5 * Math.sin((p - 0.78) * 55);
+          var minGlow = 0.5 + 0.5 * Math.sin((p - 0.72) * 55);
 
           for (var b = 0; b < PERM_BARS.length; b++) {
             var itemB = PERM_BARS[b];
             var rowY = 94 + b * 31;
-            var rowIn = easeOutCubic(seg(p, 0.784 + b * 0.005, 0.804 + b * 0.005));
+            var rowIn = easeOutCubic(seg(p, 0.724 + b * 0.005, 0.744 + b * 0.005));
             var bw = Math.max(8, (itemB.val / maxVal) * maxBarW) * rowIn;
 
             // Explicit permutation mapping tag on left
@@ -1002,161 +1198,86 @@
         }
 
         // =====================================================================
-        // 10. RIGHT-EDGE STACKED VIOLET COST BAR -> DETACH & FLY HANDOFF
+        // 10. RIGHT-EDGE STACKED VIOLET COST BAR (0.54..1.00)
         // =====================================================================
-        var barVisible = p >= 0.585;
+        var barVisible = p >= 0.54;
         if (barVisible) {
           var s1 = pairProg[0];
           var s2 = pairProg[1];
           var s3 = pairProg[2];
 
-          if (handoffT <= 0.001) {
-            // Standing stacked cost bar at (740, 380), height 100 px (40000 px / unit)
-            var h1 = PAIR_META[0].segH * s1;
-            var h2 = PAIR_META[1].segH * s2;
-            var h3 = PAIR_META[2].segH * s3;
-            var totH = h1 + h2 + h3;
+          // Standing stacked cost bar at (740, 380), height 100 px (40000 px / unit)
+          var h1 = PAIR_META[0].segH * s1;
+          var h2 = PAIR_META[1].segH * s2;
+          var h3 = PAIR_META[2].segH * s3;
+          var totH = h1 + h2 + h3;
 
-            // Subtle baseline tick
-            ctx.save();
-            ctx.strokeStyle = 'rgba(148,163,184,0.38)';
-            ctx.lineWidth = 1.0;
-            ctx.beginPath();
-            ctx.moveTo(BAR_X - 11, BAR_BASE_Y);
-            ctx.lineTo(BAR_X + 11, BAR_BASE_Y);
-            ctx.stroke();
+          // Subtle baseline tick
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148,163,184,0.38)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(BAR_X - 11, BAR_BASE_Y);
+          ctx.lineTo(BAR_X + 11, BAR_BASE_Y);
+          ctx.stroke();
 
-            // Segment 1 (bottom, 40.0 px)
-            if (h1 > 0.5) {
-              ctx.fillStyle = termPulse[0] > 0.08 ? C.violetBright : 'rgba(167,139,250,0.82)';
-              ctx.fillRect(BAR_X - BAR_W * 0.5, BAR_BASE_Y - h1, BAR_W, h1);
-            }
-            // Segment 2 (middle, 26.67 px)
-            if (h2 > 0.5) {
-              ctx.fillStyle = termPulse[1] > 0.08 ? C.violetBright : 'rgba(167,139,250,0.92)';
-              ctx.fillRect(BAR_X - BAR_W * 0.5, BAR_BASE_Y - h1 - h2, BAR_W, h2);
-            }
-            // Segment 3 (top, 33.33 px)
-            if (h3 > 0.5) {
-              ctx.fillStyle = termPulse[2] > 0.08 ? C.violetBright : C.violetBright;
-              ctx.fillRect(BAR_X - BAR_W * 0.5, BAR_BASE_Y - h1 - h2 - h3, BAR_W, h3);
-            }
-
-            // Crisp dark dividers between the 3 stacked segments
-            ctx.strokeStyle = C.bg;
-            ctx.lineWidth = 1.2;
-            if (h2 > 0.5) {
-              ctx.beginPath();
-              ctx.moveTo(BAR_X - BAR_W * 0.5, BAR_BASE_Y - h1);
-              ctx.lineTo(BAR_X + BAR_W * 0.5, BAR_BASE_Y - h1);
-              ctx.stroke();
-            }
-            if (h3 > 0.5) {
-              ctx.beginPath();
-              ctx.moveTo(BAR_X - BAR_W * 0.5, BAR_BASE_Y - h1 - h2);
-              ctx.lineTo(BAR_X + BAR_W * 0.5, BAR_BASE_Y - h1 - h2);
-              ctx.stroke();
-            }
-
-            // Bar caption & top total value
-            if (s1 > 0.3) {
-              root.drawMath(ctx, '成本', BAR_X, BAR_BASE_Y + 16, {
-                size: 10.5, color: C.muted, align: 'center'
-              });
-            }
-            if (s3 > 0.7) {
-              var topA = seg(s3, 0.7, 1.0);
-              ctx.save();
-              ctx.globalAlpha = topA;
-              root.drawMath(ctx, '$0.0025$', BAR_X, BAR_BASE_Y - totH - 10, {
-                size: 11.2, color: C.violetBright, align: 'center'
-              });
-              ctx.restore();
-            }
-
-            // Impact flash on cost bar completion (Act 3a final = 0.0025)
-            var flashP = seg(p, 0.76, 0.795);
-            if (flashP > 0.01 && flashP < 0.99 && typeof root.drawImpactFlash === 'function') {
-              root.drawImpactFlash(ctx, BAR_X, BAR_BASE_Y - BAR_H, 28, flashP, {
-                color: C.violet, sparks: 8
-              });
-            }
-
-            ctx.restore();
-          } else {
-            // Handoff morph (0.94..1.00) — Scheme B §3.3.2 -> §3.3.3 (s63):
-            // VIOLET cost bar fades cleanly while a single-point GOLD perturbation
-            // circle centered at (250, 225) with radius 110 px + dashed Q3 radius +
-            // "$d = 0.05$" sweeps into exact 0px alignment with s63 opening frame!
-            var barFade = 1 - easeOutCubic(seg(p, 0.94, 0.962));
-            if (barFade > 0.01) {
-              ctx.save();
-              ctx.globalAlpha = barFade;
-              ctx.fillStyle = C.violetBright;
-              ctx.fillRect(BAR_X - BAR_W * 0.5, BAR_BASE_Y - BAR_H, BAR_W, BAR_H);
-              ctx.restore();
-            }
-
-            // GOLD single-point perturbation disk centered at (250, 225), r = 110 px
-            var diskAppear = easeOutCubic(seg(p, 0.945, 0.988));
-            if (diskAppear > 0.01) {
-              ctx.save();
-              var sweep = Math.PI * 2 * diskAppear;
-
-              // Subtle interior radial glow (exact match to s63 opening)
-              var diskGrad = ctx.createRadialGradient(BALL_CX, BALL_CY, 4, BALL_CX, BALL_CY, BALL_R);
-              diskGrad.addColorStop(0, 'rgba(247,183,49,' + (0.11 * diskAppear).toFixed(3) + ')');
-              diskGrad.addColorStop(0.75, 'rgba(247,183,49,' + (0.055 * diskAppear).toFixed(3) + ')');
-              diskGrad.addColorStop(1, 'rgba(247,183,49,' + (0.02 * diskAppear).toFixed(3) + ')');
-              ctx.fillStyle = diskGrad;
-              ctx.beginPath();
-              ctx.arc(BALL_CX, BALL_CY, BALL_R, 0, Math.PI * 2);
-              ctx.fill();
-
-              // Outer GOLD ring
-              ctx.strokeStyle = C.gold;
-              ctx.lineWidth = 1.9;
-              ctx.beginPath();
-              ctx.arc(BALL_CX, BALL_CY, BALL_R, 0, sweep);
-              ctx.stroke();
-
-              // Dashed Q3 radius indicator at +135 deg (exact match to s63 opening)
-              var rRadAng = 0.75 * Math.PI;
-              var rGrow = easeOutCubic(seg(p, 0.952, 0.985));
-              var rEndX = BALL_CX + BALL_R * rGrow * Math.cos(rRadAng);
-              var rEndY = BALL_CY + BALL_R * rGrow * Math.sin(rRadAng);
-              setDashSafe(ctx, [4, 4]);
-              ctx.strokeStyle = 'rgba(247,183,49,' + (0.58 * diskAppear).toFixed(3) + ')';
-              ctx.lineWidth = 1.25;
-              ctx.beginPath();
-              ctx.moveTo(BALL_CX, BALL_CY);
-              ctx.lineTo(rEndX, rEndY);
-              ctx.stroke();
-              setDashSafe(ctx, []);
-
-              // Center origin dot
-              ctx.fillStyle = C.goldBright;
-              ctx.beginPath();
-              ctx.arc(BALL_CX, BALL_CY, 2.8, 0, Math.PI * 2);
-              ctx.fill();
-
-              // Radius label d = 0.05 at exact s63 coordinates (cx - 0.76*R, cy + 0.88*R)
-              if (ballReveal > 0.25) {
-                var lblH = easeOutCubic(seg(ballReveal, 0.25, 1.0));
-                var dLblX = BALL_CX - 0.76 * BALL_R;
-                var dLblY = BALL_CY + 0.88 * BALL_R;
-                ctx.save();
-                ctx.globalAlpha = lblH;
-                drawSoftHalo(ctx, dLblX - 24, dLblY, 28, lblH * 0.75);
-                root.drawMath(ctx, '$d = 0.05$', dLblX, dLblY, {
-                  size: 13.5, color: C.goldBright, align: 'right', baseline: 'middle'
-                });
-                ctx.restore();
-              }
-
-              ctx.restore();
-            }
+          // Segment 1 (bottom, 40.0 px)
+          if (h1 > 0.5) {
+            ctx.fillStyle = termPulse[0] > 0.08 ? C.violetBright : 'rgba(167,139,250,0.82)';
+            ctx.fillRect(BAR_X - BAR_W * 0.5, BAR_BASE_Y - h1, BAR_W, h1);
           }
+          // Segment 2 (middle, 26.67 px)
+          if (h2 > 0.5) {
+            ctx.fillStyle = termPulse[1] > 0.08 ? C.violetBright : 'rgba(167,139,250,0.92)';
+            ctx.fillRect(BAR_X - BAR_W * 0.5, BAR_BASE_Y - h1 - h2, BAR_W, h2);
+          }
+          // Segment 3 (top, 33.33 px)
+          if (h3 > 0.5) {
+            ctx.fillStyle = termPulse[2] > 0.08 ? C.violetBright : C.violetBright;
+            ctx.fillRect(BAR_X - BAR_W * 0.5, BAR_BASE_Y - h1 - h2 - h3, BAR_W, h3);
+          }
+
+          // Crisp dark dividers between the 3 stacked segments
+          ctx.strokeStyle = C.bg;
+          ctx.lineWidth = 1.2;
+          if (h2 > 0.5) {
+            ctx.beginPath();
+            ctx.moveTo(BAR_X - BAR_W * 0.5, BAR_BASE_Y - h1);
+            ctx.lineTo(BAR_X + BAR_W * 0.5, BAR_BASE_Y - h1);
+            ctx.stroke();
+          }
+          if (h3 > 0.5) {
+            ctx.beginPath();
+            ctx.moveTo(BAR_X - BAR_W * 0.5, BAR_BASE_Y - h1 - h2);
+            ctx.lineTo(BAR_X + BAR_W * 0.5, BAR_BASE_Y - h1 - h2);
+            ctx.stroke();
+          }
+
+          // Bar caption & top total value
+          if (s1 > 0.3) {
+            root.drawMath(ctx, '成本', BAR_X, BAR_BASE_Y + 16, {
+              size: 10.5, color: C.muted, align: 'center'
+            });
+          }
+          if (s3 > 0.7) {
+            var topA = seg(s3, 0.7, 1.0);
+            ctx.save();
+            ctx.globalAlpha = topA;
+            root.drawMath(ctx, '$0.0025$', BAR_X, BAR_BASE_Y - totH - 10, {
+              size: 11.2, color: C.violetBright, align: 'center'
+            });
+            ctx.restore();
+          }
+
+          // Impact flash on cost bar completion (Act 2b final = 0.0025)
+          var flashP = seg(p, 0.70, 0.725);
+          if (flashP > 0.01 && flashP < 0.99 && typeof root.drawImpactFlash === 'function') {
+            root.drawImpactFlash(ctx, BAR_X, BAR_BASE_Y - BAR_H, 28, flashP, {
+              color: C.violet, sparks: 8
+            });
+          }
+
+          ctx.restore();
         }
 
         ctx.restore();

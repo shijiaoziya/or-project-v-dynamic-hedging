@@ -3111,19 +3111,140 @@ __SCENE_STUDIO_SCRIPTS__
         }
       }
 
-      function updatePresHUD(idx) {
+      var PRES_FLY_TRIGGERS = {
+        'w-crash-rescue-waterfall': [
+          { id: 'O1', atP: 0.08, fx: 0.50, fy: 0.48, kind: 'obj' },
+          { id: 'C5', atP: 0.40, fx: 0.20, fy: 0.65, kind: 'cons' },
+          { id: 'C1', atP: 0.56, fx: 0.40, fy: 0.62, kind: 'cons' },
+          { id: 'C2', atP: 0.72, fx: 0.61, fy: 0.62, kind: 'cons' },
+          { id: 'C4', atP: 0.88, fx: 0.80, fy: 0.62, kind: 'cons' }
+        ],
+        'w-fhs-pipeline-6scen': [
+          { id: 'C6', atP: 0.78, fx: 0.62, fy: 0.52, kind: 'cons' }
+        ],
+        'w-cvar-laser': [
+          { id: 'C7', atP: 0.15, fx: 0.32, fy: 0.48, kind: 'cons' },
+          { id: 'O2', atP: 0.85, fx: 0.64, fy: 0.42, kind: 'obj' }
+        ],
+        'w-sec32-00-decision-horizon': [
+          { id: 'O3', atP: 0.58, fx: 0.50, fy: 0.88, kind: 'obj' }
+        ],
+        'w-constraint-sculptor': [
+          { id: 'C3', atP: 0.54, fx: 0.48, fy: 0.42, kind: 'cons' },
+          { id: 'C8', atP: 0.86, fx: 0.58, fy: 0.48, kind: 'cons' }
+        ],
+        'w-two-stage-receding-horizon': [
+          { id: 'O4', atP: 0.40, fx: 0.54, fy: 0.50, kind: 'obj' },
+          { id: 'C10', atP: 0.52, fx: 0.64, fy: 0.54, kind: 'cons' }
+        ],
+        'w-sec33-02-transport-plan': [
+          { id: 'O5', atP: 0.16, fx: 0.72, fy: 0.48, kind: 'obj' }
+        ],
+        'w-sec33-05-duality-collapse': [
+          { id: 'O6', atP: 0.84, fx: 0.54, fy: 0.50, kind: 'obj' }
+        ],
+        'w-sec33-09-socp-pipeline': [
+          { id: 'C9', atP: 0.36, fx: 0.50, fy: 0.50, kind: 'cons' },
+          { id: 'C11', atP: 0.66, fx: 0.55, fy: 0.50, kind: 'cons' },
+          { id: 'O7', atP: 0.82, fx: 0.50, fy: 0.55, kind: 'obj' }
+        ],
+        'w-kkt-hysteresis': [
+          { id: 'C12', atP: 0.34, fx: 0.42, fy: 0.52, kind: 'cons' }
+        ]
+      };
+      var presFiredMap = {};
+      var presWatchRaf = 0;
+      var presLastWatchedP = 0;
+      var presWatchedSceneIdx = -1;
+
+      function ensurePresProgressWatcher() {
+        if (presWatchRaf || !isPresMode) return;
+        presWatchRaf = window.requestAnimationFrame(tickPresProgressWatcher);
+      }
+
+      function stopPresProgressWatcher() {
+        if (presWatchRaf) {
+          window.cancelAnimationFrame(presWatchRaf);
+          presWatchRaf = 0;
+        }
+        presFiredMap = {};
+        presLastWatchedP = 0;
+        presWatchedSceneIdx = -1;
+      }
+
+      function tickPresProgressWatcher() {
+        presWatchRaf = 0;
+        if (!isPresMode) return;
+        var list = getPresList();
+        var item = list[presIdx];
+        if (item && item.id) {
+          var trigs = PRES_FLY_TRIGGERS[item.id];
+          if (Array.isArray(trigs) && trigs.length) {
+            if (presWatchedSceneIdx !== presIdx) {
+              presWatchedSceneIdx = presIdx;
+              presFiredMap = {};
+              presLastWatchedP = 0;
+            }
+            var card = getCardByWidgetId(item.id);
+            var ctrl = getCtrlForCard(card);
+            if (ctrl && typeof ctrl.t === 'number' && typeof ctrl.duration === 'number' && ctrl.duration > 0) {
+              var p = Math.max(0, Math.min(1, ctrl.t / ctrl.duration));
+              if (p < presLastWatchedP - 0.15) {
+                var hadFired = Object.keys(presFiredMap).length > 0;
+                presFiredMap = {};
+                if (hadFired) {
+                  updatePresHUD(presIdx, presFiredMap);
+                }
+              }
+              presLastWatchedP = p;
+              var canvasEl = card ? card.querySelector('canvas') : null;
+              var newlyFired = false;
+              for (var ti = 0; ti < trigs.length; ti++) {
+                var trig = trigs[ti];
+                if (!presFiredMap[trig.id] && p >= trig.atP) {
+                  presFiredMap[trig.id] = true;
+                  newlyFired = true;
+                  if (canvasEl && typeof window.__launchHudFlyIn === 'function') {
+                    var col = trig.kind === 'obj' ? '#f7b731' : '#38bdf8';
+                    window.__launchHudFlyIn(trig.id, canvasEl, trig.fx, trig.fy, col, 0);
+                  }
+                }
+              }
+              if (newlyFired) {
+                updatePresHUD(presIdx, presFiredMap);
+              }
+            }
+          }
+        }
+        presWatchRaf = window.requestAnimationFrame(tickPresProgressWatcher);
+      }
+
+      function updatePresHUD(idx, currentSceneFiredMap) {
         var list = getPresList();
         var reachedObjSet = {};
         var reachedObjOrder = [];
         var curObj = {};
         var prevCons = {};
         var curCons = {};
+        var curCfg = list[idx] || {};
+        var curTrigs = curCfg.id ? PRES_FLY_TRIGGERS[curCfg.id] : null;
+        var curTrigSet = {};
+        if (Array.isArray(curTrigs)) {
+          for (var tsi = 0; tsi < curTrigs.length; tsi++) {
+            curTrigSet[curTrigs[tsi].id] = true;
+          }
+        }
+        var useFiredFilter = Boolean(Array.isArray(curTrigs) && currentSceneFiredMap && typeof currentSceneFiredMap === 'object');
+
         for (var i = 0; i <= idx && i < list.length; i++) {
           var cfg = list[i] || {};
           var uObj = Array.isArray(cfg.unlockObj) ? cfg.unlockObj : [];
           var uCons = Array.isArray(cfg.unlockCons) ? cfg.unlockCons : [];
           for (var oi = 0; oi < uObj.length; oi++) {
             var oidVal = uObj[oi];
+            if (i === idx && useFiredFilter && curTrigSet[oidVal] && !currentSceneFiredMap[oidVal]) {
+              continue;
+            }
             if (!reachedObjSet[oidVal]) {
               reachedObjSet[oidVal] = true;
               reachedObjOrder.push(oidVal);
@@ -3131,8 +3252,30 @@ __SCENE_STUDIO_SCRIPTS__
             if (i === idx) curObj[oidVal] = true;
           }
           for (var ci = 0; ci < uCons.length; ci++) {
-            if (i < idx) prevCons[uCons[ci]] = true;
-            else curCons[uCons[ci]] = true;
+            var cidVal = uCons[ci];
+            if (i === idx && useFiredFilter && curTrigSet[cidVal] && !currentSceneFiredMap[cidVal]) {
+              continue;
+            }
+            if (i < idx) prevCons[cidVal] = true;
+            else curCons[cidVal] = true;
+          }
+          var sceneTrigs = cfg.id ? PRES_FLY_TRIGGERS[cfg.id] : null;
+          if (Array.isArray(sceneTrigs)) {
+            for (var sti = 0; sti < sceneTrigs.length; sti++) {
+              var st = sceneTrigs[sti];
+              if (i < idx || (i === idx && (!useFiredFilter || currentSceneFiredMap[st.id]))) {
+                if (st.kind === 'obj') {
+                  if (!reachedObjSet[st.id]) {
+                    reachedObjSet[st.id] = true;
+                    reachedObjOrder.push(st.id);
+                  }
+                  if (i === idx) curObj[st.id] = true;
+                } else {
+                  if (i < idx) prevCons[st.id] = true;
+                  else curCons[st.id] = true;
+                }
+              }
+            }
           }
         }
         var latestObjId = reachedObjOrder.length ? reachedObjOrder[reachedObjOrder.length - 1] : '';
@@ -3249,7 +3392,11 @@ __SCENE_STUDIO_SCRIPTS__
         var prevIdx = presIdx;
         var targetCard = getCardByWidgetId(item.id);
         presIdx = clamped;
-        updatePresHUD(clamped);
+        presFiredMap = {};
+        presLastWatchedP = 0;
+        presWatchedSceneIdx = clamped;
+        updatePresHUD(clamped, presFiredMap);
+        ensurePresProgressWatcher();
         syncNavPill(clamped + 1);
         syncPresTopProgress(clamped);
         if (progressBar) {
@@ -3337,6 +3484,7 @@ __SCENE_STUDIO_SCRIPTS__
 
       function exitPresMode(targetSceneNum) {
         stopRehearsal(false);
+        stopPresProgressWatcher();
         if (presFadeTimer) {
           window.clearTimeout(presFadeTimer);
           presFadeTimer = 0;
@@ -3771,9 +3919,23 @@ __SCENE_STUDIO_SCRIPTS__
             || document.querySelector('#hud-obj-list .hud-item[data-obj="' + cid + '"]');
           var vw = window.innerWidth || 1440;
           var vh = window.innerHeight || 900;
-          var hudX = vw - 22;
-          var hudY = Math.max(72, Math.min(vh - 72, dstY - 24));
+          var hudX = vw - 28;
+          var hudY = 72;
           var labelText = cid;
+          var impactPulseEl = null;
+
+          function findVisibleHudToggle() {
+            var ids = ['#hud-toggle', '#pres-hud-toggle', '#btn-toggle-hud-top', '#btn-toggle-hud'];
+            for (var bi = 0; bi < ids.length; bi++) {
+              var btn = document.querySelector(ids[bi]);
+              if (!btn || typeof btn.getBoundingClientRect !== 'function') continue;
+              var br = btn.getBoundingClientRect();
+              if (br.width > 4 && br.height > 4 && br.right > 0 && br.left < vw && br.bottom > 0 && br.top < vh) {
+                return { el: btn, rect: br };
+              }
+            }
+            return null;
+          }
 
           if (hudItem) {
             var lblEl = hudItem.querySelector('.hud-label');
@@ -3781,9 +3943,43 @@ __SCENE_STUDIO_SCRIPTS__
               labelText = lblEl.textContent.trim().slice(0, 12);
             }
             var hr = hudItem.getBoundingClientRect();
-            if (hr.width > 10 && hr.height > 10 && hr.right > 0 && hr.left < vw && hr.bottom > 0 && hr.top < vh) {
-              hudX = hr.left + Math.min(48, hr.width * 0.35);
-              hudY = hr.top + hr.height * 0.5;
+            var isSidebarVisible = hr.width > 10 && hr.height > 10 && hr.right > 0 && hr.left < vw;
+            if (isSidebarVisible) {
+              var hudListParent = hudItem.closest('.hud-scroll-body') || hudItem.closest('#hud-list');
+              var sr = hudListParent ? hudListParent.getBoundingClientRect() : null;
+              if (sr && sr.height > 20 && (hr.top < sr.top || hr.bottom > sr.bottom)) {
+                if (typeof hudItem.scrollIntoView === 'function') {
+                  hudItem.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }
+                hudX = hr.left + Math.min(48, hr.width * 0.35);
+                hudY = Math.max(Math.max(16, sr.top + 14), Math.min(Math.min(vh - 16, sr.bottom - 14), hr.top + hr.height * 0.5));
+                impactPulseEl = hudItem;
+              } else if (hr.bottom > 0 && hr.top < vh) {
+                hudX = hr.left + Math.min(48, hr.width * 0.35);
+                hudY = hr.top + hr.height * 0.5;
+                impactPulseEl = hudItem;
+              } else {
+                var togA = findVisibleHudToggle();
+                if (togA) {
+                  hudX = togA.rect.left + togA.rect.width * 0.5;
+                  hudY = togA.rect.top + togA.rect.height * 0.5;
+                  impactPulseEl = togA.el;
+                }
+              }
+            } else {
+              var togB = findVisibleHudToggle();
+              if (togB) {
+                hudX = togB.rect.left + togB.rect.width * 0.5;
+                hudY = togB.rect.top + togB.rect.height * 0.5;
+                impactPulseEl = togB.el;
+              }
+            }
+          } else {
+            var togC = findVisibleHudToggle();
+            if (togC) {
+              hudX = togC.rect.left + togC.rect.width * 0.5;
+              hudY = togC.rect.top + togC.rect.height * 0.5;
+              impactPulseEl = togC.el;
             }
           }
 
@@ -3863,7 +4059,7 @@ __SCENE_STUDIO_SCRIPTS__
               } else {
                 cleanup();
                 spawnImpactRing(ex, ey, color);
-                if (isOut && hudItem) pulseHudItem(hudItem, color);
+                if (isOut && impactPulseEl) pulseHudItem(impactPulseEl, color);
               }
             }
 
@@ -3937,6 +4133,19 @@ __SCENE_STUDIO_SCRIPTS__
             canvasEl: target.el
           }, true);
           return true;
+        };
+
+        window.__launchHudFlyIn = function (cid, canvasEl, fx, fy, color, delayMs) {
+          if (!cid || !canvasEl || typeof canvasEl.getBoundingClientRect !== 'function') return;
+          var r = canvasEl.getBoundingClientRect();
+          if (r.width < 20 || r.height < 20) return;
+          if (r.bottom < 0 || r.top > (window.innerHeight || 900)) return;
+          if (r.right < 0 || r.left > (window.innerWidth || 1440)) return;
+          var normX = typeof fx === 'number' ? fx : 0.5;
+          var normY = typeof fy === 'number' ? fy : 0.5;
+          var srcX = r.left + r.width * normX;
+          var srcY = r.top + r.height * normY;
+          launchSingleMeteor(cid, 'out', srcX, srcY, color || '#38bdf8', delayMs || 0);
         };
       })();
 

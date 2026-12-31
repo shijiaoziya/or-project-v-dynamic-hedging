@@ -65,8 +65,8 @@
       line2: '波动不进表 $\\to$ 长期锁仓',
       color: C.gold,
       bright: C.goldBright,
-      t0: 0.085,
-      t1: 0.165
+      t0: 0.015,
+      t1: 0.075
     },
     {
       x: 297,
@@ -76,8 +76,8 @@
       line2: '费率 $20\\to 10\\text{ bp}$ · 融资成本 $<2\\%$',
       color: C.cyan,
       bright: C.cyanBright,
-      t0: 0.175,
-      t1: 0.255
+      t0: 0.080,
+      t1: 0.165
     },
     {
       x: 483,
@@ -87,8 +87,8 @@
       line2: '新增保费 $30\\%$ 投资 A 股',
       color: C.emerald,
       bright: C.emeraldBright,
-      t0: 0.265,
-      t1: 0.345
+      t0: 0.170,
+      t1: 0.245
     },
     {
       x: 668,
@@ -98,8 +98,8 @@
       line2: '注资 $700$ 亿元补核心资本',
       color: C.blue,
       bright: C.blueBright,
-      t0: 0.345,
-      t1: 0.420
+      t0: 0.250,
+      t1: 0.315
     }
   ];
 
@@ -1015,7 +1015,7 @@
           var railY = 136;
           var railL = 68;
           var railR = 716;
-          var railProg = easeInOutCubic(seg(p, 0.025, 0.360));
+          var railProg = easeInOutCubic(seg(p, 0.010, 0.300));
           var railEnd = lerp(railL, railR, railProg);
 
           // Faint base track
@@ -1049,7 +1049,7 @@
           // Four expanding policy milestone nodes & converging capital conduits
           var hubX = 390;
           var hubY = 334;
-          var conduitProg = easeInOutCubic(seg(p, 0.330, 0.445));
+          var conduitProg = easeInOutCubic(seg(p, 0.305, 0.425));
 
           for (var pi = 0; pi < POLICIES.length; pi++) {
             var pol = POLICIES[pi];

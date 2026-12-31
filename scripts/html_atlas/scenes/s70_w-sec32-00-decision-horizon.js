@@ -49,20 +49,110 @@
     }
   ];
 
-  // Deterministic 10-day TradingView-style OHLC path (Day 1..5 solid, Day 6..10 continuation)
-  // Price values normalized around 100
-  var CANDLES_10D = [
-    { d: 1,  o: 100.2, c: 99.6,  h: 100.7, l: 99.1 },
-    { d: 2,  o: 99.6,  c: 98.1,  h: 99.9,  l: 97.6 },
-    { d: 3,  o: 98.1,  c: 96.4,  h: 98.5,  l: 95.8 },
-    { d: 4,  o: 96.4,  c: 97.2,  h: 97.8,  l: 95.9 },
-    { d: 5,  o: 97.2,  c: 96.6,  h: 97.6,  l: 96.0 },
-    { d: 6,  o: 96.6,  c: 95.7,  h: 97.0,  l: 95.2 },
-    { d: 7,  o: 95.7,  c: 96.8,  h: 97.3,  l: 95.4 },
-    { d: 8,  o: 96.8,  c: 97.5,  h: 98.1,  l: 96.4 },
-    { d: 9,  o: 97.5,  c: 98.4,  h: 98.9,  l: 97.1 },
-    { d: 10, o: 98.4,  c: 99.0,  h: 99.5,  l: 97.9 }
-  ];
+  // Deterministic 30-bar TradingView OHLC path (15 solid bars for [t, t+5], 15 translucent bars for [t+5, t+10])
+  function localGenBrownianCandles(n, opts) {
+    var count = Math.max(1, Math.round(n || 15));
+    var o = opts || {};
+    var startP = (typeof o.start === 'number' && o.start > 0) ? o.start : 100.0;
+    var vol = (typeof o.vol === 'number' && o.vol > 0) ? o.vol : 0.011;
+    var seed = (typeof o.seed === 'number' ? o.seed : 20260701) >>> 0;
+    function rnd() {
+      seed = (seed + 0x6d2b79f5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    function randn() {
+      var u1 = Math.max(1e-9, rnd());
+      var u2 = rnd();
+      return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+    }
+    var shockMap = {};
+    var shockCount = 0;
+    if (Array.isArray(o.shocks)) {
+      for (var s = 0; s < o.shocks.length; s++) {
+        var sk = o.shocks[s];
+        if (sk && typeof sk.idx === 'number' && sk.idx >= 0 && sk.idx < count) {
+          shockMap[sk.idx] = Math.log(Math.max(0.05, 1 + (sk.ret || 0)));
+          shockCount++;
+        }
+      }
+    }
+    var rets = [];
+    var sumLog = 0;
+    for (var i = 0; i < count; i++) {
+      var r = (shockMap[i] !== undefined) ? shockMap[i] : (randn() * vol - 0.5 * vol * vol);
+      rets.push(r);
+      sumLog += r;
+    }
+    var hasEnd = (typeof o.end === 'number' && o.end > 0);
+    if (hasEnd && count > shockCount) {
+      var targetLog = Math.log(o.end / startP);
+      var driftAdj = (targetLog - sumLog) / (count - shockCount);
+      for (i = 0; i < count; i++) {
+        if (shockMap[i] === undefined) rets[i] += driftAdj;
+      }
+    }
+    var out = [];
+    var prevClose = startP;
+    for (i = 0; i < count; i++) {
+      var gap = randn() * vol * 0.15;
+      var openP = prevClose * Math.exp(gap);
+      var closeP = (i === count - 1 && hasEnd) ? o.end : prevClose * Math.exp(rets[i]);
+      var hiEx = Math.abs(randn()) * vol * 0.55 + vol * 0.12;
+      var loEx = Math.abs(randn()) * vol * 0.55 + vol * 0.12;
+      out.push({
+        o: openP,
+        h: Math.max(openP, closeP) * Math.exp(hiEx),
+        l: Math.min(openP, closeP) * Math.exp(-loEx),
+        c: closeP
+      });
+      prevClose = closeP;
+    }
+    return out;
+  }
+
+  var _genCandles = (typeof root.genBrownianCandles === 'function') ? root.genBrownianCandles : localGenBrownianCandles;
+  var CANDLES_P1 = _genCandles(15, {
+    start: 100.0,
+    end: 96.6,
+    vol: 0.011,
+    seed: 20260701,
+    shocks: [
+      { idx: 1, ret: -0.008 },
+      { idx: 4, ret: 0.009 },
+      { idx: 7, ret: -0.016 },
+      { idx: 9, ret: -0.012 },
+      { idx: 11, ret: 0.011 },
+      { idx: 13, ret: -0.009 }
+    ]
+  });
+  var CANDLES_P2 = _genCandles(15, {
+    start: CANDLES_P1[CANDLES_P1.length - 1].c,
+    end: 99.4,
+    vol: 0.010,
+    seed: 20260702,
+    shocks: [
+      { idx: 1, ret: -0.007 },
+      { idx: 4, ret: 0.012 },
+      { idx: 7, ret: -0.008 },
+      { idx: 10, ret: 0.014 },
+      { idx: 13, ret: 0.010 }
+    ]
+  });
+  var CANDLES_MIN_P = Infinity;
+  var CANDLES_MAX_P = -Infinity;
+  for (var _ci = 0; _ci < CANDLES_P1.length; _ci++) {
+    if (CANDLES_P1[_ci].l < CANDLES_MIN_P) CANDLES_MIN_P = CANDLES_P1[_ci].l;
+    if (CANDLES_P1[_ci].h > CANDLES_MAX_P) CANDLES_MAX_P = CANDLES_P1[_ci].h;
+  }
+  for (var _cj = 0; _cj < CANDLES_P2.length; _cj++) {
+    if (CANDLES_P2[_cj].l < CANDLES_MIN_P) CANDLES_MIN_P = CANDLES_P2[_cj].l;
+    if (CANDLES_P2[_cj].h > CANDLES_MAX_P) CANDLES_MAX_P = CANDLES_P2[_cj].h;
+  }
+  var _padP = (CANDLES_MAX_P - CANDLES_MIN_P) * 0.08 || 0.25;
+  CANDLES_MIN_P -= _padP;
+  CANDLES_MAX_P += _padP;
 
   // ---------------------------------------------------------------------------
   // Pure Math & Drawing Helpers
@@ -543,51 +633,50 @@
             ctx.restore();
           }
 
-          // 10 TradingView Candlesticks (fast crisp cascade so D1..D10 are populated right at Beat 3 p=0.35)
-          var pitch = (cRight - cLeft) / 10; // 62.4 px
-          for (var ci = 0; ci < CANDLES_10D.length; ci++) {
-            var cd = CANDLES_10D[ci];
-            var isP2 = ci >= 5;
-            var cStart = 0.334 + ci * 0.0012;
-            var cProg = easeOutCubic(seg(p, cStart, cStart + 0.006));
-            if (cProg <= 0.01) continue;
-
-            var cx = cLeft + (ci + 0.5) * pitch;
-            var yO = priceToY(cd.o);
-            var yC = priceToY(cd.c);
-            var yH = priceToY(cd.h);
-            var yL = priceToY(cd.l);
-            var isUp = cd.c >= cd.o;
-
-            var bodyTop = Math.min(yO, yC);
-            var bodyH = Math.max(4, Math.abs(yC - yO));
-            var cCol = isUp ? C.emerald : C.crimson;
-
-            ctx.save();
-            ctx.globalAlpha *= cProg * (isP2 ? 0.72 : 1.0);
-
-            // Wick
-            ctx.strokeStyle = cCol;
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(cx, lerp(bodyTop + bodyH * 0.5, yH, cProg));
-            ctx.lineTo(cx, lerp(bodyTop + bodyH * 0.5, yL, cProg));
-            ctx.stroke();
-
-            // Candle body
-            if (isP2) {
-              ctx.fillStyle = isUp ? 'rgba(52,211,153,0.28)' : 'rgba(239,83,80,0.28)';
-              ctx.fillRect(cx - 8, bodyTop, 16, bodyH);
-              ctx.strokeStyle = cCol;
-              ctx.lineWidth = 1.3;
-              ctx.strokeRect(cx - 8, bodyTop, 16, bodyH);
-            } else {
-              ctx.fillStyle = cCol;
-              ctx.fillRect(cx - 8, bodyTop, 16, bodyH);
+          // 30 authentic TradingView candles (15 solid for [t, t+5] + 15 translucent for [t+5, t+10])
+          var p1Wipe = easeOutCubic(seg(p, 0.334, 0.348));
+          var p2Wipe = easeOutCubic(seg(p, 0.339, 0.354));
+          if (typeof root.drawTVCandles === 'function') {
+            if (p1Wipe > 0.01) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(cLeft, cTop - 4, (cMid - cLeft) * p1Wipe, cBot - cTop + 8);
+              ctx.clip();
+              root.drawTVCandles(ctx, CANDLES_P1, cLeft, cTop, cMid - cLeft, cBot - cTop, {
+                minPrice: CANDLES_MIN_P,
+                maxPrice: CANDLES_MAX_P,
+                gridLines: 0,
+                compactWhenSparse: false,
+                alpha: seg1In
+              });
+              ctx.restore();
             }
+            if (p2Wipe > 0.01) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(cMid, cTop - 4, (cRight - cMid) * p2Wipe, cBot - cTop + 8);
+              ctx.clip();
+              root.drawTVCandles(ctx, CANDLES_P2, cMid, cTop, cRight - cMid, cBot - cTop, {
+                minPrice: CANDLES_MIN_P,
+                maxPrice: CANDLES_MAX_P,
+                gridLines: 0,
+                compactWhenSparse: false,
+                alpha: 0.62 * seg2In
+              });
+              ctx.restore();
+            }
+          }
 
-            // Day tick label below
-            root.drawMath(ctx, 'D' + cd.d, cx, cBot + 16, {
+          // Clean D1..D10 day ticks neatly spaced underneath across [cLeft, cRight]
+          var dayPitch = (cRight - cLeft) / 10;
+          for (var di = 0; di < 10; di++) {
+            var isP2 = di >= 5;
+            var dProg = easeOutCubic(seg(p, 0.334 + di * 0.0012, 0.340 + di * 0.0012));
+            if (dProg <= 0.01) continue;
+            var dx = cLeft + (di + 0.5) * dayPitch;
+            ctx.save();
+            ctx.globalAlpha *= dProg * (isP2 ? 0.72 : 1.0);
+            root.drawMath(ctx, 'D' + (di + 1), dx, cBot + 16, {
               size: 9.8, color: isP2 ? C.cyan : C.slate, align: 'center'
             });
             ctx.restore();

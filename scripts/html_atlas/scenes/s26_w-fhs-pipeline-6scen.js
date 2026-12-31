@@ -187,13 +187,16 @@
     var out = [];
     var cur = 0;
     var dir = trendVal >= 0 ? 1 : -1;
-    var mag = clamp(Math.abs(trendVal) / 2.6, 0.25, 0.95);
+    var mag = clamp(Math.abs(trendVal) / 2.6, 0.28, 0.95);
     for (var i = 0; i < 6; i++) {
-      var step = (i % 3 === 1 ? -0.35 : 1.0) * dir * mag * (0.14 + 0.14 * rnd());
-      var o = cur;
-      var c = clamp(cur + step, -0.95, 0.95);
-      var wick = 0.08 + 0.10 * rnd();
-      out.push({ o: o, c: c, h: Math.min(1.0, Math.max(o, c) + wick), l: Math.max(-1.0, Math.min(o, c) - wick) });
+      var gap = (rnd() - 0.5) * 0.08 * mag;
+      var o = clamp(cur + gap, -0.90, 0.90);
+      var sign = (rnd() < 0.36) ? -dir : dir;
+      var step = sign * mag * (0.14 + 0.20 * rnd());
+      var c = clamp(o + step, -0.92, 0.92);
+      var upWick = 0.06 + 0.14 * rnd();
+      var dnWick = 0.06 + 0.14 * rnd();
+      out.push({ o: o, c: c, h: Math.min(1.0, Math.max(o, c) + upWick), l: Math.max(-1.0, Math.min(o, c) - dnWick) });
       cur = c;
     }
     return out;
@@ -837,86 +840,176 @@
         // STATION ⓪  5-Shot Word-Synced Spotlight Choreography (p ∈ [0.00, 0.22])
         //            + Shot 2a Packing Morph into Station ① (p ∈ [0.220, 0.268])
         // ======================================================================
+        function localGenBrownianCandles(n, opts) {
+          var count = Math.max(1, Math.round(n || 24));
+          var o = opts || {};
+          var startP = (typeof o.start === 'number' && o.start > 0) ? o.start : 10.0;
+          var vol = (typeof o.vol === 'number' && o.vol > 0) ? o.vol : 0.042;
+          var rnd = mulberry32((o.seed || 20260401) >>> 0);
+          function randn() {
+            var u1 = Math.max(1e-9, rnd());
+            var u2 = rnd();
+            return Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+          }
+          var shockMap = {};
+          var shockCount = 0;
+          if (Array.isArray(o.shocks)) {
+            for (var s = 0; s < o.shocks.length; s++) {
+              var sk = o.shocks[s];
+              if (sk && typeof sk.idx === 'number' && sk.idx >= 0 && sk.idx < count) {
+                shockMap[sk.idx] = Math.log(Math.max(0.05, 1 + (sk.ret || 0)));
+                shockCount++;
+              }
+            }
+          }
+          var rets = [];
+          var sumLog = 0;
+          for (var i = 0; i < count; i++) {
+            var r = (shockMap[i] !== undefined) ? shockMap[i] : (randn() * vol - 0.5 * vol * vol);
+            rets.push(r);
+            sumLog += r;
+          }
+          var hasEnd = (typeof o.end === 'number' && o.end > 0);
+          if (hasEnd && count > shockCount) {
+            var targetLog = Math.log(o.end / startP);
+            var driftAdj = (targetLog - sumLog) / (count - shockCount);
+            for (i = 0; i < count; i++) {
+              if (shockMap[i] === undefined) rets[i] += driftAdj;
+            }
+          }
+          var out = [];
+          var prevClose = startP;
+          for (i = 0; i < count; i++) {
+            var gap = randn() * vol * 0.15;
+            var openP = prevClose * Math.exp(gap);
+            var closeP = (i === count - 1 && hasEnd) ? o.end : prevClose * Math.exp(rets[i]);
+            var hiEx = Math.abs(randn()) * vol * 0.55 + vol * 0.12;
+            var loEx = Math.abs(randn()) * vol * 0.55 + vol * 0.12;
+            out.push({
+              o: openP,
+              h: Math.max(openP, closeP) * Math.exp(hiEx),
+              l: Math.min(openP, closeP) * Math.exp(-loEx),
+              c: closeP
+            });
+            prevClose = closeP;
+          }
+          return out;
+        }
+
+        function buildNormalized24(opts, extraBottomWickIdx) {
+          var fn = (typeof global.genBrownianCandles === 'function') ? global.genBrownianCandles : localGenBrownianCandles;
+          var raw = fn(24, opts);
+          if (Array.isArray(extraBottomWickIdx)) {
+            for (var ei = 0; ei < extraBottomWickIdx.length; ei++) {
+              var idx = extraBottomWickIdx[ei];
+              if (raw[idx]) raw[idx].l *= 0.965;
+            }
+          }
+          var minL = Infinity;
+          var maxH = -Infinity;
+          for (var i = 0; i < raw.length; i++) {
+            if (raw[i].l < minL) minL = raw[i].l;
+            if (raw[i].h > maxH) maxH = raw[i].h;
+          }
+          var mid = 0.5 * (minL + maxH);
+          var half = Math.max(1e-6, 0.5 * (maxH - minL));
+          var norm = [];
+          for (i = 0; i < raw.length; i++) {
+            var b = raw[i];
+            norm.push({
+              o: (b.o - mid) / half * 0.92,
+              h: (b.h - mid) / half * 0.92,
+              l: (b.l - mid) / half * 0.92,
+              c: (b.c - mid) / half * 0.92
+            });
+          }
+          return norm;
+        }
+
         var SHAPES_4 = [
           {
             title: '组 ① · 同步暴跌',
             env: [-2.1, -2.3, 1.4],
-            k880: [
-              { o: 0.00, h: 0.07, l: -0.22, c: -0.18 },
-              { o: -0.18, h: -0.10, l: -0.42, c: -0.36 },
-              { o: -0.36, h: -0.28, l: -0.62, c: -0.56 },
-              { o: -0.56, h: -0.38, l: -0.60, c: -0.44 },
-              { o: -0.44, h: -0.40, l: -0.78, c: -0.72 },
-              { o: -0.72, h: -0.64, l: -0.98, c: -0.92 }
-            ],
-            k050: [
-              { o: 0.00, h: 0.06, l: -0.26, c: -0.22 },
-              { o: -0.22, h: -0.14, l: -0.48, c: -0.42 },
-              { o: -0.42, h: -0.34, l: -0.70, c: -0.64 },
-              { o: -0.64, h: -0.44, l: -0.68, c: -0.50 },
-              { o: -0.50, h: -0.44, l: -0.86, c: -0.80 },
-              { o: -0.80, h: -0.72, l: -1.06, c: -0.98 }
-            ]
+            k880: buildNormalized24({
+              start: 10.0, end: 7.4, vol: 0.045, seed: 26011,
+              shocks: [
+                { idx: 1, ret: 0.025 }, { idx: 3, ret: -0.020 },
+                { idx: 6, ret: -0.092 }, { idx: 8, ret: -0.082 },
+                { idx: 11, ret: 0.056 }, { idx: 12, ret: 0.046 }, { idx: 13, ret: 0.032 },
+                { idx: 16, ret: -0.086 }, { idx: 19, ret: -0.074 }, { idx: 22, ret: -0.064 }
+              ]
+            }),
+            k050: buildNormalized24({
+              start: 10.0, end: 7.1, vol: 0.048, seed: 26012,
+              shocks: [
+                { idx: 1, ret: 0.020 }, { idx: 4, ret: -0.026 },
+                { idx: 6, ret: -0.102 }, { idx: 8, ret: -0.088 },
+                { idx: 11, ret: 0.052 }, { idx: 12, ret: 0.044 }, { idx: 14, ret: -0.028 },
+                { idx: 16, ret: -0.092 }, { idx: 19, ret: -0.080 }, { idx: 22, ret: -0.070 }
+              ]
+            })
           },
           {
             title: '组 ② · 同步拉升',
             env: [2.0, 2.2, -1.1],
-            k880: [
-              { o: 0.00, h: 0.22, l: -0.06, c: 0.18 },
-              { o: 0.18, h: 0.42, l: 0.12, c: 0.36 },
-              { o: 0.36, h: 0.40, l: 0.20, c: 0.26 },
-              { o: 0.26, h: 0.56, l: 0.22, c: 0.50 },
-              { o: 0.50, h: 0.78, l: 0.44, c: 0.72 },
-              { o: 0.72, h: 0.96, l: 0.66, c: 0.88 }
-            ],
-            k050: [
-              { o: 0.00, h: 0.26, l: -0.05, c: 0.22 },
-              { o: 0.22, h: 0.48, l: 0.16, c: 0.42 },
-              { o: 0.42, h: 0.46, l: 0.24, c: 0.30 },
-              { o: 0.30, h: 0.64, l: 0.26, c: 0.58 },
-              { o: 0.58, h: 0.86, l: 0.52, c: 0.80 },
-              { o: 0.80, h: 1.04, l: 0.74, c: 0.96 }
-            ]
+            k880: buildNormalized24({
+              start: 7.6, end: 10.2, vol: 0.042, seed: 26021,
+              shocks: [
+                { idx: 2, ret: -0.024 }, { idx: 4, ret: 0.030 },
+                { idx: 7, ret: 0.086 }, { idx: 9, ret: 0.074 },
+                { idx: 11, ret: -0.034 }, { idx: 12, ret: -0.044 }, { idx: 13, ret: -0.030 }, { idx: 14, ret: -0.024 },
+                { idx: 16, ret: 0.074 }, { idx: 19, ret: 0.080 }, { idx: 22, ret: 0.066 }
+              ]
+            }),
+            k050: buildNormalized24({
+              start: 7.4, end: 10.4, vol: 0.045, seed: 26022,
+              shocks: [
+                { idx: 2, ret: -0.020 }, { idx: 4, ret: 0.034 },
+                { idx: 7, ret: 0.092 }, { idx: 9, ret: 0.080 },
+                { idx: 11, ret: -0.038 }, { idx: 12, ret: -0.048 }, { idx: 13, ret: -0.032 }, { idx: 14, ret: -0.022 },
+                { idx: 16, ret: 0.080 }, { idx: 19, ret: 0.086 }, { idx: 22, ret: 0.072 }
+              ]
+            })
           },
           {
             title: '组 ③ · 风格分化',
             env: [0.8, -2.0, 0.9],
-            k880: [
-              { o: 0.00, h: 0.16, l: -0.05, c: 0.12 },
-              { o: 0.12, h: 0.26, l: 0.06, c: 0.22 },
-              { o: 0.22, h: 0.25, l: 0.10, c: 0.14 },
-              { o: 0.14, h: 0.32, l: 0.10, c: 0.28 },
-              { o: 0.28, h: 0.42, l: 0.22, c: 0.36 },
-              { o: 0.36, h: 0.52, l: 0.30, c: 0.46 }
-            ],
-            k050: [
-              { o: 0.00, h: 0.05, l: -0.22, c: -0.18 },
-              { o: -0.18, h: -0.10, l: -0.40, c: -0.34 },
-              { o: -0.34, h: -0.20, l: -0.38, c: -0.24 },
-              { o: -0.24, h: -0.20, l: -0.58, c: -0.52 },
-              { o: -0.52, h: -0.44, l: -0.78, c: -0.72 },
-              { o: -0.72, h: -0.64, l: -0.96, c: -0.90 }
-            ]
+            k880: buildNormalized24({
+              start: 8.2, end: 10.4, vol: 0.040, seed: 26031,
+              shocks: [
+                { idx: 4, ret: 0.052 }, { idx: 7, ret: -0.042 },
+                { idx: 11, ret: 0.062 }, { idx: 15, ret: -0.046 },
+                { idx: 19, ret: 0.070 }, { idx: 22, ret: 0.052 }
+              ]
+            }),
+            k050: buildNormalized24({
+              start: 10.4, end: 7.9, vol: 0.042, seed: 26032,
+              shocks: [
+                { idx: 3, ret: -0.052 }, { idx: 6, ret: 0.038 },
+                { idx: 10, ret: -0.066 }, { idx: 14, ret: 0.042 },
+                { idx: 18, ret: -0.072 }, { idx: 21, ret: -0.056 }
+              ]
+            })
           },
           {
             title: '组 ④ · 深V反转',
             env: [1.2, 1.4, -0.8],
-            k880: [
-              { o: 0.00, h: 0.06, l: -0.36, c: -0.30 },
-              { o: -0.30, h: -0.22, l: -0.72, c: -0.64 },
-              { o: -0.64, h: -0.40, l: -0.86, c: -0.76 },
-              { o: -0.76, h: -0.20, l: -0.80, c: -0.26 },
-              { o: -0.26, h: 0.24, l: -0.32, c: 0.18 },
-              { o: 0.18, h: 0.62, l: 0.12, c: 0.54 }
-            ],
-            k050: [
-              { o: 0.00, h: 0.05, l: -0.42, c: -0.36 },
-              { o: -0.36, h: -0.28, l: -0.82, c: -0.74 },
-              { o: -0.74, h: -0.46, l: -0.96, c: -0.84 },
-              { o: -0.84, h: -0.24, l: -0.90, c: -0.30 },
-              { o: -0.30, h: 0.28, l: -0.36, c: 0.22 },
-              { o: 0.22, h: 0.72, l: 0.14, c: 0.64 }
-            ]
+            k880: buildNormalized24({
+              start: 9.8, end: 10.1, vol: 0.046, seed: 26041,
+              shocks: [
+                { idx: 3, ret: -0.068 }, { idx: 6, ret: -0.094 }, { idx: 9, ret: -0.084 }, { idx: 11, ret: -0.048 },
+                { idx: 13, ret: 0.080 }, { idx: 15, ret: 0.074 }, { idx: 17, ret: -0.036 },
+                { idx: 19, ret: 0.086 }, { idx: 22, ret: 0.070 }
+              ]
+            }, [10, 11, 12]),
+            k050: buildNormalized24({
+              start: 9.8, end: 10.2, vol: 0.048, seed: 26042,
+              shocks: [
+                { idx: 3, ret: -0.074 }, { idx: 6, ret: -0.102 }, { idx: 9, ret: -0.088 }, { idx: 11, ret: -0.052 },
+                { idx: 13, ret: 0.084 }, { idx: 15, ret: 0.078 }, { idx: 17, ret: -0.038 },
+                { idx: 19, ret: 0.090 }, { idx: 22, ret: 0.076 }
+              ]
+            }, [10, 11, 12])
           }
         ];
         var PACK_SLOTS = [1, 3, 5, 7];
@@ -1312,10 +1405,10 @@
                 ctx.stroke();
                 ctx.restore();
 
-                // 18 crisp TradingView candles via subdivideIntraday on 6-day macro anchors
-                var bars18 = subdivideIntraday(scaleShape(sp.bars, scaleFactor));
-                candles(ctx, bars18, kx, sp.y + 2, kw, sH - 4, {
-                  minPrice: -1.12, maxPrice: 1.12, gridLines: 0, compactWhenSparse: false
+                // 24 realistic Brownian-bridge TradingView candles centered in [-0.92, +0.92]
+                var bars24 = scaleShape(sp.bars, scaleFactor);
+                candles(ctx, bars24, kx, sp.y + 2, kw, sH - 4, {
+                  minPrice: -1.04, maxPrice: 1.04, gridLines: 0, compactWhenSparse: false
                 });
 
                 if (stretchArrowA > 0.01) {
@@ -1632,7 +1725,7 @@
             kSet.push({ o: hc.o * kMul, h: hc.h * kMul, l: hc.l * kMul, c: hc.c * kMul });
           }
           if (p >= 0.450 && p < 0.618) {
-            candles(ctx, kSet, R2.x, R2.y, R2.w, R2.h, { minPrice: -30, maxPrice: 5, gridLines: 0, compactWhenSparse: false });
+            candles(ctx, subdivideIntraday(kSet), R2.x, R2.y, R2.w, R2.h, { minPrice: -30, maxPrice: 5, gridLines: 0, compactWhenSparse: false });
           }
           drawTag(ctx, '#' + heroIdx, R2.x, 76, { size: 13, mono: true, weight: '700', color: C.gold });
           drawTag(ctx, '510880', BAR_X, BASE2 - 12, { size: 10.5, mono: true, weight: '700', align: 'center', color: C.gold });
@@ -1811,7 +1904,7 @@
             handSet.push({ o: hh.o * km, h: hh.h * km, l: hh.l * km, c: hh.c * km });
           }
           tween(ctx, hand, R2, T3, function (c2d, r) {
-            candles(c2d, handSet, r.x, r.y, r.w, r.h, {
+            candles(c2d, subdivideIntraday(handSet), r.x, r.y, r.w, r.h, {
               minPrice: -30, maxPrice: 5, gridLines: 0, compactWhenSparse: false, alpha: 1 - sstep(0.8, 1, hand)
             });
           });
