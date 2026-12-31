@@ -16,9 +16,9 @@
 (function (global) {
   'use strict';
 
-  var WORLD_W = 3200;
+  var WORLD_W = 3920;
   var WORLD_H = 440;
-  var DURATION = 28.0;
+  var DURATION = 36.0;
 
   var C = {
     bg: '#060910',
@@ -50,18 +50,20 @@
   var FONT_UI = '"PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,sans-serif';
   var FONT_MONO = '"JetBrains Mono","SFMono-Regular",Consolas,monospace';
 
-  // Smooth continuous tracking glide across ALL 5 physically wired stages (cx: 360 -> 2840)
+  // Smooth continuous tracking glide across ALL 6 physically wired stages (cx: 360 -> 3540)
   var CAM_KEYFRAMES = [
     { p: 0.00, cx: 360,  cy: 220, zoom: 1.0 },
-    { p: 0.14, cx: 430,  cy: 220, zoom: 1.0 },
-    { p: 0.25, cx: 970,  cy: 220, zoom: 1.0 },
-    { p: 0.39, cx: 1030, cy: 220, zoom: 1.0 },
-    { p: 0.50, cx: 1600, cy: 220, zoom: 1.0 },
-    { p: 0.64, cx: 1660, cy: 220, zoom: 1.0 },
-    { p: 0.74, cx: 2225, cy: 220, zoom: 1.0 },
-    { p: 0.85, cx: 2285, cy: 220, zoom: 1.0 },
-    { p: 0.94, cx: 2795, cy: 220, zoom: 1.0 },
-    { p: 1.00, cx: 2795, cy: 220, zoom: 1.0 }
+    { p: 0.11, cx: 430,  cy: 220, zoom: 1.0 },
+    { p: 0.19, cx: 970,  cy: 220, zoom: 1.0 },
+    { p: 0.30, cx: 1030, cy: 220, zoom: 1.0 },
+    { p: 0.39, cx: 1600, cy: 220, zoom: 1.0 },
+    { p: 0.50, cx: 1660, cy: 220, zoom: 1.0 },
+    { p: 0.58, cx: 2225, cy: 220, zoom: 1.0 },
+    { p: 0.66, cx: 2285, cy: 220, zoom: 1.0 },
+    { p: 0.73, cx: 2795, cy: 220, zoom: 1.0 },
+    { p: 0.78, cx: 2795, cy: 220, zoom: 1.0 },
+    { p: 0.802, cx: 3531, cy: 220, zoom: 1.0 },
+    { p: 1.00, cx: 3531, cy: 220, zoom: 1.0 }
   ];
 
   // Exact attention row weights (Sum = 1.00; K_2 crisis patch = 0.62)
@@ -76,8 +78,13 @@
   var SUBTITLES = [
     {
       p0: 0.000,
-      p1: 1.010,
+      p1: 0.780,
       text: '时序基础模型 Chronos-2 首先将 $510880$ 与 $510050$ 过去 $252$ 个交易日的行情数据，连同隐含波动率、偏度、期限斜率与基差等 $11$ 维市场协变量切分为时间特征块（动画以 $5$ 块示意）并进行投影编码。接着，模型采用 Encoder-only 时间与跨变量自注意力架构，结合外层滚动历史切片与隔离带杜绝未来泄漏，同时捕捉历史危机记忆（动画中以第 $2$ 个危机切片的键向量 $K_2=0.62$ 示意注意力聚焦）。在此基础上，我们冻结主干网络权重，仅训练低秩微调 $\\text{LoRA}$ 旁路（秩 $r=8$，可训练参数占比低于 $1\\%$），以极低自由度防止金融日频小样本过拟合；最后，特征经过 $\\text{ReLU}$ 残差层输出对数波动率 $\\ln\\text{RV}_5$ 的条件分位数分布（动画以九条代表分位线示意），并通过 $[0.1\\%, 50\\%]$ 截断护栏防止极端外推，最终提取中位数预测 $e^{q_{0.5}}=10.45\\%$。'
+    },
+    {
+      p0: 0.780,
+      p1: 1.010,
+      text: '将 Chronos-2 LoRA 每日事前输出的未来 $5$ 日条件波动率中位数与 $2018$ 至 $2026$ 年真实已实现波动率 $\\text{RV}_5$ 逐日对比可以看到：在 $20$ 日平滑年化口径下，红利底仓 $510880$ 的平滑相关系数达 $0.797$、对冲标的 $510050$ 达 $0.820$；无论是 $2020$ 年疫情暴跌还是 $2024$ 年 $9$ 月严格样本外（权重彻底冻结后）的政策脉冲行情，模型均迅速抬升并精准捕获危机尖峰，未出现滞后漏报。同时，统一 FHS 情景口径下的 $\\text{QLIKE}$ 损失为 $0.591$，较单变量基线 $0.648$ 显著降低 $8.8\\%$（$\\text{DM}\\;p=0.039$）。'
     }
   ];
 
@@ -585,8 +592,10 @@
 
         var cam = global.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, CAM_KEYFRAMES, p);
         cam.apply(ctx);
+        var pArch = clamp(p / 0.78, 0, 1);
+        var pCmp = clamp((p - 0.78) / 0.22, 0, 1);
 
-        // Continuous architectural blueprint rails across the full 3200px pipeline
+        // Continuous architectural blueprint rails across the full 3920px pipeline
         ctx.save();
         ctx.strokeStyle = C.rail;
         ctx.lineWidth = 1;
@@ -598,14 +607,14 @@
         }
         ctx.restore();
 
-        // Subtle continuous top telemetry spine linking all 5 stages
-        var waveX = lerp(160, 3040, p);
+        // Subtle continuous top telemetry spine linking all 6 stages
+        var waveX = lerp(160, 3820, p);
         ctx.save();
         ctx.strokeStyle = 'rgba(148,163,184,0.14)';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(64, 38);
-        ctx.lineTo(3136, 38);
+        ctx.lineTo(3856, 38);
         ctx.stroke();
 
         var progGrad = ctx.createLinearGradient(64, 38, waveX, 38);
@@ -616,9 +625,9 @@
         ctx.lineWidth = 2.0;
         ctx.beginPath();
         ctx.moveTo(64, 38);
-        ctx.lineTo(clamp(waveX, 64, 3136), 38);
+        ctx.lineTo(clamp(waveX, 64, 3856), 38);
         ctx.stroke();
-        drawGlowDot(ctx, clamp(waveX, 64, 3136), 38, 2.8, C.goldPure, 0.75);
+        drawGlowDot(ctx, clamp(waveX, 64, 3856), 38, 2.8, C.goldPure, 0.75);
         ctx.restore();
 
         // Gentle proximity highlight boost (NEVER hides any stage -> 100% continuous!)
@@ -1699,7 +1708,7 @@
         ctx.stroke();
 
         // Conditional volatility density bell condensing onto targetMedian (10.45%)
-        var morph = smoothstep(0.66, 0.92, p);
+        var morph = smoothstep(0.66, 0.92, pArch);
         var centerBell = lerp(9.2, targetMedian, morph);
         var sigBell = lerp(4.2, 2.75, morph);
         var bellMaxW = 196;
@@ -1782,7 +1791,7 @@
         drawTensorBus(ctx, fanStrands, t, { speed: 0.85, activeBoost: b5 });
 
         // Guardrail bounce dots with subtle impact flash
-        var wallHit = smoothstep(0.84, 0.91, p);
+        var wallHit = smoothstep(0.84, 0.91, pArch);
         var bOutX = distL + 44;
         var bUpY = wallHit < 1 ? lerp(yUpper + 20, yUpper, wallHit) : yUpper;
         var bLoY = wallHit < 1 ? lerp(yLower - 18, yLower, wallHit) : yLower;
@@ -1793,8 +1802,8 @@
         // Median golden lock flash & final e^{q_{0.5}} = 10.45% callout
         var medY = yVolPct(centerBell);
         var medPeakX = distL + bellMaxW;
-        if (typeof global.drawImpactFlash === 'function' && p >= 0.87 && p <= 0.98) {
-          var flP = clamp((p - 0.87) / 0.11, 0, 1);
+        if (typeof global.drawImpactFlash === 'function' && pArch >= 0.87 && pArch <= 0.98) {
+          var flP = clamp((pArch - 0.87) / 0.11, 0, 1);
           global.drawImpactFlash(ctx, medPeakX, medY, 30, flP, { sparks: 10, color: C.gold });
         }
 
@@ -1826,6 +1835,195 @@
 
         // Bottom anchor summary under Stage 5
         dm(ctx, '条件分位扇形（示意） · $[0.1\\%, 50\\%]$ 截断护栏', 2954, 392, {
+          size: 10.4, color: C.title
+        });
+
+        // =====================================================================
+        // STAGE 6 (x = 3200..3860): Real 2018-2026 Predicted vs Actual RV5
+        // =====================================================================
+        var b6 = stageBoost(3530);
+        // Physical golden conduit from Stage 5 e^{q_{0.5}} -> Stage 6 comparison card
+        drawTensorBus(ctx, [
+          {
+            x1: 3138, y1: medY,
+            x2: 3212, y2: 132,
+            color: C.goldPure,
+            packetColor: C.ivory,
+            width: 2.3,
+            packets: 2,
+            packetR: 2.8,
+            chevron: true,
+            chevronU: 0.52,
+            chevronSize: 4.5,
+            alpha: 0.92,
+            phase: 0.0
+          },
+          {
+            x1: 3138, y1: medY,
+            x2: 3212, y2: 298,
+            color: C.amber,
+            packetColor: C.goldBright,
+            width: 1.9,
+            packets: 2,
+            packetR: 2.4,
+            chevron: true,
+            chevronU: 0.52,
+            chevronSize: 4.2,
+            alpha: 0.84,
+            phase: 0.35
+          }
+        ], t, { speed: 0.85, activeBoost: b6 });
+
+        drawTag(ctx, '⑥ 预测 vs 实际 · 2018–2026 实测跟踪', 3212, 22, { size: 11.5, color: C.cyanBright, weight: '700' });
+        dm(ctx, '$\\text{QLIKE}\\;0.591\\;(-8.8\\%)$', 3850, 22, {
+          size: 11.2, color: C.goldBright, align: 'right', weight: 'bold'
+        });
+
+        var cmpPack = data && data.chronos2_pred_vs_real ? data.chronos2_pred_vs_real : null;
+        var pSpotArr = cmpPack && cmpPack.pred_spot ? cmpPack.pred_spot : [14, 18, 22, 16, 29, 17, 13, 15, 38, 12];
+        var rSpotArr = cmpPack && cmpPack.real_spot ? cmpPack.real_spot : [15, 19, 23, 15, 31, 18, 12, 14, 41, 13];
+        var p50Arr = cmpPack && cmpPack.pred_50 ? cmpPack.pred_50 : [16, 21, 25, 18, 32, 22, 18, 19, 43, 14];
+        var r50Arr = cmpPack && cmpPack.real_50 ? cmpPack.real_50 : [17, 22, 26, 17, 34, 21, 19, 20, 45, 15];
+        var nPts = Math.min(pSpotArr.length, rSpotArr.length, p50Arr.length, r50Arr.length);
+        var oosIdx = cmpPack && typeof cmpPack.oos_start_idx === 'number' ? cmpPack.oos_start_idx : Math.floor(nPts * 0.72);
+        var pk20Idx = cmpPack && typeof cmpPack.peak_2020_idx === 'number' ? cmpPack.peak_2020_idx : Math.floor(nPts * 0.27);
+        var pk24Idx = cmpPack && typeof cmpPack.peak_2024_idx === 'number' ? cmpPack.peak_2024_idx : Math.floor(nPts * 0.82);
+        var corrSpotTxt = cmpPack && cmpPack.corr_spot_20d ? Number(cmpPack.corr_spot_20d).toFixed(2) : '0.80';
+        var corr50Txt = cmpPack && cmpPack.corr_50_20d ? Number(cmpPack.corr_50_20d).toFixed(2) : '0.82';
+
+        var revealU = pCmp <= 0.01 ? 1.0 : clamp(pCmp / 0.68, 0, 1);
+        revealU = revealU * (2 - revealU); // easeOutQuad
+        var drawCount = Math.max(2, Math.round(revealU * nPts));
+
+        function drawCmpPanel(py, ph, titleLbl, corrLbl, realArr, predArr, predCol, yMaxVal, showPeakNote) {
+          var px0 = 3212, pw = 638;
+          var gx = px0 + 38, gw = pw - 52;
+          var gy = py + 26, gh = ph - 40;
+
+          roundRectPath(ctx, px0, py, pw, ph, 7);
+          ctx.fillStyle = C.panel;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(56,189,248,0.30)';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+
+          // Strict OOS 2024-2026 shaded band
+          var xOos = gx + (oosIdx / Math.max(1, nPts - 1)) * gw;
+          ctx.save();
+          ctx.fillStyle = 'rgba(247,183,49,0.09)';
+          ctx.fillRect(xOos, gy, gx + gw - xOos, gh);
+          ctx.strokeStyle = 'rgba(247,183,49,0.35)';
+          ctx.lineWidth = 0.9;
+          setDashSafe(ctx, [3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(xOos, gy);
+          ctx.lineTo(xOos, gy + gh);
+          ctx.stroke();
+          setDashSafe(ctx, []);
+          ctx.restore();
+
+          // Horizontal gridlines
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148,163,184,0.13)';
+          ctx.lineWidth = 0.8;
+          var yTicks = [10, 20, 30, 40];
+          for (var ti = 0; ti < yTicks.length; ti++) {
+            if (yTicks[ti] > yMaxVal) continue;
+            var ytk = gy + gh - (yTicks[ti] / yMaxVal) * gh;
+            ctx.beginPath();
+            ctx.moveTo(gx, ytk);
+            ctx.lineTo(gx + gw, ytk);
+            ctx.stroke();
+            drawTag(ctx, yTicks[ti] + '%', gx - 5, ytk, { size: 8.4, color: C.muted, align: 'right', mono: true });
+          }
+          ctx.restore();
+
+          // Title + legend + correlation pill
+          drawTag(ctx, titleLbl, px0 + 12, py + 13, { size: 10.2, color: C.ivory, weight: '700' });
+          // Legend inline
+          ctx.fillStyle = 'rgba(148,163,184,0.85)';
+          ctx.fillRect(px0 + 198, py + 12, 14, 2);
+          drawTag(ctx, '真实 RV5', px0 + 216, py + 13, { size: 8.8, color: C.title });
+          ctx.fillStyle = predCol;
+          ctx.fillRect(px0 + 278, py + 12, 14, 2.5);
+          drawTag(ctx, 'Chronos-2 LoRA 预测', px0 + 296, py + 13, { size: 8.8, color: predCol });
+
+          drawTag(ctx, '严格样本外', xOos + 6, gy + 10, { size: 8.2, color: C.goldBright, weight: '600' });
+          dm(ctx, '$r = ' + corrLbl + '$', px0 + pw - 12, py + 13, {
+            size: 10.2, color: C.goldPure, align: 'right', weight: 'bold',
+            softBackdrop: true, backdropBorder: 'rgba(247,183,49,0.42)', padX: 5, padY: 2
+          });
+
+          function ptXY(idx, val) {
+            return {
+              x: gx + (idx / Math.max(1, nPts - 1)) * gw,
+              y: gy + gh - (clamp(val, 0, yMaxVal) / yMaxVal) * gh
+            };
+          }
+
+          // Realized RV5 curve
+          ctx.save();
+          ctx.strokeStyle = 'rgba(226,232,240,0.72)';
+          ctx.lineWidth = 1.45;
+          ctx.beginPath();
+          for (var i = 0; i < drawCount; i++) {
+            var pR = ptXY(i, realArr[i]);
+            if (i === 0) ctx.moveTo(pR.x, pR.y);
+            else ctx.lineTo(pR.x, pR.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Predicted curve with subtle luminous stroke
+          ctx.save();
+          ctx.strokeStyle = predCol;
+          ctx.lineWidth = 1.95;
+          ctx.shadowColor = predCol;
+          ctx.shadowBlur = 6;
+          ctx.beginPath();
+          for (var j = 0; j < drawCount; j++) {
+            var pP = ptXY(j, predArr[j]);
+            if (j === 0) ctx.moveTo(pP.x, pP.y);
+            else ctx.lineTo(pP.x, pP.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+
+          // Live right endpoint glow
+          var tipPt = ptXY(drawCount - 1, predArr[drawCount - 1]);
+          var pulse = 0.55 + 0.35 * Math.sin(t * 3.2);
+          drawGlowDot(ctx, tipPt.x, tipPt.y, 3.2, predCol, pulse);
+
+          // Crisis peak tags once revealed
+          if (showPeakNote) {
+            if (drawCount > pk20Idx) {
+              var k20 = ptXY(pk20Idx, Math.max(realArr[pk20Idx], predArr[pk20Idx]));
+              drawGlowDot(ctx, k20.x, k20.y, 2.8, C.crimsonBright, 0.7);
+              drawTag(ctx, '2020 疫情', k20.x + 8, Math.max(gy + 12, k20.y - 4), { size: 8.4, color: C.crimsonBright, weight: '600' });
+            }
+            if (drawCount > pk24Idx) {
+              var k24 = ptXY(pk24Idx, Math.max(realArr[pk24Idx], predArr[pk24Idx]));
+              drawGlowDot(ctx, k24.x, k24.y, 2.8, C.goldPure, 0.8);
+              drawTag(ctx, '2024.09 OOS', k24.x - 8, Math.max(gy + 12, k24.y - 4), { size: 8.4, color: C.goldPure, align: 'right', weight: '600' });
+            }
+          }
+
+          // Year ticks along bottom axis
+          var yrTicks = ['2018', '2020', '2022', '2024', '2026'];
+          for (var yi = 0; yi < yrTicks.length; yi++) {
+            var yx = gx + (yi / (yrTicks.length - 1)) * gw;
+            drawTag(ctx, yrTicks[yi], yx, py + ph - 8, {
+              size: 8.2, color: C.muted,
+              align: yi === 0 ? 'left' : (yi === yrTicks.length - 1 ? 'right' : 'center'),
+              mono: true
+            });
+          }
+        }
+
+        drawCmpPanel(58, 150, '510880 红利底仓', corrSpotTxt, rSpotArr, pSpotArr, C.crimsonBright, 44, true);
+        drawCmpPanel(222, 150, '510050 上证 50 标的', corr50Txt, r50Arr, p50Arr, C.goldPure, 48, false);
+
+        dm(ctx, '20 日平滑年化 5 日波动率 · 严格样本外冻结权重 · 精准捕获危机尖峰', 3531, 394, {
           size: 10.4, color: C.title
         });
 

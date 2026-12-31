@@ -2,8 +2,8 @@
   "voice": "zh-CN-XiaoyiNeural",
   "rate": "+36%",
   "pitch": "+0Hz",
-  "totalAudioSec": 523.88,
-  "totalRehearsalSec": 532.28,
+  "totalAudioSec": 545.5,
+  "totalRehearsalSec": 554.25,
   "scenes": {
     "w-sec00-insurer-story-hook": [
       {
@@ -29,6 +29,11 @@
         "file": "audio/pres_03_b1.mp3",
         "sec": 19.61,
         "spokenText": "为了提前感知尾部风险，预测层联合预测两只标的资产未来五日对数波动率，将二百五十二日历史切块并融合十一维协变量。外层靠滚动历史切片与隔离带杜绝未来泄漏，内部用时间与跨变量自注意力捕捉危机；微调时冻结主干、仅训练低秩 LoRA，随后输出条件分位数并取第五步中位数。"
+      },
+      {
+        "file": "audio/pres_03_b2.mp3",
+        "sec": 21.62,
+        "spokenText": "将神经网络输出与二零一八至二零二六年真实五日已实现波动率对比可以看到，无论是五一零八八零还是五零 E T F，预测曲线都紧密贴合真实波动走势，二十日平滑相关系数分别达到零点八零与零点八二；在二零二零年疫情冲击和二零二四年九月样本外政策脉冲中均迅速抬升并精准捕获危机尖峰，未出现滞后漏报。"
       }
     ],
     "w-fhs-pipeline-6scen": [

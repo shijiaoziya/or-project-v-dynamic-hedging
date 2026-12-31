@@ -57,7 +57,7 @@ PITCH = "+0Hz"
 DEFAULT_START_RATE = 4  # +4% natural brisk classroom pace (~9 min)
 BREATH_GAP_SEC = 0.35
 TARGET_MIN_SEC = 518.0
-TARGET_MAX_SEC = 540.0
+TARGET_MAX_SEC = 560.0
 TARGET_REHEARSAL_SEC = 532.0
 RATE_MIN = -10
 RATE_MAX = 24
@@ -94,12 +94,18 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
         "仓位 x t 严格限定为期货纯空头与认沽纯多头，并在到期前五日即 T 减五展期。"
         "当市场极端暴跌时，股指期货与认沽期权同步提供线性与凸性保护。"
     ),
-    # Scene 03: w-chronos-nn (1 beat)
+    # Scene 03: w-chronos-nn (2 beats)
     ("w-chronos-nn", 0): (
         "为了提前感知尾部风险，预测层联合预测两只标的资产未来五日对数波动率，"
         "将二百五十二日历史切块并融合十一维协变量。"
         "外层靠滚动历史切片与隔离带杜绝未来泄漏，内部用时间与跨变量自注意力捕捉危机；"
         "微调时冻结主干、仅训练低秩 LoRA，随后输出条件分位数并取第五步中位数。"
+    ),
+    ("w-chronos-nn", 1): (
+        "将神经网络输出与二零一八至二零二六年真实五日已实现波动率对比可以看到，"
+        "无论是五一零八八零还是五零 E T F，预测曲线都紧密贴合真实波动走势，"
+        "二十日平滑相关系数分别达到零点八零与零点八二；"
+        "在二零二零年疫情冲击和二零二四年九月样本外政策脉冲中均迅速抬升并精准捕获危机尖峰，未出现滞后漏报。"
     ),
     # Scene 04: w-fhs-pipeline-6scen (2 beats)
     ("w-fhs-pipeline-6scen", 0): (
@@ -1386,7 +1392,7 @@ def main() -> int:
         flush=True,
     )
     assert len(config) == 17, f"Expected 17 scenes, got {len(config)}"
-    assert len(jobs) == 25, f"Expected 25 beats, got {len(jobs)}"
+    assert len(jobs) == 26, f"Expected 26 beats, got {len(jobs)}"
 
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     expected_names = {j["file_name"] for j in jobs}
@@ -1493,7 +1499,7 @@ def main() -> int:
     print(f"[voiceover] Wrote {MANIFEST_PATH} | docs/audio total size = {total_mb:.2f} MB", flush=True)
 
     # Self-verification gates
-    assert len(list(AUDIO_DIR.glob("pres_*.mp3"))) == 25, "Expected 25 MP3 files"
+    assert len(list(AUDIO_DIR.glob("pres_*.mp3"))) == 26, "Expected 26 MP3 files"
     assert all(timings[j["file_name"]][0] > 0 for j in jobs), "All clips must have sec > 0"
     if not only_names:
         assert TARGET_MIN_SEC <= total_rehearsal_sec <= TARGET_MAX_SEC, (

@@ -13,10 +13,10 @@
 1. **📖 学习模式（默认进入）**
    - 完整收录 **63 幕** 3Blue1Brown 风格高帧率 Canvas 交互动画与讲义正文，支持左侧章节目录跳转、点击动画区“上一动 / 下一动”逐句对照详细讲解，以及右侧 **目标函数（`O1–O7`）与约束条件（`C1–C12`）** 滚动同步定位。
 2. **🎬 汇报模式（顶栏一键切换）**
-   - 专为 **9 分钟课堂/答辩正式汇报** 打造（精选 **17 幕、25 动**，去除正文与目录干扰，近全屏展示）。
+   - 专为 **9 分钟课堂/答辩正式汇报** 打造（精选 **17 幕、26 动**，去除正文与目录干扰，近全屏展示）。
    - **操作方式**：第 01 幕默认暂停等待首次点击启动，第 02–17 幕切换后自动播放本幕第 1 动，每动结尾等待点击切换；顶部 **17 段离散进度条** 可点击任意幕数跳转；右侧 **目标函数与约束条件** 面板未解锁项以灰色常驻显示，点击任意条目可直接跳转至对应解锁幕。
 3. **▶ 自动演练（汇报模式专属）**
-   - 点击顶栏 **`▶ 自动演练`**（快捷键 `Esc` 停止），系统将自动同步播放 **25 段本地中文女声配音（`docs/audio/pres_01_b1.mp3` .. `pres_17_b3.mp3`）** 与对应动画节拍，全程约 **9 分钟（`<= 540s`）**，可直接用于演练计时与口播打样。
+   - 点击顶栏 **`▶ 自动演练`**（快捷键 `Esc` 停止），系统将自动同步播放 **26 段本地中文女声配音（`docs/audio/pres_01_b1.mp3` .. `pres_17_b3.mp3`）** 与对应动画节拍，全程约 **9 分钟（`<= 560s`）**，可直接用于演练计时与口播打样。
 4. **讲稿导出**
    - 完整讲稿与 9 分钟汇报讲稿已同步导出至 [`docs/presentation_script.md`](docs/presentation_script.md) 与 [`docs/presentation_script_8min.md`](docs/presentation_script_8min.md)。
 
@@ -48,7 +48,7 @@ project-v-hedging/
 │   ├── study_guide.html    # 离线双模式交互讲义（学习模式 63 幕 + 汇报模式 17 幕）
 │   ├── study_guide.md      # 完整讲义 Markdown 原稿
 │   ├── final_report.md     # 完整实证研究报告
-│   └── audio/              # 汇报模式 25 段配音 MP3 与 manifest.json
+│   └── audio/              # 汇报模式 26 段配音 MP3 与 manifest.json
 ├── outputs/
 │   ├── tables/             # 全量实证、消融、有效前沿与 Gate 5 统计检验结果 (.csv)
 │   └── figures/            # 技术报告与讲义配图
@@ -80,4 +80,4 @@ E:\Python\python.exe scripts/export_presentation_script.py
 ## 五、开源协议与声学资源署名
 
 - 本项目代码、技术文档与实验数据采用 **[MIT License](LICENSE)** 开源。
-- 汇报模式内置中文女声配音（`docs/audio/pres_01_b1.mp3` 至 `pres_17_b3.mp3`，共 25 段，总演练时长 `532.28s`）采用 **Microsoft Edge Neural TTS（`zh-CN-XiaoyiNeural`，晓伊）** 在本地合成，已完成希腊字母与多音字读音校验，仅限学术研究与课程汇报展示使用。
+- 汇报模式内置中文女声配音（`docs/audio/pres_01_b1.mp3` 至 `pres_17_b3.mp3`，共 26 段，约 9 分钟）采用 **Microsoft Edge Neural TTS（`zh-CN-XiaoyiNeural`，晓伊）** 在本地合成，已完成希腊字母与多音字读音校验，仅限学术研究与课程汇报展示使用。

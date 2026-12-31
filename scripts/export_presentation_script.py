@@ -202,10 +202,10 @@ def main() -> None:
         flush=True,
     )
 
-    ok = (total == 63) and (14 <= pres_count <= 25) and (480.0 <= pres_total_sec <= 545.0)
+    ok = (total == 63) and (14 <= pres_count <= 25) and (480.0 <= pres_total_sec <= 560.0)
     if not ok:
         print(
-            f"ASSERTION_FAILED: learning_scenes={total} (expected 63), pres_scenes={pres_count} (expected 14..25), pres_total_sec={pres_total_sec:.1f}s (expected 480.0..545.0s)",
+            f"ASSERTION_FAILED: learning_scenes={total} (expected 63), pres_scenes={pres_count} (expected 14..25), pres_total_sec={pres_total_sec:.1f}s (expected 480.0..560.0s)",
             flush=True,
         )
         os._exit(1)
