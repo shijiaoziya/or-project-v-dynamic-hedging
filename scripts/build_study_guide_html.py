@@ -94,6 +94,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-day100-105": "第 5 步才是纯未来",
     "w-median-jensen-clamp": "中位数与截断护栏",
     "w-chronos-nn": "Chronos-2 + LoRA 端到端时序神经网络全景",
+    "w-chronos2-token-pipeline": "Chronos-2 内部六步解剖：从 48 维分块词元到逆标准化交棒",
     "w-engines-covariates": "三引擎与 11 协变量",
     "w-walkforward-timeline-oos": "9 折滚动微调与 538 日零泄漏样本外",
     "w-q9-vs-s300": "9 个分位点不够用",

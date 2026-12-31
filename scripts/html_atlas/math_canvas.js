@@ -1676,6 +1676,7 @@
     'w-crash-rescue-waterfall': { slides: 1, targetSec: 6.8 },
     'w-engines-covariates': { slides: 1, targetSec: 6.8 },
     'w-chronos-nn': { slides: 1, targetSec: 12.0 },
+    'w-chronos2-token-pipeline': { slides: 1, targetSec: 16.0 },
     'w-walkforward-timeline-oos': { slides: 1, targetSec: 6.8 },
     'w-q9-vs-s300': { slides: 1, targetSec: 7.2 },
     'w-t5-norm-wash': { slides: 1, targetSec: 6.8 },
