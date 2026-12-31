@@ -1,8 +1,6 @@
 /**
- * Scene 23 (#w-engines-covariates): 三引擎演进与 11 维真实市场信号
- * Ultra-wide 2600x420 3B1B Cinema Panorama (zoom = 1.0, >= 56px safe margins)
- * Uses math_canvas.js primitives: createStudioStage, applyTrackCamera,
- * drawTVCandles, drawMath, cam.reset(ctx).
+ * Scene 23 (#w-engines-covariates): 五类无泄漏预测引擎真实实证对照
+ * Studio Stage (12.0s, 780x440, fixed static camera)
  *
  * Registers: window.SCENE_STUDIO['w-engines-covariates']
  */
@@ -11,763 +9,633 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
-  var C = {
-    bg: '#0b0f19',
-    panel: '#0f1626',
-    spot: '#f7b731',   // 510880 / Chronos-2 LoRA gold
-    up: '#ef5350',     // Bolt-Tiny / crash red
-    down: '#26a69a',   // TV down / calm green
-    fut: '#38bdf8',    // 历史抽样 (SAA) / Basis cyan
-    put: '#c084fc',    // IV purple
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 12.0;
+
+  var DARK_PALETTE = {
+    bg: '#060910',
+    panel: 'rgba(13, 20, 36, 0.86)',
+    panelAlt: 'rgba(15, 23, 42, 0.86)',
+    subBg: 'rgba(6, 9, 16, 0.74)',
+    pillBg: 'rgba(9, 14, 26, 0.94)',
+    grid: 'rgba(148, 163, 184, 0.10)',
+    border: 'rgba(148, 163, 184, 0.24)',
+    cyan: '#22d3ee',
+    cyanBright: '#67e8f9',
+    blue: '#38bdf8',
+    gold: '#f7b731',
+    goldBright: '#fde68a',
+    emerald: '#34d399',
+    emeraldBright: '#6ee7b7',
+    violet: '#a78bfa',
+    violetBright: '#c4b5fd',
+    crimson: '#ef5350',
+    crimsonBright: '#fca5a5',
+    amber: '#fb923c',
     ivory: '#f8fafc',
-    text: '#e2e8f0',
-    title: '#94a3b8',
-    muted: '#64748b',
-    grid: 'rgba(148,163,184,0.10)',
-    axis: 'rgba(148,163,184,0.36)'
+    slate: '#cbd5e1',
+    muted: '#94a3b8',
+    dim: '#64748b'
   };
 
+  var LIGHT_PALETTE = {
+    bg: '#f8fafc',
+    panel: 'rgba(255, 255, 255, 0.95)',
+    panelAlt: 'rgba(241, 245, 249, 0.94)',
+    subBg: 'rgba(241, 245, 249, 0.90)',
+    pillBg: 'rgba(255, 255, 255, 0.97)',
+    grid: 'rgba(15, 23, 42, 0.08)',
+    border: 'rgba(15, 23, 42, 0.16)',
+    cyan: '#0284c7',
+    cyanBright: '#0369a1',
+    blue: '#0284c7',
+    gold: '#b45309',
+    goldBright: '#92400e',
+    emerald: '#059669',
+    emeraldBright: '#047857',
+    violet: '#7c3aed',
+    violetBright: '#6d28d9',
+    crimson: '#dc2626',
+    crimsonBright: '#b91c1c',
+    amber: '#d97706',
+    ivory: '#0f172a',
+    slate: '#1e293b',
+    muted: '#475569',
+    dim: '#64748b'
+  };
+
+  function isLightMode() {
+    return typeof document !== 'undefined' &&
+      document.documentElement &&
+      document.documentElement.getAttribute('data-theme') === 'light';
+  }
+
+  var C = DARK_PALETTE;
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
-  var MONO = '"JetBrains Mono",ui-monospace,Consolas,monospace';
+  var MONO = 'ui-monospace,Consolas,monospace';
 
-  function clamp01(v) {
-    return v < 0 ? 0 : (v > 1 ? 1 : v);
+  var SUBTITLES = [
+    {
+      p0: 0.00,
+      p1: 0.38,
+      text: '左图（预测精度）：在 510880 真实实证上，单变量 Chronos-Bolt-Tiny 因盲视 11 维协变量，QLIKE 误差高达 0.648（全样本）/ 0.857（OOS）；注入 11 维协变量与 LoRA 微调后降至 0.591 / 0.743（-8.8%，p = 0.039）。'
+    },
+    {
+      p0: 0.38,
+      p1: 0.72,
+      text: '左图对比与右图衔接：经典 GJR-GARCH 虽然点预测 QLIKE 最低（0.530 / 0.635），但缺乏多期尾部结构刻画；右图将五类引擎统一接入单期 DRO-CVaR（ρ=0.05）后，实盘表现发生明显分化。'
+    },
+    {
+      p0: 0.72,
+      p1: 1.01,
+      text: '右图（对冲实盘）：Chronos-2 LoRA 取得五引擎最高夏普 0.461（年化 +5.87%）与最浅回撤 -19.41%，远超 SAA（0.289）与 GJR-GARCH（0.308）；再叠两期前瞻与滞回带，终局夏普跃升至 0.614（+8.73%）。'
+    }
+  ];
+
+  function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  function seg(p, a, b) { return b <= a ? (p >= b ? 1 : 0) : clamp01((p - a) / (b - a)); }
+  function easeOutCubic(t) { var u = 1 - clamp01(t); return 1 - u * u * u; }
+
+  function setDash(ctx, arr) {
+    if (typeof ctx.setLineDash === 'function') ctx.setLineDash(arr);
   }
 
-  function lerp(a, b, t) {
-    return a + (b - a) * t;
+  function hexToRgba(hex, alpha) {
+    if (!hex || hex.charAt(0) !== '#' || (hex.length !== 7 && hex.length !== 4)) {
+      return hex;
+    }
+    var r, g, b;
+    if (hex.length === 7) {
+      r = parseInt(hex.slice(1, 3), 16);
+      g = parseInt(hex.slice(3, 5), 16);
+      b = parseInt(hex.slice(5, 7), 16);
+    } else {
+      r = parseInt(hex.charAt(1) + hex.charAt(1), 16);
+      g = parseInt(hex.charAt(2) + hex.charAt(2), 16);
+      b = parseInt(hex.charAt(3) + hex.charAt(3), 16);
+    }
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
   }
 
-  function seg(p, a, b) {
-    if (b <= a) return p >= b ? 1 : 0;
-    return clamp01((p - a) / (b - a));
-  }
-
-  function easeOutCubic(t) {
-    var u = 1 - clamp01(t);
-    return 1 - u * u * u;
-  }
-
-  function easeInOutCubic(t) {
-    var x = clamp01(t);
-    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  }
-
-  function roundRectPath(ctx, x, y, w, h, r) {
-    var rr = Math.min(r || 6, w * 0.5, h * 0.5);
-    ctx.beginPath();
-    ctx.moveTo(x + rr, y);
-    ctx.lineTo(x + w - rr, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
-    ctx.lineTo(x + w, y + h - rr);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
-    ctx.lineTo(x + rr, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
-    ctx.lineTo(x, y + rr);
-    ctx.quadraticCurveTo(x, y, x + rr, y);
-    ctx.closePath();
-  }
-
-  function drawTag(ctx, text, x, y, opts) {
+  function drawText(ctx, txt, x, y, opts) {
     var o = opts || {};
     ctx.save();
-    ctx.font = (o.weight || '700') + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : SANS);
-    ctx.fillStyle = o.color || C.text;
-    ctx.textAlign = o.align || 'left';
+    ctx.font = (o.weight || 'normal') + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : SANS);
+    ctx.fillStyle = o.color || C.slate;
+    ctx.textAlign = o.align || 'center';
     ctx.textBaseline = o.baseline || 'middle';
-    ctx.fillText(text, x, y);
+    if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
+    ctx.fillText(txt, x, y);
     ctx.restore();
   }
 
-  function drawMathSafe(ctx, expr, x, y, opts) {
-    if (typeof root.drawMath === 'function') {
-      root.drawMath(ctx, expr, x, y, opts || {});
-    } else {
-      var o = opts || {};
-      drawTag(ctx, expr.replace(/\\text\{([^}]*)\}/g, '$1').replace(/[$\\{}]/g, ''), x, y, {
-        size: o.size || 11,
-        color: o.color || C.text,
-        align: o.align || 'left',
-        baseline: o.baseline || 'middle',
-        mono: true
-      });
-    }
-  }
-
-  function drawGrid(ctx, x, y, w, h, cols, rows) {
+  function drawBox(ctx, x, y, w, h, opts) {
+    var o = opts || {};
+    var r = o.r !== undefined ? o.r : 7;
     ctx.save();
-    ctx.strokeStyle = C.grid;
-    ctx.lineWidth = 1;
-    for (var i = 0; i <= cols; i++) {
-      var gx = x + (w * i) / cols;
-      ctx.beginPath();
-      ctx.moveTo(gx, y);
-      ctx.lineTo(gx, y + h);
-      ctx.stroke();
+    if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
+    if (o.shadow) {
+      ctx.shadowColor = o.shadow;
+      ctx.shadowBlur = o.shadowBlur || 12;
     }
-    for (var j = 0; j <= rows; j++) {
-      var gy = y + (h * j) / rows;
-      ctx.beginPath();
-      ctx.moveTo(x, gy);
-      ctx.lineTo(x + w, gy);
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r);
+    else ctx.rect(x, y, w, h);
+    ctx.fillStyle = o.fill || C.panel;
+    ctx.fill();
+    if (o.stroke !== 'none') {
+      ctx.shadowBlur = 0;
+      if (o.dash) setDash(ctx, o.dash);
+      ctx.strokeStyle = o.stroke || C.border;
+      ctx.lineWidth = o.lw || 1.1;
       ctx.stroke();
+      if (o.dash) setDash(ctx, []);
     }
     ctx.restore();
   }
 
-  function resolveCandles510880(data) {
-    var src = null;
-    if (data && data.ewma_real) src = data.ewma_real;
-    else if (root.ATLAS_DATA && root.ATLAS_DATA.ewma_real) src = root.ATLAS_DATA.ewma_real;
-
-    var rets = [];
-    var dates = [];
-    var startIdx = 36;
-    var count = 28;
-    if (src && Array.isArray(src.ret_1d_pct) && src.ret_1d_pct.length >= startIdx + count) {
-      for (var k = startIdx; k < startIdx + count; k++) {
-        rets.push(src.ret_1d_pct[k]);
-        dates.push((src.dates && src.dates[k]) || ('D' + k));
-      }
-    } else {
-      var fb = [
-        0.32, -0.18, 0.45, 0.12, -0.25, 0.28, -0.10, 0.19, -0.34, 0.41,
-        -0.15, 0.22, -0.08, 0.30, -0.42, -0.35, -0.68, -1.15, -1.85, -2.40,
-        -3.10, -8.97, 1.45, -3.65, -2.10, 1.12, -1.80, 0.65
-      ];
-      for (var i = 0; i < fb.length; i++) {
-        rets.push(fb[i]);
-        dates.push('D' + (i + 1));
-      }
-    }
-
-    var candles = [];
-    var price = 3.05;
-    var minP = price;
-    var maxP = price;
-    for (var j = 0; j < rets.length; j++) {
-      var r = rets[j];
-      var op = price;
-      var cl = op * (1 + r / 100);
-      var body = Math.abs(cl - op);
-      var wick = Math.max(0.008, body * 0.30);
-      var hi = Math.max(op, cl) + wick * (0.45 + 0.25 * Math.abs(Math.sin(j * 1.4)));
-      var lo = Math.min(op, cl) - wick * (0.45 + 0.25 * Math.abs(Math.cos(j * 1.7)));
-      candles.push({ o: op, h: hi, l: lo, c: cl, r: r, date: dates[j] });
-      if (hi > maxP) maxP = hi;
-      if (lo < minP) minP = lo;
-      price = cl;
-    }
-    var pad = (maxP - minP) * 0.08 || 0.05;
-    return {
-      candles: candles,
-      minPrice: minP - pad,
-      maxPrice: maxP + pad,
-      crashIdx: Math.min(candles.length - 4, 21)
-    };
+  function drawHeader(ctx, tSec, p) {
+    var pulse = 0.5 + 0.5 * Math.sin(tSec * 2.8);
+    var headAlpha = easeOutCubic(seg(p, 0.00, 0.14));
+    drawBox(ctx, 14, 8, 752, 28, {
+      r: 8,
+      fill: C.pillBg,
+      stroke: hexToRgba(C.gold, 0.32 + 0.16 * pulse),
+      alpha: headAlpha
+    });
+    drawText(ctx, '五类无泄漏预测引擎真实实证对照（2018–2026，1,990日全样本 / 533日严格OOS）', 390, 22, {
+      size: 11.0,
+      weight: 'bold',
+      color: C.ivory,
+      alpha: headAlpha
+    });
   }
 
-  root.SCENE_STUDIO['w-engines-covariates'] = function (el, data) {
-    if (!el || typeof root.createStudioStage !== 'function') return null;
+  function drawLeftPanel(ctx, p, tSec, light) {
+    var panelP = easeOutCubic(seg(p, 0.03, 0.22));
+    var pulse = 0.5 + 0.5 * Math.sin(tSec * 3.0);
 
-    var market510880 = resolveCandles510880(data);
-    var nC = market510880.candles.length;
+    drawBox(ctx, 14, 42, 368, 390, {
+      r: 10,
+      fill: C.panel,
+      stroke: hexToRgba(C.cyan, 0.34),
+      alpha: panelP
+    });
 
-    // Pre-computed aligned TV indicator series for Zone 2 (28 bars)
-    var ivSeries = [];
-    var skewSeries = [];
-    var basisSeries = [];
-    for (var idx = 0; idx < nC; idx++) {
-      var u = idx / Math.max(1, nC - 1);
-      var preRamp = easeInOutCubic(seg(u, 0.38, 0.78));
-      var spike = Math.exp(-Math.pow((u - 0.78) / 0.14, 2));
-      ivSeries.push(13.5 + preRamp * 21.5 + spike * 7.8 + Math.sin(idx * 1.3) * 0.8);
-      skewSeries.push(1.05 + preRamp * 0.62 + spike * 0.18 + Math.cos(idx * 1.7) * 0.04);
-      basisSeries.push(-0.22 - preRamp * 0.68 - spike * 0.16 + Math.sin(idx * 0.9) * 0.05);
-    }
+    drawText(ctx, '① 预测精度对比 · 510880 QLIKE 误差（越低越好）', 198, 59, {
+      size: 10.6,
+      weight: 'bold',
+      color: C.cyanBright,
+      alpha: panelP
+    });
 
-    // 2600x420 panorama with zoom = 1.0 and >= 56px safe margins inside every zone
-    var keyframes = [
-      { p: 0.00, cx: 360,  cy: 210, zoom: 1.0 },
-      { p: 0.28, cx: 360,  cy: 210, zoom: 1.0 },
-      { p: 0.38, cx: 1300, cy: 210, zoom: 1.0 },
-      { p: 0.68, cx: 1300, cy: 210, zoom: 1.0 },
-      { p: 0.78, cx: 2240, cy: 210, zoom: 1.0 },
-      { p: 1.00, cx: 2240, cy: 210, zoom: 1.0 }
+    // Legend row
+    drawBox(ctx, 30, 72, 10, 7, { r: 2, fill: C.cyan, stroke: 'none', alpha: panelP });
+    drawText(ctx, '全样本 1,990d (实色)', 45, 76, {
+      size: 8.5, color: C.muted, align: 'left', alpha: panelP
+    });
+    drawBox(ctx, 162, 72, 10, 7, { r: 2, fill: hexToRgba(C.cyan, 0.42), stroke: C.cyan, lw: 0.7, alpha: panelP });
+    drawText(ctx, '严格 OOS 533d (浅色)', 177, 76, {
+      size: 8.5, color: C.muted, align: 'left', alpha: panelP
+    });
+    drawText(ctx, '低误差更优 ↓', 368, 76, {
+      size: 8.4, weight: 'bold', color: C.emeraldBright, align: 'right', alpha: panelP
+    });
+
+    var rows = [
+      {
+        name: 'Chronos-Bolt-Tiny',
+        sub: '单变量零样本',
+        full: 0.648,
+        oos: 0.857,
+        color: C.crimson,
+        textCol: C.crimsonBright,
+        note: '盲视11维协变量',
+        highlight: false
+      },
+      {
+        name: 'SAA',
+        sub: '历史经验抽样',
+        full: 0.594,
+        oos: 0.741,
+        color: C.blue,
+        textCol: C.blue,
+        note: '',
+        highlight: false
+      },
+      {
+        name: 'Chronos-2 Zero-Shot',
+        sub: '+11维协变量',
+        full: 0.591,
+        oos: 0.746,
+        color: C.cyan,
+        textCol: C.cyanBright,
+        note: '',
+        highlight: false
+      },
+      {
+        name: 'Chronos-2 LoRA',
+        sub: '+11维+9折微调 · 主引擎',
+        full: 0.591,
+        oos: 0.743,
+        color: C.gold,
+        textCol: C.goldBright,
+        note: '-8.8% vs Bolt, p=0.039',
+        highlight: true
+      },
+      {
+        name: 'GJR-GARCH',
+        sub: '经典参数模型',
+        full: 0.530,
+        oos: 0.635,
+        color: C.violet,
+        textCol: C.violetBright,
+        note: '点预测稳但下游实盘落后',
+        highlight: false
+      }
     ];
 
-    var rvPts = [
-      [0.00, 11.2], [0.15, 10.6], [0.30, 10.4], [0.45, 9.9], [0.60, 10.3],
-      [0.70, 10.13], [0.75, 24.0], [0.82, 37.5], [0.92, 41.2], [1.00, 39.8]
-    ];
+    var startY = 88;
+    var rowH = 54;
+    var rowGap = 5;
+    var barX0 = 60;
+    var barMaxW = 248;
+    var maxVal = 0.92;
 
-    function evalPiecewise(pts, u) {
-      if (u <= pts[0][0]) return pts[0][1];
-      for (var k = 1; k < pts.length; k++) {
-        if (u <= pts[k][0]) {
-          var t = (u - pts[k - 1][0]) / Math.max(1e-6, pts[k][0] - pts[k - 1][0]);
-          return lerp(pts[k - 1][1], pts[k][1], t);
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var ry = startY + i * (rowH + rowGap);
+      var rowAnim = easeOutCubic(seg(p, 0.08 + i * 0.07, 0.34 + i * 0.07));
+      if (rowAnim <= 0.005) continue;
+
+      if (r.highlight) {
+        drawBox(ctx, 22, ry, 352, rowH, {
+          r: 7,
+          fill: hexToRgba(C.gold, light ? 0.11 : (0.12 + 0.04 * pulse)),
+          stroke: hexToRgba(C.gold, 0.55 + 0.30 * pulse),
+          lw: 1.4,
+          shadow: hexToRgba(C.gold, 0.28 + 0.15 * pulse),
+          shadowBlur: 10,
+          alpha: rowAnim
+        });
+      } else {
+        drawBox(ctx, 22, ry, 352, rowH, {
+          r: 7,
+          fill: C.subBg,
+          stroke: C.border,
+          lw: 0.8,
+          alpha: rowAnim
+        });
+      }
+
+      // Row title & role subtitle
+      drawText(ctx, r.name, 30, ry + 12, {
+        size: 9.6,
+        weight: 'bold',
+        color: r.highlight ? C.goldBright : C.ivory,
+        align: 'left',
+        alpha: rowAnim
+      });
+      var nameOffset = r.name.length * 5.6 + 34;
+      drawText(ctx, '(' + r.sub + ')', Math.min(nameOffset, 206), ry + 12, {
+        size: 8.0,
+        color: r.highlight ? C.slate : C.muted,
+        align: 'left',
+        alpha: rowAnim
+      });
+
+      if (r.note) {
+        if (r.highlight) {
+          drawBox(ctx, 228, ry + 4, 140, 16, {
+            r: 8,
+            fill: hexToRgba(C.gold, 0.20),
+            stroke: hexToRgba(C.gold, 0.55),
+            lw: 0.9,
+            alpha: rowAnim
+          });
+          drawText(ctx, r.note, 298, ry + 12, {
+            size: 7.8,
+            weight: 'bold',
+            color: C.goldBright,
+            mono: true,
+            alpha: rowAnim
+          });
+        } else {
+          drawText(ctx, r.note, 368, ry + 12, {
+            size: 7.8,
+            weight: 'bold',
+            color: r.textCol,
+            align: 'right',
+            alpha: rowAnim
+          });
         }
       }
-      return pts[pts.length - 1][1];
+
+      // Full Sample bar
+      var wFull = (r.full / maxVal) * barMaxW * rowAnim;
+      drawText(ctx, 'Full', 30, ry + 28, {
+        size: 8.2, color: C.muted, align: 'left', mono: true, alpha: rowAnim
+      });
+      drawBox(ctx, barX0, ry + 24, Math.max(4, wFull), 8, {
+        r: 3,
+        fill: r.color,
+        stroke: 'none',
+        shadow: r.highlight ? hexToRgba(C.gold, 0.35) : undefined,
+        shadowBlur: r.highlight ? 6 : 0,
+        alpha: rowAnim
+      });
+      drawText(ctx, r.full.toFixed(3), barX0 + wFull + 6, ry + 28, {
+        size: 8.6,
+        weight: 'bold',
+        color: r.textCol,
+        align: 'left',
+        mono: true,
+        alpha: rowAnim
+      });
+
+      // Strict OOS bar
+      var wOos = (r.oos / maxVal) * barMaxW * rowAnim;
+      drawText(ctx, 'OOS', 30, ry + 42, {
+        size: 8.2, color: C.muted, align: 'left', mono: true, alpha: rowAnim
+      });
+      drawBox(ctx, barX0, ry + 38, Math.max(4, wOos), 8, {
+        r: 3,
+        fill: hexToRgba(r.color, light ? 0.34 : 0.40),
+        stroke: hexToRgba(r.color, 0.80),
+        lw: 0.9,
+        alpha: rowAnim
+      });
+      drawText(ctx, r.oos.toFixed(3), barX0 + wOos + 6, ry + 42, {
+        size: 8.6,
+        weight: 'bold',
+        color: r.textCol,
+        align: 'left',
+        mono: true,
+        alpha: rowAnim
+      });
     }
 
-    var SUBTITLES = [
+    // Bottom 50ETF QLIKE note
+    var noteAnim = easeOutCubic(seg(p, 0.44, 0.62));
+    drawBox(ctx, 22, 388, 352, 34, {
+      r: 7,
+      fill: C.pillBg,
+      stroke: hexToRgba(C.emerald, 0.42),
+      alpha: noteAnim
+    });
+    drawText(ctx, '50ETF QLIKE: Bolt 0.600 → Chronos-2 LoRA 0.565 (-5.9%)', 198, 405, {
+      size: 9.2,
+      weight: 'bold',
+      color: C.emeraldBright,
+      mono: true,
+      alpha: noteAnim
+    });
+  }
+
+  function drawRightPanel(ctx, p, tSec, light) {
+    var panelP = easeOutCubic(seg(p, 0.24, 0.44));
+    var pulse = 0.5 + 0.5 * Math.sin(tSec * 3.0);
+
+    drawBox(ctx, 398, 42, 368, 390, {
+      r: 10,
+      fill: C.panel,
+      stroke: hexToRgba(C.gold, 0.38),
+      alpha: panelP
+    });
+
+    drawText(ctx, '② 统一接单期 DRO-CVaR(ρ=0.05) 真实对冲成绩（夏普越高越好）', 582, 59, {
+      size: 10.0,
+      weight: 'bold',
+      color: C.goldBright,
+      alpha: panelP
+    });
+
+    drawText(ctx, '单期对冲夏普比率 (SR)  ·  年化收益 / 最大回撤 (MaxDD)', 582, 76, {
+      size: 8.5,
+      color: C.muted,
+      alpha: panelP
+    });
+
+    var rows = [
       {
-        p0: 0.000, p1: 1.010,
-        text: '仅依赖历史价格序列的单变量模型 $\\text{Bolt-Tiny}$（全样本 $9$ 折滚动 $\\text{QLIKE}$ 误差为 $0.648$）和等权历史抽样 $\\text{SAA}$（误差为 $0.594$）无法感知期权市场的前置信号，因此在 $t_0$ 危机突发后反应明显滞后。相比之下，在注入隐含波动率 $\\text{IV}$、偏度 $\\text{Skew}$ 与期货基差等 $11$ 维外生协变量后，$\\text{Chronos-2 + LoRA}$ 能够提前 $\\Delta t$ 捕捉市场恐慌情绪的抬升，将全样本 $9$ 折滚动 $\\text{QLIKE}$ 误差降至三种引擎中最低的 $0.591$。'
+        name: 'SAA',
+        sub: '历史经验抽样',
+        sr: 0.289,
+        ret: '+3.20%',
+        dd: 'DD -28.17%',
+        color: C.blue,
+        textCol: C.blue,
+        highlight: false
+      },
+      {
+        name: 'GJR-GARCH',
+        sub: '经典参数模型',
+        sr: 0.308,
+        ret: '+3.50%',
+        dd: 'DD -29.13%',
+        color: C.violet,
+        textCol: C.violetBright,
+        highlight: false
+      },
+      {
+        name: 'Chronos-Bolt-Tiny',
+        sub: '单变量零样本',
+        sr: 0.439,
+        ret: '+5.60%',
+        dd: 'DD -21.63%',
+        color: C.crimson,
+        textCol: C.crimsonBright,
+        highlight: false
+      },
+      {
+        name: 'Chronos-2 Zero-Shot',
+        sub: '+11维协变量',
+        sr: 0.439,
+        ret: '+5.53%',
+        dd: 'DD -20.91%',
+        color: C.cyan,
+        textCol: C.cyanBright,
+        highlight: false
+      },
+      {
+        name: 'Chronos-2 LoRA',
+        sub: '本策略引擎',
+        sr: 0.461,
+        ret: '+5.87%',
+        dd: 'DD -19.41%',
+        color: C.gold,
+        textCol: C.goldBright,
+        highlight: true
       }
     ];
 
-    var state = root.createStudioStage(el, {
+    var startY = 88;
+    var rowH = 52;
+    var rowGap = 5;
+    var barX0 = 414;
+    var barMaxW = 152;
+    var maxSr = 0.50;
+
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var ry = startY + i * (rowH + rowGap);
+      var rowAnim = easeOutCubic(seg(p, 0.36 + i * 0.07, 0.64 + i * 0.07));
+      if (rowAnim <= 0.005) continue;
+
+      if (r.highlight) {
+        drawBox(ctx, 406, ry, 352, rowH, {
+          r: 7,
+          fill: hexToRgba(C.gold, light ? 0.12 : (0.14 + 0.05 * pulse)),
+          stroke: hexToRgba(C.gold, 0.65 + 0.30 * pulse),
+          lw: 1.6,
+          shadow: hexToRgba(C.gold, 0.32 + 0.18 * pulse),
+          shadowBlur: 12,
+          alpha: rowAnim
+        });
+      } else {
+        drawBox(ctx, 406, ry, 352, rowH, {
+          r: 7,
+          fill: C.subBg,
+          stroke: C.border,
+          lw: 0.8,
+          alpha: rowAnim
+        });
+      }
+
+      // Row header
+      drawText(ctx, r.name, 414, ry + 13, {
+        size: 9.6,
+        weight: 'bold',
+        color: r.highlight ? C.goldBright : C.ivory,
+        align: 'left',
+        alpha: rowAnim
+      });
+      var nameOffset = r.name.length * 5.6 + 418;
+      drawText(ctx, '(' + r.sub + ')', Math.min(nameOffset, 560), ry + 13, {
+        size: 8.0,
+        color: r.highlight ? C.slate : C.muted,
+        align: 'left',
+        alpha: rowAnim
+      });
+
+      if (r.highlight) {
+        drawBox(ctx, 608, ry + 5, 144, 17, {
+          r: 8,
+          fill: hexToRgba(C.gold, 0.22),
+          stroke: hexToRgba(C.gold, 0.65),
+          lw: 0.9,
+          alpha: rowAnim
+        });
+        drawText(ctx, '★ 5引擎夏普最高 · 回撤最浅', 680, ry + 13.5, {
+          size: 7.7,
+          weight: 'bold',
+          color: C.goldBright,
+          alpha: rowAnim
+        });
+      }
+
+      // Sharpe horizontal bar
+      var barW = (r.sr / maxSr) * barMaxW * rowAnim;
+      drawBox(ctx, barX0, ry + 28, Math.max(6, barW), 14, {
+        r: 4,
+        fill: r.color,
+        stroke: 'none',
+        shadow: r.highlight ? hexToRgba(C.gold, 0.42) : undefined,
+        shadowBlur: r.highlight ? 8 : 0,
+        alpha: rowAnim
+      });
+
+      drawText(ctx, 'SR ' + r.sr.toFixed(3), barX0 + barW + 6, ry + 35, {
+        size: 9.0,
+        weight: 'bold',
+        color: r.textCol,
+        align: 'left',
+        mono: true,
+        alpha: rowAnim
+      });
+
+      drawText(ctx, r.ret + '  ' + r.dd, 752, ry + 35, {
+        size: 8.5,
+        weight: r.highlight ? 'bold' : 'normal',
+        color: r.highlight ? C.ivory : C.slate,
+        align: 'right',
+        mono: true,
+        alpha: rowAnim
+      });
+    }
+
+    // Bottom dashed-gold uplift bar
+    var upliftAnim = easeOutCubic(seg(p, 0.68, 0.85));
+    drawBox(ctx, 406, 382, 352, 40, {
+      r: 8,
+      fill: hexToRgba(C.gold, light ? 0.10 : (0.11 + 0.04 * pulse)),
+      stroke: hexToRgba(C.gold, 0.70 + 0.25 * pulse),
+      lw: 1.4,
+      dash: [5, 4],
+      shadow: hexToRgba(C.gold, 0.22 + 0.14 * pulse),
+      shadowBlur: 10,
+      alpha: upliftAnim
+    });
+    drawText(ctx, '再叠两期前瞻 + 滞回带 → 终局夏普 0.614 / 年化 +8.73%', 582, 402, {
+      size: 9.6,
+      weight: 'bold',
+      color: C.goldBright,
+      alpha: upliftAnim
+    });
+  }
+
+  root.SCENE_STUDIO['w-engines-covariates'] = function (el) {
+    if (!el || typeof root.createStudioStage !== 'function') return null;
+
+    return root.createStudioStage(el, {
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
-      height: 420,
-      duration: 10.0,
-      draw: function (ctx, w, h, t, p, st) {
+      draw: function (ctx, w, h, tSec, p, st) {
+        var light = isLightMode();
+        C = light ? LIGHT_PALETTE : DARK_PALETTE;
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        var cam = root.applyTrackCamera(ctx, w, h, 2600, 420, keyframes, p);
-        var crashPulseZ1 = seg(p, 0.08, 0.24);
-        var shakeImp = crashPulseZ1 > 0 && crashPulseZ1 < 1 ? Math.sin(crashPulseZ1 * Math.PI) * 0.65 : 0;
-        var shake = (typeof root.applyImpactShake === 'function' && shakeImp > 0.02)
-          ? root.applyImpactShake(ctx, shakeImp, t, { maxAmp: 3.0 })
-          : null;
-        cam.apply(ctx);
-
-        function qlikeBarW(val, maxW) {
-          return maxW * (val / 0.70);
-        }
-
-        var pZ1 = easeOutCubic(seg(p, 0.00, 0.22));
-        var pZ2 = easeOutCubic(seg(p, 0.30, 0.50));
-        var pZ3 = easeOutCubic(seg(p, 0.70, 0.86));
-        var pPulse = seg(p, 0.32, 1.00);
-
-        // ===================================================================
-        // ZONE 1 (view [0..720], safe [56..664], y [56..364]):
-        // Error Area Growth -> Particle Pumping QLIKE Bars
-        // ===================================================================
-        var z1L = 88, z1T = 58, z1W = 370, z1H = 276;
-        drawGrid(ctx, z1L, z1T, z1W, z1H, 6, 4);
-
-        function z1X(u) { return z1L + u * z1W; }
-        function z1Y(vol) { return z1T + z1H - ((vol - 5) / 45) * z1H; }
-
-        [10, 20, 30, 40].forEach(function (v) {
-          drawMathSafe(ctx, v + '\\%', z1L - 8, z1Y(v), {
-            size: 10, color: C.muted, align: 'right', baseline: 'middle', mathMode: true
-          });
-        });
-
-        drawTag(ctx, 't-20', z1X(0.04), 350, { size: 9.5, color: C.muted, mono: true, align: 'left' });
-        drawTag(ctx, 't0',   z1X(0.70), 350, { size: 9.5, color: C.up,    mono: true, align: 'center' });
-        drawTag(ctx, 't+5',  z1X(0.96), 350, { size: 9.5, color: C.muted, mono: true, align: 'right' });
-
-        // Crash cliff dashed line at u = 0.70
-        var cliffX = z1X(0.70);
-        ctx.save();
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = 'rgba(239,83,80,0.55)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(cliffX, z1T);
-        ctx.lineTo(cliffX, z1T + z1H);
-        ctx.stroke();
-        ctx.restore();
-
-        // Growing Red Error Area between True RV & Bolt-Tiny forecast after t0
-        var errGrow = easeOutCubic(seg(p, 0.04, 0.24));
-        if (errGrow > 0.02) {
-          var uEnd = lerp(0.70, 0.96, errGrow);
-          ctx.save();
-          ctx.fillStyle = 'rgba(239,83,80,0.26)';
-          ctx.beginPath();
-          ctx.moveTo(z1X(0.70), z1Y(evalPiecewise(rvPts, 0.70)));
-          for (var eu = 0.70; eu <= uEnd + 0.001; eu += 0.03) {
-            var cu = Math.min(uEnd, eu);
-            ctx.lineTo(z1X(cu), z1Y(evalPiecewise(rvPts, cu)));
+        if (st && typeof st.setSubtitle === 'function') {
+          var subTxt = SUBTITLES[0].text;
+          for (var si = 0; si < SUBTITLES.length; si++) {
+            if (p >= SUBTITLES[si].p0 && p < SUBTITLES[si].p1) {
+              subTxt = SUBTITLES[si].text;
+              break;
+            }
           }
-          for (var bu = uEnd; bu >= 0.70 - 0.001; bu -= 0.03) {
-            var cbu = Math.max(0.70, bu);
-            var boltY = lerp(12.2, 13.0, (cbu - 0.04) / 0.92);
-            ctx.lineTo(z1X(cbu), z1Y(boltY));
-          }
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
+          if (p >= 1.0) subTxt = SUBTITLES[SUBTITLES.length - 1].text;
+          st.setSubtitle(subTxt);
         }
 
-        // True RV curve
-        ctx.save();
-        ctx.strokeStyle = C.ivory;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        for (var i = 0; i < rvPts.length; i++) {
-          var rx = z1X(rvPts[i][0]), ry = z1Y(rvPts[i][1]);
-          if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
-        }
-        ctx.stroke();
-        ctx.restore();
-
-        // Bolt-Tiny (red dashed) & SAA (cyan dashed) lagging flat across the cliff
-        ctx.save();
-        ctx.globalAlpha = 0.35 + 0.65 * pZ1;
-        ctx.setLineDash([6, 4]);
-        ctx.strokeStyle = C.up;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(z1X(0.04), z1Y(12.2));
-        ctx.lineTo(z1X(0.96), z1Y(13.0));
-        ctx.stroke();
-
-        ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = C.fut;
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.moveTo(z1X(0.04), z1Y(11.0));
-        ctx.lineTo(z1X(0.70), z1Y(10.5));
-        ctx.lineTo(z1X(0.96), z1Y(17.5));
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Concise inline curve labels on Zone 1 chart
-        drawTag(ctx, '真实波动 RV', z1X(0.84), z1Y(43.8), { size: 9.5, color: C.ivory, align: 'center' });
-        drawTag(ctx, 'Bolt-Tiny 滞后', z1X(0.32), z1Y(16.0), { size: 9.5, color: C.up, align: 'center' });
-        drawTag(ctx, '历史抽样 (SAA)', z1X(0.32), z1Y(7.0), { size: 9.5, color: C.fut, align: 'center' });
-        ctx.restore();
-
-        // Right-side QLIKE bars pumped by error particles (x = 476..664, exact same bw1=188 scale as Frame 3!)
-        var bx1 = 476, bw1 = 188;
-        var bar1W = qlikeBarW(0.648, bw1) * (0.25 + 0.75 * pZ1);
-        var bar2W = qlikeBarW(0.594, bw1) * (0.25 + 0.75 * pZ1);
-
-        // Impact flash right at the t0 crash cliff
-        if (typeof root.drawImpactFlash === 'function' && crashPulseZ1 > 0.02 && crashPulseZ1 < 0.98) {
-          root.drawImpactFlash(ctx, cliffX, z1Y(24.0), 34, crashPulseZ1, { color: C.up, sparks: 8 });
-        }
-
-        // Particles converting red error area into QLIKE bars (strictly >= 10px clear of "历史抽样" at y=184!)
-        if (errGrow > 0.05) {
-          ctx.save();
-          for (var ep = 0; ep < 6; ep++) {
-            var euP = (p * 3.8 + ep * 0.17) % 1;
-            var srcU = 0.74 + (ep % 3) * 0.07;
-            var srcX = z1X(srcU);
-            var isTopBar = ep % 2 === 0;
-            var srcY = isTopBar
-              ? z1Y(lerp(28.0, evalPiecewise(rvPts, srcU), 0.65))
-              : z1Y(lerp(13.0, 20.0, 0.35));
-            var tgtBarY = isTopBar ? 116 : 208;
-            var tgtBarX = bx1 + (isTopBar ? bar1W : bar2W) * 0.55;
-            var pxE = lerp(srcX, tgtBarX, easeInOutCubic(euP));
-            var ctrlYE = isTopBar
-              ? Math.min(srcY, tgtBarY) - 24
-              : Math.max(srcY, 224) + 24;
-            var pyE = (1 - euP) * (1 - euP) * srcY + 2 * (1 - euP) * euP * ctrlYE + euP * euP * tgtBarY;
-            ctx.globalAlpha = Math.sin(euP * Math.PI) * 0.9;
-            ctx.fillStyle = isTopBar ? C.up : C.fut;
-            ctx.beginPath();
-            ctx.arc(pxE, pyE, 2.8, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
-        }
-
-        // Clean single-label error bars (NO ①②, no premature QLIKE!)
-        drawTag(ctx, '预测误差 ↓', bx1, 66, { size: 10.5, color: C.title, align: 'left' });
-        drawTag(ctx, 'Bolt-Tiny', bx1, 92, { size: 10.5, color: C.ivory, align: 'left', mono: true });
-        ctx.fillStyle = C.up;
-        roundRectPath(ctx, bx1, 108, bar1W, 16, 4);
-        ctx.fill();
-        drawMathSafe(ctx, '0.648', bx1 + bar1W, 92, {
-          size: 10.5, color: C.up, align: 'right', baseline: 'middle', mathMode: true
-        });
-
-        drawTag(ctx, '历史抽样 (SAA)', bx1, 184, { size: 10.5, color: C.ivory, align: 'left' });
-        ctx.fillStyle = C.fut;
-        roundRectPath(ctx, bx1, 200, bar2W, 16, 4);
-        ctx.fill();
-        drawMathSafe(ctx, '0.594', bx1 + bar2W, 184, {
-          size: 10.5, color: C.fut, align: 'right', baseline: 'middle', mathMode: true
-        });
-
-        // ===================================================================
-        // ZONE 2 (view [940..1660], safe [996..1604], y [56..356]):
-        // Synchronized Vertical Time Cursor sweeping 510880, IV, Skew, Basis
-        // -> firing 11 colored particles along tethers when anomalies hit
-        // ===================================================================
-        var tvX = 1072, tvW = 282;
-        var p1Y = 56,  p1H = 98;    // 510880 TV K-lines
-        var p2Y = 162, p2H = 58;    // IV sub-pane
-        var p3Y = 228, p3H = 58;    // Skew sub-pane
-        var p4Y = 294, p4H = 58;    // Basis sub-pane
+        var sc = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * sc) * 0.5;
+        var oy = (h - WORLD_H * sc) * 0.5;
 
         ctx.save();
-        ctx.globalAlpha = Math.max(0.32, pZ2);
+        ctx.translate(ox, oy);
+        ctx.scale(sc, sc);
 
-        [
-          { y: p1Y, h: p1H },
-          { y: p2Y, h: p2H },
-          { y: p3Y, h: p3H },
-          { y: p4Y, h: p4H }
-        ].forEach(function (pn) {
-          roundRectPath(ctx, tvX, pn.y, tvW, pn.h, 4);
-          ctx.fillStyle = 'rgba(15,22,38,0.85)';
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(148,163,184,0.14)';
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        });
-
-        // 1. Authentic 510880 TV K-lines
-        if (typeof root.drawTVCandles === 'function') {
-          root.drawTVCandles(ctx, market510880.candles, tvX + 4, p1Y + 6, tvW - 8, p1H - 12, {
-            minPrice: market510880.minPrice,
-            maxPrice: market510880.maxPrice,
-            gridLines: 3,
-            highlightIdx: market510880.crashIdx
-          });
-        }
-        drawTag(ctx, '510880', tvX - 10, p1Y + p1H * 0.5, { size: 11, color: C.spot, align: 'right', mono: true });
-
-        // 2. Aligned IV Sub-Pane
-        drawGrid(ctx, tvX, p2Y, tvW, p2H, 4, 2);
-        drawTag(ctx, '隐含波动率', tvX - 10, p2Y + p2H * 0.5, { size: 10.5, color: C.put, align: 'right' });
-        ctx.strokeStyle = C.put;
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        for (var ivI = 0; ivI < nC; ivI++) {
-          var ivx = tvX + 6 + (ivI / (nC - 1)) * (tvW - 12);
-          var ivy = p2Y + p2H - 8 - ((ivSeries[ivI] - 10) / 36) * (p2H - 16);
-          if (ivI === 0) ctx.moveTo(ivx, ivy); else ctx.lineTo(ivx, ivy);
-        }
-        ctx.stroke();
-
-        // 3. Aligned Skew Sub-Pane
-        drawGrid(ctx, tvX, p3Y, tvW, p3H, 4, 2);
-        drawTag(ctx, 'Skew 偏度', tvX - 10, p3Y + p3H * 0.5, { size: 10.5, color: C.up, align: 'right' });
-        var stepBar = (tvW - 12) / nC;
-        for (var skI = 0; skI < nC; skI++) {
-          var skH = ((skewSeries[skI] - 0.95) / 1.0) * (p3H - 14);
-          var skX = tvX + 6 + skI * stepBar;
-          ctx.fillStyle = skewSeries[skI] > 1.4 ? 'rgba(239,83,80,0.75)' : 'rgba(247,183,49,0.45)';
-          ctx.fillRect(skX, p3Y + p3H - 6 - Math.max(2, skH), Math.max(2, stepBar * 0.65), Math.max(2, skH));
-        }
-
-        // 4. Aligned Basis Sub-Pane
-        drawGrid(ctx, tvX, p4Y, tvW, p4H, 4, 2);
-        drawTag(ctx, 'Basis 基差', tvX - 10, p4Y + p4H * 0.5, { size: 10.5, color: C.fut, align: 'right' });
-        for (var baI = 0; baI < nC; baI++) {
-          var baH = (Math.abs(basisSeries[baI]) / 1.2) * (p4H - 18);
-          var baX = tvX + 6 + baI * stepBar;
-          ctx.fillStyle = 'rgba(56,189,248,0.62)';
-          ctx.fillRect(baX, p4Y + 10, Math.max(2, stepBar * 0.65), Math.max(2, baH));
-        }
-
-        // Faint t0 dashed reference across all 4 panes
-        var t0U = market510880.crashIdx / Math.max(1, nC - 1);
-        var t0X2 = tvX + 6 + t0U * (tvW - 12);
+        // Subtle background grid
         ctx.save();
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = 'rgba(239,83,80,0.45)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(t0X2, p1Y);
-        ctx.lineTo(t0X2, p4Y + p4H);
-        ctx.stroke();
-        ctx.restore();
-        drawTag(ctx, 't0', t0X2, p4Y + p4H + 11, { size: 9, color: C.up, align: 'center', mono: true });
-
-        // ONE synchronized vertical time cursor sweeping across all 4 sub-panes
-        var sweepU = lerp(0.16, 0.84, easeInOutCubic(seg(p, 0.34, 0.66)));
-        var curX2 = tvX + 6 + sweepU * (tvW - 12);
-        var anomalyActive = sweepU >= 0.40;
-        ctx.save();
-        ctx.strokeStyle = anomalyActive ? C.spot : 'rgba(248,250,252,0.55)';
-        ctx.lineWidth = anomalyActive ? 2.0 : 1.4;
-        ctx.beginPath();
-        ctx.moveTo(curX2, p1Y);
-        ctx.lineTo(curX2, p4Y + p4H);
-        ctx.stroke();
-
-        if (anomalyActive) {
-          var curIdx = Math.min(nC - 1, Math.max(0, Math.round(sweepU * (nC - 1))));
-          var ivDotY = p2Y + p2H - 8 - ((ivSeries[curIdx] - 10) / 36) * (p2H - 16);
-          var skDotY = p3Y + p3H - 6 - ((skewSeries[curIdx] - 0.95) / 1.0) * (p3H - 14);
-          var baDotY = p4Y + 10 + (Math.abs(basisSeries[curIdx]) / 1.2) * (p4H - 18);
-          [
-            { y: p1Y + p1H * 0.5, col: C.spot },
-            { y: ivDotY, col: C.put },
-            { y: skDotY, col: C.up },
-            { y: baDotY, col: C.fut }
-          ].forEach(function (dot) {
-            ctx.fillStyle = dot.col;
-            ctx.beginPath();
-            ctx.arc(curX2, dot.y, 4.0, 0, Math.PI * 2);
-            ctx.fill();
-          });
+        ctx.strokeStyle = C.grid;
+        ctx.lineWidth = 1;
+        for (var gx = 40; gx < WORLD_W; gx += 40) {
+          ctx.beginPath(); ctx.moveTo(gx, 40); ctx.lineTo(gx, WORLD_H - 10); ctx.stroke();
+        }
+        for (var gy = 56; gy < WORLD_H; gy += 40) {
+          ctx.beginPath(); ctx.moveTo(14, gy); ctx.lineTo(WORLD_W - 14, gy); ctx.stroke();
         }
         ctx.restore();
-        ctx.restore();
 
-        // 11 Colored Signal Tethers & Particles inside Zone 2 (strictly <= 1584 <= 1604)
-        var z2EmitterX = 1584, z2EmitterY = 204;
-        var threadSpecs = [
-          { sy: p1Y + 26, col: C.spot },
-          { sy: p1Y + 68, col: C.spot },
-          { sy: p2Y + 14, col: C.put },
-          { sy: p2Y + 29, col: C.put },
-          { sy: p2Y + 44, col: C.spot },
-          { sy: p3Y + 12, col: C.up },
-          { sy: p3Y + 24, col: C.up },
-          { sy: p3Y + 36, col: C.spot },
-          { sy: p3Y + 48, col: C.spot },
-          { sy: p4Y + 18, col: C.fut },
-          { sy: p4Y + 40, col: C.fut }
-        ];
-
-        ctx.save();
-        var startBeamX = tvX + tvW + 4;
-        var burstStrength = anomalyActive ? 1.0 : 0.28;
-        for (var th = 0; th < 11; th++) {
-          var ts = threadSpecs[th];
-          var endY2 = z2EmitterY + (th - 5) * 3.0;
-          ctx.strokeStyle = ts.col;
-          ctx.globalAlpha = Math.max(0.18, pZ2 * 0.55 * burstStrength);
-          ctx.lineWidth = anomalyActive ? 1.6 : 1.0;
-          ctx.beginPath();
-          ctx.moveTo(startBeamX, ts.sy);
-          ctx.bezierCurveTo(startBeamX + 75, ts.sy, z2EmitterX - 75, endY2, z2EmitterX, endY2);
-          ctx.stroke();
-
-          if (anomalyActive) {
-            var uP2 = (pPulse * 2.2 + th * 0.09) % 1;
-            var px2 = lerp(startBeamX, z2EmitterX, uP2);
-            var py2 = lerp(ts.sy, endY2, easeInOutCubic(uP2));
-            ctx.globalAlpha = Math.max(0.5, pZ2);
-            ctx.fillStyle = ts.col;
-            ctx.beginPath();
-            ctx.arc(px2, py2, 3.2, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-
-        ctx.globalAlpha = Math.max(0.35, pZ2 * burstStrength);
-        ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(z2EmitterX, z2EmitterY, 10, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-
-        // ===================================================================
-        // ZONE 3 (view [1880..2600], safe [1936..2544], y [56..364]):
-        // Peel + Shockwave + Physical Caliper + Slide-Reordering QLIKE Bars
-        // ===================================================================
-        var z3L = 1998, z3T = 58, z3W = 336, z3H = 276;
-        drawGrid(ctx, z3L, z3T, z3W, z3H, 5, 4);
-
-        function z3X(u) { return z3L + u * z3W; }
-        function z3Y(vol) { return z3T + z3H - ((vol - 5) / 45) * z3H; }
-
-        [10, 20, 30, 40].forEach(function (v) {
-          drawMathSafe(ctx, v + '\\%', z3L - 8, z3Y(v), {
-            size: 10, color: C.muted, align: 'right', baseline: 'middle', mathMode: true
-          });
-        });
-
-        drawTag(ctx, 't-20', z3X(0.04), 350, { size: 9.5, color: C.muted, mono: true, align: 'left' });
-        drawTag(ctx, 't0',   z3X(0.68), 350, { size: 9.5, color: C.up,    mono: true, align: 'center' });
-        drawTag(ctx, 't+5',  z3X(0.96), 350, { size: 9.5, color: C.muted, mono: true, align: 'right' });
-
-        ctx.save();
-        ctx.globalAlpha = Math.max(0.28, pZ3);
-
-        // Dashed t0 line (no text box)
-        var cliff3X = z3X(0.68);
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = 'rgba(239,83,80,0.55)';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(cliff3X, z3T);
-        ctx.lineTo(cliff3X, z3T + z3H);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Ghost true RV curve
-        ctx.strokeStyle = 'rgba(226,232,240,0.42)';
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        for (var j = 0; j < rvPts.length; j++) {
-          var r3x = z3X(rvPts[j][0]), r3y = z3Y(rvPts[j][1]);
-          if (j === 0) ctx.moveTo(r3x, r3y); else ctx.lineTo(r3x, r3y);
-        }
-        ctx.stroke();
-
-        // Gold Chronos-2 LoRA curve peeling away from gray RV BEFORE t0
-        var pPeel = easeOutCubic(seg(p, 0.72, 0.88));
-        var loraPts = [
-          [0.00, 11.5], [0.25, 11.2], [0.42, 14.8], [0.54, 24.5], [0.64, 34.0],
-          [0.72, 39.5], [0.85, 41.0], [1.00, 40.2]
-        ];
-        ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 3.0;
-        ctx.beginPath();
-        for (var l = 0; l < loraPts.length; l++) {
-          var lu = loraPts[l][0];
-          var baseRv = evalPiecewise(rvPts, lu);
-          var peeledVol = lerp(baseRv, loraPts[l][1], pPeel);
-          var lx3 = z3X(lu), ly3 = z3Y(peeledVol);
-          if (l === 0) ctx.moveTo(lx3, ly3); else ctx.lineTo(lx3, ly3);
-        }
-        ctx.stroke();
-
-        var peelStartX = z3X(0.42);
-        var warnX = z3X(0.54);
-        var warnY = z3Y(lerp(evalPiecewise(rvPts, 0.54), 24.5, pPeel));
-
-        // 11 Colored Particles emitting from z3InX = 1944 (>= 56px from 1880) into warnX/warnY
-        var z3InX = 1944, z3InY = 210;
-        ctx.strokeStyle = C.spot;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(z3InX, z3InY, 7, 0, Math.PI * 2);
-        ctx.stroke();
-
-        for (var th3 = 0; th3 < 11; th3++) {
-          var col3 = threadSpecs[th3].col;
-          var startY3 = z3InY + (th3 - 5) * 3.0;
-          ctx.strokeStyle = col3;
-          ctx.globalAlpha = Math.max(0.24, pZ3) * 0.40;
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(z3InX, startY3);
-          ctx.quadraticCurveTo((z3InX + warnX) * 0.5, startY3 + (th3 - 5) * 4.0, warnX, warnY);
-          ctx.stroke();
-
-          var uP3 = (pPulse * 2.0 + th3 * 0.09) % 1;
-          var px3 = lerp(z3InX, warnX, uP3);
-          var ctrlY = startY3 + (th3 - 5) * 4.0;
-          var py3 = (1 - uP3) * (1 - uP3) * startY3 + 2 * (1 - uP3) * uP3 * ctrlY + uP3 * uP3 * warnY;
-          ctx.globalAlpha = Math.max(0.55, pZ3);
-          ctx.fillStyle = col3;
-          ctx.beginPath();
-          ctx.arc(px3, py3, 2.8, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        // Shockwave ring at peel point (warnX, warnY)
-        if (pPeel > 0.15) {
-          var shockR = 7 + ((p * 4.0) % 1) * 20;
-          var shockA = (1 - ((p * 4.0) % 1)) * 0.75 * pPeel;
-          ctx.globalAlpha = shockA;
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.arc(warnX, warnY, shockR, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        ctx.globalAlpha = Math.max(0.35, pZ3);
-        ctx.fillStyle = C.spot;
-        ctx.beginPath();
-        ctx.arc(warnX, warnY, 5.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Physical Caliper measuring lead days (peelStartX -> cliff3X), replacing 提前预警 pill
-        if (pPeel > 0.20) {
-          var calY = z3T + 22;
-          var curCalX = lerp(cliff3X, peelStartX, pPeel);
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(curCalX, calY - 6);
-          ctx.lineTo(curCalX, calY + 6);
-          ctx.moveTo(cliff3X, calY - 6);
-          ctx.lineTo(cliff3X, calY + 6);
-          ctx.moveTo(curCalX, calY);
-          ctx.lineTo(cliff3X, calY);
-          ctx.stroke();
-          drawMathSafe(ctx, '\\Delta t', (curCalX + cliff3X) * 0.5, calY + 14, {
-            size: 10.5, color: C.spot, align: 'center', baseline: 'middle', mathMode: true
-          });
-        }
-
-        // Concise inline curve labels on Zone 3 left chart (dark-haloed, clear of Δt & particle fan)
-        ctx.save();
-        ctx.globalAlpha = Math.max(0.35, pZ3);
-        ctx.font = '700 10px ' + SANS;
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = C.bg;
-
-        ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
-        var lblGoldX = z3X(0.56);
-        var lblGoldY = z3Y(34.5);
-        ctx.strokeText('Chronos-2+协变量', lblGoldX, lblGoldY);
-        ctx.fillStyle = C.spot;
-        ctx.fillText('Chronos-2+协变量', lblGoldX, lblGoldY);
-
-        ctx.textAlign = 'center';
-        var lblLagX = z3X(0.34);
-        var lblLagY = z3Y(6.9);
-        ctx.strokeText('历史抽样/滞后', lblLagX, lblLagY);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillText('历史抽样/滞后', lblLagX, lblLagY);
-        ctx.restore();
-
-        // Far-right 3-engine QLIKE bars: 1 true linear scale (0..0.70), strictly spaced rows
-        // (rowStep = 52px, zero Y-collision at any progress p) with crisp right-aligned values:
-        // Chronos-2 + LoRA (0.591) -> 历史抽样 (SAA) (0.594) -> Bolt-Tiny (0.648)
-        var fx = 2354, fw = 188;
-        drawTag(ctx, '预测误差最低 ↓', fx, 66, { size: 10.5, color: C.spot, align: 'left' });
-
-        var baseY = 104;
-        var rowStep = 52;
-        var bars = [
-          { name: 'Chronos-2 + LoRA', val: '0.591', w: qlikeBarW(0.591, fw), col: C.spot, mono: true,  isWinner: true  },
-          { name: '历史抽样 (SAA)',    val: '0.594', w: qlikeBarW(0.594, fw), col: C.fut,  mono: false, isWinner: false },
-          { name: 'Bolt-Tiny',        val: '0.648', w: qlikeBarW(0.648, fw), col: C.up,   mono: true,  isWinner: false }
-        ];
-
-        bars.forEach(function (b, idx) {
-          var rowY = baseY + idx * rowStep;
-          var barGrow = easeOutCubic(seg(p, 0.70 + idx * 0.03, 0.80 + idx * 0.03));
-          var drawW = Math.max(4, b.w * (0.30 + 0.70 * barGrow));
-          var barH = b.isWinner ? 17 : 14;
-
-          drawTag(ctx, b.name, fx, rowY, {
-            size: b.isWinner ? 10 : 9.8,
-            color: b.col,
-            align: 'left',
-            mono: b.mono
-          });
-          drawMathSafe(ctx, b.val, fx + fw, rowY, {
-            size: b.isWinner ? 11 : 10,
-            color: b.col,
-            align: 'right',
-            baseline: 'middle',
-            mathMode: true
-          });
-
-          // Subtle full-width track behind each bar for clean alignment
-          ctx.fillStyle = 'rgba(148,163,184,0.10)';
-          roundRectPath(ctx, fx, rowY + 12, fw, barH, 4);
-          ctx.fill();
-
-          ctx.fillStyle = b.isWinner ? C.spot : (b.col === C.up ? 'rgba(239,83,80,0.52)' : 'rgba(56,189,248,0.52)');
-          roundRectPath(ctx, fx, rowY + 12, drawW, barH, 4);
-          ctx.fill();
-        });
+        drawHeader(ctx, tSec, p);
+        drawLeftPanel(ctx, p, tSec, light);
+        drawRightPanel(ctx, p, tSec, light);
 
         ctx.restore();
-        cam.reset(ctx);
-        if (shake) shake.restore(ctx);
       }
     });
-
-    return state;
   };
 })(typeof window !== 'undefined' ? window : globalThis);
