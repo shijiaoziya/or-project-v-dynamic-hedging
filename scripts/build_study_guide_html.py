@@ -73,7 +73,7 @@ SCENE_TITLES: dict[str, str] = {
     "w-sec00-insurer-story-hook": "政策背景与机构长期锁仓：跨品种对冲的现实动因",
     "w-dilemma-seesaw": "一亿元的两难",
     "w-etf-treemap": "两只篮子的成分",
-    "w-daily-1500-pipeline": "每日 15:00 全系统盘后决策流水线",
+    "w-daily-1500-pipeline": "每日 14:57 尾盘决策与 15:00 盘后结算流水线",
     "w-exdiv-tr": "除息日的假暴跌",
     "w-logret-add": "对数收益可相加",
     "w-short-basis-drift": "做空与基差漂移",
