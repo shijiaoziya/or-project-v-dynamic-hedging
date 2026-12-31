@@ -138,8 +138,6 @@ SPOKEN_OVERRIDES: dict[tuple[str, int], str] = {
     ("w-two-stage-receding-horizon", 0): (
         "采用两期滚动框架，是因为合约到期前五日必须强制换月，单期模型容易剧烈震荡；"
         "而两期模型借助跨期耦合与次期影子仓位 x t 加一星提供前瞻阻尼，使轨迹大幅平滑。"
-        "八点二年回测中，两期前瞻叠加滞回带将换手从二十七点一一倍降至十四点二五倍，下降百分之四十七，"
-        "年化成本从百分之零点四八降至百分之零点二八，下降百分之四十二。"
     ),
     # Scene 09: w-sec33-02-transport-plan (1 beat)
     ("w-sec33-02-transport-plan", 0): (
