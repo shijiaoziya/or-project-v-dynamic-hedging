@@ -79,12 +79,12 @@
     {
       p0: 0.000,
       p1: 0.780,
-      text: '时序基础模型 Chronos-2 首先将 $510880$ 与 $510050$ 过去 $252$ 个交易日的行情数据，连同隐含波动率、偏度、期限斜率与基差等 $11$ 维市场协变量切分为时间特征块（动画以 $5$ 块示意）并进行投影编码。接着，模型采用 Encoder-only 时间与跨变量自注意力架构，外层自 $2015$ 年 $5$ 月起训，自 $2018$ 年起按年执行 $9$ 折扩展窗口滚动微调并设隔离带杜绝未来泄漏，同时捕捉历史危机记忆（动画中以第 $2$ 个危机切片的键向量 $K_2=0.62$ 示意注意力聚焦）。在此基础上，我们冻结主干网络权重，仅训练低秩微调 $\\text{LoRA}$ 旁路（秩 $r=8$，可训练参数占比低于 $1\\%$），以极低自由度防止金融日频小样本过拟合；最后，特征经过 $\\text{ReLU}$ 残差层输出对数波动率 $\\ln\\text{RV}_5$ 的条件分位数分布（动画以九条代表分位线示意），并通过 $[0.1\\%, 50\\%]$ 截断护栏防止极端外推，最终提取中位数预测 $e^{q_{0.5}}=10.45\\%$。'
+      text: '时序基础模型 Chronos-2 首先将 $510880$ 与 $510050$ 过去 $252$ 个交易日的行情数据，连同隐含波动率、偏度、期限斜率与基差等 $11$ 维市场协变量切分为时间特征块（动画以 $5$ 块示意）并进行投影编码。接着，模型采用 Encoder-only 时间与跨变量自注意力架构捕捉历史危机记忆（动画中以第 $2$ 个危机切片的键向量 $K_2=0.62$ 示意注意力聚焦）。在此基础上，我们冻结主干网络权重，仅训练低秩微调 $\\text{LoRA}$ 旁路（秩 $r=8$，可训练参数占比低于 $1\\%$），以极低自由度防止金融日频小样本过拟合；最后，特征经过 $\\text{ReLU}$ 残差层输出对数波动率 $\\ln\\text{RV}_5$ 的条件分位数分布（动画以九条代表分位线示意），并通过 $[0.1\\%, 50\\%]$ 截断护栏防止极端外推，最终提取中位数预测 $e^{q_{0.5}}=10.45\\%$。'
     },
     {
       p0: 0.780,
       p1: 1.010,
-      text: '将 Chronos-2 LoRA 每日事前输出的未来 $5$ 日条件波动率中位数与 $2018$ 至 $2026$ 年真实已实现波动率 $\\text{RV}_5$ 逐日对比可以看到：在 $20$ 日平滑年化口径下，红利底仓 $510880$ 的平滑相关系数达 $0.797$、对冲标的 $510050$ 达 $0.820$；无论是 $2020$ 年疫情暴跌还是 $2024$ 年 $9$ 月严格样本外（权重彻底冻结后）的政策脉冲行情，模型均迅速抬升并精准捕获危机尖峰，未出现滞后漏报。同时，统一 FHS 情景口径下的 $\\text{QLIKE}$ 损失为 $0.591$，较单变量基线 $0.648$ 显著降低 $8.8\\%$（$\\text{DM}\\;p=0.039$）。'
+      text: '训练上，模型自 $2015$ 年 $5$ 月起训，对 $2018$ 至 $2026$ 年按年执行 $9$ 折扩展窗口滚动微调（$F_1\\text{–}F_9$），每折均设 $\\text{Purge}\\;5\\text{d}+\\text{Embargo}\\;1\\text{d}$ 隔离带切断未来泄漏，并在 $2024$ 年起锁定全部超参数进入严格样本外检验。实测对比显示，$510880$ 与 $510050$ 的预测曲线紧密贴合真实波动，平滑相关性分别达 $0.797$ 与 $0.820$，精准捕获 $2020$ 年与 $2024$ 年危机尖峰。'
     }
   ];
 
@@ -1412,59 +1412,6 @@
           drawPortSocket(ctx, s3OutX, loraOutY + 16 + s3o * 22, s3o === 2 ? C.goldPure : C.emerald, 3.6);
         }
 
-        // Compact 2015.05 -> 2018..2026 9-Fold Expanding Rolling LoRA Ribbon (y = 364..404)
-        ctx.save();
-        var rbX = 1338, rbY = 376, rbW = 544, rbH = 20;
-        roundRectPath(ctx, rbX, rbY, rbW, rbH, 5);
-        ctx.fillStyle = 'rgba(13,20,36,0.88)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(247,183,49,0.28)';
-        ctx.lineWidth = 1.0;
-        ctx.stroke();
-
-        drawTag(ctx, '滚动微调:', rbX + 8, rbY + rbH * 0.5, { size: 9.0, color: C.goldBright, weight: '700' });
-
-        var trL = rbX + 64, trR = rbX + rbW - 8, trW = trR - trL;
-        var baseW = trW * 0.24; // 2015.05-2017 base training
-        var rollW = trW * 0.52; // 2018-2023 IS rolling folds (F1-F6)
-        var oosW  = trW * 0.24; // 2024-2026 Strict OOS folds (F7-F9)
-        var rollU = (0.35 + 0.65 * clamp((pArch - 0.36) / 0.28, 0, 1));
-        var sweepX = trL + baseW + (rollW + oosW * 0.65) * rollU;
-
-        // 2015.05-2017 Base Pre-2018 Training Window
-        ctx.fillStyle = 'rgba(56,189,248,0.24)';
-        ctx.fillRect(trL, rbY + 3, baseW, rbH - 6);
-        drawTag(ctx, '2015.05–17 首训', trL + baseW * 0.5, rbY + rbH * 0.5, {
-          size: 8.5, color: C.cyanBright, align: 'center', weight: '600'
-        });
-
-        // Expanding 2018->2026 9-fold rolling sweep + Purge+Embargo crimson divider
-        ctx.fillStyle = 'rgba(247,183,49,0.22)';
-        ctx.fillRect(trL + baseW, rbY + 3, Math.max(4, sweepX - (trL + baseW)), rbH - 6);
-        drawTag(ctx, '2018→2026 按年 9 折扩展滚动', trL + baseW + rollW * 0.5, rbY + rbH * 0.5, {
-          size: 8.5, color: C.goldPure, align: 'center', weight: '600'
-        });
-
-        // 2024-2026 OOS band
-        ctx.fillStyle = 'rgba(34,211,238,0.14)';
-        ctx.fillRect(trL + baseW + rollW, rbY + 3, oosW, rbH - 6);
-        drawTag(ctx, '24–26 严格OOS', trL + baseW + rollW + oosW * 0.5, rbY + rbH * 0.5, {
-          size: 8.4, color: C.emerald, align: 'center', weight: '600'
-        });
-
-        // Crimson Purge(5d)+Embargo(1d) moving laser bar
-        ctx.strokeStyle = C.crimson;
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.moveTo(sweepX, rbY + 2);
-        ctx.lineTo(sweepX, rbY + rbH - 2);
-        ctx.stroke();
-        drawGlowDot(ctx, sweepX, rbY + rbH * 0.5, 2.4, C.crimsonBright, 0.7);
-        drawTag(ctx, 'Purge 5d + Embargo 1d 隔离带杜绝泄漏', rbX + rbW * 0.5, rbY + rbH + 9, {
-          size: 8.5, color: C.title, align: 'center'
-        });
-        ctx.restore();
-
         // =====================================================================
         // CONDUIT 3 -> 4 (x = 1890..1998): h_LoRA Bus plugs straight into Stage 4 MLP & Residual Skip
         // =====================================================================
@@ -1892,28 +1839,28 @@
         });
 
         // =====================================================================
-        // STAGE 6 (x = 3200..3860): Real 2018-2026 Predicted vs Actual RV5
+        // STAGE 6 (x = 3200..3860): 9-Fold Expanding Rolling LoRA + Dual Real RV5
         // =====================================================================
         var b6 = stageBoost(3530);
-        // Physical golden conduit from Stage 5 e^{q_{0.5}} -> Stage 6 comparison card
+        // Physical golden conduit from Stage 5 e^{q_{0.5}} -> Stage 6 top & bottom panes
         drawTensorBus(ctx, [
           {
             x1: 3138, y1: medY,
-            x2: 3212, y2: 132,
+            x2: 3212, y2: 112,
             color: C.goldPure,
             packetColor: C.ivory,
-            width: 2.3,
+            width: 2.2,
             packets: 2,
-            packetR: 2.8,
+            packetR: 2.6,
             chevron: true,
             chevronU: 0.52,
-            chevronSize: 4.5,
-            alpha: 0.92,
+            chevronSize: 4.3,
+            alpha: 0.90,
             phase: 0.0
           },
           {
             x1: 3138, y1: medY,
-            x2: 3212, y2: 298,
+            x2: 3212, y2: 282,
             color: C.amber,
             packetColor: C.goldBright,
             width: 1.9,
@@ -1921,17 +1868,132 @@
             packetR: 2.4,
             chevron: true,
             chevronU: 0.52,
-            chevronSize: 4.2,
+            chevronSize: 4.1,
             alpha: 0.84,
             phase: 0.35
           }
         ], t, { speed: 0.85, activeBoost: b6 });
 
-        drawTag(ctx, '⑥ 预测 vs 实际 · 2018–2026 实测跟踪', 3212, 22, { size: 11.5, color: C.cyanBright, weight: '700' });
+        drawTag(ctx, '⑥ 9 折因果滚动与实测跟踪（2015–2026）', 3212, 22, { size: 11.4, color: C.cyanBright, weight: '700' });
         dm(ctx, '$\\text{QLIKE}\\;0.591\\;(-8.8\\%)$', 3850, 22, {
-          size: 11.2, color: C.goldBright, align: 'right', weight: 'bold'
+          size: 11.0, color: C.goldBright, align: 'right', weight: 'bold'
         });
 
+        // ---------------------------------------------------------------------
+        // Top Pane (y = 48..178, h = 130): Miniature 9-Fold Expanding Staircase
+        // ---------------------------------------------------------------------
+        var stX = 3212, stY = 48, stW = 638, stH = 130;
+        roundRectPath(ctx, stX, stY, stW, stH, 7);
+        ctx.fillStyle = C.panel;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(247,183,49,0.28)';
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        // Micro-legend inside top pane header (y = 60)
+        drawTag(ctx, '2015.05 起训 · 9 折按年滚动', stX + 12, stY + 12, { size: 9.6, color: C.ivory, weight: '700' });
+        ctx.fillStyle = C.gold;
+        ctx.fillRect(stX + 194, stY + 9, 10, 5);
+        drawTag(ctx, '训练窗', stX + 208, stY + 12, { size: 8.4, color: C.title });
+        ctx.fillStyle = C.crimson;
+        ctx.fillRect(stX + 252, stY + 9, 10, 5);
+        drawTag(ctx, 'Purge+Embargo', stX + 266, stY + 12, { size: 8.4, color: C.crimsonBright, mono: true });
+        ctx.fillStyle = C.emerald;
+        ctx.fillRect(stX + 356, stY + 9, 10, 5);
+        drawTag(ctx, '预测年', stX + 370, stY + 12, { size: 8.4, color: C.emerald });
+        drawTag(ctx, '2024 起锁定超参 · 严格 OOS', stX + stW - 12, stY + 12, {
+          size: 8.6, color: C.cyanBright, align: 'right', weight: '700'
+        });
+
+        // Timeline coordinates: 2015.3 .. 2026.25 (span = 10.95 years)
+        var tlL = stX + 34, tlR = stX + stW - 14, tlW = tlR - tlL;
+        var tlT = stY + 24, tlB = stY + stH - 18, tlH = tlB - tlT;
+        var yrMin = 2015.33, yrMax = 2026.25;
+        function xYr(yrVal) {
+          return tlL + (clamp(yrVal - yrMin, 0, yrMax - yrMin) / (yrMax - yrMin)) * tlW;
+        }
+
+        // Strict OOS shading (2024.0 .. 2026.25)
+        var xOosLock = xYr(2024.0);
+        ctx.save();
+        ctx.fillStyle = 'rgba(34,211,238,0.09)';
+        ctx.fillRect(xOosLock, tlT, tlR - xOosLock, tlH);
+        ctx.strokeStyle = 'rgba(34,211,238,0.55)';
+        ctx.lineWidth = 1.1;
+        setDashSafe(ctx, [3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(xOosLock, tlT);
+        ctx.lineTo(xOosLock, tlB);
+        ctx.stroke();
+        setDashSafe(ctx, []);
+        drawPadlock(ctx, xOosLock, tlT + 6, 0.56, C.cyanBright, C.slateBlue);
+        ctx.restore();
+
+        // Cascading 9 Expanding Folds (F1=2018 .. F9=2026)
+        var foldCascade = pCmp <= 0.01 ? 1.0 : clamp(pCmp / 0.55, 0, 1);
+        var rowPitch = tlH / 9;
+        var barH = 5.4;
+        var peW = 7.0;
+        for (var f = 0; f < 9; f++) {
+          var testYr = 2018 + f;
+          var testEndYr = testYr === 2026 ? 2026.25 : testYr + 1.0;
+          var ry = tlT + (f + 0.5) * rowPitch;
+          var btTop = ry - barH * 0.5;
+          var xTrainEnd = xYr(testYr) - peW - 1;
+          var xPeStart = xTrainEnd;
+          var xPeEnd = xPeStart + peW;
+          var xTestStart = xPeEnd + 1;
+          var xTestEnd = xYr(testEndYr);
+
+          var fStart = (f / 9) * 0.72;
+          var fProg = clamp((foldCascade - fStart) / 0.28, 0, 1);
+          var fEase = fProg * (2 - fProg);
+
+          drawTag(ctx, 'F' + (f + 1), tlL - 6, ry, {
+            size: 7.8, mono: true,
+            color: testYr >= 2024 ? C.cyanBright : (fEase > 0.1 ? C.goldBright : C.muted),
+            align: 'right'
+          });
+
+          // Ghost rail
+          ctx.fillStyle = 'rgba(247,183,49,0.10)';
+          ctx.fillRect(tlL, btTop, Math.max(2, xTrainEnd - tlL), barH);
+          ctx.fillStyle = 'rgba(52,211,153,0.12)';
+          ctx.fillRect(xTestStart, btTop, Math.max(4, xTestEnd - xTestStart), barH);
+
+          // Active expanding golden training bar (2015.05 -> testYr)
+          if (fEase > 0.02) {
+            var curW = Math.max(2, (xTrainEnd - tlL) * Math.min(1, fEase / 0.65));
+            ctx.fillStyle = testYr >= 2024 ? 'rgba(247,183,49,0.62)' : 'rgba(247,183,49,0.82)';
+            ctx.fillRect(tlL, btTop, curW, barH);
+          }
+          // Glowing crimson Purge(5d)+Embargo(1d) divider
+          if (fEase > 0.50) {
+            ctx.fillStyle = C.crimson;
+            ctx.fillRect(xPeStart, btTop - 0.8, peW, barH + 1.6);
+          }
+          // Active forecast test year bar
+          if (fEase > 0.65) {
+            var tU = clamp((fEase - 0.65) / 0.35, 0, 1);
+            ctx.fillStyle = testYr >= 2024 ? C.cyan : C.emerald;
+            ctx.fillRect(xTestStart, btTop, Math.max(2, (xTestEnd - xTestStart) * tU), barH);
+          }
+        }
+
+        // Year axis ticks along bottom of staircase
+        var stYears = [2015, 2018, 2020, 2022, 2024, 2026];
+        for (var sy = 0; sy < stYears.length; sy++) {
+          var sx = xYr(stYears[sy] === 2015 ? 2015.33 : stYears[sy]);
+          drawTag(ctx, stYears[sy] === 2015 ? '2015.05' : String(stYears[sy]), sx, stY + stH - 8, {
+            size: 8.0, mono: true,
+            color: stYears[sy] >= 2024 ? C.cyanBright : C.muted,
+            align: sy === 0 ? 'left' : (sy === stYears.length - 1 ? 'right' : 'center')
+          });
+        }
+
+        // ---------------------------------------------------------------------
+        // Bottom Pane (y = 190..378, h = 188): Side-by-Side Real RV5 Tracking
+        // ---------------------------------------------------------------------
         var cmpPack = data && data.chronos2_pred_vs_real ? data.chronos2_pred_vs_real : null;
         var pSpotArr = cmpPack && cmpPack.pred_spot ? cmpPack.pred_spot : [14, 18, 22, 16, 29, 17, 13, 15, 38, 12];
         var rSpotArr = cmpPack && cmpPack.real_spot ? cmpPack.real_spot : [15, 19, 23, 15, 31, 18, 12, 14, 41, 13];
@@ -1944,23 +2006,22 @@
         var corrSpotTxt = cmpPack && cmpPack.corr_spot_20d ? Number(cmpPack.corr_spot_20d).toFixed(2) : '0.80';
         var corr50Txt = cmpPack && cmpPack.corr_50_20d ? Number(cmpPack.corr_50_20d).toFixed(2) : '0.82';
 
-        var revealU = pCmp <= 0.01 ? 1.0 : clamp(pCmp / 0.68, 0, 1);
-        revealU = revealU * (2 - revealU); // easeOutQuad
+        var revealU = pCmp <= 0.01 ? 1.0 : clamp((pCmp - 0.14) / 0.70, 0, 1);
+        revealU = revealU * (2 - revealU);
         var drawCount = Math.max(2, Math.round(revealU * nPts));
 
-        function drawCmpPanel(py, ph, titleLbl, corrLbl, realArr, predArr, predCol, yMaxVal, showPeakNote) {
-          var px0 = 3212, pw = 638;
-          var gx = px0 + 38, gw = pw - 52;
-          var gy = py + 26, gh = ph - 40;
+        function drawCmpSidePanel(px0, pw, titleLbl, corrLbl, realArr, predArr, predCol, yMaxVal, showPeakNote) {
+          var py = 190, ph = 188;
+          var gx = px0 + 34, gw = pw - 46;
+          var gy = py + 32, gh = ph - 50;
 
           roundRectPath(ctx, px0, py, pw, ph, 7);
           ctx.fillStyle = C.panel;
           ctx.fill();
           ctx.strokeStyle = 'rgba(56,189,248,0.30)';
-          ctx.lineWidth = 1.1;
+          ctx.lineWidth = 1.0;
           ctx.stroke();
 
-          // Strict OOS 2024-2026 shaded band
           var xOos = gx + (oosIdx / Math.max(1, nPts - 1)) * gw;
           ctx.save();
           ctx.fillStyle = 'rgba(247,183,49,0.09)';
@@ -1975,7 +2036,6 @@
           setDashSafe(ctx, []);
           ctx.restore();
 
-          // Horizontal gridlines
           ctx.save();
           ctx.strokeStyle = 'rgba(148,163,184,0.13)';
           ctx.lineWidth = 0.8;
@@ -1987,25 +2047,23 @@
             ctx.moveTo(gx, ytk);
             ctx.lineTo(gx + gw, ytk);
             ctx.stroke();
-            drawTag(ctx, yTicks[ti] + '%', gx - 5, ytk, { size: 8.4, color: C.muted, align: 'right', mono: true });
+            drawTag(ctx, yTicks[ti] + '%', gx - 4, ytk, { size: 7.8, color: C.muted, align: 'right', mono: true });
           }
           ctx.restore();
 
-          // Title + legend + correlation pill
-          drawTag(ctx, titleLbl, px0 + 12, py + 13, { size: 10.2, color: C.ivory, weight: '700' });
-          // Legend inline
-          ctx.fillStyle = 'rgba(148,163,184,0.85)';
-          ctx.fillRect(px0 + 198, py + 12, 14, 2);
-          drawTag(ctx, '真实 RV5', px0 + 216, py + 13, { size: 8.8, color: C.title });
-          ctx.fillStyle = predCol;
-          ctx.fillRect(px0 + 278, py + 12, 14, 2.5);
-          drawTag(ctx, 'Chronos-2 LoRA 预测', px0 + 296, py + 13, { size: 8.8, color: predCol });
-
-          drawTag(ctx, '严格样本外', xOos + 6, gy + 10, { size: 8.2, color: C.goldBright, weight: '600' });
-          dm(ctx, '$r = ' + corrLbl + '$', px0 + pw - 12, py + 13, {
-            size: 10.2, color: C.goldPure, align: 'right', weight: 'bold',
-            softBackdrop: true, backdropBorder: 'rgba(247,183,49,0.42)', padX: 5, padY: 2
+          // Title + correlation pill + compact legend
+          drawTag(ctx, titleLbl, px0 + 10, py + 13, { size: 9.6, color: C.ivory, weight: '700' });
+          dm(ctx, '$r=' + corrLbl + '$', px0 + pw - 10, py + 13, {
+            size: 9.4, color: C.goldPure, align: 'right', weight: 'bold',
+            softBackdrop: true, backdropBorder: 'rgba(247,183,49,0.42)', padX: 4, padY: 1.5
           });
+
+          ctx.fillStyle = 'rgba(226,232,240,0.75)';
+          ctx.fillRect(px0 + 122, py + 12, 10, 2);
+          drawTag(ctx, '实际', px0 + 135, py + 13, { size: 8.0, color: C.title });
+          ctx.fillStyle = predCol;
+          ctx.fillRect(px0 + 164, py + 12, 10, 2.2);
+          drawTag(ctx, '预测', px0 + 177, py + 13, { size: 8.0, color: predCol });
 
           function ptXY(idx, val) {
             return {
@@ -2014,10 +2072,9 @@
             };
           }
 
-          // Realized RV5 curve
           ctx.save();
           ctx.strokeStyle = 'rgba(226,232,240,0.72)';
-          ctx.lineWidth = 1.45;
+          ctx.lineWidth = 1.35;
           ctx.beginPath();
           for (var i = 0; i < drawCount; i++) {
             var pR = ptXY(i, realArr[i]);
@@ -2027,12 +2084,11 @@
           ctx.stroke();
           ctx.restore();
 
-          // Predicted curve with subtle luminous stroke
           ctx.save();
           ctx.strokeStyle = predCol;
-          ctx.lineWidth = 1.95;
+          ctx.lineWidth = 1.85;
           ctx.shadowColor = predCol;
-          ctx.shadowBlur = 6;
+          ctx.shadowBlur = 5;
           ctx.beginPath();
           for (var j = 0; j < drawCount; j++) {
             var pP = ptXY(j, predArr[j]);
@@ -2042,42 +2098,39 @@
           ctx.stroke();
           ctx.restore();
 
-          // Live right endpoint glow
           var tipPt = ptXY(drawCount - 1, predArr[drawCount - 1]);
           var pulse = 0.55 + 0.35 * Math.sin(t * 3.2);
-          drawGlowDot(ctx, tipPt.x, tipPt.y, 3.2, predCol, pulse);
+          drawGlowDot(ctx, tipPt.x, tipPt.y, 2.8, predCol, pulse);
 
-          // Crisis peak tags once revealed
           if (showPeakNote) {
             if (drawCount > pk20Idx) {
               var k20 = ptXY(pk20Idx, Math.max(realArr[pk20Idx], predArr[pk20Idx]));
-              drawGlowDot(ctx, k20.x, k20.y, 2.8, C.crimsonBright, 0.7);
-              drawTag(ctx, '2020 疫情', k20.x + 8, Math.max(gy + 12, k20.y - 4), { size: 8.4, color: C.crimsonBright, weight: '600' });
+              drawGlowDot(ctx, k20.x, k20.y, 2.4, C.crimsonBright, 0.7);
+              drawTag(ctx, '2020', k20.x + 6, Math.max(gy + 10, k20.y - 4), { size: 7.8, color: C.crimsonBright, weight: '600' });
             }
             if (drawCount > pk24Idx) {
               var k24 = ptXY(pk24Idx, Math.max(realArr[pk24Idx], predArr[pk24Idx]));
-              drawGlowDot(ctx, k24.x, k24.y, 2.8, C.goldPure, 0.8);
-              drawTag(ctx, '2024.09 OOS', k24.x - 8, Math.max(gy + 12, k24.y - 4), { size: 8.4, color: C.goldPure, align: 'right', weight: '600' });
+              drawGlowDot(ctx, k24.x, k24.y, 2.4, C.goldPure, 0.8);
+              drawTag(ctx, '24.09', k24.x - 6, Math.max(gy + 10, k24.y - 4), { size: 7.8, color: C.goldPure, align: 'right', weight: '600' });
             }
           }
 
-          // Year ticks along bottom axis
           var yrTicks = ['2018', '2020', '2022', '2024', '2026'];
           for (var yi = 0; yi < yrTicks.length; yi++) {
             var yx = gx + (yi / (yrTicks.length - 1)) * gw;
-            drawTag(ctx, yrTicks[yi], yx, py + ph - 8, {
-              size: 8.2, color: C.muted,
+            drawTag(ctx, yrTicks[yi], yx, py + ph - 9, {
+              size: 7.8, color: yrTicks[yi] >= '2024' ? C.cyanBright : C.muted,
               align: yi === 0 ? 'left' : (yi === yrTicks.length - 1 ? 'right' : 'center'),
               mono: true
             });
           }
         }
 
-        drawCmpPanel(58, 150, '510880 红利底仓', corrSpotTxt, rSpotArr, pSpotArr, C.crimsonBright, 44, true);
-        drawCmpPanel(222, 150, '510050 上证 50 标的', corr50Txt, r50Arr, p50Arr, C.goldPure, 48, false);
+        drawCmpSidePanel(3212, 313, '510880 红利', corrSpotTxt, rSpotArr, pSpotArr, C.crimsonBright, 44, true);
+        drawCmpSidePanel(3537, 313, '510050 标的', corr50Txt, r50Arr, p50Arr, C.goldPure, 48, false);
 
-        dm(ctx, '20 日平滑年化 5 日波动率 · 严格样本外冻结权重 · 精准捕获危机尖峰', 3531, 394, {
-          size: 10.4, color: C.title
+        dm(ctx, '2015.05 起训 · 2018–2026 每年滚动重训 LoRA · 2024 起锁定超参数进入严格 OOS', 3531, 396, {
+          size: 9.8, color: C.title
         });
 
         cam.reset(ctx);
