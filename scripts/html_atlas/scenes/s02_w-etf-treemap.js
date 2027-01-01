@@ -1,7 +1,11 @@
 /**
- * Scene 02 Studio (#w-etf-treemap) — 两只篮子的成分
- * Side-by-Side Calm Sector-Grouped Dual Treemaps (510880 vs 510050, 2018..2026)
- * + Smart Multi-Mode Stock Name Fitting + Hover Tooltip + Bottom Stacked Sector Bar.
+ * Scene 02 (#w-etf-treemap): 两只篮子的成分 — 510880 vs 510050
+ * 3-Act, 24.0s Textbook Documentary Cinema
+ * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
+ *
+ * Beat 1 (0.00..0.34): 2018-2020 initial dual treemap structure (510880 high-dividend vs 510050 blue-chip/growth).
+ * Beat 2 (0.34..0.68): 2020-2024 divergence evolution & live stacked sector comparison bar.
+ * Beat 3 (0.68..1.01): 2026 snapshot (510880 87.86% traditional dividend vs 510050 41.14% tech+cons, only 13 overlapping stocks).
  *
  * Registers: window.SCENE_STUDIO['w-etf-treemap']
  */
@@ -10,15 +14,21 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
-    panel: 'rgba(15,23,42,0.78)',
-    border: 'rgba(148,163,184,0.18)',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
+    panel: 'rgba(15,23,42,0.72)',
+    border: 'rgba(148,163,184,0.20)',
     text: '#e2e8f0',
     muted: '#94a3b8',
     dim: '#64748b',
     spot: '#f7b731',
     fut: '#38bdf8',
+    emerald: '#34d399',
     up: '#ef5350',
     down: '#26a69a'
   };
@@ -86,14 +96,37 @@
     return a + (b - a) * t;
   }
 
+  function seg(p, a, b) {
+    if (b <= a) return p >= b ? 1 : 0;
+    return clamp01((p - a) / (b - a));
+  }
+
+  function easeOutCubic(t) {
+    var u = 1 - clamp01(t);
+    return 1 - u * u * u;
+  }
+
   function easeInOutCubic(t) {
     var x = clamp01(t);
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   }
 
+  function safeFillRect(ctx, x, y, w, h) {
+    if (w > 0.5 && h > 0.5) {
+      ctx.fillRect(x, y, w, h);
+    }
+  }
+
+  function safeStrokeRect(ctx, x, y, w, h) {
+    if (w > 0.5 && h > 0.5) {
+      ctx.strokeRect(x, y, w, h);
+    }
+  }
+
   function drawText(ctx, txt, x, y, opts) {
     var o = opts || {};
     ctx.save();
+    if (typeof o.alpha === 'number') ctx.globalAlpha *= o.alpha;
     ctx.font = (o.weight || '600') + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : SANS);
     ctx.fillStyle = o.color || C.text;
     ctx.textAlign = o.align || 'left';
@@ -108,10 +141,11 @@
     ctx.restore();
   }
 
-  function drawRoundRect(ctx, x, y, w, h, r, fill, stroke) {
-    var rad = Math.min(r || 4, w * 0.5, h * 0.5);
-    if (w <= 0 || h <= 0) return;
+  function drawRoundRect(ctx, x, y, w, h, r, fill, stroke, alpha) {
+    if (w <= 0.5 || h <= 0.5) return;
+    var rad = Math.min(r || 5, w * 0.5, h * 0.5);
     ctx.save();
+    if (typeof alpha === 'number') ctx.globalAlpha *= alpha;
     ctx.beginPath();
     ctx.moveTo(x + rad, y);
     ctx.lineTo(x + w - rad, y);
@@ -129,14 +163,14 @@
     }
     if (stroke) {
       ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.1;
       ctx.stroke();
     }
     ctx.restore();
   }
 
   function squarifyStocks(items, x, y, w, h) {
-    if (!items || !items.length || w <= 0 || h <= 0) return [];
+    if (!items || !items.length || w <= 0.5 || h <= 0.5) return [];
     var sorted = items.slice().sort(function (a, b) {
       if (b.weight !== a.weight) return b.weight - a.weight;
       return a.ticker < b.ticker ? -1 : 1;
@@ -208,11 +242,6 @@
     return rects;
   }
 
-  /**
-   * Clean heavyweight stock labeler: ONLY labels Top 2-3 stocks per sector,
-   * strictly enforcing >= 10px font with generous padding. Smaller cells stay
-   * clean unlabeled color mosaic tiles (still inspectable on hover).
-   */
   function fitStockLabel(ctx, tr, maxSectorLabels) {
     if (tr.rank >= maxSectorLabels) return false;
     var fullName = String(tr.item.name || '').slice(0, 4);
@@ -233,7 +262,6 @@
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 1;
 
-    // Pass 1: Full name at >= 10px with clean padding (>= 8px horiz, >= 8px vert)
     var sizes = [11.5, 10.5, 10];
     for (var i = 0; i < sizes.length; i++) {
       var sz = sizes[i];
@@ -254,7 +282,6 @@
       }
     }
 
-    // Pass 2: Crisp 2-char short name at 10px ONLY if comfortably padded
     var short2 = shortenStockName(fullName);
     if (short2 && tr.h >= 20) {
       ctx.font = '700 10px ' + SANS;
@@ -321,7 +348,9 @@
           norm[key] = (sums[key] / total) * 100;
         }
       } else {
-        norm = { bank: 35, coal: 15, trans: 20, mach: 15, cons: 10, tech: 5 };
+        norm = etfCode === '510880'
+          ? { bank: 38.87, coal: 18.67, trans: 30.32, mach: 8.5, cons: 3.64, tech: 0 }
+          : { bank: 31.87, coal: 6.0, trans: 5.79, mach: 15.2, cons: 20.13, tech: 21.01 };
       }
 
       snaps[yr] = { bySector: bySector, pct: norm };
@@ -345,16 +374,23 @@
     var sliderEl = null;
     var yrValEl = null;
     var nYears = years.length;
-    var P_START = 0.06;
-    var P_END = 0.88;
+    var P_START = 0.04;
+    var P_END = 0.72;
 
     var mousePos = null;
     var drawnTiles = [];
 
     function pToYrFloat(p) {
       if (nYears <= 1) return 0;
-      var u = easeInOutCubic(clamp01((p - P_START) / (P_END - P_START)));
-      return u * (nYears - 1);
+      // Beat 1 (0..0.34): 2018..2020; Beat 2 (0.34..0.68): 2020..2025; Beat 3 (0.68..1.01): settle at 2026
+      if (p < 0.34) {
+        return easeInOutCubic(seg(p, 0.02, 0.32)) * Math.min(nYears - 1, 2);
+      } else if (p < 0.68) {
+        var u2 = easeInOutCubic(seg(p, 0.34, 0.66));
+        return lerp(Math.min(nYears - 1, 2), Math.max(0, nYears - 2), u2);
+      }
+      var u3 = easeOutCubic(seg(p, 0.68, 0.78));
+      return lerp(Math.max(0, nYears - 2), nYears - 1, u3);
     }
 
     function yrIdxToP(idx) {
@@ -386,10 +422,7 @@
       return out;
     }
 
-    function drawCalmTreemap(ctx, x, y, w, h, model, pct, yrSnapKey, titleLeft, statRight, accentColor) {
-      drawText(ctx, titleLeft, x, y - 10, { size: 11.5, weight: '700', color: accentColor, align: 'left' });
-      drawText(ctx, statRight, x + w, y - 10, { size: 11, weight: '700', color: C.text, align: 'right', mono: true });
-
+    function drawCalmTreemap(ctx, x, y, w, h, model, pct, yrSnapKey) {
       drawRoundRect(ctx, x - 1, y - 1, w + 2, h + 2, 5, '#070b14', C.border);
 
       var col0Pct = pct.bank + pct.coal + pct.trans;
@@ -436,7 +469,7 @@
 
           if (hasHeader) {
             ctx.fillStyle = 'rgba(' + meta.rgb + ',0.24)';
-            ctx.fillRect(col.x, curY, col.w, headerH);
+            safeFillRect(ctx, col.x, curY, col.w, headerH);
             ctx.strokeStyle = 'rgba(' + meta.rgb + ',0.35)';
             ctx.lineWidth = 0.8;
             ctx.beginPath();
@@ -453,19 +486,17 @@
             var tr = tileRects[ti];
             totalCount++;
             var isHeavyweight = tr.rank < maxSectorLabels;
-            // Cohesive sector mass with subtle mosaic luminance variation
             var mosaicJitter = ((ti % 3) - 1) * 0.025;
             var alpha = isHeavyweight
               ? clamp01(0.32 + Math.min(tr.item.weight / 8, 1) * 0.22)
               : clamp01(0.18 + Math.min(tr.item.weight / 8, 1) * 0.18 + mosaicJitter);
             ctx.fillStyle = 'rgba(' + meta.rgb + ',' + alpha.toFixed(3) + ')';
-            ctx.fillRect(tr.x, tr.y, tr.w, tr.h);
+            safeFillRect(ctx, tr.x, tr.y, tr.w, tr.h);
 
-            // Whisper-soft mosaic inner hairline (eliminates harsh dark grid clutter)
             if (tr.w >= 6 && tr.h >= 6) {
-              ctx.strokeStyle = 'rgba(11,15,25,0.22)';
+              ctx.strokeStyle = 'rgba(6,9,16,0.24)';
               ctx.lineWidth = 0.6;
-              ctx.strokeRect(tr.x + 0.3, tr.y + 0.3, Math.max(0, tr.w - 0.6), Math.max(0, tr.h - 0.6));
+              safeStrokeRect(ctx, tr.x + 0.3, tr.y + 0.3, tr.w - 0.6, tr.h - 0.6);
             }
 
             if (fitStockLabel(ctx, tr, maxSectorLabels)) {
@@ -485,7 +516,7 @@
 
           ctx.strokeStyle = 'rgba(' + meta.rgb + ',0.72)';
           ctx.lineWidth = 1.4;
-          ctx.strokeRect(col.x + 0.7, curY + 0.7, Math.max(0, col.w - 1.4), Math.max(0, sh - 1.4));
+          safeStrokeRect(ctx, col.x + 0.7, curY + 0.7, col.w - 1.4, sh - 1.4);
 
           if (hasHeader) {
             ctx.save();
@@ -508,7 +539,6 @@
         }
       }
 
-      // Smooth physical column-split breathing divider
       ctx.save();
       ctx.strokeStyle = 'rgba(248,250,252,0.68)';
       ctx.lineWidth = 1.8;
@@ -525,12 +555,12 @@
     function drawStackedSectorBar(ctx, x, y, w, h, pct880, pct050, curYr) {
       drawRoundRect(ctx, x, y, w, h, 7, C.panel, C.border);
 
-      var padL = 90;
+      var padL = 96;
       var padR = 14;
       var barW = Math.max(120, w - padL - padR);
       var barH = 20;
 
-      drawText(ctx, '行业对比 · ' + curYr, x + 12, y + 13, {
+      drawText(ctx, '行业对比 · ' + curYr, x + 12, y + 14, {
         size: 10.5,
         weight: '700',
         color: C.muted,
@@ -540,7 +570,7 @@
       var ticks = [25, 50, 75, 100];
       for (var ti = 0; ti < ticks.length; ti++) {
         var tx = x + padL + (ticks[ti] / 100) * barW;
-        drawText(ctx, ticks[ti] + '%', tx, y + 13, {
+        drawText(ctx, ticks[ti] + '%', tx, y + 14, {
           size: 9,
           weight: '500',
           color: C.dim,
@@ -550,8 +580,8 @@
       }
 
       var rows = [
-        { label: '510880 红利', pct: pct880, ry: y + 24, color: C.spot },
-        { label: '510050 50',   pct: pct050, ry: y + 50, color: C.fut }
+        { label: '510880 红利', pct: pct880, ry: y + 26, color: C.spot },
+        { label: '510050 50',   pct: pct050, ry: y + 52, color: C.fut }
       ];
 
       for (var r = 0; r < rows.length; r++) {
@@ -565,7 +595,7 @@
         });
 
         var bx = x + padL;
-        drawRoundRect(ctx, bx, row.ry, barW, barH, 4, 'rgba(11,15,25,0.85)', 'rgba(148,163,184,0.16)');
+        drawRoundRect(ctx, bx, row.ry, barW, barH, 4, 'rgba(6,9,16,0.88)', 'rgba(148,163,184,0.16)');
 
         ctx.save();
         ctx.beginPath();
@@ -581,7 +611,7 @@
           if (segW <= 0.5) continue;
 
           ctx.fillStyle = 'rgba(' + meta.rgb + ',0.78)';
-          ctx.fillRect(cx, row.ry, segW, barH);
+          safeFillRect(ctx, cx, row.ry, segW, barH);
 
           ctx.strokeStyle = C.bg;
           ctx.lineWidth = 1;
@@ -594,7 +624,7 @@
             drawText(ctx, val.toFixed(0) + '%', cx + segW * 0.5, row.ry + barH * 0.5, {
               size: 9.5,
               weight: '700',
-              color: '#0b0f19',
+              color: '#060910',
               align: 'center',
               mono: true
             });
@@ -620,18 +650,18 @@
       ctx.save();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.8;
-      ctx.strokeRect(hit.x + 0.9, hit.y + 0.9, Math.max(0, hit.w - 1.8), Math.max(0, hit.h - 1.8));
+      safeStrokeRect(ctx, hit.x + 0.9, hit.y + 0.9, hit.w - 1.8, hit.h - 1.8);
 
       var retSign = hit.ret >= 0 ? '+' : '';
       var tipTxt = hit.name + ' (' + hit.ticker + ') · 权重 ' + hit.weight.toFixed(2) + '% · 日涨跌 ' + retSign + hit.ret.toFixed(2) + '%';
       ctx.font = '600 11px ' + SANS;
       var tw = ctx.measureText(tipTxt).width + 20;
       var th = 26;
-      var tx = Math.min(Math.max(8, mousePos.x + 10), w - tw - 8);
-      var ty = (mousePos.y - th - 10 >= 8) ? (mousePos.y - th - 10) : (mousePos.y + 14);
-      ty = Math.min(ty, h - th - 8);
+      var tx = Math.min(Math.max(24, mousePos.x + 10), w - tw - 24);
+      var ty = (mousePos.y - th - 10 >= 22) ? (mousePos.y - th - 10) : (mousePos.y + 14);
+      ty = Math.min(ty, h - th - 22);
 
-      drawRoundRect(ctx, tx, ty, tw, th, 5, 'rgba(11,15,25,0.95)', hit.color);
+      drawRoundRect(ctx, tx, ty, tw, th, 5, C.pillBg, hit.color);
       drawText(ctx, tipTxt, tx + 10, ty + th * 0.5, {
         size: 11,
         weight: '600',
@@ -641,13 +671,29 @@
       ctx.restore();
     }
 
-    var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '跨品种对冲的核心难点在于行业结构错配。具体来看，$2018\\text{–}2026$ 年的成分演化显示，红利底仓（$510880$）高度集中于银行、煤炭与交运公用等高股息板块，到 $2026$ 年合计占比达 $87.9\\%$；而对冲标的上证 50（$510050$）中科技半导体与消费医药合计占比达 $41.1\\%$。由于两只指数仅有 $13$ 只成分股重合，在市场风格切换时二者涨跌往往明显分化，从而构成了显著的跨品种基差风险。' }
+    var KEYFRAMES = [
+      { p: 0.00, cx: 390, cy: 220, zoom: 1.0 },
+      { p: 1.00, cx: 390, cy: 220, zoom: 1.0 }
     ];
 
-    return root.createStudioStage(el, {
-      height: 480,
-      duration: 10.0,
+    var SUBTITLES = [
+      {
+        p0: 0.000, p1: 0.340,
+        text: '由于国内还没有红利指数期货或期权，系统只能借用流动性充足的上证 $50$ 衍生品（$510050$ 与 $\\mathrm{IH}$）做交叉对冲，两只指数篮子的成分差异决定了基差风险的来源。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '沿着 $2018$ 至 $2025$ 年推进可见，红利底仓（$510880$）持续重仓银行、煤炭与交运公用等高股息板块，而上证 $50$（$510050$）中科技半导体与消费医药占比不断抬升。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '定格 $2026$ 年快照，$510880$ 三大高股息板块合计达 $87.86\\%$ 且科技为零，而 $510050$ 科技与消费合计达 $41.14\\%$；两只篮子仅有 $13$ 只成分股重合，风格切换时容易出现跨品种基差偏离。'
+      }
+    ];
+
+    var state = root.createStudioStage(el, {
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       buildControls: function (stage, st, renderNow) {
         var bar = document.createElement('div');
@@ -708,6 +754,11 @@
         ctx.fillRect(0, 0, w, h);
         drawnTiles = [];
 
+        var cam = typeof root.applyTrackCamera === 'function'
+          ? root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, KEYFRAMES, p)
+          : { apply: function () {}, reset: function () {} };
+        cam.apply(ctx);
+
         var yrFloat = pToYrFloat(p);
         var yrIdx = Math.round(yrFloat);
         var curYr = years[yrIdx];
@@ -725,74 +776,96 @@
         var trad880 = pct880.bank + pct880.coal + pct880.trans;
         var growth050 = pct050.tech + pct050.cons;
 
-        // Top row: Year pill + 6-sector legend + compact cross-hedge badge (kept >=42px clear of || button)
-        var padX = 12;
-        drawRoundRect(ctx, padX, 8, 64, 22, 5, 'rgba(247,183,49,0.14)', 'rgba(247,183,49,0.55)');
-        drawText(ctx, curYr + ' 年', padX + 32, 19, { size: 11.5, weight: '700', color: C.spot, align: 'center', mono: true });
+        // Safe zone x=[24, 756], y=[22, 418]
+        var padX = 28;
+        var mapY = 74;
+        var barH = 80;
+        var barY = 416 - barH;
+        var mapH = barY - mapY - 34;
+        var gap = 16;
+        var mapW = Math.floor((780 - padX * 2 - gap) * 0.5);
 
-        var badgeTxt = '510880 ⇄ 510050';
+        // 1. Draw Treemaps and Bottom Stacked Bar first
+        var stat880 = drawCalmTreemap(ctx, padX, mapY, mapW, mapH, model880, pct880, curYr);
+        var stat050 = drawCalmTreemap(ctx, padX + mapW + gap, mapY, mapW, mapH, model050, pct050, curYr);
+        drawStackedSectorBar(ctx, padX, barY, 780 - padX * 2, barH, pct880, pct050, curYr);
+
+        // 2. ALL OPAQUE PILLS & LABELS DRAWN LAST (never pierced)
+        // Top row: Year pill + 6-sector legend + overlap badge (y=24..46, clear of playback controls)
+        drawRoundRect(ctx, padX, 24, 68, 22, 5, C.pillBg, 'rgba(247,183,49,0.65)');
+        drawText(ctx, curYr + ' 年', padX + 34, 35, { size: 11, weight: '700', color: C.spot, align: 'center', mono: true });
+
+        var badgeTxt = p >= 0.68 ? '仅 13 只重合' : '510880 vs 510050';
         ctx.save();
-        ctx.font = '700 10.5px ' + MONO;
-        var badgeW = ctx.measureText(badgeTxt).width + 18;
+        ctx.font = '700 10.5px ' + SANS;
+        var badgeW = ctx.measureText(badgeTxt).width + 20;
         ctx.restore();
-        var badgeX = w - padX - 42 - badgeW;
-        drawRoundRect(ctx, badgeX, 9, badgeW, 20, 10, 'rgba(56,189,248,0.12)', 'rgba(56,189,248,0.48)');
-        drawText(ctx, badgeTxt, badgeX + badgeW * 0.5, 19, { size: 10.5, weight: '700', color: C.fut, align: 'center', mono: true });
+        var badgeX = 752 - badgeW - 36;
+        drawRoundRect(ctx, badgeX, 24, badgeW, 22, 6, C.pillBg, p >= 0.68 ? 'rgba(251,113,133,0.75)' : 'rgba(56,189,248,0.55)');
+        drawText(ctx, badgeTxt, badgeX + badgeW * 0.5, 35, { size: 10.2, weight: '700', color: p >= 0.68 ? '#fda4af' : C.fut, align: 'center' });
 
-        var lx = padX + 74;
+        var lx = padX + 78;
         ctx.save();
         ctx.font = '600 10px ' + SANS;
         for (var s = 0; s < SECTORS.length; s++) {
           var meta = SECTORS[s];
           var tw = ctx.measureText(meta.label).width;
-          if (lx + 11 + tw > badgeX - 6) break;
-          drawRoundRect(ctx, lx, 15, 8, 8, 2, meta.color, null);
-          drawText(ctx, meta.label, lx + 11, 19, { size: 10, weight: '600', color: C.text, align: 'left' });
-          lx += 11 + tw + 8;
+          if (lx + 12 + tw > badgeX - 8) break;
+          drawRoundRect(ctx, lx, 31, 8, 8, 2, meta.color, null);
+          drawText(ctx, meta.label, lx + 11, 35, { size: 10, weight: '600', color: C.text, align: 'left' });
+          lx += 11 + tw + 9;
         }
         ctx.restore();
 
-        // Maximized treemap area + compact bottom stacked bar
-        var barH = Math.round(h * 0.175); // ~84px on 480px
-        var barY = h - barH - 6;
-        var mapY = 52;
-        var mapH = barY - mapY - 10;
-        var gap = 16;
-        var mapW = Math.floor((w - padX * 2 - gap) * 0.5);
+        // Treemap header pills
+        drawRoundRect(ctx, padX, 50, 148, 20, 5, C.pillBg, 'rgba(247,183,49,0.55)');
+        drawText(ctx, '510880 · 上证红利', padX + 74, 60, { size: 10.5, weight: '700', color: C.spot, align: 'center' });
+        drawRoundRect(ctx, padX + mapW - 122, 50, 122, 20, 5, C.pillBg, 'rgba(247,183,49,0.40)');
+        drawText(ctx, '传统红利 ' + trad880.toFixed(1) + '%', padX + mapW - 61, 60, { size: 10.2, weight: '700', color: C.text, align: 'center', mono: true });
 
-        var stat880 = drawCalmTreemap(
-          ctx,
-          padX,
-          mapY,
-          mapW,
-          mapH,
-          model880,
-          pct880,
-          curYr,
-          '510880 · ' + curYr + ' 上证红利',
-          '传统红利 ' + trad880.toFixed(1) + '%',
-          C.spot
-        );
+        var rx = padX + mapW + gap;
+        drawRoundRect(ctx, rx, 50, 140, 20, 5, C.pillBg, 'rgba(56,189,248,0.55)');
+        drawText(ctx, '510050 · 上证50', rx + 70, 60, { size: 10.5, weight: '700', color: C.fut, align: 'center' });
+        drawRoundRect(ctx, rx + mapW - 128, 50, 128, 20, 5, C.pillBg, 'rgba(56,189,248,0.40)');
+        drawText(ctx, '科技+消费 ' + growth050.toFixed(1) + '%', rx + mapW - 64, 60, { size: 10.2, weight: '700', color: C.text, align: 'center', mono: true });
 
-        var stat050 = drawCalmTreemap(
-          ctx,
-          padX + mapW + gap,
-          mapY,
-          mapW,
-          mapH,
-          model050,
-          pct050,
-          curYr,
-          '510050 · ' + curYr + ' 上证50',
-          '科技+消费 ' + growth050.toFixed(1) + '%',
-          C.fut
-        );
+        // Beat 3 concluding callout pill centered in gap between treemap (y=302) and stacked bar (y=336)
+        if (p >= 0.70) {
+          var finA = easeOutCubic(seg(p, 0.70, 0.80));
+          drawRoundRect(ctx, 250, 308, 280, 22, 6, C.pillBg, 'rgba(251,113,133,0.78)', finA);
+          drawText(ctx, '成分差异导致风格切换时出现基差偏离', 390, 319, {
+            size: 10.5, weight: '700', color: '#fda4af', align: 'center', alpha: finA
+          });
+        }
 
-        drawStackedSectorBar(ctx, padX, barY, w - padX * 2, barH, pct880, pct050, curYr);
-        drawHoverTooltip(ctx, w, h);
+        drawHoverTooltip(ctx, WORLD_W, WORLD_H);
 
-        st._lastLabelStats = { s880: stat880, s050: stat050 };
+        if (st) st._lastLabelStats = { s880: stat880, s050: stat050 };
+        cam.reset(ctx);
       }
     });
+
+    if (state) {
+      var customBeats = SUBTITLES.map(function (s, idx) {
+        return {
+          idx: idx,
+          p0: s.p0,
+          p1: s.p1,
+          t0: s.p0 * DURATION,
+          t1: s.p1 * DURATION,
+          text: s.text
+        };
+      });
+      state.duration = DURATION;
+      state.learningSubCues = customBeats;
+      state.learningBeats = customBeats;
+      state.subCues = customBeats;
+      state.beats = customBeats;
+      if (typeof state.setPresentationMode === 'function') {
+        state.setPresentationMode(false);
+      }
+    }
+
+    return state;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

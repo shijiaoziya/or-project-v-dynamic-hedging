@@ -1,22 +1,38 @@
+/**
+ * Scene 01 (#w-dilemma-seesaw): 1 亿元红利底仓的两难困境与动态对冲
+ * 3-Act, 24.0s Textbook Documentary Cinema
+ * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
+ *
+ * Beat 1 (0.00..0.34): 510880 naked spot trajectory (2018-2026), -23.63% (2018) & -17.13% (2020) drawdowns, Sharpe 0.412.
+ * Beat 2 (0.34..0.68): Dynamic overlay (IH short <= 0, 50ETF put >= 0) activates only on 16.6% high-risk days, compressing 2020 DD to -9.38%.
+ * Beat 3 (0.68..1.01): Full 8-year terminal comparison: 1.56亿 -> 1.94亿, Sharpe 0.412 -> 0.614.
+ *
+ * Registers: window.SCENE_STUDIO['w-dilemma-seesaw']
+ */
 (function (root) {
   'use strict';
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
-    panel: 'rgba(15,23,42,0.72)',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     spot: '#f7b731',
     hedged: '#f8fafc',
     fut: '#38bdf8',
     put: '#a78bfa',
     up: '#ef5350',
     down: '#26a69a',
+    emerald: '#34d399',
     muted: '#64748b',
     text: '#e2e8f0',
     title: '#94a3b8',
-    grid: 'rgba(148,163,184,0.10)',
-    axis: 'rgba(148,163,184,0.35)'
+    grid: 'rgba(148,163,184,0.09)',
+    axis: 'rgba(148,163,184,0.38)'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
@@ -24,6 +40,10 @@
 
   function clamp01(v) {
     return v < 0 ? 0 : (v > 1 ? 1 : v);
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
   }
 
   function seg(p, a, b) {
@@ -41,10 +61,23 @@
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   }
 
+  function setDashSafe(ctx, arr) {
+    if (typeof ctx.setLineDash === 'function') {
+      ctx.setLineDash(arr || []);
+    }
+  }
+
+  function safeFillRect(ctx, x, y, w, h) {
+    if (w > 0.5 && h > 0.5) {
+      ctx.fillRect(x, y, w, h);
+    }
+  }
+
   function drawTag(ctx, text, x, y, opts) {
     var o = opts || {};
     ctx.save();
-    ctx.font = (o.weight || 'bold') + ' ' + (o.size || 12) + 'px ' + (o.mono ? MONO : SANS);
+    if (typeof o.alpha === 'number') ctx.globalAlpha *= o.alpha;
+    ctx.font = (o.weight || 'bold') + ' ' + (o.size || 11.5) + 'px ' + (o.mono ? MONO : SANS);
     ctx.fillStyle = o.color || C.text;
     ctx.textAlign = o.align || 'center';
     ctx.textBaseline = o.baseline || 'middle';
@@ -56,13 +89,16 @@
     if (typeof root.drawMath === 'function') {
       root.drawMath(ctx, expr, x, y, opts);
     } else {
-      drawTag(ctx, expr.replace(/[$\\{}]/g, ''), x, y, opts);
+      drawTag(ctx, String(expr).replace(/[$\\{}]/g, ''), x, y, opts);
     }
   }
 
-  function drawPill(ctx, x, y, w, h, fill, stroke, radius) {
-    var r = radius || 5;
+  function drawPill(ctx, x, y, w, h, borderCol, alpha, fillCol) {
+    var a = clamp01(alpha === undefined ? 1 : alpha);
+    if (a <= 0.01 || w <= 1 || h <= 1) return;
+    var r = Math.min(7, w * 0.5, h * 0.5);
     ctx.save();
+    ctx.globalAlpha *= a;
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.lineTo(x + w - r, y);
@@ -74,13 +110,11 @@
     ctx.lineTo(x, y + r);
     ctx.quadraticCurveTo(x, y, x + r, y);
     ctx.closePath();
-    if (fill) {
-      ctx.fillStyle = fill;
-      ctx.fill();
-    }
-    if (stroke) {
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1;
+    ctx.fillStyle = fillCol || C.pillBg;
+    ctx.fill();
+    if (borderCol) {
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 1.2;
       ctx.stroke();
     }
     ctx.restore();
@@ -113,9 +147,7 @@
         wins.push([start, i - 1]);
       }
     }
-    if (inWin) {
-      wins.push([start, xFut.length - 1]);
-    }
+    if (inWin) wins.push([start, xFut.length - 1]);
     return wins;
   }
 
@@ -138,15 +170,7 @@
         cl = v;
         i++;
       }
-      candles.push({
-        ym: ym,
-        startIdx: startIdx,
-        endIdx: i - 1,
-        o: op,
-        h: hi,
-        l: lo,
-        c: cl
-      });
+      candles.push({ ym: ym, startIdx: startIdx, endIdx: i - 1, o: op, h: hi, l: lo, c: cl });
     }
     return candles;
   }
@@ -243,7 +267,6 @@
       ? buildCandlesFromMonthlyOhlc(dates, mo.ym, mo.model)
       : buildMonthlyCandles(dates, navHedged);
 
-    // Key historical stress markers directly from the real series
     var m2018 = findMinInDateRange(dates, navSpot, '2018-06', '2019-01');
     var m2020 = findMinInDateRange(dates, navSpot, '2020-02', '2020-04');
     var m2024 = findPeakActiveInDateRange(dates, xFut, xPut, '2024-09', '2024-11');
@@ -255,57 +278,73 @@
     var endHedgedVal = modelCandles.length ? modelCandles[modelCandles.length - 1].c : navHedged[N - 1];
     var endSpotStr = endSpotVal.toFixed(2) + '亿';
     var endHedgedStr = endHedgedVal.toFixed(2) + '亿';
-    var deltaVStr = '+' + (endHedgedVal - endSpotVal).toFixed(2);
+    var deltaVStr = '+' + (endHedgedVal - endSpotVal).toFixed(2) + '亿';
 
-    var keyframes = [
-      { p: 0.00, cx: 360, cy: 215, zoom: 1.0 },
-      { p: 1.00, cx: 360, cy: 215, zoom: 1.0 }
+    var KEYFRAMES = [
+      { p: 0.00, cx: 390, cy: 220, zoom: 1.0 },
+      { p: 1.00, cx: 390, cy: 220, zoom: 1.0 }
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '八年全周期回测对比表明，长期裸持 $1$ 亿元红利底仓（$510880$）在 $2018$ 年熊市与 $2020$ 年疫情中分别录得 $-23.63\\%$ 与 $-17.13\\%$ 的深度回撤，期末净值仅为 $' + endSpotVal.toFixed(2) + '\\text{亿}$，夏普比率 $\\mathrm{SR}=0.412$。相比之下，动态对冲仅在 $16.6\\%$ 的高风险交易日开启做空期货（$x_{\\text{fut}}\\le 0$）与买入认沽期权（$x_{\\text{put}}\\ge 0$），既将 $2020$ 年回撤压低至 $-9.38\\%$，又在常态低波动期保持空仓以保留股息复利，最终将期末净值提升至 $' + endHedgedVal.toFixed(2) + '\\text{亿}$，夏普比率提高至 $0.614$。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '由于制度锁仓无法卖出 $1$ 亿元红利底仓（$510880$），单纯裸持在 $2018$ 年熊市与 $2020$ 年疫情冲击下分别深撤 $-23.63\\%$ 与 $-17.13\\%$，全周期夏普比率仅为 $0.412$。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '引入上证 $50$ 股指期货空头（$x_{fut}\\le 0$）与 $50$ETF 认沽期权（$x_{put}\\ge 0$）后，系统仅在 $16.6\\%$ 的高风险交易日开启防御，平时静默收息，将 $2020$ 年回撤压低至 $-9.38\\%$。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '走完 $2018\\text{--}2026$ 年全部 $1{,}995$ 个交易日，动态对冲将期末净值从 $' + endSpotVal.toFixed(2) + '$ 亿元提升至 $' + endHedgedVal.toFixed(2) + '$ 亿元，夏普比率从 $0.412$ 跃升至 $0.614$。'
+      }
     ];
 
     var state = root.createStudioStage(el, {
-      height: 430,
-      duration: 11.0,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
-      draw: function (ctx, w, h, t, p, st) {
+      draw: function (ctx, w, h, t, p) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        // Beat progress: Beat 1 (0.02..0.34) finishes 2026-03; Beat 2 (0.36..0.76) easeOutCubic keeps F1(0.18)->F2(0.55)->F3(0.90) strictly monotonic
-        var spotProg = easeInOutCubic(seg(p, 0.02, 0.34));
+        var cam = typeof root.applyTrackCamera === 'function'
+          ? root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, KEYFRAMES, p)
+          : { apply: function () {}, reset: function () {} };
+        cam.apply(ctx);
+
+        // Beat 1 (0.00..0.34): Naked 510880 draws across 2018..2026
+        // Beat 2 (0.34..0.68): Dynamic hedge trajectory + bottom thrusters draw across 2018..2026
+        // Beat 3 (0.68..1.01): Both complete + terminal comparison bracket & Sharpe jump
+        var spotProg = easeInOutCubic(seg(p, 0.02, 0.31));
         var spotMaxIdx = Math.max(1, Math.min(N - 1, Math.round(spotProg * (N - 1))));
 
-        var hedgeProg = p < 0.36 ? 0 : easeOutCubic(seg(p, 0.36, 0.76));
-        var hedgeMaxIdx = p < 0.36 ? -1 : Math.max(1, Math.min(N - 1, Math.round(hedgeProg * (N - 1))));
+        var hedgeProg = p < 0.34 ? 0 : easeOutCubic(seg(p, 0.35, 0.66));
+        var hedgeMaxIdx = p < 0.34 ? -1 : Math.max(1, Math.min(N - 1, Math.round(hedgeProg * (N - 1))));
+        if (p >= 0.68) hedgeMaxIdx = N - 1;
 
-        var finaleAlpha = easeOutCubic(seg(p, 0.80, 0.90));
+        var finaleAlpha = easeOutCubic(seg(p, 0.70, 0.80));
 
-        // Impact FX timing in Beat 1 (2018 & 2020 crash candles)
+        // Impact FX timing in Beat 1 (2018 & 2020 crash)
         var frac18 = m2018.idx / Math.max(1, N - 1);
         var frac20 = m2020.idx / Math.max(1, N - 1);
-        var fx18 = p < 0.38 ? seg(spotProg, frac18 - 0.015, frac18 + 0.11) : 0;
-        var fx20 = p < 0.38 ? seg(spotProg, frac20 - 0.015, frac20 + 0.11) : 0;
+        var fx18 = p < 0.34 ? seg(spotProg, frac18 - 0.015, frac18 + 0.10) : 0;
+        var fx20 = p < 0.34 ? seg(spotProg, frac20 - 0.015, frac20 + 0.10) : 0;
         var imp18 = (fx18 > 0 && fx18 < 1) ? Math.sin(fx18 * Math.PI) : 0;
         var imp20 = (fx20 > 0 && fx20 < 1) ? Math.sin(fx20 * Math.PI) : 0;
         var shakeImpulse = Math.max(imp18, imp20);
 
         var shake = null;
         if (shakeImpulse > 0.01 && typeof root.applyImpactShake === 'function') {
-          shake = root.applyImpactShake(ctx, shakeImpulse, t, { maxAmp: 3.0, freq: 44 });
+          shake = root.applyImpactShake(ctx, shakeImpulse, t, { maxAmp: 2.6, freq: 42 });
         }
 
-        var cam = root.applyTrackCamera(ctx, w, h, 720, 430, keyframes, p);
-        cam.apply(ctx);
+        // 2-Pane TradingView Layout strictly inside safe zone x=[24, 756], y=[22, 418]
+        var TOP = { x: 64, y: 54, w: 622, h: 210 };
+        var BOT = { x: 64, y: 288, w: 622, h: 108 };
 
-        // 2-Pane TradingView Layout (66% Top NAV + K-lines, 34% Bottom Hedge Thruster Sub-Pane)
-        var TOP = { x: 54, y: 40, w: 604, h: 222 };
-        var BOT = { x: 54, y: 286, w: 604, h: 114 };
-
-        var navMin = 0.76;
-        var navMax = 2.26; // Leaves clean top lane (y=40..72) above all curves & candles
+        var navMin = 0.74;
+        var navMax = 2.24;
         var posMin = -0.85;
         var posMax = 0.72;
 
@@ -320,71 +359,7 @@
           return BOT.y + BOT.h - ((val - posMin) / (posMax - posMin)) * BOT.h;
         }
 
-        // ---------------------------------------------------------------------
-        // Top Header Legend (ALWAYS visible; Beat 1 = 510880 裸持 K线, Beats 2-3 = 动态对冲 K线)
-        // ---------------------------------------------------------------------
-        if (p < 0.38) {
-          ctx.save();
-          ctx.fillStyle = C.up;
-          ctx.fillRect(54, 14, 5, 11);
-          ctx.fillStyle = C.down;
-          ctx.fillRect(61, 16, 5, 9);
-          drawTag(ctx, '510880 裸持 K线', 71, 20, { size: 10.5, color: C.spot, align: 'left' });
-          drawTag(ctx, '夏普 0.412', 162, 20, { size: 10, color: C.title, align: 'left', mono: true });
-          ctx.restore();
-
-          ctx.save();
-          ctx.globalAlpha = 0.48;
-          ctx.strokeStyle = C.hedged;
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.moveTo(228, 20);
-          ctx.lineTo(242, 20);
-          ctx.stroke();
-          drawTag(ctx, '动态对冲', 248, 20, { size: 10.5, color: C.hedged, align: 'left' });
-          drawTag(ctx, '夏普 0.614', 298, 20, { size: 10, color: C.fut, align: 'left', mono: true });
-          ctx.restore();
-        } else {
-          ctx.save();
-          ctx.globalAlpha = 0.72;
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 2.0;
-          ctx.beginPath();
-          ctx.moveTo(54, 20);
-          ctx.lineTo(68, 20);
-          ctx.stroke();
-          drawTag(ctx, '510880 裸持', 73, 20, { size: 10.5, color: C.spot, align: 'left' });
-          drawTag(ctx, '夏普 0.412', 142, 20, { size: 10, color: C.title, align: 'left', mono: true });
-          ctx.restore();
-
-          ctx.save();
-          ctx.fillStyle = C.up;
-          ctx.fillRect(210, 14, 5, 11);
-          ctx.fillStyle = C.down;
-          ctx.fillRect(217, 16, 5, 9);
-          drawTag(ctx, '动态对冲 K线', 227, 20, { size: 10.5, color: C.hedged, align: 'left' });
-          drawTag(ctx, '夏普 0.614', 300, 20, { size: 10, color: C.fut, align: 'left', mono: true });
-          ctx.restore();
-        }
-
-        // Live synced readout shifted cleanly left of top-right || button
-        var activeIdx = (hedgeMaxIdx >= 0 && p < 0.80) ? hedgeMaxIdx : (p >= 0.80 ? N - 1 : spotMaxIdx);
-        var curDate = String(dates[activeIdx]).slice(0, 7);
-        var curSpot = navSpot[activeIdx];
-        var curHedged = navHedged[activeIdx];
-
-        drawPill(ctx, 474, 8, 164, 24, 'rgba(15,23,42,0.90)', 'rgba(148,163,184,0.28)', 5);
-        drawTag(ctx, curDate, 482, 20, { size: 10, color: C.muted, align: 'left', mono: true });
-        if (hedgeMaxIdx < 0) {
-          drawTag(ctx, curSpot.toFixed(2) + '亿', 630, 20, { size: 10.5, color: C.spot, align: 'right', mono: true });
-        } else {
-          drawTag(ctx, curHedged.toFixed(2) + '亿', 586, 20, { size: 10.5, color: C.hedged, align: 'right', mono: true });
-          drawTag(ctx, '/' + curSpot.toFixed(2), 630, 20, { size: 9.5, color: C.spot, align: 'right', mono: true });
-        }
-
-        // ---------------------------------------------------------------------
-        // Shared Vertical Year Gridlines & X-Axis Labels (ALWAYS visible)
-        // ---------------------------------------------------------------------
+        // 1. Year gridlines & X-axis labels
         for (var yi = 0; yi < yearMarkers.length; yi++) {
           var ym = yearMarkers[yi];
           var gx = xAt(ym.idx);
@@ -404,9 +379,7 @@
           });
         }
 
-        // ---------------------------------------------------------------------
-        // Top Pane Axes & Horizontal Gridlines (ALWAYS visible)
-        // ---------------------------------------------------------------------
+        // 2. Top Pane Axes & Horizontal Gridlines
         var navTicks = [0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0];
         ctx.save();
         ctx.strokeStyle = C.axis;
@@ -418,338 +391,123 @@
         ctx.stroke();
 
         for (var ti = 0; ti < navTicks.length; ti++) {
-          var tv = navTicks[ti];
-          var ty = yTop(tv);
-          var isBase = Math.abs(tv - 1.0) < 0.01;
-          ctx.strokeStyle = isBase ? 'rgba(247,183,49,0.28)' : C.grid;
-          ctx.lineWidth = isBase ? 1.1 : 1;
-          if (isBase) ctx.setLineDash([4, 4]);
-          else ctx.setLineDash([]);
+          var nv = navTicks[ti];
+          var gy = yTop(nv);
+          var isBase = Math.abs(nv - 1.0) < 0.001;
+          ctx.strokeStyle = isBase ? 'rgba(247,183,49,0.30)' : C.grid;
+          ctx.lineWidth = isBase ? 1.15 : 1;
+          setDashSafe(ctx, isBase ? [4, 3] : []);
           ctx.beginPath();
-          ctx.moveTo(TOP.x, ty);
-          ctx.lineTo(TOP.x + TOP.w, ty);
+          ctx.moveTo(TOP.x, gy);
+          ctx.lineTo(TOP.x + TOP.w, gy);
           ctx.stroke();
-          drawTag(ctx, tv.toFixed(1) + '亿', TOP.x - 6, ty, {
-            size: 9.5, color: isBase ? C.spot : C.muted, align: 'right', mono: true, weight: isBase ? 'bold' : 'normal'
+          setDashSafe(ctx, []);
+          drawTag(ctx, nv.toFixed(1) + '亿', TOP.x - 7, gy, {
+            size: 9.8, color: isBase ? C.spot : C.muted, align: 'right', mono: true, weight: isBase ? 'bold' : 'normal'
           });
         }
-        ctx.setLineDash([]);
         ctx.restore();
 
-        // ---------------------------------------------------------------------
-        // Active Hedge Windows Shading (EVERY real window across 2018..2026)
-        // ---------------------------------------------------------------------
-        if (hedgeMaxIdx >= 0) {
-          for (var wi = 0; wi < activeWindows.length; wi++) {
-            var wStart = activeWindows[wi][0];
-            var wEnd = activeWindows[wi][1];
-            if (wStart > hedgeMaxIdx) break;
-            var visEnd = Math.min(wEnd, hedgeMaxIdx);
-            var wx1 = xAt(wStart);
-            var wx2 = Math.max(wx1 + 2.2, xAt(visEnd));
-
-            ctx.save();
-            var winGrad = ctx.createLinearGradient(0, TOP.y, 0, TOP.y + TOP.h);
-            winGrad.addColorStop(0, 'rgba(56,189,248,0.11)');
-            winGrad.addColorStop(1, 'rgba(167,139,250,0.07)');
-            ctx.fillStyle = winGrad;
-            ctx.fillRect(wx1, TOP.y, wx2 - wx1, TOP.h);
-
-            ctx.fillStyle = 'rgba(56,189,248,0.10)';
-            ctx.fillRect(wx1, BOT.y, wx2 - wx1, BOT.h);
-            ctx.restore();
-          }
-        }
-
-        // ---------------------------------------------------------------------
-        // Shield Gap Fill (between nav_hedged and nav_spot)
-        // ---------------------------------------------------------------------
+        // 3. Active Hedge Window Shaded Bands (Beats 2-3)
         if (hedgeMaxIdx >= 1) {
           ctx.save();
-          var gapGrad = ctx.createLinearGradient(0, TOP.y, 0, TOP.y + TOP.h);
-          gapGrad.addColorStop(0, 'rgba(56,189,248,0.18)');
-          gapGrad.addColorStop(1, 'rgba(167,139,250,0.05)');
-          ctx.fillStyle = gapGrad;
-          ctx.beginPath();
-          ctx.moveTo(xAt(0), yTop(navHedged[0]));
-          for (var gi = 1; gi <= hedgeMaxIdx; gi++) {
-            ctx.lineTo(xAt(gi), yTop(navHedged[gi]));
+          ctx.fillStyle = 'rgba(56,189,248,0.06)';
+          for (var wi = 0; wi < activeWindows.length; wi++) {
+            var ws = activeWindows[wi][0];
+            var we = activeWindows[wi][1];
+            if (ws > hedgeMaxIdx) break;
+            var weClamped = Math.min(we, hedgeMaxIdx);
+            var bx1 = xAt(ws);
+            var bx2 = xAt(weClamped);
+            var bw = Math.max(1.2, bx2 - bx1);
+            safeFillRect(ctx, bx1, TOP.y, bw, TOP.h);
+            safeFillRect(ctx, bx1, BOT.y, bw, BOT.h);
           }
-          for (var gj = hedgeMaxIdx; gj >= 0; gj--) {
-            ctx.lineTo(xAt(gj), yTop(navSpot[gj]));
-          }
-          ctx.closePath();
-          ctx.fill();
           ctx.restore();
         }
 
-        // ---------------------------------------------------------------------
-        // Top Pane: Beat 1 = Full 510880 TV K-Lines; Beat 2-3 = Dim Gold Reference + Hedged Strategy TV K-Lines
-        // ---------------------------------------------------------------------
-        if (p < 0.38) {
-          var visSpotCandles = [];
-          for (var sci = 0; sci < spotCandles.length; sci++) {
-            if (spotCandles[sci].startIdx <= spotMaxIdx) {
-              visSpotCandles.push(spotCandles[sci]);
-            }
+        // 4. Candles & Curves
+        var candleStep = TOP.w / Math.max(1, spotCandles.length);
+        var candleW = Math.max(2.2, Math.min(5.2, candleStep * 0.68));
+
+        // Naked 510880 K-lines (Beat 1) -> dims to continuous gold line when Beat 2 starts
+        var spotKAlpha = p < 0.34 ? 0.92 : lerp(0.92, 0.22, easeInOutCubic(seg(p, 0.34, 0.40)));
+        if (spotKAlpha > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = spotKAlpha;
+          for (var ci = 0; ci < spotCandles.length; ci++) {
+            var sc = spotCandles[ci];
+            if (sc.startIdx > spotMaxIdx) break;
+            var cx = xAt(Math.round((sc.startIdx + sc.endIdx) * 0.5));
+            var col = sc.c >= sc.o ? C.up : C.down;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx, yTop(sc.h));
+            ctx.lineTo(cx, yTop(sc.l));
+            ctx.stroke();
+            var ytO = yTop(sc.o);
+            var ytC = yTop(sc.c);
+            ctx.fillStyle = col;
+            safeFillRect(ctx, cx - candleW * 0.5, Math.min(ytO, ytC), candleW, Math.max(1.4, Math.abs(ytC - ytO)));
           }
-          if (visSpotCandles.length > 0 && typeof root.drawTVCandles === 'function') {
-            var spotCandleW = (visSpotCandles.length / Math.max(1, spotCandles.length)) * TOP.w;
-            root.drawTVCandles(ctx, visSpotCandles, TOP.x, TOP.y, spotCandleW, TOP.h, {
-              minPrice: navMin,
-              maxPrice: navMax,
-              gridLines: 0,
-              alpha: 0.92
-            });
-          }
+          ctx.restore();
         }
 
-        // 510880 gold reference trace (bright in Beat 1, dimmed alpha=0.28 and clipped to hedgeMaxIdx in Beat 2-3)
-        var refMaxIdx = (p < 0.36 || hedgeMaxIdx < 0) ? spotMaxIdx : hedgeMaxIdx;
+        // Continuous gold spot line
         ctx.save();
         ctx.strokeStyle = C.spot;
-        ctx.lineWidth = p < 0.38 ? 1.5 : 1.4;
-        ctx.globalAlpha = p < 0.38 ? 0.85 : 0.28;
-        ctx.lineJoin = 'round';
+        ctx.lineWidth = p < 0.34 ? 2.1 : 1.7;
+        ctx.globalAlpha = p < 0.34 ? 0.95 : 0.78;
         ctx.beginPath();
-        ctx.moveTo(xAt(0), yTop(navSpot[0]));
-        for (var si = 1; si <= refMaxIdx; si++) {
-          ctx.lineTo(xAt(si), yTop(navSpot[si]));
+        for (var si = 0; si <= spotMaxIdx; si += 2) {
+          var sx = xAt(si);
+          var sy = yTop(navSpot[si]);
+          if (si === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
         }
+        ctx.lineTo(xAt(spotMaxIdx), yTop(navSpot[spotMaxIdx]));
         ctx.stroke();
-
-        if (p < 0.38) {
-          var scx = xAt(spotMaxIdx);
-          var scy = yTop(navSpot[spotMaxIdx]);
-          ctx.globalAlpha = 1.0;
-          ctx.fillStyle = C.spot;
-          ctx.beginPath();
-          ctx.arc(scx, scy, 3.8, 0, Math.PI * 2);
-          ctx.fill();
-        }
         ctx.restore();
 
-        // Beat 2-3: OUR HEDGED STRATEGY'S OWN REAL TRADINGVIEW K-LINES + glowing close trace
+        // Dynamic hedge K-lines + bright ivory curve (Beats 2-3)
         if (hedgeMaxIdx >= 1) {
-          var visModelCandles = [];
-          for (var mci = 0; mci < modelCandles.length; mci++) {
-            if (modelCandles[mci].startIdx <= hedgeMaxIdx) {
-              visModelCandles.push(modelCandles[mci]);
-            }
-          }
-          if (visModelCandles.length > 0 && typeof root.drawTVCandles === 'function') {
-            var modelCandleW = (visModelCandles.length / Math.max(1, modelCandles.length)) * TOP.w;
-            root.drawTVCandles(ctx, visModelCandles, TOP.x, TOP.y, modelCandleW, TOP.h, {
-              minPrice: navMin,
-              maxPrice: navMax,
-              gridLines: 0,
-              alpha: 0.94
-            });
-          }
-
-          // Physical thruster lift beam when active hedge is firing at replay cursor
-          var curAct = Math.abs(xFut[hedgeMaxIdx] || 0) + Math.abs(xPut[hedgeMaxIdx] || 0) > 0.01;
-          var hcx = xAt(hedgeMaxIdx);
-          var hcy = yTop(navHedged[hedgeMaxIdx]);
-
-          if (p < 0.80 && curAct) {
-            ctx.save();
-            var beamGrad = ctx.createLinearGradient(0, BOT.y, 0, hcy);
-            beamGrad.addColorStop(0, 'rgba(56,189,248,0.65)');
-            beamGrad.addColorStop(1, 'rgba(248,250,252,0.85)');
-            ctx.strokeStyle = beamGrad;
-            ctx.lineWidth = 2.0;
-            ctx.setLineDash([3, 3]);
+          ctx.save();
+          ctx.globalAlpha = 0.85;
+          for (var mi = 0; mi < modelCandles.length; mi++) {
+            var mc = modelCandles[mi];
+            if (mc.startIdx > hedgeMaxIdx) break;
+            var mcx = xAt(Math.round((mc.startIdx + mc.endIdx) * 0.5));
+            var mcol = mc.c >= mc.o ? C.up : C.down;
+            ctx.strokeStyle = mcol;
+            ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(hcx, BOT.y);
-            ctx.lineTo(hcx, hcy);
+            ctx.moveTo(mcx, yTop(mc.h));
+            ctx.lineTo(mcx, yTop(mc.l));
             ctx.stroke();
-            ctx.restore();
+            var myO = yTop(mc.o);
+            var myC = yTop(mc.c);
+            ctx.fillStyle = mcol;
+            safeFillRect(ctx, mcx - candleW * 0.5, Math.min(myO, myC), candleW, Math.max(1.4, Math.abs(myC - myO)));
           }
+          ctx.restore();
 
           ctx.save();
           ctx.strokeStyle = C.hedged;
-          ctx.lineWidth = 1.8;
-          ctx.globalAlpha = 0.88;
-          ctx.lineJoin = 'round';
-          ctx.shadowColor = 'rgba(247,183,49,0.40)';
-          ctx.shadowBlur = 5;
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.moveTo(xAt(0), yTop(navHedged[0]));
-          for (var hi = 1; hi <= hedgeMaxIdx; hi++) {
-            ctx.lineTo(xAt(hi), yTop(navHedged[hi]));
+          for (var hi = 0; hi <= hedgeMaxIdx; hi += 2) {
+            var hx = xAt(hi);
+            var hy = yTop(navHedged[hi]);
+            if (hi === 0) ctx.moveTo(hx, hy);
+            else ctx.lineTo(hx, hy);
           }
+          ctx.lineTo(xAt(hedgeMaxIdx), yTop(navHedged[hedgeMaxIdx]));
           ctx.stroke();
-
-          if (p < 0.80) {
-            ctx.shadowBlur = 0;
-            ctx.globalAlpha = 1.0;
-            ctx.fillStyle = C.hedged;
-            ctx.beginPath();
-            ctx.arc(hcx, hcy, 4.2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = curAct ? C.fut : C.spot;
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.arc(hcx, hcy, curAct ? 8.5 : 6.8, 0, Math.PI * 2);
-            ctx.stroke();
-          }
           ctx.restore();
         }
 
-        // ---------------------------------------------------------------------
-        // Historical Crisis Callouts: Sleek Dots + Minimalist Tags (NO bulky pills)
-        // ---------------------------------------------------------------------
-        if (spotMaxIdx >= m2018.idx) {
-          var a18 = easeOutCubic(seg(spotMaxIdx, m2018.idx, m2018.idx + 18));
-          var x18 = xAt(m2018.idx);
-          var y18 = yTop(navSpot[m2018.idx]);
-          ctx.save();
-          ctx.globalAlpha = a18;
-          ctx.strokeStyle = 'rgba(239,83,80,0.45)';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([2, 2]);
-          ctx.beginPath();
-          ctx.moveTo(x18, 66);
-          ctx.lineTo(x18, y18 - 5);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = C.up;
-          ctx.beginPath();
-          ctx.arc(x18, y18, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-          drawTag(ctx, '2018熊', x18, 49, { size: 9.5, color: C.up });
-          drawTag(ctx, '-23.63%', x18, 60, { size: 9, color: C.up, mono: true });
-          ctx.restore();
-
-          if (fx18 > 0 && fx18 < 1 && typeof root.drawImpactFlash === 'function') {
-            root.drawImpactFlash(ctx, x18, y18, 28, fx18, { color: '#ef5350', sparks: 7 });
-          }
-        }
-
-        if (spotMaxIdx >= m2020.idx) {
-          var a20 = easeOutCubic(seg(spotMaxIdx, m2020.idx, m2020.idx + 18));
-          var x20 = xAt(m2020.idx);
-          var y20 = yTop(navSpot[m2020.idx]);
-          var isHedged20 = hedgeMaxIdx >= m2020.idx;
-          var col20 = isHedged20 ? C.fut : C.up;
-          ctx.save();
-          ctx.globalAlpha = a20;
-          ctx.strokeStyle = isHedged20 ? 'rgba(56,189,248,0.50)' : 'rgba(239,83,80,0.45)';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([2, 2]);
-          ctx.beginPath();
-          ctx.moveTo(x20, 66);
-          ctx.lineTo(x20, y20 - 5);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = col20;
-          ctx.beginPath();
-          ctx.arc(x20, y20, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-          drawTag(ctx, '2020疫', x20, 49, { size: 9.5, color: col20 });
-          drawTag(ctx, isHedged20 ? '-17.13→-9.38%' : '-17.13%', x20, 60, { size: 9, color: col20, mono: true });
-          ctx.restore();
-
-          if (fx20 > 0 && fx20 < 1 && typeof root.drawImpactFlash === 'function') {
-            root.drawImpactFlash(ctx, x20, y20, 28, fx20, { color: '#ef5350', sparks: 7 });
-          }
-        }
-
-        if (hedgeMaxIdx >= m2024.idx) {
-          var a24 = easeOutCubic(seg(hedgeMaxIdx, m2024.idx, m2024.idx + 18));
-          var x24 = xAt(m2024.idx);
-          var y24 = yTop(navHedged[m2024.idx]);
-          ctx.save();
-          ctx.globalAlpha = a24;
-          ctx.strokeStyle = 'rgba(167,139,250,0.55)';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([2, 2]);
-          ctx.beginPath();
-          ctx.moveTo(x24, 62);
-          ctx.lineTo(x24, y24 - 5);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = C.put;
-          ctx.beginPath();
-          ctx.arc(x24, y24, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-          drawTag(ctx, '2024.924', x24, 51, { size: 9.5, color: C.put, mono: true });
-          ctx.restore();
-        }
-
-        // Beat 3 Finale: Clean right-margin aligned 1.94亿 / 1.53亿 + single ΔV math badge (no duplicate SR)
-        if (finaleAlpha > 0.01) {
-          ctx.save();
-          ctx.globalAlpha = finaleAlpha;
-          var endX = xAt(N - 1);
-          var yEndH = yTop(navHedged[N - 1]);
-          var yEndS = yTop(navSpot[N - 1]);
-
-          ctx.fillStyle = C.hedged;
-          ctx.beginPath();
-          ctx.arc(endX, yEndH, 3.8, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = C.spot;
-          ctx.beginPath();
-          ctx.arc(endX, yEndS, 3.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          drawPill(ctx, endX + 5, yEndH - 9, 48, 18, 'rgba(11,15,25,0.90)', 'rgba(248,250,252,0.35)', 4);
-          drawTag(ctx, endHedgedStr, endX + 50, yEndH, { size: 10.5, color: C.hedged, align: 'right', mono: true });
-
-          drawPill(ctx, endX + 5, yEndS - 9, 48, 18, 'rgba(11,15,25,0.90)', 'rgba(247,183,49,0.35)', 4);
-          drawTag(ctx, endSpotStr, endX + 50, yEndS, { size: 10.5, color: C.spot, align: 'right', mono: true });
-
-          drawPill(ctx, 326, 44, 112, 24, 'rgba(15,23,42,0.88)', 'rgba(56,189,248,0.35)', 5);
-          drawMathSafe(ctx, '\\Delta V = ' + deltaVStr + '\\text{亿}', 382, 56, {
-            size: 11, color: C.fut, align: 'center'
-          });
-          ctx.restore();
-        }
-
-        // ---------------------------------------------------------------------
-        // Bottom Sub-Pane Header Strip (ALWAYS visible; synced 0.0% -> 16.6% bar)
-        // ---------------------------------------------------------------------
-        ctx.save();
-        ctx.strokeStyle = 'rgba(148,163,184,0.22)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(TOP.x, 272);
-        ctx.lineTo(TOP.x + TOP.w, 272);
-        ctx.stroke();
-        ctx.restore();
-
-        drawTag(ctx, '对冲仓位', 56, 279, { size: 10.5, color: C.title, align: 'left' });
-
-        ctx.save();
-        ctx.fillStyle = C.fut;
-        ctx.fillRect(112, 275, 8, 8);
-        drawMathSafe(ctx, 'x_{\\text{fut}}', 124, 279, { size: 10.5, color: C.fut, align: 'left' });
-        drawTag(ctx, '期货', 151, 279, { size: 10, color: C.fut, align: 'left' });
-
-        ctx.fillStyle = C.put;
-        ctx.fillRect(184, 275, 8, 8);
-        drawMathSafe(ctx, 'x_{\\text{put}}', 196, 279, { size: 10.5, color: C.put, align: 'left' });
-        drawTag(ctx, '期权', 223, 279, { size: 10, color: C.put, align: 'left' });
-        ctx.restore();
-
-        var barProg = hedgeMaxIdx >= 0 ? (hedgeMaxIdx / Math.max(1, N - 1)) : 0;
-        var actPct = 16.6 * barProg;
-        drawPill(ctx, 540, 274, 68, 10, 'rgba(30,41,59,0.9)', 'rgba(148,163,184,0.25)', 3);
-        ctx.save();
-        if (actPct > 0.05) {
-          ctx.fillStyle = C.fut;
-          ctx.fillRect(541, 275, Math.max(2, 66 * (actPct / 100)), 8);
-        }
-        ctx.restore();
-        drawTag(ctx, actPct.toFixed(1) + '% 触发', 656, 279, {
-          size: 9.5, color: hedgeMaxIdx >= 0 ? C.fut : C.muted, align: 'right', mono: true
-        });
-
-        // ---------------------------------------------------------------------
-        // Bottom Sub-Pane Axes & Zero Line (ALWAYS visible)
-        // ---------------------------------------------------------------------
+        // 5. Bottom Sub-Pane Axes & Zero Line
         var posTicks = [-0.8, -0.4, 0, 0.4, 0.6];
         ctx.save();
         ctx.strokeStyle = C.axis;
@@ -771,18 +529,15 @@
           ctx.lineTo(BOT.x + BOT.w, py);
           ctx.stroke();
           var lbl = isZero ? '0' : (pv > 0 ? '+' + pv.toFixed(1) : pv.toFixed(1));
-          drawTag(ctx, lbl, BOT.x - 6, py, {
+          drawTag(ctx, lbl, BOT.x - 7, py, {
             size: 9.5, color: isZero ? C.text : C.muted, align: 'right', mono: true, weight: isZero ? 'bold' : 'normal'
           });
         }
         ctx.restore();
 
-        // ---------------------------------------------------------------------
-        // Bottom Sub-Pane Real Daily Hedge Thrusters (Zero Future Spoilers: strictly <= hedgeMaxIdx)
-        // ---------------------------------------------------------------------
+        // 6. Bottom Sub-Pane Real Daily Hedge Thrusters
         var yZero = yBot(0);
         var barW = Math.max(1.4, (BOT.w / N) * 1.15);
-
         if (hedgeMaxIdx >= 1) {
           ctx.save();
           ctx.fillStyle = 'rgba(167,139,250,0.85)';
@@ -791,25 +546,19 @@
             if (putV > 0.005) {
               var ux = xAt(ui);
               var uy = yBot(putV);
-              ctx.fillRect(ux - barW * 0.5, uy, barW, Math.max(1, yZero - uy));
+              safeFillRect(ctx, ux - barW * 0.5, uy, barW, Math.max(1, yZero - uy));
             }
           }
-          ctx.restore();
-
-          ctx.save();
           ctx.fillStyle = 'rgba(56,189,248,0.88)';
           for (var fi = 0; fi <= hedgeMaxIdx; fi++) {
             var futV = xFut[fi] || 0;
             if (futV < -0.005) {
               var fx = xAt(fi);
               var fy = yBot(futV);
-              ctx.fillRect(fx - barW * 0.5, yZero, barW, Math.max(1, fy - yZero));
+              safeFillRect(ctx, fx - barW * 0.5, yZero, barW, Math.max(1, fy - yZero));
             }
           }
-          ctx.restore();
-
-          ctx.save();
-          ctx.strokeStyle = 'rgba(38,166,154,0.70)';
+          ctx.strokeStyle = 'rgba(38,166,154,0.75)';
           ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.moveTo(xAt(0), yZero);
@@ -818,15 +567,127 @@
           ctx.restore();
         }
 
+        // 7. Terminal Callout Bracket (Beat 3)
+        if (finaleAlpha > 0.01) {
+          var endX = xAt(N - 1);
+          var yEndS = yTop(endSpotVal);
+          var yEndH = yTop(endHedgedVal);
+          ctx.save();
+          ctx.globalAlpha = finaleAlpha;
+          ctx.strokeStyle = C.emerald;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(endX + 6, yEndH);
+          ctx.lineTo(endX + 12, yEndH);
+          ctx.lineTo(endX + 12, yEndS);
+          ctx.lineTo(endX + 6, yEndS);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 8. ALL OPAQUE PILLS & TEXT LABELS DRAWN LAST (never pierced by curves/bars/axes)
+        var activeIdx = (hedgeMaxIdx >= 0 && p < 0.68) ? hedgeMaxIdx : (p >= 0.68 ? N - 1 : spotMaxIdx);
+        var curDate = String(dates[activeIdx]).slice(0, 7);
+        var curSpot = navSpot[activeIdx];
+        var curHedged = navHedged[activeIdx];
+
+        // Compact legend pills at top-left (no top title bar)
+        drawPill(ctx, 64, 24, 174, 22, 'rgba(247,183,49,0.55)', 1);
+        drawTag(ctx, '510880 裸持 · 夏普 0.412', 151, 35, { size: 10.2, color: C.spot, align: 'center' });
+
+        drawPill(ctx, 246, 24, 184, 22, hedgeMaxIdx >= 0 ? 'rgba(56,189,248,0.65)' : 'rgba(148,163,184,0.28)', hedgeMaxIdx >= 0 ? 1 : 0.65);
+        drawTag(ctx, '动态对冲 · 夏普 0.614', 338, 35, { size: 10.2, color: hedgeMaxIdx >= 0 ? C.fut : C.muted, align: 'center' });
+
+        // Live synced date & NAV pill at top-right (clear of playback controls)
+        drawPill(ctx, 514, 24, 172, 22, 'rgba(148,163,184,0.35)', 1);
+        drawTag(ctx, curDate, 524, 35, { size: 10, color: C.muted, align: 'left', mono: true });
+        if (hedgeMaxIdx < 0) {
+          drawTag(ctx, curSpot.toFixed(2) + '亿', 676, 35, { size: 10.5, color: C.spot, align: 'right', mono: true });
+        } else {
+          drawTag(ctx, curHedged.toFixed(2) + '亿', 630, 35, { size: 10.5, color: C.hedged, align: 'right', mono: true });
+          drawTag(ctx, '/' + curSpot.toFixed(2), 676, 35, { size: 9.5, color: C.spot, align: 'right', mono: true });
+        }
+
+        // 2018 & 2020 drawdown callout pills
+        var a18 = spotMaxIdx >= m2018.idx ? easeOutCubic(seg(spotProg, frac18, frac18 + 0.08)) : 0;
+        if (a18 > 0.02) {
+          var x18 = xAt(m2018.idx);
+          var y18 = yTop(navSpot[m2018.idx]);
+          drawPill(ctx, x18 - 54, Math.min(TOP.y + TOP.h - 24, y18 + 10), 108, 20, 'rgba(239,83,80,0.75)', a18);
+          drawTag(ctx, '2018 回撤 -23.63%', x18, Math.min(TOP.y + TOP.h - 14, y18 + 20), { size: 9.5, color: C.up, alpha: a18 });
+        }
+
+        var a20 = spotMaxIdx >= m2020.idx ? easeOutCubic(seg(spotProg, frac20, frac20 + 0.08)) : 0;
+        if (a20 > 0.02) {
+          var x20 = xAt(m2020.idx);
+          var y20 = yTop(navSpot[m2020.idx]);
+          var showHedged20 = hedgeMaxIdx >= m2020.idx;
+          var txt20 = showHedged20 ? '2020 -17.13% → -9.38%' : '2020 回撤 -17.13%';
+          var w20 = showHedged20 ? 142 : 108;
+          drawPill(ctx, x20 - w20 * 0.5, y20 + 10, w20, 20, showHedged20 ? 'rgba(56,189,248,0.75)' : 'rgba(239,83,80,0.75)', a20);
+          drawTag(ctx, txt20, x20, y20 + 20, { size: 9.5, color: showHedged20 ? C.fut : C.up, alpha: a20 });
+        }
+
+        // Bottom pane pill labels (drawn last over zero-line/bars)
+        drawPill(ctx, 68, BOT.y + 4, 156, 18, 'rgba(148,163,184,0.30)', 0.95);
+        drawTag(ctx, '衍生品仓位（IH空 / Put多）', 146, BOT.y + 13, { size: 9.5, color: C.text });
+
+        if (hedgeMaxIdx >= 1) {
+          var actCount = 0;
+          for (var ai = 0; ai <= hedgeMaxIdx; ai++) {
+            if (Math.abs(xFut[ai] || 0) + Math.abs(xPut[ai] || 0) > 0.01) actCount++;
+          }
+          var actPct = (actCount / Math.max(1, hedgeMaxIdx + 1)) * 100;
+          drawPill(ctx, 560, BOT.y + 4, 122, 18, 'rgba(56,189,248,0.55)', 0.95);
+          drawTag(ctx, '出手频率 ' + actPct.toFixed(1) + '%', 621, BOT.y + 13, { size: 9.5, color: C.fut, mono: true });
+        }
+
+        // Terminal Beat 3 labels
+        if (finaleAlpha > 0.01) {
+          var endX2 = xAt(N - 1);
+          drawPill(ctx, endX2 + 16, yTop(endHedgedVal) - 11, 52, 22, 'rgba(248,250,252,0.7)', finaleAlpha);
+          drawTag(ctx, endHedgedStr, endX2 + 42, yTop(endHedgedVal), { size: 10.5, color: C.hedged, mono: true, alpha: finaleAlpha });
+
+          drawPill(ctx, endX2 + 16, yTop(endSpotVal) - 11, 52, 22, 'rgba(247,183,49,0.7)', finaleAlpha);
+          drawTag(ctx, endSpotStr, endX2 + 42, yTop(endSpotVal), { size: 10.5, color: C.spot, mono: true, alpha: finaleAlpha });
+
+          var midY = (yTop(endHedgedVal) + yTop(endSpotVal)) * 0.5;
+          drawPill(ctx, endX2 + 16, midY - 10, 52, 20, 'rgba(52,211,153,0.8)', finaleAlpha);
+          drawTag(ctx, deltaVStr, endX2 + 42, midY, { size: 10, color: C.emerald, mono: true, alpha: finaleAlpha });
+        }
+
         if (shakeImpulse > 0.01 && typeof root.drawVignettePulse === 'function') {
-          root.drawVignettePulse(ctx, w, h, 0.65 * shakeImpulse, '#ef5350');
+          root.drawVignettePulse(ctx, w, h, 0.55 * shakeImpulse, '#ef5350');
         }
         if (shake && typeof shake.restore === 'function') {
           shake.restore(ctx);
         }
+
+        cam.reset(ctx);
       }
     });
 
+    if (state) {
+      var customBeats = SUBTITLES.map(function (s, idx) {
+        return {
+          idx: idx,
+          p0: s.p0,
+          p1: s.p1,
+          t0: s.p0 * DURATION,
+          t1: s.p1 * DURATION,
+          text: s.text
+        };
+      });
+      state.duration = DURATION;
+      state.learningSubCues = customBeats;
+      state.learningBeats = customBeats;
+      state.subCues = customBeats;
+      state.beats = customBeats;
+      if (typeof state.setPresentationMode === 'function') {
+        state.setPresentationMode(false);
+      }
+    }
+
     return state;
   };
-})(typeof window !== 'undefined' ? window : this);
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1647,17 +1647,6 @@
 
   var SCENE_PACING_MAP = {
     // 1-Slide continuous scenes (slides: 1) — 54 single-idea / single-mechanism scenes
-    // Ch.1 Foundations (10 scenes, 4.2..4.8s -> 44.5s)
-    'w-exdiv-tr': { slides: 1, targetSec: 4.2 },
-    'w-logret-add': { slides: 1, targetSec: 4.2 },
-    'w-short-basis-drift': { slides: 1, targetSec: 4.6 },
-    'w-cont-compound': { slides: 1, targetSec: 4.2 },
-    'w-backwardation-bleed': { slides: 1, targetSec: 4.5 },
-    'w-mtm-put-lab': { slides: 1, targetSec: 4.6 },
-    'w-bs-iv-solver': { slides: 1, targetSec: 4.5 },
-    'w-put-convexity-lab': { slides: 1, targetSec: 4.5 },
-    'w-orderbook-impact': { slides: 1, targetSec: 4.6 },
-    'w-t5-rollover-reset': { slides: 1, targetSec: 4.6 },
 
     // Ch.2 Basics (9 scenes, 4.8..5.5s -> 46.0s)
     'w-vol-cluster-causal': { slides: 1, targetSec: 5.2 },
@@ -1671,8 +1660,6 @@
     'w-deep-itm-iv': { slides: 1, targetSec: 5.4 },
 
     // Remaining 34 single-slide scenes (6.2..7.8s)
-    'w-dilemma-seesaw': { slides: 1, targetSec: 6.2 },
-    'w-etf-treemap': { slides: 1, targetSec: 6.2 },
     'w-crash-rescue-waterfall': { slides: 1, targetSec: 6.8 },
     'w-engines-covariates': { slides: 1, targetSec: 12.0 },
     'w-chronos-nn': { slides: 1, targetSec: 12.0 },
@@ -1695,7 +1682,6 @@
 
     // 9 Multi-Act Centerpieces (code-verified settled act boundaries)
     'w-sec00-insurer-story-hook': { slides: [0, 0.478, 0.74], targetSec: 15.0 },
-    'w-daily-1500-pipeline': { slides: [0, 0.44], targetSec: 10.0 },
     'w-fhs-pipeline-6scen': { slides: [0, 0.245, 0.555, 0.80], targetSec: 14.0 },
     'w-sec33-03-ball-tail-20x': { slides: [0, 0.202, 0.71, 0.90], targetSec: 14.0 },
     'w-sec33-05-duality-collapse': { slides: [0, 0.18, 0.366, 0.644], targetSec: 13.0 },

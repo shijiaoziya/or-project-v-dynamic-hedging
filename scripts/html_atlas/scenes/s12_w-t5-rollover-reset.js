@@ -3,8 +3,13 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     spot: '#f7b731',
     up: '#ef5350',
     down: '#26a69a',
@@ -55,7 +60,7 @@
       var pw = m.width + 10;
       var ph = (o.size || 11) + 6;
       var px = o.align === 'left' ? x - 4 : (o.align === 'right' ? x - pw + 4 : x - pw * 0.5);
-      ctx.fillStyle = o.pillBg || 'rgba(11,15,25,0.88)';
+      ctx.fillStyle = o.pillBg || C.pillBg;
       ctx.beginPath();
       ctx.roundRect(px, y - ph * 0.5, pw, ph, 4);
       ctx.fill();
@@ -73,7 +78,7 @@
       var ph = Math.max(16, (o.size || 12) + 6);
       var px = o.align === 'left' ? x - 4 : (o.align === 'right' ? x - pw + 4 : x - pw * 0.5);
       ctx.save();
-      ctx.fillStyle = o.pillBg || 'rgba(11,15,25,0.90)';
+      ctx.fillStyle = o.pillBg || C.pillBg;
       ctx.beginPath();
       ctx.roundRect(px, y - ph * 0.5, pw, ph, 4);
       ctx.fill();
@@ -180,19 +185,45 @@
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '平值认沽期权的时间价值按剩余期限的平方根衰减，即 $P(\\tau)\\propto\\sqrt{\\tau}$，因此时间损耗速率 $\\text{Theta}$ 会按照 $1/\\sqrt{\\tau}$ 的规律在临近到期时急剧放大。为了规避末端时间损耗与交割风险，系统将到期前 $5$ 个交易日（$T\\text{-}5$）划入强制换月集合 $\\mathcal{R}$。具体来说，在正常交易日（$t\\notin\\mathcal{R}$），系统沿用上一期的有效持仓 $x^{\\text{eff}}=x_{t-1}$；而到了换月日（$t\\in\\mathcal{R}$），系统会将近月合约清零重置为 $x^{\\text{eff}}=0$，同时建仓次月平值新合约并计提相应的换月成本 $c_t$。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '平值认沽期权的时间价值按剩余期限平方根衰减，即 $P(\\tau)\\propto\\sqrt{\\tau}$，临近到期时 $\\text{Theta}$ 损耗沿 $1/\\sqrt{\\tau}$ 陡峭放大，故将到期前 $5$ 日划入换月集合 $\\mathcal{R}$。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '在正常交易日（$t\\notin\\mathcal{R}$），系统沿用上期有效持仓 $x^{\\text{eff}}=x_{t-1}$；而进入换月日（$t\\in\\mathcal{R}$）时，近月合约在 $T\\text{-}5$ 强制清零重置为 $x^{\\text{eff}}=0$。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '近月清零的同时建仓次月平值新合约（$K_{\\text{new}}=S_t$），并从新仓位顶部显式扣除相应的换月平仓成本 $-c_t|x_{t-1}|$。'
+      }
     ];
 
     var state = root.createStudioStage(el, {
-      height: 430,
-      duration: 11.0,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        var cam = root.applyTrackCamera(ctx, w, h, 720, 430, keyframes, p);
-        cam.apply(ctx);
+        if (st && typeof st.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var sIdx = 0; sIdx < SUBTITLES.length; sIdx++) {
+            if (p >= SUBTITLES[sIdx].p0 && p < SUBTITLES[sIdx].p1) {
+              subText = SUBTITLES[sIdx].text;
+              break;
+            }
+          }
+          st.setSubtitle(subText);
+        }
+
+        var sc = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * sc) * 0.5;
+        var oy = (h - WORLD_H * sc) * 0.5;
+        ctx.save();
+        ctx.translate(ox + 30 * sc, oy + 5 * sc);
+        ctx.scale(sc, sc);
 
         // Cinematic Impact FX envelope:
         // 1) T-5 rollover reset slam (p=0.46..0.60)
@@ -229,10 +260,12 @@
         // T-5..T=0 danger zone backdrop across both top sub-bands
         var xT5 = idxToX(5);
         var xT0 = topX + topW;
-        ctx.save();
-        ctx.fillStyle = 'rgba(239,83,80,0.10)';
-        ctx.fillRect(xT5, kY, xT0 - xT5, (pY + pH) - kY);
-        ctx.restore();
+        if (xT0 - xT5 > 0.5 && (pY + pH) - kY > 0.5) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(239,83,80,0.10)';
+          ctx.fillRect(xT5, kY, xT0 - xT5, (pY + pH) - kY);
+          ctx.restore();
+        }
 
         // K-line sub-band axes & tight 33-bar GBM candles
         drawOpenAxes(ctx, topX, kY, topW, kH, [
@@ -551,14 +584,16 @@
           var capH = 14 * pFric;
           var newH = Math.max(0, fullBarH * pGrow - capH);
           ctx.save();
-          ctx.fillStyle = 'rgba(247,183,49,0.34)';
-          ctx.fillRect(oldT5X, barBaseY - newH, barW, newH);
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 1.6;
-          ctx.strokeRect(oldT5X, barBaseY - newH, barW, newH);
+          if (barW > 0.5 && newH > 0.5) {
+            ctx.fillStyle = 'rgba(247,183,49,0.34)';
+            ctx.fillRect(oldT5X, barBaseY - newH, barW, newH);
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 1.6;
+            ctx.strokeRect(oldT5X, barBaseY - newH, barW, newH);
+          }
 
           // Glowing crimson friction cap sliced off top of T-5 bar (inside bY..bY+bH)
-          if (pFric > 0.02) {
+          if (pFric > 0.02 && capH > 0.5 && barW > 0.5) {
             var capY = barBaseY - fullBarH * pGrow - 4 * pFric;
             ctx.fillStyle = 'rgba(239,83,80,0.52)';
             ctx.fillRect(oldT5X, capY, barW, capH);
@@ -595,11 +630,13 @@
           if (pT4 > 0.01) {
             var t4X = rightX + 3.5 * slotW - barW * 0.5;
             var t4H = (fullBarH - 14 * pFric) * pT4;
-            ctx.fillStyle = 'rgba(247,183,49,0.26)';
-            ctx.fillRect(t4X, barBaseY - t4H, barW, t4H);
-            ctx.strokeStyle = C.spot;
-            ctx.lineWidth = 1.4;
-            ctx.strokeRect(t4X, barBaseY - t4H, barW, t4H);
+            if (barW > 0.5 && t4H > 0.5) {
+              ctx.fillStyle = 'rgba(247,183,49,0.26)';
+              ctx.fillRect(t4X, barBaseY - t4H, barW, t4H);
+              ctx.strokeStyle = C.spot;
+              ctx.lineWidth = 1.4;
+              ctx.strokeRect(t4X, barBaseY - t4H, barW, t4H);
+            }
           }
 
           if (pGrow > 0.55) {
@@ -612,7 +649,7 @@
         }
 
         if (shake) shake.restore(ctx);
-        cam.reset(ctx);
+        ctx.restore();
 
         if (typeof root.drawVignettePulse === 'function') {
           if (resetShock > 0.01) {

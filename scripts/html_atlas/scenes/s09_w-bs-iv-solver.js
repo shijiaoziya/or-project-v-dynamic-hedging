@@ -3,8 +3,13 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     spot: '#f7b731',      // Gold: calm IV / target highlight
     put: '#c084fc',       // Purple: BS monotonic curve P_BS(sigma)
     fut: '#38bdf8',       // Cyan: Newton tangent rays
@@ -121,8 +126,9 @@
 
   // Subtle dark text-halo backdrop (borderless, NOT a PPT box) only where labels cross lines
   function drawHalo(ctx, x, y, w, h) {
+    if (w <= 0.5 || h <= 0.5) return;
     ctx.save();
-    ctx.fillStyle = 'rgba(11,15,25,0.82)';
+    ctx.fillStyle = C.pillBg;
     ctx.fillRect(x, y, w, h);
     ctx.restore();
   }
@@ -314,25 +320,60 @@
     miniMaxP += miniPad;
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '在正向定价中，Black–Scholes 模型根据标的现价 $S$、行权价 $K$、剩余期限 $\\tau$、无风险利率 $r_f$ 与波动率 $\\sigma$ 计算期权理论价格 $P_{\\text{BS}}$；而在实盘交易中，我们则根据市场报价 $P_{\\text{mkt}}$ 反向求解市场预期的隐含波动率 $\\text{IV}$。因为期权价格对波动率的敏感度 $\\text{Vega}=\\mathcal{V}>0$ 始终为正，严格单调性保证了反解结果唯一；通过二分夹逼与牛顿切线法，算法只需两步即可收敛到常态水平 $20\\%$，而在恐慌暴跌日隐含波动率则会骤升至 $41.25\\%$。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '正向定价由参数 $(S,K,\\tau,r_f,\\sigma)$ 计算期权理论价 $P_{\\text{BS}}$；反解隐含波动率则由市场报价 $P_{\\text{mkt}}$ 反推 $\\sigma_{\\text{IV}}$，因 $\\text{Vega}>0$ 保证解唯一存在。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '给定平静日市场报价 $P_{\\text{mkt}}=0.0790$，二分夹逼与牛顿切线法沿着严格单调递增曲线只需两步即可收敛到常态隐含波动率 $20.00\\%$。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '当突发暴跌引发恐慌时，期权市场报价跃升至 $0.1665$，反演出的隐含波动率随之飙升 $+21.25\\%$ 至 $41.25\\%$，精准刻画市场恐慌程度。'
+      }
     ];
 
     var state = root.createStudioStage(el, {
-      height: 430,
-      duration: 16.0,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, W, H, t, p, stage) {
         // Dark slate background
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, W, H);
 
+        if (stage && typeof stage.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var sIdx = 0; sIdx < SUBTITLES.length; sIdx++) {
+            if (p >= SUBTITLES[sIdx].p0 && p < SUBTITLES[sIdx].p1) {
+              subText = SUBTITLES[sIdx].text;
+              break;
+            }
+          }
+          stage.setSubtitle(subText);
+        }
+
+        var sc = Math.min(W / WORLD_W, H / WORLD_H);
+        var ox = (W - WORLD_W * sc) * 0.5;
+        var oy = (H - WORLD_H * sc) * 0.5;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sc, sc);
+        W = WORLD_W;
+        H = WORLD_H;
+
         // =====================================================================
-        // ACT 0 (p = 0.00..0.24): Crisp Forward vs Inverse Concept Definition
-        // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.24
+        // ACT 0 (p = 0.00..0.34): Crisp Forward vs Inverse Concept Definition
+        // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.34
         // =====================================================================
-        if (p < 0.24) {
-          var act0Exit = 1 - easeOutCubic(seg(p, 0.212, 0.239));
-          if (act0Exit <= 0.005) return;
+        if (p < 0.34) {
+          var p0 = p / 0.34;
+          var act0Exit = 1 - easeOutCubic(seg(p0, 0.88, 1.00));
+          if (act0Exit <= 0.005) {
+            ctx.restore();
+            return;
+          }
 
           var boxW = Math.min(640, Math.max(300, W - 44));
           var xL = Math.max(22, (W - boxW) * 0.5);
@@ -519,14 +560,15 @@
           }
 
           ctx.restore();
+          ctx.restore();
           return;
         }
 
         // =====================================================================
-        // MAIN ANIMATION (remapped cleanly to p = 0.24..1.00 -> pm = 0.00..1.00)
+        // MAIN ANIMATION (remapped cleanly to p = 0.34..1.00 -> pm = 0.00..1.00)
         // =====================================================================
-        var pm = seg(p, 0.24, 1.00);
-        var mainIn = easeOutCubic(seg(p, 0.24, 0.268));
+        var pm = seg(p, 0.34, 1.00);
+        var mainIn = easeOutCubic(seg(p, 0.34, 0.37));
 
         ctx.save();
         ctx.globalAlpha = mainIn;
@@ -629,9 +671,9 @@
         var kW = Math.min(204, pw * 0.33);
         var kH = 68;
 
-        var panicBeat = seg(pm, 0.76, 0.90);
+        var panicBeat = seg(pm, 0.56, 0.78);
         var panicEase = easeInOutCubic(panicBeat);
-        var crashReveal = seg(pm, 0.75, 0.84);
+        var crashReveal = seg(pm, 0.54, 0.72);
         var crashBars = TOTAL_MINI_BARS - CALM_MINI_BARS;
         var visCount = CALM_MINI_BARS + Math.round(crashReveal * crashBars);
         var activeCandles = MINI_SERIES.slice(0, visCount);
@@ -658,7 +700,7 @@
         });
         if (panicBeat > 0.08) {
           drawTag(ctx, '恐慌暴跌', kX + kW - 2, kY - 5, {
-            size: 10, color: C.up, align: 'right', alpha: easeOutCubic(seg(pm, 0.76, 0.83))
+            size: 10, color: C.up, align: 'right', alpha: easeOutCubic(seg(pm, 0.72, 0.78))
           });
         } else {
           drawTag(ctx, '盘面平稳', kX + kW - 2, kY - 5, {
@@ -906,12 +948,12 @@
         // 5. Beat 2 (pm = 0.22 -> 0.49): Physical Bisection Caliper [a, b]
         //    Fades out cleanly BEFORE Newton-Raphson begins at pm = 0.50
         // ---------------------------------------------------------------------
-        var bisectFadeIn = easeOutCubic(seg(pm, 0.22, 0.26));
-        var bisectFadeOut = pm >= 0.45 ? (1 - easeOutCubic(seg(pm, 0.45, 0.495))) : 1.0;
+        var bisectFadeIn = easeOutCubic(seg(pm, 0.18, 0.22));
+        var bisectFadeOut = pm >= 0.34 ? (1 - easeOutCubic(seg(pm, 0.34, 0.38))) : 1.0;
         var bisectAlpha = bisectFadeIn * bisectFadeOut;
 
-        if (bisectAlpha > 0.01 && pm >= 0.22 && pm < 0.495) {
-          var bProg = seg(pm, 0.23, 0.45);
+        if (bisectAlpha > 0.01 && pm >= 0.18 && pm < 0.38) {
+          var bProg = seg(pm, 0.19, 0.34);
           var totalSteps = BISECT_STEPS.length; // 4 crisp pinches
           var stepF = bProg * totalSteps;
           var sIdx = Math.min(totalSteps - 1, Math.floor(stepF));
@@ -933,8 +975,12 @@
           ctx.globalAlpha = bisectAlpha;
 
           // Translucent search corridor between caliper jaws [a, b]
-          ctx.fillStyle = 'rgba(248,250,252,0.045)';
-          ctx.fillRect(xA, calTop, Math.max(1, xB - xA), calBot - calTop);
+          var calW = Math.max(1, xB - xA);
+          var calH = calBot - calTop;
+          if (calW > 0.5 && calH > 0.5) {
+            ctx.fillStyle = 'rgba(248,250,252,0.045)';
+            ctx.fillRect(xA, calTop, calW, calH);
+          }
 
           // Top horizontal caliper slide rail connecting jaws
           var railY = calTop + 12;
@@ -979,14 +1025,14 @@
               ctx.setLineDash([3, 3]);
               ctx.beginPath();
               ctx.moveTo(xM, yBot);
-              ctx.lineTo(xM, yM);
+              ctx.lineTo(xM, yM + 5);
               ctx.stroke();
 
               // Comparison bracket between P(m) and target beam P_mkt
               ctx.setLineDash([]);
               ctx.lineWidth = 2.2;
               ctx.beginPath();
-              ctx.moveTo(xM, yM);
+              ctx.moveTo(xM, st.high ? yM + 5 : yM - 5);
               ctx.lineTo(xM, mapY(P_CALM));
               ctx.stroke();
 
@@ -1002,8 +1048,9 @@
                 drawArrowHead(ctx, xA, railY, xM - 8, railY, 6, mCol, probeA);
               }
 
-              drawTag(ctx, (st.m * 100).toFixed(1) + '%', xM, yM - 13, {
-                size: 10.5, color: mCol, mono: true
+              drawHalo(ctx, xM + 7, yM - 20, 42, 16);
+              drawTag(ctx, (st.m * 100).toFixed(1) + '%', xM + 10, yM - 12, {
+                size: 10.5, color: mCol, align: 'left', mono: true
               });
               ctx.restore();
             }
@@ -1024,16 +1071,16 @@
         //    visibly away from P_BS(sigma) to hit P_mkt = 0.0790 at sigma_1 = 33.7%,
         //    climbs vertically onto curve, then Step 2 tangent locks 20.00%!
         // ---------------------------------------------------------------------
-        var newtonFadeOut = pm >= 0.76 ? (1 - easeOutCubic(seg(pm, 0.76, 0.82))) : 1.0;
-        if (pm >= 0.50 && newtonFadeOut > 0.01) {
-          var nProg = seg(pm, 0.50, 0.73);
+        var newtonFadeOut = pm >= 0.54 ? (1 - easeOutCubic(seg(pm, 0.54, 0.58))) : 1.0;
+        if (pm >= 0.35 && newtonFadeOut > 0.01) {
+          var nProg = seg(pm, 0.36, 0.50);
           var beamCalmY = mapY(P_CALM);
 
           ctx.save();
           ctx.globalAlpha = newtonFadeOut;
 
           // Clean Newton update formula in lower-right open space (zero curve overlap)
-          var eqAlpha = easeOutCubic(seg(pm, 0.50, 0.54)) * newtonFadeOut;
+          var eqAlpha = easeOutCubic(seg(pm, 0.36, 0.40)) * newtonFadeOut;
           drawMathSafe(ctx, '\\sigma_{k+1} = \\sigma_k - \\frac{P(\\sigma_k) - P_{\\text{mkt}}}{\\mathcal{V}_P(\\sigma_k)}', xRight - 6, yBot - 22, {
             size: 12, color: C.fut, align: 'right', alpha: eqAlpha
           });
@@ -1274,9 +1321,9 @@
         }
 
         // ---------------------------------------------------------------------
-        // 7. Locked Solution Point & Vertical Drop to X-Axis (Beat 3 End + Beat 4 Panic Shift)
+        // 7. Locked Solution Point & Vertical Drop to X-Axis (Beat 2 End + Beat 3 Panic Shift)
         // ---------------------------------------------------------------------
-        var lockAlpha = easeOutCubic(seg(pm, 0.70, 0.76));
+        var lockAlpha = easeOutCubic(seg(pm, 0.44, 0.52));
         if (lockAlpha > 0.01) {
           var solX = mapX(curTargetSig);
           var solY = mapY(curTargetP);
@@ -1343,7 +1390,7 @@
         // 8. Beat 4 Physical Shock Linkage: Crash Candle -> Y-Axis P_mkt Spike -> Rightward IV Shoot
         // ---------------------------------------------------------------------
         if (panicBeat > 0.04) {
-          var shockA = easeOutCubic(seg(pm, 0.77, 0.85));
+          var shockA = easeOutCubic(seg(pm, 0.56, 0.70));
           // Source point at bottom of the plunge candle in the 28-bar mini TV K-line strip
           var srcX = kX + ((PLUNGE_BAR_IDX + 0.5) / TOTAL_MINI_BARS) * kW;
           var srcY = kY + kH - 4;
@@ -1413,6 +1460,7 @@
           }
         }
 
+        ctx.restore();
         ctx.restore();
       }
     });

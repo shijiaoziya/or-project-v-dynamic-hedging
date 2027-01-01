@@ -11,9 +11,13 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
-    panel: 'rgba(15,23,42,0.88)',
+    bg: '#060910',
+    panel: 'rgba(8,13,24,0.96)',
     border: 'rgba(148,163,184,0.18)',
     spot: '#f7b731',
     fut: '#38bdf8',
@@ -92,27 +96,53 @@
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '衍生品定价广泛采用连续复利来简化跨期折现运算。具体来说，在年利率 $r=4\\%$ 的条件下不断加密计息频率，本息和 $(1+r/n)^n$ 会单调收敛；按交易日复利（$n=252$）计算得到 $1.040807$，与连续复利极限 $e^{r\\tau}=1.040811$ 仅相差 $0.000004$。更重要的是，连续复利的指数形式满足跨期可乘性 $e^{r\\tau_1}\\cdot e^{r\\tau_2}=e^{r(\\tau_1+\\tau_2)}$（例如将 $\\tau_1=0.4$ 年与 $\\tau_2=0.6$ 年两段期限衔接），因此非常便于统一进行折现定价。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '衍生品定价广泛采用连续复利简化跨期折现。在年利率 $r=4\\%$ 下不断加密计息频率，本息和 $(1+r/n)^n$ 从年复利 $1.040000$、季复利 $1.040604$ 向指数曲线单调收敛。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '按交易日复利（$n=252$）算得 $1.040807$，与连续复利极限 $e^{r\\tau}=1.040811$ 仅相差 $0.000004$，在放大镜下两条曲线的终点几乎完全重合。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '连续复利满足跨期可乘性 $e^{r\\tau_1}\\cdot e^{r\\tau_2}=e^{r(\\tau_1+\\tau_2)}$，将 $\\tau_1=0.4$ 年与 $\\tau_2=0.6$ 年两段期限首尾衔接，即可保持严格的时间一致性。'
+      }
     ];
 
     return root.createStudioStage(el, {
-      height: 400,
-      duration: 10.5,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        var cam = root.applyTrackCamera(ctx, w, h, 720, 400, keyframes, p);
-        cam.apply(ctx);
+        if (st && typeof st.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var sIdx = 0; sIdx < SUBTITLES.length; sIdx++) {
+            if (p >= SUBTITLES[sIdx].p0 && p < SUBTITLES[sIdx].p1) {
+              subText = SUBTITLES[sIdx].text;
+              break;
+            }
+          }
+          st.setSubtitle(subText);
+        }
+
+        var sc = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * sc) * 0.5;
+        var oy = (h - WORLD_H * sc) * 0.5;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sc, sc);
 
         var r = 0.04;
-        var pL = 66;
-        var pR = 172;
-        var pT = 36;
-        var pB = 56;
-        var pw = 720 - pL - pR;
-        var ph = 400 - pT - pB;
+        var pL = 70;
+        var pR = 200;
+        var pT = 40;
+        var pB = 62;
+        var pw = WORLD_W - pL - pR;
+        var ph = WORLD_H - pT - pB;
         var vMin = 1.000;
         var vMax = 1.045;
 
@@ -820,7 +850,7 @@
           if (rp <= 0.01) continue;
           var ry = pT + 22 + ri * 46;
           var rxShift = (1 - rp) * 14;
-          var cardX = 562 + rxShift;
+          var cardX = 596 + rxShift;
           var isActive = (p >= row.start && p < row.end) || (ri === 4 && p >= 0.52);
 
           ctx.save();
@@ -862,13 +892,16 @@
           // Track + asymptotic convergence fill micro-bar (1.040000 -> 1.040811)
           ctx.fillStyle = 'rgba(148,163,184,0.14)';
           ctx.fillRect(cardX, ry + 21, 140, 2);
-          ctx.fillStyle = row.col;
-          ctx.globalAlpha = rp * (isActive ? 0.92 : 0.55);
-          ctx.fillRect(cardX, ry + 21, 140 * row.pct * rp, 2);
+          var barFillW = 140 * row.pct * rp;
+          if (barFillW > 0.5) {
+            ctx.fillStyle = row.col;
+            ctx.globalAlpha = rp * (isActive ? 0.92 : 0.55);
+            ctx.fillRect(cardX, ry + 21, barFillW, 2);
+          }
           ctx.restore();
         }
 
-        cam.reset(ctx);
+        ctx.restore();
       }
     });
   };

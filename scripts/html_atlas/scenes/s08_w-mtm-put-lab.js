@@ -18,8 +18,13 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     spot: '#f7b731',      // Gold spark / breakeven / tangent
     fut: '#38bdf8',       // Cyan linear futures reference
     put: '#c084fc',       // Radiant violet put / bent-rod hockey stick
@@ -113,7 +118,7 @@
     ctx.lineTo(x, y + r);
     ctx.quadraticCurveTo(x, y, x + r, y);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(11, 15, 25, 0.88)';
+    ctx.fillStyle = C.pillBg;
     ctx.fill();
     if (strokeColor) {
       ctx.strokeStyle = strokeColor;
@@ -398,8 +403,10 @@
     if (pKink > 0.01) {
       ctx.save();
       ctx.globalAlpha *= pKink;
-      ctx.fillStyle = 'rgba(192, 132, 252, 0.11)';
-      ctx.fillRect(xK, yZero, A.x + A.w - xK, yFl - yZero);
+      if (A.x + A.w - xK > 0.5 && yFl - yZero > 0.5) {
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.11)';
+        ctx.fillRect(xK, yZero, A.x + A.w - xK, yFl - yZero);
+      }
 
       ctx.strokeStyle = 'rgba(192, 132, 252, 0.26)';
       ctx.lineWidth = 1;
@@ -584,55 +591,64 @@
   root.SCENE_STUDIO['w-mtm-put-lab'] = function (el) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
-    var WORLD_W = 720;
-    var WORLD_H = 430;
-    var camKfs = [
-      { p: 0.00, cx: WORLD_W * 0.5, cy: WORLD_H * 0.5, zoom: 1.0 },
-      { p: 1.00, cx: WORLD_W * 0.5, cy: WORLD_H * 0.5, zoom: 1.0 }
-    ];
-
     var CANDLES_510050 = buildGbm510050Series();
     var kCrossIdx = findFirstCrossBelow(CANDLES_510050, K, 12);
     var beCrossIdx = findFirstCrossBelow(CANDLES_510050, BE, kCrossIdx);
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '认沽期权赋予买方按约定行权价 $K$ 卖出标的资产的权利。以买入 $510050$ 平值认沽期权（$K=2.80$、权利金 $P_0=0.08$）为例，其到期损益 $\\Pi_T=\\max(K-S_T,0)-P_0$ 将标的上行时的最大亏损封顶在 $-0.08$，而当价格跌破行权价 $K$ 与损益平衡点 $2.72$ 之后便提供线性赔付。此外，到期前的实时盯市曲线包含时间价值并呈现上凸形态，因此标的跌得越深，切线斜率 $|\\Delta_P|=|\\partial P/\\partial S|$ 就越陡，从而带来加速赔付的保护效果。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '认沽期权赋予买方按约定行权价 $K=2.80$ 卖出标的的权利，期初支付权利金 $P_0=0.08$。当标的上涨时，最大亏损被严格封顶在 $-0.08$。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '当 $510050$ 跌破行权价 $K=2.80$ 并下探至损益平衡点 $K-P_0=2.72$ 时，期权越过零轴进入净盈利区间，实时盯市曲线同步上弯。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '随着标的进一步跌至 $2.40$，实时盯市曲线呈现上凸形态，切线斜率 $|\\Delta_P|=|\\partial P/\\partial S|$ 趋近于 $1.00$，从而带来加速赔付的保护效果。'
+      }
     ];
 
     var state = root.createStudioStage(el, {
-      height: 430,
-      duration: 15.0,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        var ACT0_END = 0.24;
-
-        var cam = null;
-        if (typeof root.applyTrackCamera === 'function') {
-          cam = root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, camKfs, p);
-          cam.apply(ctx);
-        } else {
-          var scale = Math.min(w / WORLD_W, h / WORLD_H);
-          ctx.save();
-          ctx.translate(w * 0.5, h * 0.5);
-          ctx.scale(scale, scale);
-          ctx.translate(-WORLD_W * 0.5, -WORLD_H * 0.5);
+        if (st && typeof st.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var sIdx = 0; sIdx < SUBTITLES.length; sIdx++) {
+            if (p >= SUBTITLES[sIdx].p0 && p < SUBTITLES[sIdx].p1) {
+              subText = SUBTITLES[sIdx].text;
+              break;
+            }
+          }
+          st.setSubtitle(subText);
         }
 
-        // Act 0 (p = 0.00..0.24): Clean European Put Contract Definition Beat
-        // Strictly alpha = 0 for p >= 0.24 -> ZERO ghosting into Beats 1-4!
+        var ACT0_END = 0.34;
+
+        var scale = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * scFallback(scale)) * 0.5;
+        function scFallback(v) { return v; }
+        var oy = (h - WORLD_H * scale) * 0.5;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(scale, scale);
+
+        // Act 0 (p = 0.00..0.34): Clean European Put Contract Definition Beat
         if (p < ACT0_END) {
           drawAct0Definition(ctx, p / ACT0_END, t);
-          if (cam) cam.reset(ctx);
-          else ctx.restore();
+          ctx.restore();
           return;
         }
 
-        // Remap main animation cleanly onto pMain in [0, 1] for p in [0.24, 1.00]
+        // Remap main animation cleanly onto pMain in [0, 1] for p in [0.34, 1.00]
         var pMain = clamp01((p - ACT0_END) / (1.0 - ACT0_END));
-        var tMain = pMain * 11.0;
+        var tMain = pMain * 15.8;
         var mainFadeIn = easeOutCubic(seg(p, ACT0_END, ACT0_END + 0.03));
 
         ctx.save();
@@ -691,8 +707,10 @@
         var dangerGrad = ctx.createLinearGradient(0, y1K, 0, P1.y + P1.h);
         dangerGrad.addColorStop(0, 'rgba(192, 132, 252, ' + (belowAlpha * 1.15).toFixed(3) + ')');
         dangerGrad.addColorStop(1, 'rgba(38, 166, 154, ' + (belowAlpha * 0.45).toFixed(3) + ')');
-        ctx.fillStyle = dangerGrad;
-        ctx.fillRect(P1.x, y1K, P1.w, P1.y + P1.h - y1K);
+        if (P1.w > 0.5 && P1.y + P1.h - y1K > 0.5) {
+          ctx.fillStyle = dangerGrad;
+          ctx.fillRect(P1.x, y1K, P1.w, P1.y + P1.h - y1K);
+        }
 
         // Top Pane horizontal grid & Y-axis ticks (always visible from t = 0)
         var p1Ticks = [2.40, 2.60, 2.80, 3.00];
@@ -949,8 +967,10 @@
         // Bounded Max Loss -P_0 Floor (Physical Stop-Rail on S >= K)
         // ---------------------------------------------------------------------
         // Translucent bounded-loss cushion between PnL = 0 and PnL = -P_0 for S >= K
-        ctx.fillStyle = 'rgba(192, 132, 252, 0.10)';
-        ctx.fillRect(x2K, y2Zero, P2.x + P2.w - x2K, y2Floor - y2Zero);
+        if (P2.x + P2.w - x2K > 0.5 && y2Floor - y2Zero > 0.5) {
+          ctx.fillStyle = 'rgba(192, 132, 252, 0.10)';
+          ctx.fillRect(x2K, y2Zero, P2.x + P2.w - x2K, y2Floor - y2Zero);
+        }
 
         // Mechanical diagonal floor hatching beneath y = -P_0 (shows hard stop barrier)
         ctx.save();
@@ -1307,12 +1327,7 @@
         ctx.restore();
 
         ctx.restore(); // end mainFadeIn
-
-        if (cam) {
-          cam.reset(ctx);
-        } else {
-          ctx.restore();
-        }
+        ctx.restore(); // end scale
       }
     });
 

@@ -15,8 +15,13 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     spot: '#f7b731',
     fut: '#38bdf8',
     put: '#a78bfa',
@@ -170,26 +175,31 @@
     ctx.save();
 
     // Breach flash backdrop in Beat 3
-    if (breachPulse > 0.01) {
+    if (breachPulse > 0.01 && tw + 12 > 0.5 && th + 12 > 0.5) {
       ctx.fillStyle = 'rgba(239,83,80,' + (0.16 * breachPulse).toFixed(3) + ')';
       ctx.fillRect(tx - 6, ty - 6, tw + 12, th + 12);
     }
 
     // Tank outer glass wall
-    ctx.strokeStyle = breachPulse > 0.1 ? 'rgba(239,83,80,0.85)' : 'rgba(148,163,184,0.45)';
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(tx, ty, tw, th);
+    if (tw > 0.5 && th > 0.5) {
+      ctx.strokeStyle = breachPulse > 0.1 ? 'rgba(239,83,80,0.85)' : 'rgba(148,163,184,0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(tx, ty, tw, th);
+    }
 
     // Liquid inside tank
     var curH = th * fillRatio * Math.max(0.15, pIntro);
     var curY = ty + th - curH;
     var isDanger = levelRatio <= 0.045;
-    var liqCol = isDanger ? C.up : C.fut;
     var grad = ctx.createLinearGradient(0, curY, 0, ty + th);
     grad.addColorStop(0, isDanger ? 'rgba(239,83,80,0.88)' : 'rgba(56,189,248,0.88)');
     grad.addColorStop(1, isDanger ? 'rgba(239,83,80,0.35)' : 'rgba(56,189,248,0.30)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(tx + 1.5, curY, tw - 3, Math.max(0, curH - 1.5));
+    var liqW = tw - 3;
+    var liqH = Math.max(0, curH - 1.5);
+    if (liqW > 0.5 && liqH > 0.5) {
+      ctx.fillStyle = grad;
+      ctx.fillRect(tx + 1.5, curY, liqW, liqH);
+    }
 
     // Surface meniscus highlight
     if (curH > 3) {
@@ -302,19 +312,45 @@
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '股指期货实行保证金杠杆制度，做空 $1$ 亿元名义价值的 $\\mathrm{IH}$ 期货只需占用 $12\\%$（即 $1{,}200$ 万元）保证金，对应约 $8.3\\times$ 杠杆。但是，如果市场风格反转导致 $510050$ 上涨 $+10\\%$ 而 $510880$ 下跌 $-8\\%$，高达 $-18\\%$ 的跨品种双边亏损就会迅速耗尽保证金池，一旦跌破 $4\\%$ 追保红线还会触发强行平仓风险。因此，我们必须搭配买入认沽期权，为极端逆向行情设置明确的亏损底线。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '股指期货实行保证金杠杆制度，做空 $1$ 亿元名义价值的 $\\mathrm{IH}$ 期货只需占用 $12\\%$（即 $1{,}200$ 万元）保证金，对应约 $8.3\\times$ 杠杆；期初 $510050$ 期货与 $510880$ 现货走势基本同步。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '当市场风格突然反转时，$510050$ 上涨 $+10\\%$ 而 $510880$ 下跌 $-8\\%$，高达 $-18\\%$ 的跨品种双边亏损会迅速抽干保证金池，使剩余水位跌破 $4\\%$ 追保红线。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '一旦跌破追保红线便会触发强行平仓风险；此时必须搭配买入平值看跌期权设置限损底线，为极端逆向行情提供明确的下行缓冲。'
+      }
     ];
 
     return root.createStudioStage(el, {
-      height: 420,
-      duration: 11.5,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        var cam = root.applyTrackCamera(ctx, w, h, 720, 420, keyframes, p);
-        cam.apply(ctx);
+        if (st && typeof st.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var sIdx = 0; sIdx < SUBTITLES.length; sIdx++) {
+            if (p >= SUBTITLES[sIdx].p0 && p < SUBTITLES[sIdx].p1) {
+              subText = SUBTITLES[sIdx].text;
+              break;
+            }
+          }
+          st.setSubtitle(subText);
+        }
+
+        var sc = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * sc) * 0.5;
+        var oy = (h - WORLD_H * sc) * 0.5;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sc, sc);
 
         // Beat timing
         var pIntro = easeOutCubic(seg(p, 0.02, 0.28));
@@ -335,19 +371,19 @@
         var tankLevel = lerp(0.12, 0.02, pDrain);
         var breachPulse = p >= 0.66 ? 0.55 + 0.45 * Math.sin(t * 7.0) : 0;
 
-        // Dock Margin Tank via window.tweenTransform (leaves 112px open gap [84..196] clear of K-lines)
-        var tankFrom = { x: 40, y: 68, w: 96, h: 276 };
-        var tankTo = { x: 24, y: 84, w: 60, h: 236 };
+        // Dock Margin Tank via window.tweenTransform (leaves open gap clear of K-lines)
+        var tankFrom = { x: 46, y: 74, w: 96, h: 280 };
+        var tankTo = { x: 30, y: 90, w: 60, h: 236 };
         var curTankRect = root.tweenTransform(ctx, pDock, tankFrom, tankTo, function (c, rect, dp) {
           drawMarginTank(c, rect, tankLevel, pIntro, breachPulse, dp);
         });
 
         // Right Zone: Unified TV K-Line Pane + Aligned Sub-Pane (expands smoothly as tank docks)
-        var chartX = lerp(246, 196, easeInOutCubic(pDock));
-        var chartW = 696 - chartX;
-        var paneY = 38;
-        var paneH = 224;
-        var subY = 278;
+        var chartX = lerp(258, 208, easeInOutCubic(pDock));
+        var chartW = 742 - chartX;
+        var paneY = 40;
+        var paneH = 228;
+        var subY = 286;
         var subH = 112;
 
         // Always-visible axes & gridlines from t = 0
@@ -445,7 +481,7 @@
           var aCross = p < 0.29 ? 1 : 1 - seg(p, 0.29, 0.34);
           ctx.save();
           ctx.globalAlpha *= aCross;
-          drawPill(ctx, chartX + 8, paneY + 10, 128, 22, 'rgba(15,23,42,0.85)', 'rgba(247,183,49,0.45)', 4);
+          drawPill(ctx, chartX + 8, paneY + 10, 128, 22, C.pillBg, 'rgba(247,183,49,0.45)', 4);
           drawMathSafe(ctx, '510880', chartX + 16, paneY + 21, { size: 10.5, color: C.spot, align: 'left' });
           drawTag(ctx, '⇄', chartX + 64, paneY + 21, { size: 11, color: C.up, align: 'left' });
           drawMathSafe(ctx, '510050', chartX + 78, paneY + 21, { size: 10.5, color: C.fut, align: 'left' });
@@ -473,34 +509,6 @@
         var pipeEndY = gutterY;
         drawDrainPipe(ctx, pipeStartX, pipeStartY, pipeEndX, pipeEndY, pDrain, t);
 
-        if (pDrain > 0.15) {
-          var drainExpr = '\\text{空头亏 }-10\\%\\text{ 抽干}';
-          var measuredW = 92;
-          if (typeof root.measureMath === 'function') {
-            var m = root.measureMath(ctx, drainExpr, { size: 9.5 });
-            if (m && typeof m.width === 'number' && isFinite(m.width)) measuredW = m.width;
-          } else {
-            ctx.save();
-            ctx.font = '600 9.5px ' + SANS;
-            measuredW = Math.max(measuredW, ctx.measureText('空头亏 -10% 抽干').width);
-            ctx.restore();
-          }
-          var pillW = Math.max(106, Math.ceil(measuredW) + 18);
-          var pillH = 20;
-          var pillX = curTankRect.x + curTankRect.w + 4;
-          var pillY = gutterY + 34; // y=303..323: clear below 0% tick (y=290) & 追保红线 (y=261), clear above -18% (y=368)
-          ctx.save();
-          ctx.globalAlpha *= clamp01((pDrain - 0.15) / 0.3);
-          drawPill(ctx, pillX, pillY, pillW, pillH, 'rgba(11,15,25,0.92)', 'rgba(239,83,80,0.65)', 4);
-          drawMathSafe(ctx, drainExpr, pillX + pillW * 0.5, pillY + pillH * 0.5, {
-            size: 9.5,
-            color: C.up,
-            align: 'center',
-            baseline: 'middle'
-          });
-          ctx.restore();
-        }
-
         // Aligned Sub-Pane: Basis-Drift Double-Loss Bars (-18%) & Beat 3 Put Floor
         var subZeroY = subY + 12;
         var subBarMaxH = subH - 22;
@@ -522,10 +530,40 @@
           var diff = Math.max(0.002, C50_SERIES[k].c - C880_SERIES[k].c);
           var bh = (diff / 0.18) * subBarMaxH;
           var bx = chartX + (k + 0.5) * stepX - bw * 0.5;
-          ctx.fillStyle = k >= 9 ? 'rgba(239,83,80,0.78)' : 'rgba(148,163,184,0.35)';
-          ctx.fillRect(bx, subZeroY, bw, bh);
+          if (bw > 0.5 && bh > 0.5) {
+            ctx.fillStyle = k >= 9 ? 'rgba(239,83,80,0.78)' : 'rgba(148,163,184,0.35)';
+            ctx.fillRect(bx, subZeroY, bw, bh);
+          }
         }
         ctx.restore();
+
+        if (pDrain > 0.15) {
+          var drainExpr = '\\text{空头亏 }-10\\%\\text{ 抽干}';
+          var measuredW = 92;
+          if (typeof root.measureMath === 'function') {
+            var m = root.measureMath(ctx, drainExpr, { size: 9.5 });
+            if (m && typeof m.width === 'number' && isFinite(m.width)) measuredW = m.width;
+          } else {
+            ctx.save();
+            ctx.font = '600 9.5px ' + SANS;
+            measuredW = Math.max(measuredW, ctx.measureText('空头亏 -10% 抽干').width);
+            ctx.restore();
+          }
+          var pillW = Math.max(106, Math.ceil(measuredW) + 18);
+          var pillH = 20;
+          var pillX = curTankRect.x + curTankRect.w + 4;
+          var pillY = gutterY + 34;
+          ctx.save();
+          ctx.globalAlpha *= clamp01((pDrain - 0.15) / 0.3);
+          drawPill(ctx, pillX, pillY, pillW, pillH, C.pillBg, 'rgba(239,83,80,0.65)', 4);
+          drawMathSafe(ctx, drainExpr, pillX + pillW * 0.5, pillY + pillH * 0.5, {
+            size: 9.5,
+            color: C.up,
+            align: 'center',
+            baseline: 'middle'
+          });
+          ctx.restore();
+        }
 
         // Beat 3: Margin Breach Forced Liquidation (强平) vs 平值认沽 Shield tethered to Margin Tank
         if (pBeat3 > 0.02) {
@@ -549,7 +587,7 @@
           ctx.lineTo(lx + 5, ly2 - 2);
           ctx.closePath();
           ctx.fill();
-          drawPill(ctx, lx - 22, ly2 + 10, 44, 18, 'rgba(239,83,80,0.20)', 'rgba(239,83,80,0.75)', 4);
+          drawPill(ctx, lx - 22, ly2 + 10, 44, 18, C.pillBg, 'rgba(239,83,80,0.75)', 4);
           drawTag(ctx, '强平', lx, ly2 + 19, { size: 10.5, color: C.up });
 
           // Purple 平值认沽 限损底线 physically tethered to the Margin Tank 28px above 追保红线
@@ -562,8 +600,12 @@
 
           // Purple protected fluid cushion held above 限损底线 inside Tank
           var shieldTop = yTankShield - 16 - bounceOff;
-          ctx.fillStyle = 'rgba(167,139,250,0.38)';
-          ctx.fillRect(curTankRect.x + 2, shieldTop, curTankRect.w - 4, yTankShield - shieldTop);
+          var shW = curTankRect.w - 4;
+          var shH = yTankShield - shieldTop;
+          if (shW > 0.5 && shH > 0.5) {
+            ctx.fillStyle = 'rgba(167,139,250,0.38)';
+            ctx.fillRect(curTankRect.x + 2, shieldTop, shW, shH);
+          }
 
           // Glowing purple 限损底线 shield bar across the Tank
           ctx.strokeStyle = C.put;
@@ -603,7 +645,7 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          drawPill(ctx, shPillX, shPillY, 64, 34, 'rgba(11,15,25,0.92)', 'rgba(167,139,250,0.75)', 4);
+          drawPill(ctx, shPillX, shPillY, 64, 34, C.pillBg, 'rgba(167,139,250,0.75)', 4);
           drawTag(ctx, '看跌期权', shPillX + 32, shPillY + 10, { size: 10, color: C.put });
           drawTag(ctx, '限损底线', shPillX + 32, shPillY + 24, { size: 9.5, color: '#c4b5fd' });
 
@@ -676,7 +718,7 @@
         }
 
         if (shake) shake.restore(ctx);
-        cam.reset(ctx);
+        ctx.restore();
 
         if (typeof root.drawVignettePulse === 'function' && breachImpulse > 0.01) {
           root.drawVignettePulse(ctx, w, h, breachImpulse * 0.85, '#ef5350');

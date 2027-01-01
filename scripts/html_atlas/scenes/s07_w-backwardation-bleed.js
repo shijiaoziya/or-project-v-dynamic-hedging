@@ -3,8 +3,13 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     spot: '#f7b731',
     fut: '#38bdf8',
     up: '#ef5350',
@@ -68,7 +73,7 @@
     var r = radius || 4;
     ctx.save();
     if (typeof alpha === 'number') ctx.globalAlpha *= alpha;
-    ctx.fillStyle = 'rgba(11,15,25,0.88)';
+    ctx.fillStyle = C.pillBg;
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.lineTo(x + w - r, y);
@@ -156,28 +161,53 @@
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '按照无套利理论，期货价格 $F=Se^{r\\tau}$ 本应略高于现货价格 $3.00$；但是在 A 股市场，由于融券受限且套保空单集中，$\\mathrm{IH}$ 期货长期低于现货，形成了明显的“贴水”（例如在 $2.9895$ 处做空，贴水幅度为 $-0.35\\%$）。随着合约临近交割，基差会逐步向现货价格 $3.00$ 收敛，空头被迫以更高价格买入平仓，单月就会亏损 $-0.35\\%$（约 $-35$ 万元）；如果连续 $12$ 个月持续移仓展期，就会累计形成 $-4.2\\%$（通常在 $-3\\%$ 至 $-5\\%$ 之间）的年化展期损耗。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '按无套利理论，期货价格 $F=Se^{r\\tau}$ 本应略高于现货 $3.00$；但 A 股融券受限且套保空单集中，使 $\\mathrm{IH}$ 期货长期在 $2.9895$ 附近贴水 $-0.35\\%$。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '随着合约临近交割，基差逐步向现货价格 $3.00$ 收敛，空头被迫以更高价格买入平仓，单月就会承受 $-0.35\\%$（约 $-35$ 万元）的确定性贴水损耗。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '如果连续 $12$ 个月持续移仓展期，单月 $-0.35\\%$ 的收敛损耗就会逐月叠加，累计形成 $-4.2\\%$（通常为 $-3\\%$ 至 $-5\\%$）的年化展期失血。'
+      }
     ];
 
     var state = root.createStudioStage(el, {
-      height: 410,
-      duration: 11.0,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        var cam = root.applyTrackCamera(ctx, w, h, 720, 410, keyframes, p);
-        cam.apply(ctx);
+        if (st && typeof st.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var sIdx = 0; sIdx < SUBTITLES.length; sIdx++) {
+            if (p >= SUBTITLES[sIdx].p0 && p < SUBTITLES[sIdx].p1) {
+              subText = SUBTITLES[sIdx].text;
+              break;
+            }
+          }
+          st.setSubtitle(subText);
+        }
+
+        var sc = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * sc) * 0.5;
+        var oy = (h - WORLD_H * sc) * 0.5;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sc, sc);
 
         // Transition between Act 1 (Single Contract) and Act 2 (12-Month Rollover Chain)
-        var pDock = seg(p, 0.50, 0.62);
-        var act1From = { x: 58, y: 34, w: 634, h: 332 };
-        var act1To   = { x: 56, y: 24, w: 126, h: 72 };
+        var pDock = seg(p, 0.54, 0.66);
+        var act1From = { x: 64, y: 38, w: 676, h: 344 };
+        var act1To   = { x: 64, y: 26, w: 132, h: 74 };
         var fullA = 1 - easeInOutCubic(pDock);
-        // Fade out all Act 1 text/axis labels BEFORE docking starts (p = 0.44..0.50)
-        // so zero residual text collides with Pane 2 during the shrink transition.
-        var textA = 1 - easeOutCubic(seg(p, 0.44, 0.50));
+        // Fade out all Act 1 text/axis labels BEFORE docking starts
+        var textA = 1 - easeOutCubic(seg(p, 0.48, 0.54));
 
         function drawAct1(c2d, rect) {
           var minP = 2.987;
@@ -336,7 +366,7 @@
           }
 
           // Futures convergence curve: F_0 = 2.9895 -> 3.000 at T
-          var pConv = easeInOutCubic(seg(p, 0.20, 0.46));
+          var pConv = easeInOutCubic(seg(p, 0.34, 0.50));
           var curU = Math.max(0.02, pConv);
           var curF = lerp(2.9895, 3.000, pConv);
 
@@ -455,7 +485,7 @@
         // ---------------------------------------------------------------------
         var act2A = easeOutCubic(seg(p, 0.52, 0.64));
         if (act2A > 0.01) {
-          var P2 = { x: 56, y: 126, w: 636, h: 248 };
+          var P2 = { x: 64, y: 134, w: 676, h: 256 };
           var minPct = -5.2;
           var maxPct = 0.4;
 
@@ -480,8 +510,10 @@
           // Target annual bleed band (-3% to -5%)
           var bandTop = y2(-3.0);
           var bandBot = y2(-5.0);
-          ctx.fillStyle = 'rgba(239, 83, 80, 0.08)';
-          ctx.fillRect(P2.x, bandTop, P2.w, bandBot - bandTop);
+          if (P2.w > 0.5 && bandBot - bandTop > 0.5) {
+            ctx.fillStyle = 'rgba(239, 83, 80, 0.08)';
+            ctx.fillRect(P2.x, bandTop, P2.w, bandBot - bandTop);
+          }
 
           // Y-axis ticks for Pane 2
           var yTicks2 = [0, -1, -2, -3, -4, -5];
@@ -529,7 +561,7 @@
           }
 
           // Animate 12-month rollover sawtooth & cumulative bleed staircase
-          var rollProg = seg(p, 0.56, 0.94);
+          var rollProg = seg(p, 0.66, 0.96);
           var activeMonthsF = rollProg * 12;
 
           var cumBleed = 0;
@@ -667,7 +699,7 @@
           ctx.restore();
         }
 
-        cam.reset(ctx);
+        ctx.restore();
       }
     });
 

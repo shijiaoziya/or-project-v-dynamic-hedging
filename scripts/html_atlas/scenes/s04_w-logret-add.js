@@ -3,8 +3,13 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     spot: '#f7b731',
     up: '#ef5350',
     down: '#26a69a',
@@ -13,7 +18,7 @@
     muted: '#64748b',
     text: '#e2e8f0',
     title: '#94a3b8',
-    grid: 'rgba(148,163,184,0.10)',
+    grid: 'rgba(148,163,184,0.09)',
     axis: 'rgba(148,163,184,0.35)'
   };
 
@@ -62,6 +67,39 @@
     }
   }
 
+  function safeFillRect(ctx, x, y, w, h) {
+    if (w > 0.5 && h > 0.5) {
+      ctx.fillRect(x, y, w, h);
+    }
+  }
+
+  function drawPill(ctx, x, y, w, h, borderCol, alpha) {
+    var a = clamp01(alpha === undefined ? 1 : alpha);
+    if (a <= 0.01 || w <= 0.5 || h <= 0.5) return;
+    var r = Math.min(6, w * 0.5, h * 0.5);
+    ctx.save();
+    ctx.globalAlpha *= a;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fillStyle = C.pillBg;
+    ctx.fill();
+    if (borderCol) {
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawCaliper(ctx, x, y1, y2, side, color, alpha, jawW) {
     if (alpha <= 0.01) return;
     var top = Math.min(y1, y2);
@@ -108,23 +146,34 @@
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
     var keyframes = [
-      { p: 0.00, cx: 360, cy: 210, zoom: 1.0 },
-      { p: 1.00, cx: 360, cy: 210, zoom: 1.0 }
+      { p: 0.00, cx: 390, cy: 220, zoom: 1.0 },
+      { p: 1.00, cx: 390, cy: 220, zoom: 1.0 }
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '在线性价格坐标下，资产交替涨跌 $\\pm 20\\%$ 会因为基数变化而从 $100$ 衰减至 $88.47$，这说明简单收益率不具备对称性与跨期可加性。为了解决这一问题，我们改用对数坐标与对数收益率 $r_t = \\ln(P_t/P_{t-1})$，这样每次 $+20\\%$（$+0.1823$）与 $-20\\%$（$-0.2231$）在纵轴上高度一致，而且多日累计收益也满足严格的加法分解 $\\ln(N_t/N_{t-5})=\\sum r_k$，更加适配多日风险建模。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '在线性价格坐标下，资产交替涨跌 $\\pm 20\\%$ 会因为基数变化而从 $100$ 衰减至 $88.47$，每一步的柱高各不相同，说明简单收益率无法直接跨日相加。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '改用右侧对数坐标 $\\ln P$ 后，每次上涨 $+20\\%$ 对应 $+0.1823$、每次下跌 $-20\\%$ 对应 $-0.2231$，卡尺量出的等比例涨跌在纵轴上高度完全一致。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '把前 $5$ 天的对数收益率 $r_1$ 到 $r_5$ 平移到右侧首尾相接，总位移恰好等于 $\\ln(N_t/N_{t-5})=\\sum r_k$，严格满足跨日加法分解，适合多日风险建模。'
+      }
     ];
 
     var state = root.createStudioStage(el, {
-      height: 420,
-      duration: 11.5,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        var cam = root.applyTrackCamera(ctx, w, h, 720, 420, keyframes, p);
+        var cam = root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, keyframes, p);
         cam.apply(ctx);
 
         var minP = 84;
@@ -132,17 +181,16 @@
         var lnMin = Math.log(minP);
         var lnMax = Math.log(maxP);
 
-        // Left chart: Linear Y (compact tightly-packed candle cluster inside plot)
-        var L = { x: 54, y: 50, w: 274, h: 326 };
-        // Right chart: Log Y (leaves right margin 620..710 for Beat 3 stack)
-        var R = { x: 404, y: 50, w: 212, h: 326 };
+        // Left chart: Linear Y; Right chart: Log Y (inside safe zone x=[24,756], y=[22,418])
+        var L = { x: 64, y: 58, w: 280, h: 326 };
+        var R = { x: 422, y: 58, w: 226, h: 326 };
 
-        var lStep = 28;
-        var lBodyW = 20; // 20/28 = 0.714 TradingView tight pitch
+        var lStep = 30;
+        var lBodyW = 21;
         var lClusterX0 = L.x + (L.w - 6 * lStep) * 0.42;
 
-        var rStep = 25;
-        var rBodyW = 18; // 18/25 = 0.720 TradingView tight pitch
+        var rStep = 26;
+        var rBodyW = 19;
         var rClusterX0 = R.x + (R.w - 6 * rStep) * 0.50;
 
         function linY(val) {
@@ -152,33 +200,35 @@
           return R.y + R.h - ((Math.log(val) - lnMin) / (lnMax - lnMin)) * R.h;
         }
 
-        var linAlpha = p < 0.38 ? 1.0 : lerp(1.0, 0.15, easeInOutCubic(seg(p, 0.38, 0.45)));
-        var logAlpha = lerp(0.15, 1.0, easeInOutCubic(seg(p, 0.36, 0.44)));
-        var c6DimInBeat3 = lerp(1.0, 0.16, easeInOutCubic(seg(p, 0.70, 0.76)));
+        var linAlpha = p < 0.34 ? 1.0 : lerp(1.0, 0.16, easeInOutCubic(seg(p, 0.34, 0.42)));
+        var logAlpha = lerp(0.16, 1.0, easeInOutCubic(seg(p, 0.32, 0.40)));
+        var c6DimInBeat3 = lerp(1.0, 0.16, easeInOutCubic(seg(p, 0.68, 0.74)));
 
         // Vertical divider
         ctx.save();
         ctx.strokeStyle = 'rgba(148,163,184,0.14)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(352, 22);
-        ctx.lineTo(352, 396);
+        ctx.moveTo(368, 24);
+        ctx.lineTo(368, 404);
         ctx.stroke();
         ctx.restore();
 
         // ---------------------------------------------------------------------
-        // Chart Headers (0-4 char tags + drawMath)
+        // Chart Header Pills (inside safe zone, no top title bar)
         // ---------------------------------------------------------------------
+        drawPill(ctx, L.x + L.w * 0.5 - 64, 24, 128, 24, 'rgba(56,189,248,0.50)', linAlpha);
         ctx.save();
         ctx.globalAlpha = linAlpha;
-        drawTag(ctx, '线性坐标', L.x + L.w * 0.5 - 16, 26, { size: 13, color: C.text, align: 'right' });
-        drawMathSafe(ctx, 'P', L.x + L.w * 0.5 - 8, 26, { size: 13, color: C.fut, align: 'left' });
+        drawTag(ctx, '线性坐标', L.x + L.w * 0.5 - 10, 36, { size: 12, color: C.text, align: 'right' });
+        drawMathSafe(ctx, 'P', L.x + L.w * 0.5 - 2, 36, { size: 12, color: C.fut, align: 'left' });
         ctx.restore();
 
+        drawPill(ctx, R.x + R.w * 0.5 - 68, 24, 136, 24, 'rgba(247,183,49,0.55)', logAlpha);
         ctx.save();
         ctx.globalAlpha = logAlpha;
-        drawTag(ctx, '对数坐标', R.x + R.w * 0.5 - 18, 26, { size: 13, color: C.text, align: 'right' });
-        drawMathSafe(ctx, '\\ln P', R.x + R.w * 0.5 - 10, 26, { size: 13, color: C.spot, align: 'left' });
+        drawTag(ctx, '对数坐标', R.x + R.w * 0.5 - 14, 36, { size: 12, color: C.text, align: 'right' });
+        drawMathSafe(ctx, '\\ln P', R.x + R.w * 0.5 - 6, 36, { size: 12, color: C.spot, align: 'left' });
         ctx.restore();
 
         // ---------------------------------------------------------------------
@@ -284,7 +334,7 @@
             var bTop = Math.min(yOp, yCl);
             var bH = Math.max(2, Math.abs(yCl - yOp));
             ctx.fillStyle = col;
-            ctx.fillRect(cx - bodyW * 0.5, bTop, bodyW, bH);
+            safeFillRect(ctx, cx - bodyW * 0.5, bTop, bodyW, bH);
             ctx.restore();
           }
           ctx.restore();
@@ -347,11 +397,11 @@
         }
 
         // ---------------------------------------------------------------------
-        // BEAT 2 (0.38..0.70): Log Y Equal Proportional Heights + Calipers
+        // BEAT 2 (0.34..0.68): Log Y Equal Proportional Heights + Calipers
         // ---------------------------------------------------------------------
-        var pB2In = easeOutCubic(seg(p, 0.38, 0.48));
-        var pB2Green = easeOutCubic(seg(p, 0.50, 0.60));
-        var pB2FadeOut = 1 - easeInOutCubic(seg(p, 0.69, 0.75));
+        var pB2In = easeOutCubic(seg(p, 0.34, 0.45));
+        var pB2Green = easeOutCubic(seg(p, 0.47, 0.58));
+        var pB2FadeOut = 1 - easeInOutCubic(seg(p, 0.66, 0.72));
         var b2Alpha = pB2In * pB2FadeOut;
 
         if (b2Alpha > 0.01) {
@@ -411,15 +461,15 @@
         }
 
         // ---------------------------------------------------------------------
-        // BEAT 3 (0.70..1.00): Stack r_1..r_5 head-to-tail along right margin
+        // BEAT 3 (0.68..1.01): Stack r_1..r_5 head-to-tail along right margin
         // ---------------------------------------------------------------------
-        var pB3 = seg(p, 0.70, 1.00);
+        var pB3 = seg(p, 0.68, 1.00);
         if (pB3 > 0.005) {
           var yC0 = logY(RAW_PRICES[0]); // 100
           var yC5 = logY(RAW_PRICES[5]); // 110.592
 
           // Baseline C_0 = 100 guide to right margin
-          var pBaseGuide = easeOutCubic(seg(p, 0.70, 0.76));
+          var pBaseGuide = easeOutCubic(seg(p, 0.68, 0.74));
           ctx.save();
           ctx.globalAlpha *= pBaseGuide;
           ctx.strokeStyle = 'rgba(247,183,49,0.45)';
@@ -427,15 +477,15 @@
           ctx.setLineDash([4, 3]);
           ctx.beginPath();
           ctx.moveTo(R.x, yC0);
-          ctx.lineTo(690, yC0);
+          ctx.lineTo(724, yC0);
           ctx.stroke();
           ctx.setLineDash([]);
-          drawMathSafe(ctx, 'C_0', 626, yC0 + 11, { size: 10, color: C.spot, align: 'left' });
+          drawMathSafe(ctx, 'C_0', 658, yC0 + 11, { size: 10, color: C.spot, align: 'left' });
           ctx.restore();
 
           // Physically translate r_1 .. r_5 head-to-tail onto right margin cascade
-          var stackBaseX = 632;
-          var stackStepX = 9;
+          var stackBaseX = 666;
+          var stackStepX = 9.5;
           var curStackY = yC0;
 
           for (var ks = 0; ks < 5; ks++) {
@@ -448,7 +498,7 @@
             var targetYEnd = curStackY + dy;
             curStackY = targetYEnd;
 
-            var tStart = 0.72 + ks * 0.036;
+            var tStart = 0.70 + ks * 0.036;
             var tEnd = tStart + 0.065;
             var tp = easeInOutCubic(seg(p, tStart, tEnd));
             if (tp <= 0.005) continue;
@@ -461,11 +511,9 @@
             var colS = cs.isUp ? C.up : C.down;
 
             ctx.save();
-            // Highlight source candle lightly while translating
             ctx.fillStyle = colS;
-            ctx.fillRect(curX - 3.5, Math.min(curY1, curY2), 7, Math.max(2, Math.abs(curY2 - curY1)));
+            safeFillRect(ctx, curX - 3.5, Math.min(curY1, curY2), 7, Math.max(2, Math.abs(curY2 - curY1)));
 
-            // Head-to-tail connector dot at landed joint
             if (tp > 0.85) {
               ctx.globalAlpha = (tp - 0.85) / 0.15;
               ctx.fillStyle = C.ivory;
@@ -473,7 +521,6 @@
               ctx.arc(dstX, targetYEnd, 2.2, 0, Math.PI * 2);
               ctx.fill();
 
-              // Tiny r_k label above/below segment
               drawMathSafe(ctx, 'r_' + (ks + 1), dstX, cs.isUp ? Math.min(targetYStart, targetYEnd) - 10 : Math.max(targetYStart, targetYEnd) + 10, {
                 size: 9.5, color: colS, align: 'center'
               });
@@ -481,8 +528,8 @@
             ctx.restore();
           }
 
-          // Final alignment: C_5 -> landed tip yC5 + net bracket + formula
-          var pLand = easeOutCubic(seg(p, 0.90, 0.97));
+          // Final alignment: C_5 -> landed tip yC5 + net bracket + opaque formula pill
+          var pLand = easeOutCubic(seg(p, 0.88, 0.96));
           if (pLand > 0.01) {
             ctx.save();
             ctx.globalAlpha *= pLand;
@@ -493,24 +540,47 @@
             ctx.setLineDash([4, 3]);
             ctx.beginPath();
             ctx.moveTo(cx5, yC5);
-            ctx.lineTo(690, yC5);
+            ctx.lineTo(724, yC5);
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // Net displacement bracket (C_0 -> C_5)
-            drawCaliper(ctx, 686, yC5, yC0, 'left', C.spot, 1.0, 6);
-            drawMathSafe(ctx, 'C_5', 693, yC5, { size: 10.5, color: C.ivory, align: 'left' });
+            drawCaliper(ctx, 720, yC5, yC0, 'left', C.spot, 1.0, 6);
+            drawMathSafe(ctx, 'C_5', 727, yC5, { size: 10.5, color: C.ivory, align: 'left' });
 
-            // Micro-tag + formula
-            drawTag(ctx, '首尾相接', 662, R.y + 14, { size: 11.5, color: C.spot, align: 'center' });
-            drawMathSafe(ctx, '\\ln(N_t / N_{t-5}) = \\sum r_k', 558, R.y + 34, {
-              size: 11.5, color: C.ivory, align: 'center'
+            drawPill(ctx, 646, R.y + 4, 96, 22, 'rgba(247,183,49,0.65)', 1);
+            drawTag(ctx, '首尾相接', 694, R.y + 15, { size: 11, color: C.spot, align: 'center' });
+
+            drawPill(ctx, 486, R.y + 32, 174, 26, 'rgba(248,250,252,0.45)', 1);
+            drawMathSafe(ctx, '\\ln(N_t / N_{t-5}) = \\sum r_k', 573, R.y + 45, {
+              size: 11, color: C.ivory, align: 'center'
             });
             ctx.restore();
           }
         }
+        cam.reset(ctx);
       }
     });
+
+    if (state) {
+      var customBeats = SUBTITLES.map(function (s, idx) {
+        return {
+          idx: idx,
+          p0: s.p0,
+          p1: s.p1,
+          t0: s.p0 * DURATION,
+          t1: s.p1 * DURATION,
+          text: s.text
+        };
+      });
+      state.duration = DURATION;
+      state.learningSubCues = customBeats;
+      state.learningBeats = customBeats;
+      state.subCues = customBeats;
+      state.beats = customBeats;
+      if (typeof state.setPresentationMode === 'function') {
+        state.setPresentationMode(false);
+      }
+    }
 
     return state;
   };

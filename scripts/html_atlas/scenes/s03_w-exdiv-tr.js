@@ -3,8 +3,13 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     panelBg: 'rgba(15,23,42,0.55)',
     spot: '#f7b731',
     up: '#ef5350',
@@ -15,7 +20,7 @@
     muted: '#64748b',
     text: '#e2e8f0',
     title: '#94a3b8',
-    grid: 'rgba(148,163,184,0.10)',
+    grid: 'rgba(148,163,184,0.09)',
     axis: 'rgba(148,163,184,0.38)'
   };
 
@@ -57,7 +62,14 @@
     ctx.restore();
   }
 
+  function safeFillRect(ctx, x, y, w, h) {
+    if (w > 0.5 && h > 0.5) {
+      ctx.fillRect(x, y, w, h);
+    }
+  }
+
   function drawPill(ctx, x, y, w, h, fill, stroke, radius) {
+    if (w <= 0.5 || h <= 0.5) return;
     var r = radius || 5;
     ctx.save();
     ctx.beginPath();
@@ -77,7 +89,7 @@
     }
     if (stroke) {
       ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1;
+      ctx.lineWidth = 1.1;
       ctx.stroke();
     }
     ctx.restore();
@@ -140,7 +152,7 @@
     ctx.stroke();
 
     ctx.fillStyle = col;
-    ctx.fillRect(cx - bodyW * 0.5, top, bodyW, bh);
+    safeFillRect(ctx, cx - bodyW * 0.5, top, bodyW, bh);
     ctx.restore();
   }
 
@@ -227,35 +239,46 @@
     }
 
     var keyframes = [
-      { p: 0.00, cx: 360, cy: 210, zoom: 1.0 },
-      { p: 1.00, cx: 360, cy: 210, zoom: 1.0 }
+      { p: 0.00, cx: 390, cy: 220, zoom: 1.0 },
+      { p: 1.00, cx: 390, cy: 220, zoom: 1.0 }
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '高股息红利资产每年都会发放现金分红，如果直接采用未复权的价格净值，就会低估真实投资收益。以 $510880$ 在 $2021\\text{-}01\\text{-}18$ 除息日为例，当日价格净值跳空下跌 $-4.57\\%$，但这其实只是分红除权造成的账面回落；在将分红加回并再投资、构造全收益净值 $\\mathrm{TR}$ 之后，当日实际反而上涨 $+0.59\\%$，仅单次分红就拉开了 $+5.16\\%$ 的累积除息缺口。因此，后续建模将统一采用全收益净值 $N_t$ 作为基准。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '高股息红利 ETF 每年都会派发现金分红。以 $510880$ 在 $2021\\text{-}01\\text{-}18$ 除息日为例，当日除息裸价从 $2.7302$ 下调至 $2.6054$，账面看似暴跌 $-4.57\\%$，其实只是派发现金造成的基准下调。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '把每股约 $0.1409$ 元的现金分红加回并按收盘价买回再投资，构造连续的全收益净值 $\\mathrm{TR}$ 后，除息日实际反而上涨 $+0.59\\%$，彻底消除了除息跳空的假象。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '下方柱状图记录了价格净值与全收益净值的差距，仅这一次分红就拉开了 $+5.16\\%$ 的累积除息缺口，因此全书建模统一采用全收益净值 $N_t$ 作为基准。'
+      }
     ];
 
-    return root.createStudioStage(el, {
-      height: 420,
-      duration: 10.5,
+    var state = root.createStudioStage(el, {
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        var cam = root.applyTrackCamera(ctx, w, h, 720, 420, keyframes, p);
+        var cam = root.applyTrackCamera(ctx, w, h, WORLD_W, WORLD_H, keyframes, p);
         cam.apply(ctx);
 
-        var dropProgress = seg(p, 0.22, 0.36);
-        var dropFlashP = seg(p, 0.22, 0.40);
+        var dropProgress = seg(p, 0.18, 0.32);
+        var dropFlashP = seg(p, 0.18, 0.34);
         var shakeImpulse = (dropProgress > 0 && dropProgress < 1) ? Math.sin(dropProgress * Math.PI) : 0;
         var shake = (shakeImpulse > 0.001 && typeof root.applyImpactShake === 'function')
           ? root.applyImpactShake(ctx, shakeImpulse, t, { maxAmp: 2.5 })
           : null;
 
-        // 2-Pane TradingView Layout (zoom = 1.0, full axes & legend ALWAYS visible)
-        var topPane = { x: 56, y: 46, w: 634, h: 220 };
-        var botPane = { x: 56, y: 286, w: 634, h: 98 };
+        // 2-Pane TradingView Layout strictly inside safe zone x=[24, 756], y=[22, 418]
+        var topPane = { x: 64, y: 52, w: 660, h: 214 };
+        var botPane = { x: 64, y: 288, w: 660, h: 104 };
 
         var minP = 0.88;
         var maxP = 1.02;
@@ -354,8 +377,8 @@
         // Highlight column on ex-div day
         ctx.save();
         ctx.fillStyle = 'rgba(247,183,49,0.08)';
-        ctx.fillRect(exX - stepX * 0.5, topPane.y, stepX, topPane.h);
-        ctx.fillRect(exX - stepX * 0.5, botPane.y, stepX, botPane.h);
+        safeFillRect(ctx, exX - stepX * 0.5, topPane.y, stepX, topPane.h);
+        safeFillRect(ctx, exX - stepX * 0.5, botPane.y, stepX, botPane.h);
         ctx.restore();
 
         // Always visible X-axis date ticks
@@ -371,11 +394,6 @@
           color: C.spot,
           align: 'center'
         });
-        drawTag(ctx, '除息日', exX, topPane.y - 11, {
-          size: 10.5,
-          color: C.spot,
-          align: 'center'
-        });
         drawTag(ctx, '2021-02', xOf(N - 1), botPane.y + botPane.h + 15, {
           size: 10,
           mono: true,
@@ -384,37 +402,33 @@
         });
 
         // ---------------------------------------------------------------------
-        // Top Header & Legend (ALWAYS visible in all 3 frames)
+        // Top Compact Legend Pills (no top title bar, shifted right of exX)
         // ---------------------------------------------------------------------
-        drawTag(ctx, '510880', topPane.x + 6, 17, { size: 11.5, mono: true, color: C.spot, align: 'left' });
-        drawMathSafe(ctx, 'N_0 = 1.000', topPane.x + 62, 17, { size: 11.5, color: C.text, align: 'left' });
+        drawPill(ctx, topPane.x, 22, 134, 22, C.pillBg, 'rgba(247,183,49,0.45)', 5);
+        drawTag(ctx, '510880 · N_0 = 1.000', topPane.x + 67, 33, { size: 10.5, mono: true, color: C.spot, align: 'center' });
 
-        // Top-right compact legend
-        var legX1 = 398;
-        drawMiniCandleIcon(ctx, legX1, 17, '#94a3b8', C.down);
-        drawTag(ctx, '价格净值', legX1 + 14, 17, { size: 11, color: C.grey, align: 'left' });
+        var legX1 = 468;
+        drawMiniCandleIcon(ctx, legX1, 33, '#94a3b8', C.down);
+        drawTag(ctx, '价格净值', legX1 + 14, 33, { size: 10.5, color: C.grey, align: 'left' });
 
-        var legX2 = 492;
-        drawMiniCandleIcon(ctx, legX2, 17, C.up, C.down);
-        drawTag(ctx, '全收益净值', legX2 + 14, 17, { size: 11, color: C.text, align: 'left' });
+        var legX2 = 556;
+        drawMiniCandleIcon(ctx, legX2, 33, C.up, C.down);
+        drawTag(ctx, '全收益净值', legX2 + 14, 33, { size: 10.5, color: C.text, align: 'left' });
 
-        var legX3 = 602;
+        var legX3 = 656;
         ctx.save();
         ctx.fillStyle = C.spot;
-        ctx.fillRect(legX3 - 5, 12, 10, 10);
+        safeFillRect(ctx, legX3 - 5, 28, 10, 10);
         ctx.restore();
-        drawTag(ctx, '除息缺口', legX3 + 11, 17, { size: 11, color: C.spot, align: 'left' });
-
-        // Bottom pane header (no premature 0% -> +5.16% text in Frame 1)
-        drawTag(ctx, '除息缺口', botPane.x + 8, botPane.y + 13, { size: 11, color: C.spot, align: 'left' });
+        drawTag(ctx, '除息缺口', legX3 + 11, 33, { size: 10.5, color: C.spot, align: 'left' });
 
         // ---------------------------------------------------------------------
-        // Beat Progress Calculations
+        // Beat Progress Calculations (3 Beats: 0..0.34, 0.34..0.68, 0.68..1.01)
         // ---------------------------------------------------------------------
-        var pPre = easeOutCubic(seg(p, 0.00, 0.22));
-        var pGap = easeOutCubic(seg(p, 0.22, 0.36));
-        var pRelay = easeInOutCubic(seg(p, 0.36, 0.50));
-        var pTrPost = easeOutCubic(seg(p, 0.44, 0.68));
+        var pPre = easeOutCubic(seg(p, 0.00, 0.18));
+        var pGap = easeOutCubic(seg(p, 0.18, 0.32));
+        var pRelay = easeInOutCubic(seg(p, 0.34, 0.48));
+        var pTrPost = easeOutCubic(seg(p, 0.42, 0.66));
         var pBars = easeOutCubic(seg(p, 0.68, 0.92));
 
         // Frame 1 guarantee: at least first 3 candles visible at t=0, plus faint silhouette
@@ -506,7 +520,7 @@
           var pillH = 20;
           var pillX = exX - pillW - 18;
           var pillY = uDropY + 6;
-          drawPill(ctx, pillX, pillY, pillW, pillH, 'rgba(11,15,25,0.92)', 'rgba(38,166,154,0.72)', 5);
+          drawPill(ctx, pillX, pillY, pillW, pillH, C.pillBg, 'rgba(38,166,154,0.72)', 5);
           drawMathSafe(ctx, '-4.57\\%\\;(\\text{假})', pillX + pillW * 0.5, pillY + pillH * 0.5, {
             size: 11,
             color: C.down,
@@ -532,7 +546,7 @@
             var lblA = easeOutCubic(seg(pRelay, 0.45, 0.85));
             ctx.save();
             ctx.globalAlpha *= lblA;
-            drawPill(ctx, exX + 12, (yFrom + yTo) * 0.5 - 10, 46, 20, 'rgba(11,15,25,0.88)', 'rgba(247,183,49,0.55)', 5);
+            drawPill(ctx, exX + 12, (yFrom + yTo) * 0.5 - 10, 46, 20, C.pillBg, 'rgba(247,183,49,0.55)', 5);
             drawTag(ctx, '+分红', exX + 35, (yFrom + yTo) * 0.5, { size: 10.5, color: C.spot, align: 'center' });
             ctx.restore();
           }
@@ -546,9 +560,9 @@
           ctx.globalAlpha *= trCallA;
           var tpW = 86;
           var tpH = 20;
-          var tpX = exX + 10;
+          var tpX = exX + 36;
           var tpY = trExY - 26;
-          drawPill(ctx, tpX, tpY, tpW, tpH, 'rgba(11,15,25,0.90)', 'rgba(239,83,80,0.70)', 5);
+          drawPill(ctx, tpX, tpY, tpW, tpH, C.pillBg, 'rgba(239,83,80,0.70)', 5);
           drawMathSafe(ctx, '+0.59\\%\\;(\\text{真})', tpX + tpW * 0.5, tpY + tpH * 0.5, {
             size: 11,
             color: C.up,
@@ -597,7 +611,7 @@
           ctx.arc(endX, yTend, 2.4, 0, Math.PI * 2);
           ctx.fill();
 
-          drawPill(ctx, gpX, gpY, gpW, gpH, 'rgba(11,15,25,0.92)', 'rgba(247,183,49,0.70)', 5);
+          drawPill(ctx, gpX, gpY, gpW, gpH, C.pillBg, 'rgba(247,183,49,0.70)', 5);
           drawMathSafe(ctx, '+5.16\\%\\;\\text{缺口}', gpX + gpW * 0.5, gpMidY, {
             size: 11,
             color: C.spot,
@@ -605,6 +619,10 @@
           });
           ctx.restore();
         }
+
+        // Opaque ex-div marker pill inside topPane upper sky (clear of top legend & candles)
+        drawPill(ctx, exX - 27, topPane.y + 5, 54, 20, C.pillBg, 'rgba(247,183,49,0.60)', 5);
+        drawTag(ctx, '除息日', exX, topPane.y + 15, { size: 10.5, color: C.spot, align: 'center' });
 
         // ---------------------------------------------------------------------
         // Bottom Aligned TV Sub-Pane: Growing Green/Gold Cumulative Gap Bars
@@ -614,7 +632,7 @@
           var gv = gapSeries[k];
           if (gv <= 0.02) continue;
           var barProg = k < exIdx ? 1.0 : clamp01((pBars * (N - exIdx) - (k - exIdx)) * 0.55 + (pBars > 0 ? 0.15 : 0));
-          if (p <= 0.68) barProg = k === exIdx ? easeOutCubic(seg(p, 0.42, 0.60)) * 0.35 : 0;
+          if (p <= 0.68) barProg = k === exIdx ? easeOutCubic(seg(p, 0.38, 0.58)) * 0.35 : 0;
           if (barProg <= 0.01) continue;
 
           var barH = (baseLineY - yBot(gv)) * barProg;
@@ -625,28 +643,30 @@
           grad.addColorStop(1, C.down);
           ctx.save();
           ctx.fillStyle = grad;
-          ctx.fillRect(bx, baseLineY - barH, bw, barH);
+          safeFillRect(ctx, bx, baseLineY - barH, bw, barH);
           ctx.restore();
         }
+
+        // Bottom pane pill label (drawn AFTER bars)
+        drawPill(ctx, botPane.x + 8, botPane.y + 6, 74, 18, C.pillBg, 'rgba(247,183,49,0.42)', 4);
+        drawTag(ctx, '除息缺口', botPane.x + 45, botPane.y + 15, { size: 10.5, color: C.spot, align: 'center' });
 
         if (p > 0.72) {
           var subA = easeOutCubic(seg(p, 0.72, 0.85));
           ctx.save();
           ctx.globalAlpha *= subA;
-          // Place 累积除息 +5.16% pill in bar-free left half of bottom pane, pointing cleanly to tall bars
-          var tagW = 116;
-          var tagH = 21;
+          var tagW = 120;
+          var tagH = 22;
           var tagRightX = exX - stepX * 0.5 - 10;
           var tagX = tagRightX - tagW * 0.5;
           var tagY = yBot(3.0);
-          drawPill(ctx, tagX - tagW * 0.5, tagY - tagH * 0.5, tagW, tagH, 'rgba(11,15,25,0.92)', 'rgba(247,183,49,0.65)', 5);
+          drawPill(ctx, tagX - tagW * 0.5, tagY - tagH * 0.5, tagW, tagH, C.pillBg, 'rgba(247,183,49,0.72)', 5);
           drawMathSafe(ctx, '\\text{累积除息}\\;+5.16\\%', tagX, tagY, {
             size: 10.5,
             color: C.spot,
             align: 'center'
           });
 
-          // Short gold pointer from pill right edge to the first tall dividend bar
           var barEdgeX = xOf(exIdx) - bodyW * 0.48 - 2;
           ctx.strokeStyle = C.spot;
           ctx.lineWidth = 1.4;
@@ -674,7 +694,31 @@
         if (shake && typeof shake.restore === 'function') {
           shake.restore(ctx);
         }
+        cam.reset(ctx);
       }
     });
+
+    if (state) {
+      var customBeats = SUBTITLES.map(function (s, idx) {
+        return {
+          idx: idx,
+          p0: s.p0,
+          p1: s.p1,
+          t0: s.p0 * DURATION,
+          t1: s.p1 * DURATION,
+          text: s.text
+        };
+      });
+      state.duration = DURATION;
+      state.learningSubCues = customBeats;
+      state.learningBeats = customBeats;
+      state.subCues = customBeats;
+      state.beats = customBeats;
+      if (typeof state.setPresentationMode === 'function') {
+        state.setPresentationMode(false);
+      }
+    }
+
+    return state;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

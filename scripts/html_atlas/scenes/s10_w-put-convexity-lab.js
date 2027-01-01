@@ -3,9 +3,13 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
-    panel: 'rgba(15,23,42,0.84)',
+    bg: '#060910',
+    panel: 'rgba(8,13,24,0.96)',
     spot: '#f7b731',
     hedged: '#f8fafc',
     fut: '#38bdf8',
@@ -125,35 +129,64 @@
 
     var strikes = [
       { K: 2.70, tag: '虚值', prem: '0.0050', color: C.fut, isHero: false, delay: 0.00, calloutY: 0.0050, calloutOffsetY: -10 },
-      { K: 3.00, tag: '平值', prem: '0.0790', color: C.put, isHero: true,  delay: 0.45, calloutY: 0.0790, calloutOffsetY: -26 },
-      { K: 3.30, tag: '实值', prem: '0.3011', color: C.down, isHero: false, delay: 0.90, calloutY: 0.3011, calloutOffsetY: -14 }
+      { K: 3.00, tag: '平值', prem: '0.0790', color: C.put, isHero: true,  delay: 0.06, calloutY: 0.0790, calloutOffsetY: -26 },
+      { K: 3.30, tag: '实值', prem: '0.3011', color: C.down, isHero: false, delay: 0.12, calloutY: 0.3011, calloutOffsetY: -14 }
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '行权价的选择直接决定了期权的保费成本与下行保护弹性。我们对比了虚值（$K=2.70$、权利金 $0.0050$）、平值（$K=3.00$、权利金 $0.0790$）与实值（$K=3.30$、权利金 $0.3011$）三档认沽合约，结果显示，平值合约只需支付 $2.63\\%$ 的保费率，就能在现价 $S=3.00$ 处获得最高的二阶凸性 $\\Gamma_{\\max}=\\partial^2 P/\\partial S^2=1.9225$。因此，一旦市场发生暴跌，切线斜率 $\\Delta$、二阶加速项 $\\Gamma$ 与恐慌推升的 $\\text{Vega}$ 会形成三重共振，显著放大下行赔付收益。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '行权价的选择直接决定了期权权利金成本与下行保护弹性。对比虚值（$K=2.70$、权利金 $0.0050$）、平值（$K=3.00$、权利金 $0.0790$）与实值（$K=3.30$、权利金 $0.3011$）三档认沽合约的定价曲线。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '沿 $S=2.60$ 至 $3.40$ 滑动切线斜率探针，可实时观测二阶凸性 $\\Gamma(S)=\\partial^2 P/\\partial S^2$，平值合约在现价 $S=3.00$ 处达到峰值 $1.9225$。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '平值合约只需支付 $2.63\\%$ 的期权权利金率便能锁定最高凸性；当市场下跌时，斜率 $\\Delta$、二阶项 $\\Gamma$ 与 $\\text{Vega}$ 共同放大下行赔付收益。'
+      }
     ];
 
     var state = root.createStudioStage(el, {
-      height: 430,
-      duration: 10.5,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, W, H, t, p, stage) {
         // Background
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, W, H);
 
+        if (stage && typeof stage.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var sIdx = 0; sIdx < SUBTITLES.length; sIdx++) {
+            if (p >= SUBTITLES[sIdx].p0 && p < SUBTITLES[sIdx].p1) {
+              subText = SUBTITLES[sIdx].text;
+              break;
+            }
+          }
+          stage.setSubtitle(subText);
+        }
+
+        var sc = Math.min(W / WORLD_W, H / WORLD_H);
+        var ox = (W - WORLD_W * sc) * 0.5;
+        var oy = (H - WORLD_H * sc) * 0.5;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sc, sc);
+
         // Fixed zoom = 1.0 layout: full X-axis S in [2.5, 3.5] and Y-axes ALWAYS visible
-        var pL = 56;
-        var pR = 28;
-        var pw = Math.max(240, W - pL - pR);
+        var pL = 62;
+        var pR = 34;
+        var pw = WORLD_W - pL - pR;
 
-        var topY = 30;
+        var topY = 36;
         var topH = 186;
-        var topBot = topY + topH; // 216
+        var topBot = topY + topH; // 222
 
-        var botY = 254;
+        var botY = 260;
         var botH = 142;
-        var botBot = botY + botH; // 396
+        var botBot = botY + botH; // 402
 
         function mapX(s) {
           return pL + ((s - S_MIN) / (S_MAX - S_MIN)) * pw;
@@ -257,12 +290,12 @@
         // ---------------------------------------------------------------------
         // Beat 1 & Global: Top Pane P(S) Curves
         // ---------------------------------------------------------------------
-        var dimOthers = easeOutCubic(seg(t, 7.2, 8.2));
+        var dimOthers = easeOutCubic(seg(p, 0.68, 0.78));
         var spotX = mapX(3.00);
 
         for (var idx = 0; idx < strikes.length; idx++) {
           var st = strikes[idx];
-          var progP = easeOutCubic(seg(t, st.delay, st.delay + 1.15));
+          var progP = easeOutCubic(seg(p, st.delay, st.delay + 0.14));
           if (progP <= 0) continue;
 
           var alphaCurve = st.isHero ? 1.0 : lerp(0.88, 0.42, dimOthers);
@@ -291,105 +324,27 @@
         // Non-overlapping callout labels with leader lines at S = 3.00
         // Placed in the curve-free upper-right open space (S >= 3.08, y <= 165)
         var callouts = [
-          { idx: 2, xBox: mapX(3.08), yBox: 112, w: 118, label: '实值(K>S) 0.3011' }, // K=3.30
-          { idx: 1, xBox: mapX(3.12), yBox: 138, w: 148, label: '平值(K=S 凸性最大) 0.0790' }, // K=3.00
-          { idx: 0, xBox: mapX(3.22), yBox: 162, w: 118, label: '虚值(K<S) 0.0050' }  // K=2.70
+          { idx: 2, xBox: mapX(3.08), yBox: 118, w: 122, label: '实值(K>S) 0.3011' }, // K=3.30
+          { idx: 1, xBox: mapX(3.12), yBox: 144, w: 152, label: '平值(K=S 凸性最大) 0.0790' }, // K=3.00
+          { idx: 0, xBox: mapX(3.22), yBox: 168, w: 122, label: '虚值(K<S) 0.0050' }  // K=2.70
         ];
-
-        for (var ci = 0; ci < callouts.length; ci++) {
-          var co = callouts[ci];
-          var stC = strikes[co.idx];
-          var cAlpha = easeOutCubic(seg(t, stC.delay + 0.65, stC.delay + 1.25));
-          if (cAlpha <= 0.01) continue;
-
-          var dotY = mapYP(stC.calloutY);
-          var fade = stC.isHero ? 1.0 : lerp(0.95, 0.55, dimOthers);
-          ctx.save();
-          ctx.globalAlpha = cAlpha * fade;
-
-          // Elbow leader line from (spotX, dotY) -> (co.xBox - 10, co.yBox) -> (co.xBox, co.yBox)
-          ctx.strokeStyle = stC.color;
-          ctx.lineWidth = stC.isHero ? 1.3 : 1.0;
-          ctx.beginPath();
-          ctx.moveTo(spotX, dotY);
-          ctx.lineTo(co.xBox - 12, co.yBox);
-          ctx.lineTo(co.xBox, co.yBox);
-          ctx.stroke();
-
-          // Anchor dot at S = 3.00
-          ctx.fillStyle = stC.color;
-          ctx.beginPath();
-          ctx.arc(spotX, dotY, stC.isHero ? 4.2 : 3.2, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Clean pill badge
-          var pillW = co.w;
-          var pillH = 18;
-          drawPill(ctx, co.xBox, co.yBox - pillH * 0.5, pillW, pillH, C.panel, stC.isHero ? C.put : 'rgba(148,163,184,0.30)', 4);
-          drawTag(ctx, co.label, co.xBox + pillW * 0.5, co.yBox + 0.5, {
-            size: 10,
-            color: stC.isHero ? C.hedged : stC.color,
-            mono: true,
-            weight: stC.isHero ? 'bold' : '600'
-          });
-          ctx.restore();
-        }
-
-        // Physical vertical ratio bar at S = 3.00 (0.0790 / 3.00 = 2.63%) right next to ATM payoff
-        var ratioAlpha = easeOutCubic(seg(t, 4.70, 5.40));
-        if (ratioAlpha > 0.01) {
-          var atmDotY = mapYP(0.0790);
-          var barX = spotX - 9;
-          var barH = (topBot - atmDotY) * ratioAlpha;
-          ctx.save();
-          ctx.globalAlpha = ratioAlpha;
-
-          // Physical vertical ratio bar + caliper ticks
-          ctx.fillStyle = 'rgba(247,183,49,0.32)';
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 1.4;
-          ctx.fillRect(barX - 3, topBot - barH, 6, barH);
-          ctx.strokeRect(barX - 3, topBot - barH, 6, barH);
-
-          // Leader line into open corridor between ITM & ATM curves (S ~ 2.72..2.88, y ~ 132..164)
-          var rLabelX = mapX(2.88);
-          var rLabelY = 148;
-          ctx.strokeStyle = 'rgba(247,183,49,0.70)';
-          ctx.lineWidth = 1.1;
-          ctx.beginPath();
-          ctx.moveTo(barX, topBot - barH * 0.5);
-          ctx.lineTo(rLabelX, rLabelY);
-          ctx.stroke();
-
-          var rPillW = 116;
-          var rPillH = 30;
-          drawPill(ctx, rLabelX - rPillW, rLabelY - rPillH * 0.5, rPillW, rPillH, C.panel, 'rgba(247,183,49,0.65)', 4);
-          drawTag(ctx, '保费率', rLabelX - rPillW * 0.5, rLabelY - 7, {
-            size: 10, color: C.spot, align: 'center', weight: 'bold'
-          });
-          drawMathSafe(ctx, '0.0790 / 3.00 = 2.63\\%', rLabelX - rPillW * 0.5, rLabelY + 7, {
-            size: 10, color: C.spot, align: 'center', weight: 'bold'
-          });
-          ctx.restore();
-        }
 
         // ---------------------------------------------------------------------
         // Beat 2: Sweeping Tangent-Slope Probe (S = 2.60 -> 3.40)
         // Physically traces / extrudes Bottom Pane Gamma(S) in real time
         // ---------------------------------------------------------------------
-        var sweepStart = 2.2;
-        var sweepEnd = 7.2;
-        var sweepFrac = easeInOutCubic(seg(t, sweepStart, sweepEnd));
-        var probeActive = t >= sweepStart && t < sweepEnd;
+        var sweepStart = 0.34;
+        var sweepEnd = 0.68;
+        var sweepFrac = easeInOutCubic(seg(p, sweepStart, sweepEnd));
+        var probeActive = p >= sweepStart && p < sweepEnd;
         var sProbe = lerp(2.60, 3.40, sweepFrac);
 
         // Extrusion progress across full [S_MIN, S_MAX]:
-        // Before sweepStart: 0. After sweepStart: tracks sProbe, then completes 3.40->3.50 smoothly by 7.8s
         var gammaMaxS = S_MIN;
-        if (t >= sweepStart && t < sweepEnd) {
+        if (p >= sweepStart && p < sweepEnd) {
           gammaMaxS = sProbe;
-        } else if (t >= sweepEnd) {
-          gammaMaxS = lerp(3.40, S_MAX, easeOutCubic(seg(t, sweepEnd, 7.8)));
+        } else if (p >= sweepEnd) {
+          gammaMaxS = lerp(3.40, S_MAX, easeOutCubic(seg(p, sweepEnd, 0.74)));
         }
 
         if (gammaMaxS > S_MIN + 0.002) {
@@ -457,7 +412,6 @@
           ctx.restore();
 
           // Sweeping tangent-slope bar on top ATM curve
-          // Convert dP/dS (in data units) to pixel slope: dy/dx = -delta * (topH/P_MAX) / (pw/(S_MAX-S_MIN))
           var scaleY = topH / P_MAX;
           var scaleX = pw / (S_MAX - S_MIN);
           var pxSlope = -atmProbe.delta * (scaleY / scaleX);
@@ -498,8 +452,8 @@
         }
 
         // Resting tangent highlight at S = 3.00 after sweep finishes (Beat 3)
-        if (t >= sweepEnd) {
-          var restAlpha = easeOutCubic(seg(t, sweepEnd, sweepEnd + 0.6));
+        if (p >= sweepEnd) {
+          var restAlpha = easeOutCubic(seg(p, sweepEnd, sweepEnd + 0.06));
           var atmRest = bsPutAll(3.00, 3.00, TAU, R, SIG);
           var rY = mapYP(atmRest.price);
           var scaleY2 = topH / P_MAX;
@@ -522,16 +476,90 @@
         }
 
         // ---------------------------------------------------------------------
-        // Peak Callout: Γ_max = 1.9225 (仅 2.63% 保费) when probe reaches S=3.00
+        // OPAQUE PILLS & CALLOUTS DRAWN LAST (after curves & axes)
         // ---------------------------------------------------------------------
-        var peakHitTime = 4.70; // midpoint of [2.2, 7.2] when sProbe crosses 3.00
-        if (t >= peakHitTime) {
-          var pkAlpha = easeOutCubic(seg(t, peakHitTime, peakHitTime + 0.65));
+        for (var ci = 0; ci < callouts.length; ci++) {
+          var co = callouts[ci];
+          var stC = strikes[co.idx];
+          var cAlpha = easeOutCubic(seg(p, stC.delay + 0.08, stC.delay + 0.16));
+          if (cAlpha <= 0.01) continue;
+
+          var dotY = mapYP(stC.calloutY);
+          var fade = stC.isHero ? 1.0 : lerp(0.95, 0.55, dimOthers);
+          ctx.save();
+          ctx.globalAlpha = cAlpha * fade;
+
+          ctx.strokeStyle = stC.color;
+          ctx.lineWidth = stC.isHero ? 1.3 : 1.0;
+          ctx.beginPath();
+          ctx.moveTo(spotX, dotY);
+          ctx.lineTo(co.xBox - 12, co.yBox);
+          ctx.lineTo(co.xBox, co.yBox);
+          ctx.stroke();
+
+          ctx.fillStyle = stC.color;
+          ctx.beginPath();
+          ctx.arc(spotX, dotY, stC.isHero ? 4.2 : 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          var pillW = co.w;
+          var pillH = 18;
+          drawPill(ctx, co.xBox, co.yBox - pillH * 0.5, pillW, pillH, C.panel, stC.isHero ? C.put : 'rgba(148,163,184,0.30)', 4);
+          drawTag(ctx, co.label, co.xBox + pillW * 0.5, co.yBox + 0.5, {
+            size: 10,
+            color: stC.isHero ? C.hedged : stC.color,
+            mono: true,
+            weight: stC.isHero ? 'bold' : '600'
+          });
+          ctx.restore();
+        }
+
+        // Physical vertical ratio bar at S = 3.00 (0.0790 / 3.00 = 2.63%) right next to ATM payoff
+        var ratioAlpha = easeOutCubic(seg(p, 0.22, 0.30));
+        if (ratioAlpha > 0.01) {
+          var atmDotY = mapYP(0.0790);
+          var barX = spotX - 9;
+          var barH = (topBot - atmDotY) * ratioAlpha;
+          ctx.save();
+          ctx.globalAlpha = ratioAlpha;
+
+          if (barH > 0.5) {
+            ctx.fillStyle = 'rgba(247,183,49,0.32)';
+            ctx.strokeStyle = C.spot;
+            ctx.lineWidth = 1.4;
+            ctx.fillRect(barX - 3, topBot - barH, 6, barH);
+            ctx.strokeRect(barX - 3, topBot - barH, 6, barH);
+          }
+
+          var rLabelX = mapX(2.88);
+          var rLabelY = 154;
+          ctx.strokeStyle = 'rgba(247,183,49,0.70)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(barX, topBot - barH * 0.5);
+          ctx.lineTo(rLabelX, rLabelY);
+          ctx.stroke();
+
+          var rPillW = 128;
+          var rPillH = 30;
+          drawPill(ctx, rLabelX - rPillW, rLabelY - rPillH * 0.5, rPillW, rPillH, C.panel, 'rgba(247,183,49,0.65)', 4);
+          drawTag(ctx, '期权权利金率', rLabelX - rPillW * 0.5, rLabelY - 7, {
+            size: 10, color: C.spot, align: 'center', weight: 'bold'
+          });
+          drawMathSafe(ctx, '0.0790 / 3.00 = 2.63\\%', rLabelX - rPillW * 0.5, rLabelY + 7, {
+            size: 10, color: C.spot, align: 'center', weight: 'bold'
+          });
+          ctx.restore();
+        }
+
+        // Peak Callout: Γ_max = 1.9225 when probe reaches S=3.00
+        var peakHitP = 0.51;
+        if (p >= peakHitP) {
+          var pkAlpha = easeOutCubic(seg(p, peakHitP, peakHitP + 0.06));
           var peakY = mapYG(1.9225);
 
           ctx.save();
           ctx.globalAlpha = pkAlpha;
-          // Peak dot on ATM Gamma(S) at S = 3.00
           ctx.fillStyle = C.put;
           ctx.strokeStyle = C.hedged;
           ctx.lineWidth = 1.6;
@@ -540,7 +568,6 @@
           ctx.fill();
           ctx.stroke();
 
-          // Clean callout pill to the right of the peak (never overlaps curves or top gridline)
           var boxX = spotX + 26;
           var boxY = peakY - 10;
           var boxW = 118;
@@ -558,6 +585,8 @@
           });
           ctx.restore();
         }
+
+        ctx.restore();
       }
     });
 

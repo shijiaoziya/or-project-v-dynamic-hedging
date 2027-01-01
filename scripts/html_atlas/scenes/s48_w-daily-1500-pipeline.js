@@ -27,9 +27,10 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
-  // Unified Project V Palette (documentary_screenplay.md §2.1)
+  // Unified Project V Palette
   var C = {
-    bg: '#0b0f19',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     gold: '#f7b731',
     goldCore: '#fef08a',
     amber: '#fb923c',
@@ -48,11 +49,12 @@
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
   var MONO = 'ui-monospace,Consolas,monospace';
 
-  var WORLD_W = 720;
+  var WORLD_W = 780;
   var WORLD_H = 440;
+  var DURATION = 24.0;
   var KEYFRAMES = [
-    { p: 0.00, cx: 360, cy: 220, zoom: 1.0 },
-    { p: 1.00, cx: 360, cy: 220, zoom: 1.0 }
+    { p: 0.00, cx: 390, cy: 220, zoom: 1.0 },
+    { p: 1.00, cx: 390, cy: 220, zoom: 1.0 }
   ];
 
   // Orbital Clock Ring geometry
@@ -375,48 +377,49 @@
   // Master Clockwise Token State (Single Source of Truth for Token + Lit Station!)
   // ---------------------------------------------------------------------------
   function evalTokenState(p) {
-    var isCrisis = p >= 0.44;
+    var isCrisis = p >= 0.34;
     if (!isCrisis) {
-      // Rotation 1 (Calm Day): dwells strictly on S1 (0..0.08), S2 (0.14..0.22), S3 (0.27..0.33), then emerald bypass (0.33..0.44)
-      if (p < 0.08) {
+      // Beat 1 (Calm Day): S1 (0..0.07), S2 (0.11..0.18), S3 (0.22..0.27), emerald bypass (0.27..0.34)
+      if (p < 0.07) {
         return { isCrisis: false, onRing: true, ang: ANG_S1, col: C.cyan, bypassT: 0 };
       }
-      if (p < 0.14) {
-        return { isCrisis: false, onRing: true, ang: lerp(ANG_S1, ANG_S2, easeInOutCubic(seg(p, 0.08, 0.14))), col: C.cyan, bypassT: 0 };
+      if (p < 0.11) {
+        return { isCrisis: false, onRing: true, ang: lerp(ANG_S1, ANG_S2, easeInOutCubic(seg(p, 0.07, 0.11))), col: C.cyan, bypassT: 0 };
       }
-      if (p < 0.22) {
+      if (p < 0.18) {
         return { isCrisis: false, onRing: true, ang: ANG_S2, col: C.cyan, bypassT: 0 };
       }
-      if (p < 0.27) {
-        return { isCrisis: false, onRing: true, ang: lerp(ANG_S2, ANG_S3, easeInOutCubic(seg(p, 0.22, 0.27))), col: C.emerald, bypassT: 0 };
+      if (p < 0.22) {
+        return { isCrisis: false, onRing: true, ang: lerp(ANG_S2, ANG_S3, easeInOutCubic(seg(p, 0.18, 0.22))), col: C.emerald, bypassT: 0 };
       }
-      if (p < 0.33) {
+      if (p < 0.27) {
         return { isCrisis: false, onRing: true, ang: ANG_S3, col: C.emerald, bypassT: 0 };
       }
-      return { isCrisis: false, onRing: false, ang: ANG_S3, col: C.emerald, bypassT: easeInOutCubic(seg(p, 0.33, 0.435)) };
+      return { isCrisis: false, onRing: false, ang: ANG_S3, col: C.emerald, bypassT: easeInOutCubic(seg(p, 0.27, 0.335)) };
     }
 
-    // Rotation 2 (Crisis Day): dwells strictly on S1 (0.48..0.57), S2 (0.62..0.70), S3 (0.74..0.83), S4 (0.88..0.94), seam close (0.94..1.00)
-    if (p < 0.48) {
-      return { isCrisis: true, onRing: true, ang: lerp(ANG_SEAM, ANG_S1, easeInOutCubic(seg(p, 0.44, 0.48))), col: C.gold, bypassT: 0 };
+    // Beat 2 (Crisis Trigger & ||g|| Breakthrough): S1 (0.38..0.46), S2 (0.50..0.58), S2->S3 + gauge break (0.58..0.68)
+    // Beat 3 (SOCP Solve & 15:00 MTM): S3 (0.68..0.79), S4 (0.84..0.94), seam close (0.94..1.00)
+    if (p < 0.38) {
+      return { isCrisis: true, onRing: true, ang: lerp(ANG_SEAM, ANG_S1, easeInOutCubic(seg(p, 0.34, 0.38))), col: C.gold, bypassT: 0 };
     }
-    if (p < 0.57) {
+    if (p < 0.46) {
       return { isCrisis: true, onRing: true, ang: ANG_S1, col: C.gold, bypassT: 0 };
     }
-    if (p < 0.62) {
-      return { isCrisis: true, onRing: true, ang: lerp(ANG_S1, ANG_S2, easeInOutCubic(seg(p, 0.57, 0.62))), col: C.gold, bypassT: 0 };
+    if (p < 0.50) {
+      return { isCrisis: true, onRing: true, ang: lerp(ANG_S1, ANG_S2, easeInOutCubic(seg(p, 0.46, 0.50))), col: C.gold, bypassT: 0 };
     }
-    if (p < 0.70) {
+    if (p < 0.58) {
       return { isCrisis: true, onRing: true, ang: ANG_S2, col: C.gold, bypassT: 0 };
     }
-    if (p < 0.74) {
-      return { isCrisis: true, onRing: true, ang: lerp(ANG_S2, ANG_S3, easeInOutCubic(seg(p, 0.70, 0.74))), col: C.put, bypassT: 0 };
+    if (p < 0.68) {
+      return { isCrisis: true, onRing: true, ang: lerp(ANG_S2, ANG_S3, easeInOutCubic(seg(p, 0.58, 0.68))), col: C.put, bypassT: 0 };
     }
-    if (p < 0.83) {
+    if (p < 0.79) {
       return { isCrisis: true, onRing: true, ang: ANG_S3, col: C.put, bypassT: 0 };
     }
-    if (p < 0.88) {
-      return { isCrisis: true, onRing: true, ang: lerp(ANG_S3, ANG_S4, easeInOutCubic(seg(p, 0.83, 0.88))), col: C.cyan, bypassT: 0 };
+    if (p < 0.84) {
+      return { isCrisis: true, onRing: true, ang: lerp(ANG_S3, ANG_S4, easeInOutCubic(seg(p, 0.79, 0.84))), col: C.cyan, bypassT: 0 };
     }
     if (p < 0.94) {
       return { isCrisis: true, onRing: true, ang: ANG_S4, col: C.goldCore, bypassT: 0 };
@@ -526,11 +529,11 @@
     //   - Crisis (p >= 0.44): breaks through 0.05 -> 0.1257 RIGHT AT p = 0.46..0.54!
     var curG;
     if (!isCrisis) {
-      var calmRise = easeOutCubic(seg(p, 0.00, 0.08));
-      var calmReb = seg(p, 0.28, 0.35);
+      var calmRise = easeOutCubic(seg(p, 0.00, 0.07));
+      var calmReb = seg(p, 0.22, 0.28);
       curG = payload.gCalm * (0.65 + 0.35 * calmRise) * (1 - 0.18 * Math.sin(calmReb * Math.PI));
     } else {
-      var criSweep = easeOutCubic(seg(p, 0.46, 0.54));
+      var criSweep = easeOutCubic(seg(p, 0.56, 0.65));
       curG = lerp(payload.gCalm, payload.gCrisis, criSweep);
     }
     var gFrac = clamp01(curG / gMax);
@@ -587,9 +590,9 @@
     ctx.lineTo(tx1, ty1);
     ctx.stroke();
 
-    // Cinematic Impact Flash right as amber needle breaks through 0.05 (p = 0.49..0.60)!
-    if (isCrisis && p >= 0.49 && p <= 0.60 && typeof root.drawImpactFlash === 'function') {
-      var flashP = seg(p, 0.49, 0.60);
+    // Cinematic Impact Flash right as amber needle breaks through 0.05 (p = 0.57..0.67)!
+    if (isCrisis && p >= 0.57 && p <= 0.67 && typeof root.drawImpactFlash === 'function') {
+      var flashP = seg(p, 0.57, 0.67);
       root.drawImpactFlash(ctx, bx, by, 38, flashP, { color: '#fb923c', sparks: 8 });
     }
 
@@ -1007,7 +1010,7 @@
 
     // Anchors #4 & #5: tiny "IH" and "Put" labels clearly identifying the two bars!
     var ihLen = Math.min(maxTrackW, maxTrackW * Math.abs(payload.xFut) * 2.15 * barGrow);
-    if (ihLen > 1) {
+    if (ihLen > 0.5) {
       ctx.fillStyle = C.cyan;
       ctx.fillRect(barOriginX - ihLen, 290, ihLen, 14);
     }
@@ -1016,7 +1019,7 @@
     });
 
     var putLen = Math.min(maxTrackW, maxTrackW * Math.abs(payload.xPut) * 2.15 * barGrow);
-    if (putLen > 1) {
+    if (putLen > 0.5) {
       ctx.fillStyle = C.put;
       ctx.fillRect(barOriginX - putLen, 314, putLen, 14);
     }
@@ -1202,8 +1205,18 @@
   }
 
   var SUBTITLES = [
-    { p0: 0.000, p1: 0.440, text: '实盘系统会在每个交易日 $14{:}57$ 收盘集合竞价开始时准时触发四站标准化流水线。系统首先读入当日 $14{:}57$ 准收盘行情并校验是否落入 $T\\text{-}5$ 强制换月日，随后由预测引擎生成 $300$ 条两期 $\\mathrm{FHS}$ 情景并完成期权重定价。在平静交易日里，测得的风险拉力 $\\|g\\|=0.018$ 低于门槛 $0.05$，因此指令会沿休眠旁路直接保持零仓、跳过下单，从而实现零成本静默守仓。' },
-    { p0: 0.440, p1: 1.010, text: '而当市场切换至危机交易日时，预测波动率与左尾风险会骤然放大，风险拉力 $\\|g\\|$ 突破门槛 $0.05$ 并攀升至 $0.1257$，从而触发分布鲁棒优化求解。此时两期情景扇面同步展开，内点法在秒级内输出 $\\mathrm{IH}$ 期货空头与平值认沽期权多头的联合仓位，于 $14{:}57\\text{–}15{:}00$ 竞价窗口完成下单（近似假设竞价价格不变）；$15{:}00$ 盘后系统再按逐日盯市口径核算净值，推动组合净值升至 $1.014$ 亿元，同时内环保证金占用仅为 $5.43\\%$，远低于 $30\\%$ 的资金红线。' }
+    {
+      p0: 0.000, p1: 0.340,
+      text: '每个交易日 $14{:}57$ 收盘集合竞价开始时，流水线读入准收盘行情与 $T\\text{-}5$ 换月信号，并生成 $300$ 条两期 $\\mathrm{FHS}$ 情景。在平静交易日里，测得的风险拉力 $\\|g\\|=0.018$ 低于门槛 $0.05$，指令沿绿色休眠旁路直接返回 $12$ 点，零成本保持空仓。'
+    },
+    {
+      p0: 0.340, p1: 0.680,
+      text: '当市场切换至危机交易日时，预测波动率与左尾情景扇面骤然张开，中央风险拉力指针 $\\|g\\|$ 冲破 $0.05$ 门槛跃升至 $0.1257$，正式唤醒下行防御求解器。'
+    },
+    {
+      p0: 0.680, p1: 1.010,
+      text: '第三站内点法在竞价窗口内输出 $\\mathrm{IH}$ 空头与平值认沽期权多头组合，$15{:}00$ 盘后按逐日盯市核算净值，推动组合净值升至 $1.014$ 亿元，内环保证金占用仅 $5.43\\%$，远低于 $30\\%$ 红线。'
+    }
   ];
 
   // ---------------------------------------------------------------------------
@@ -1214,9 +1227,9 @@
 
     var payload = extractRealPayload(data);
 
-    return root.createStudioStage(el, {
+    var state = root.createStudioStage(el, {
       height: WORLD_H,
-      duration: 13.0,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
@@ -1227,16 +1240,18 @@
           : { apply: function () {}, reset: function () {} };
 
         cam.apply(ctx);
+        ctx.save();
+        ctx.translate(30, 0);
 
-        // Subtle camera micro-shake right when amber ||g|| needle smashes past 0.05 (p = 0.49..0.57)
-        var shakeImpulse = (p >= 0.49 && p < 0.57) ? Math.pow(1 - seg(p, 0.49, 0.57), 2) : 0;
+        // Subtle camera micro-shake right when amber ||g|| needle smashes past 0.05 (p = 0.58..0.67)
+        var shakeImpulse = (p >= 0.58 && p < 0.67) ? Math.pow(1 - seg(p, 0.58, 0.67), 2) : 0;
         var shake = (shakeImpulse > 0.005 && typeof root.applyImpactShake === 'function')
           ? root.applyImpactShake(ctx, shakeImpulse, t, { maxAmp: 2.8, freq: 44 })
           : null;
 
         var tok = evalTokenState(p);
         var isCrisis = tok.isCrisis;
-        var crisisBlend = easeInOutCubic(seg(p, 0.43, 0.47));
+        var crisisBlend = easeInOutCubic(seg(p, 0.335, 0.375));
 
         // STRICT Token-Synchronized Station Activation (ONLY the station under the token is lit!)
         var act = {
@@ -1244,11 +1259,11 @@
           s2: tok.onRing ? stationFocus(tok.ang, ANG_S2) : 0,
           s3: tok.onRing ? stationFocus(tok.ang, ANG_S3) : 0,
           s4: tok.onRing ? (isCrisis && p >= 0.93 ? 1.0 : stationFocus(tok.ang, ANG_S4)) : 0,
-          bypass: !isCrisis && !tok.onRing ? (1 - seg(p, 0.425, 0.44)) : 0,
+          bypass: !isCrisis && !tok.onRing ? (1 - seg(p, 0.325, 0.34)) : 0,
           center: !isCrisis
-            ? (p >= 0.25 && p <= 0.43 ? 1.0 : 0.0)
-            : (p >= 0.48 && p <= 0.83 ? 1.0 : (p > 0.83 && p < 0.87 ? 1 - seg(p, 0.83, 0.87) : 0.0)),
-          seam: isCrisis ? seg(p, 0.94, 0.99) : seg(p, 0.40, 0.44)
+            ? (p >= 0.19 && p <= 0.335 ? 1.0 : 0.0)
+            : (p >= 0.52 && p <= 0.78 ? 1.0 : (p > 0.78 && p < 0.83 ? 1 - seg(p, 0.78, 0.83) : 0.0)),
+          seam: isCrisis ? seg(p, 0.94, 0.99) : seg(p, 0.30, 0.34)
         };
 
         // Layer 1: Master Orbital Clock Ring + Inner Dormant Bypass + Physical Center ||g|| Needle Gauge
@@ -1267,8 +1282,32 @@
           shake.restore(ctx);
         }
 
+        ctx.restore();
         cam.reset(ctx);
       }
     });
+
+    if (state) {
+      var customBeats = SUBTITLES.map(function (s, idx) {
+        return {
+          idx: idx,
+          p0: s.p0,
+          p1: s.p1,
+          t0: s.p0 * DURATION,
+          t1: s.p1 * DURATION,
+          text: s.text
+        };
+      });
+      state.duration = DURATION;
+      state.learningSubCues = customBeats;
+      state.learningBeats = customBeats;
+      state.subCues = customBeats;
+      state.beats = customBeats;
+      if (typeof state.setPresentationMode === 'function') {
+        state.setPresentationMode(false);
+      }
+    }
+
+    return state;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

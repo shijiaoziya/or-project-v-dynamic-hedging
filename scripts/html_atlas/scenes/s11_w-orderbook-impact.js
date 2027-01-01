@@ -3,8 +3,13 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     spot: '#f7b731',
     up: '#ef5350',
     down: '#26a69a',
@@ -151,28 +156,54 @@
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '在实盘交易中，主动下单无法按盘口中间价 $P_{\\text{mid}}$ 实现零滑点成交，小单需要先跨越半价差（约 $0.00015$ 元），而大单还会击穿五档盘口引发价格冲击。我们用近 $20$ 日日均成交额 $\\text{ADV}$ 衡量市场承载力（$1\\,\\text{bps}=0.01\\%$），可以看到 $1\\text{–}5$ 亿元的常规订单规模远低于 $10\\%$ 流动性红线，滑点大约只有 $3\\,\\text{bps}$；但百亿级大单穿透买盘后，冲击成本会按照平方根律 $\\Delta P\\propto\\sigma\\sqrt{Q/\\text{ADV}}$ 抬升至 $18.7\\,\\text{bps}$，因此必须显式计入交易成本 $c_t$。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '在交易所买卖盘口中，主动下单无法按中间价 $P_{\\text{mid}}$ 零滑点成交，小单需跨越半价差（约 $0.00015$ 元），我们用近 $20$ 日日均成交额 $\\text{ADV}$ 与基点 $\\text{bps}$ 衡量市场承载力。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '当 $1\\text{–}5$ 亿元常规订单接入时仅轻触买一档，滑点约 $3\\,\\text{bps}$；而百亿级大单会依次击穿买一至买五盘口，持续推高成交冲击。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '大单穿透盘口后，冲击成本按平方根律 $\\Delta P\\propto\\sigma\\sqrt{Q/\\text{ADV}}$ 攀升至 $18.7\\,\\text{bps}$ 并越过 $10\\%$ 红线，因此必须显式计入交易成本 $c_t$。'
+      }
     ];
 
     var state = root.createStudioStage(el, {
-      height: 420,
-      duration: 15.5,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        var cam = applyCamSafe(ctx, w, h, 720, 420, keyframes, p);
-        cam.apply(ctx);
+        if (st && typeof st.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var sIdx = 0; sIdx < SUBTITLES.length; sIdx++) {
+            if (p >= SUBTITLES[sIdx].p0 && p < SUBTITLES[sIdx].p1) {
+              subText = SUBTITLES[sIdx].text;
+              break;
+            }
+          }
+          st.setSubtitle(subText);
+        }
+
+        var sc = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * sc) * 0.5;
+        var oy = (h - WORLD_H * sc) * 0.5;
+        ctx.save();
+        ctx.translate(ox + 30 * sc, oy + 10 * sc);
+        ctx.scale(sc, sc);
 
         // =====================================================================
-        // ACT 0 (p = 0.00..0.24): Order-Book & Cost Vocabulary for Freshmen
-        // ZERO PPT boxes, ZERO top title bar, strict alpha = 0 at p >= 0.24
+        // ACT 0 (p = 0.00..0.34): Order-Book & Cost Vocabulary
         // =====================================================================
-        if (p < 0.24) {
-          var act0Exit = 1 - easeOutCubic(seg(p, 0.214, 0.239));
+        if (p < 0.34) {
+          var p0 = p / 0.34;
+          var act0Exit = 1 - easeOutCubic(seg(p0, 0.89, 1.00));
           if (act0Exit <= 0.005) {
-            cam.reset(ctx);
+            ctx.restore();
             return;
           }
 
@@ -463,14 +494,14 @@
           }
 
           ctx.restore();
-          cam.reset(ctx);
+          ctx.restore();
           return;
         }
 
         // =====================================================================
-        // MAIN ANIMATION (p = 0.24..1.00 -> remapped cleanly to pm = 0.00..1.00)
+        // MAIN ANIMATION (p = 0.34..1.00 -> remapped cleanly to pm = 0.00..1.00)
         // =====================================================================
-        var pm = clamp01((p - 0.24) / 0.76);
+        var pm = clamp01((p - 0.34) / 0.66);
 
         // =====================================================================
         // LAYOUT COORDINATES (World: 720 x 420, zoom = 1.0, ZERO cards/boxes)
@@ -575,12 +606,12 @@
           var aGrad = ctx.createLinearGradient(L.x, ay, L.x + aw, ay);
           aGrad.addColorStop(0, 'rgba(38,166,154,0.46)');
           aGrad.addColorStop(1, 'rgba(38,166,154,0.16)');
-          ctx.fillStyle = aGrad;
-          ctx.fillRect(L.x + 1, ay - barH * 0.5, aw, barH);
-
-          // Crisp leading edge cap
-          ctx.fillStyle = C.down;
-          ctx.fillRect(L.x + 1 + aw - 2.5, ay - barH * 0.5, 2.5, barH);
+          if (aw > 0.5 && barH > 0.5) {
+            ctx.fillStyle = aGrad;
+            ctx.fillRect(L.x + 1, ay - barH * 0.5, aw, barH);
+            ctx.fillStyle = C.down;
+            ctx.fillRect(L.x + 1 + aw - 2.5, ay - barH * 0.5, 2.5, barH);
+          }
 
           drawTag(ctx, al.label, L.x - 8, ay, {
             size: 10.5, color: C.down, align: 'right', weight: '600'
@@ -619,8 +650,10 @@
             var sGrad = ctx.createLinearGradient(L.x, topY, L.x + curW, topY);
             sGrad.addColorStop(0, spB < 0.5 ? 'rgba(247,183,49,0.88)' : 'rgba(239,83,80,0.62)');
             sGrad.addColorStop(1, 'rgba(239,83,80,0.22)');
-            ctx.fillStyle = sGrad;
-            ctx.fillRect(L.x + 1, topY, curW, curH);
+            if (curW > 0.5 && curH > 0.5) {
+              ctx.fillStyle = sGrad;
+              ctx.fillRect(L.x + 1, topY, curW, curH);
+            }
 
             // Brief impact shockwave line + kinetic debris sparks
             if (spB < 0.85) {
@@ -667,19 +700,23 @@
             var bGrad = ctx.createLinearGradient(L.x, by, L.x + curBidW, by);
             bGrad.addColorStop(0, 'rgba(239,83,80,0.52)');
             bGrad.addColorStop(1, 'rgba(239,83,80,0.20)');
-            ctx.fillStyle = bGrad;
-            ctx.fillRect(L.x + 1, by - barH * 0.5, curBidW, barH);
+            if (curBidW > 0.5 && barH > 0.5) {
+              ctx.fillStyle = bGrad;
+              ctx.fillRect(L.x + 1, by - barH * 0.5, curBidW, barH);
 
-            ctx.fillStyle = C.up;
-            ctx.fillRect(L.x + 1 + curBidW - 2.5, by - barH * 0.5, 2.5, barH);
+              ctx.fillStyle = C.up;
+              ctx.fillRect(L.x + 1 + curBidW - 2.5, by - barH * 0.5, 2.5, barH);
+            }
 
             // Highlight the tiny nibbled chip on 买1 during Beat 1
             if (bi === 0 && nibbleFrac > 0.02) {
               var chipW = origW * nibbleFrac;
-              ctx.save();
-              ctx.fillStyle = 'rgba(56,189,248,0.45)';
-              ctx.fillRect(L.x + 1 + curBidW, by - barH * 0.5, chipW, barH);
-              ctx.restore();
+              if (chipW > 0.5 && barH > 0.5) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(56,189,248,0.45)';
+                ctx.fillRect(L.x + 1 + curBidW, by - barH * 0.5, chipW, barH);
+                ctx.restore();
+              }
             }
           }
 
@@ -890,8 +927,10 @@
         var safeGrad = ctx.createLinearGradient(R.x, R.bot, safeRightX, R.bot);
         safeGrad.addColorStop(0, 'rgba(38,166,154,0.16)');
         safeGrad.addColorStop(1, 'rgba(38,166,154,0.03)');
-        ctx.fillStyle = safeGrad;
-        ctx.fillRect(R.x, R.bot - 18, safeRightX - R.x, 18);
+        if (safeRightX - R.x > 0.5) {
+          ctx.fillStyle = safeGrad;
+          ctx.fillRect(R.x, R.bot - 18, safeRightX - R.x, 18);
+        }
         ctx.restore();
 
         // Danger zone wash right of 10% ADV redline (intensifies when breached)
@@ -1227,7 +1266,7 @@
         }
 
         if (shake) shake.restore(ctx);
-        cam.reset(ctx);
+        ctx.restore();
 
         if (vigImpulse > 0.01 && typeof root.drawVignettePulse === 'function') {
           root.drawVignettePulse(ctx, w, h, vigImpulse, '#ef5350');
