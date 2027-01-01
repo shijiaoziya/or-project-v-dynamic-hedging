@@ -1138,9 +1138,31 @@ $$\partial(\rho|\cdot|)(0) = [-\rho,\, +\rho] = [-0.05,\, +0.05]$$
 
 **3.3.7 二维零点门控：次微分圆盘与 KKT 条件**
 
-回到真实的二维持仓 $x_t = (x_{t,\text{fut}},\, x_{t,\text{put}})^\top \in \mathbb{R}^2$。一维的边际尾部风险 $g$ 变成二维的**尾部风险梯度**：
+回到真实的二维持仓 $x_t = (x_{t,\text{fut}},\, x_{t,\text{put}})^\top \in \mathbb{R}^2$。在正式写圆盘和 KKT 之前，先把"尾部风险梯度 $g$"的物理意义、四步求导来历和它与 $\min$ 目标的直接不等式一次讲透：
+
+**1. 直觉算例：$g$ 是什么、为什么 $-g$ 指向救命方向、$\|g\|_2$ 衡量什么？**
+
+设危机期 5 日尾部情景里，现货亏损 $-8\%$、期货下跌 $-5.76\%$、认沽上涨 $+4.32\%$，则组合在 $x_t$ 下的尾部亏损为
+$$\text{亏损} = +8\% + 0.0576\,x_{t,\text{fut}} - 0.0432\,x_{t,\text{put}}$$
+把 $(x_{t,\text{fut}},\, x_{t,\text{put}})$ 前面的两个系数直接排成列向量，就是**尾部风险梯度** $g = (+0.0576,\; -0.0432)^\top$：正的 $g_1 = +0.0576$ 说明做空期货（$x_{t,\text{fut}} < 0$）能减亏，负的 $g_2 = -0.0432$ 说明买入认沽（$x_{t,\text{put}} > 0$）也能减亏，因此负梯度 $-g = (-0.0576,\; +0.0432)^\top$ 天然指向减亏最快的"做空期货 + 买入认沽"方向。若沿该方向取单位长度的对冲仓位 $x_t = (-0.8,\; +0.6)^\top$（满足 $\|x_t\|_2 = \sqrt{0.8^2 + 0.6^2} = 1$），尾部亏损减少量为
+$$0.0576 \times 0.8 + 0.0432 \times 0.6 = 0.072 = \|g\|_2$$
+即**每单位总持仓最多能削减 $7.2\%$ 的尾部亏损**——$\|g\|_2$ 衡量的正是"单位总仓位的最大减亏收益"，后面将直接与 $5\%$ 的鲁棒保险费 $\rho = 0.05$ 对账。
+
+**2. 四步推导：$\text{CVaR}$ 对 $x_t$ 求导如何得到 $g$？**
+
+- **第 1 步（单情景求导）**：将单期衍生品收益行向量记作 $\Sigma_{1,t,s} \in \mathbb{R}^{1\times 2}$（其转置 $\Sigma_{1,t,s}^\top \in \mathbb{R}^{2\times 1}$ 为列向量），则第 $s$ 个情景下的 5 日与 10 日损失分别为 $L_{5\text{d}}^{(s)}(x_t) = -h_{1,t}^{(s)} - \Sigma_{1,t,s} x_t$ 和 $L_{10\text{d}}^{(s)}(x_t, x_{t+1}) = -h_{1,t}^{(s)} - \Sigma_{1,t,s} x_t - h_{2,t}^{(s)} - \Sigma_{2,t,s} x_{t+1}$；固定 $x_{t+1}$，两者对 $x_t$ 的梯度均为 $-\Sigma_{1,t,s}^\top$。
+- **第 2 步（锁定尾部集合）**：在 $x_t = \mathbf{0}$ 附近，只要第 15 坏与第 16 坏损失之间存在正间隔（$L_{(15)} > L_{(16)}$），微小扰动 $\Delta x_t$ 就不会改变最差 $5\%$ 尾部集合 $\mathcal{T}_{5\text{d}}$ 的成员构成，因此局部有 $\text{CVaR}_{5\text{d}}(x_t) = \frac{1}{15}\sum_{s \in \mathcal{T}_{5\text{d}}} (-h_{1,t}^{(s)} - \Sigma_{1,t,s} x_t)$。（严格来说，无打平时取 $\eta^* \in (L_{(16)}, L_{(15)})$ 恰好激活 $L_s > \eta^*$ 的 15 个情景并给出唯一梯度；若边界出现排序打平，由 Rockafellar–Uryasev 公式与 Danskin 定理，次微分为所有等价打平选法对应的 15 情景均值的凸包，任取一组最差 15 情景集合 $\mathcal{T}_{5\text{d}}$ 仍给出 $\partial f_{\text{CVaR}}(\mathbf{0})$ 中的一个有效次梯度 $g$。）
+- **第 3 步（尾部平均）**：分别对 5 日尾部集 $\mathcal{T}_{5\text{d}}$ 与 10 日尾部集 $\mathcal{T}_{10\text{d}}$（按 10 日累计损失排序）的 15 个情景求平均，得到 $-\overline{\Sigma}_{1}^{\,\text{tail},5\text{d}}$ 与 $-\overline{\Sigma}_{1}^{\,\text{tail},10\text{d}}$，其中 $\overline{\Sigma}_{1}^{\,\text{tail},5\text{d}} = \frac{1}{15}\sum_{s \in \mathcal{T}_{5\text{d}}} \Sigma_{1,t,s}^\top$，$\overline{\Sigma}_{1}^{\,\text{tail},10\text{d}}$ 同理。
+- **第 4 步（加权合并）**：按 $(1 - w_{10\text{d}}) / w_{10\text{d}}$（即 $0.25 / 0.75$）加权，即得原点处的尾部风险梯度：
 $$g = \nabla_{x_t}\Big[(1 - w_{10\text{d}})\,\text{CVaR}_{5\text{d}} + w_{10\text{d}}\,\text{CVaR}_{10\text{d}}\Big]\Big|_{x_t = \mathbf{0}} = -(1 - w_{10\text{d}})\,\overline{\Sigma}_{1}^{\,\text{tail},5\text{d}} - w_{10\text{d}}\,\overline{\Sigma}_{1}^{\,\text{tail},10\text{d}}$$
-其中 $\overline{\Sigma}_{1}^{\,\text{tail},5\text{d}} = \frac{1}{15}\sum_{s \in \mathcal{T}_{5\text{d}}} \Sigma_{1,t,s}^\top$ 是零仓位下 5 日损失最差的 15 个情景（集合 $\mathcal{T}_{5\text{d}}$）的第 1 期衍生品收益平均，$\overline{\Sigma}_{1}^{\,\text{tail},10\text{d}}$ 同理（按 10 日累计损失排序），$w_{10\text{d}} = 0.75$。来由很简单：CVaR 是尾部 15 个损失的平均，每个损失 $-h - \Sigma_{1,t,s} x_t - \cdots$ 对 $x_t$ 的梯度是 $-\Sigma_{1,t,s}^\top$，平均后即得上式（第 2 期仓位取其当前值）。在暴跌尾部，期货收益为负、认沽收益为正，所以 $g$ 的形状是 $(+, -)$，而**下降方向** $-g = (-, +)$ 恰好指向"做空期货 + 买入认沽"的对冲方向。
+
+**3. 两行不等式：$\min$ 总目标与 $g$ 的直接关系**
+
+把第 1 期目标写成 $J(x_t) = f_{\text{CVaR}}(x_t) + \rho\|x_t\|_2$（其中 $f_{\text{CVaR}}$ 为加权 $\text{CVaR}$ 项）。由于 $f_{\text{CVaR}}$ 全局凸，线性下界 $f_{\text{CVaR}}(x_t) \ge f_{\text{CVaR}}(\mathbf{0}) + g^\top x_t$ 对所有 $x_t$ 零近似成立；再结合 Cauchy–Schwarz 不等式 $g^\top x_t \ge -\|g\|_2\|x_t\|_2$，两行即得：
+$$J(x_t) \;\ge\; J(\mathbf{0}) + \big(\rho - \|g\|_2\big)\|x_t\|_2$$
+由此直接分出两种状态：
+- 若 $\|g\|_2 \le \rho$，则 $\rho - \|g\|_2 \ge 0$，全局恒有 $J(x_t) \ge J(\mathbf{0})$，最优解被死死锁在 $x_t^* = \mathbf{0}$；
+- 若 $\|g\|_2 > \rho$，沿 $-g$ 方向迈出一小步 $x_t = -\varepsilon g$（$\varepsilon > 0$）时，$J(-\varepsilon g) \approx J(\mathbf{0}) + \varepsilon(\rho - \|g\|_2)\|g\|_2 < J(\mathbf{0})$，目标严格下降，迫使求解器离开零点沿 $-g$ 建仓。
 
 **二维次微分**：若平面 $f(\mathbf{0}) + v^\top x$ 始终不高于 $f(x)$，即 $f(x) \ge f(\mathbf{0}) + v^\top x$ 对所有 $x$ 成立，就称向量 $v \in \mathbb{R}^2$ 为 $f$ 在原点的次梯度（几何上是一块托在圆锥尖下方的支撑平面）。对 $f(x) = \rho\|x\|_2$，要求 $v^\top x \le \rho\|x\|_2$ 对所有 $x$ 成立，而这正是 §3.3.3 的 Cauchy–Schwarz 结论：它成立当且仅当 $\|v\|_2 \le \rho$。所以
 $$\partial\big(\rho\|\cdot\|_2\big)(\mathbf{0}) = \{\, v \in \mathbb{R}^2 : \|v\|_2 \le 0.05 \,\}$$
