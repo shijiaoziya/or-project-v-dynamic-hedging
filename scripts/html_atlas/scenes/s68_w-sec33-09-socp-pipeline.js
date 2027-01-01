@@ -25,6 +25,10 @@
     crimsonBright: '#fca5a5',
     gold: '#f7b731',
     goldBright: '#fde68a',
+    amber: '#f59e0b',
+    emerald: '#34d399',
+    violet: '#a78bfa',
+    magenta: '#e879f9',
     lime: '#a3e635',
     limeBright: '#d9f99d',
     cyan: '#5eead4',
@@ -42,7 +46,7 @@
   var SUBTITLES = [
     {
       p0: 0.000, p1: 0.290,
-      text: '现在我们来回顾完整的数学转化链条。原始的两期分布鲁棒问题包含无穷维极值 $\\sup_Q$、需要排序的 CVaR 以及绝对值换手成本这三大障碍。第 1 步，我们借助强对偶定理与两期保守上界彻底消去 $\\sup_Q$，将其改写为名义 CVaR 加上分离范数项 $\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$；此时核心变量仍为 $4$ 个，而新出现的范数根号项则成为第四项障碍。'
+      text: '现在我们来梳理完整的数学转化链条。原始的两期分布鲁棒问题包含无穷维极值 $\\sup_Q$、需要排序的 CVaR 以及绝对值换手成本这三大障碍。第 1 步，我们借助强对偶定理与两期保守上界彻底消去 $\\sup_Q$，将其改写为名义 CVaR 加上分离范数项 $\\rho(\\|x_t\\|_2 + 0.80\\|x_{t+1}\\|_2)$；此时核心变量仍为 $4$ 个，而新出现的范数根号项则成为第四项障碍。'
     },
     {
       p0: 0.290, p1: 0.440,
@@ -516,7 +520,7 @@
     if (r4A > 0.01) {
       var r4X = formulaX0;
       drawPillTag(
-        ctx, pillX, 314, 76, 20, '④ 二阶锥',
+        ctx, pillX, 314, 76, 20, '④ epigraph',
         C.goldBright, rgbaHex(C.gold, 0.16 * nonStruckMult), rgbaHex(C.gold, 0.45 * nonStruckMult),
         r4A * lerp(1.0, 0.72, s5T), false
       );
@@ -669,7 +673,7 @@
     setDashSafe(ctx, []);
     ctx.fillStyle = rgbaHex(C.crimson, 0.14);
     ctx.fill();
-    root.drawMath(ctx, '$Q \\in \\mathcal{B}(\\hat{P},\\tilde{\\rho})$', 650, 162, {
+    root.drawMath(ctx, '$Q \\in \\mathcal{B}(\\hat{P},\\rho)$', 650, 162, {
       size: 10.5, color: C.crimsonBright, align: 'center', baseline: 'middle'
     });
 
@@ -701,10 +705,11 @@
     ctx.restore();
   }
 
-  // Step 1 Flashback: 记忆回放 · 第 11 / 12 幕
+  // Step 1 Panel: 强对偶与两期上界 (faithful to s64 & s69)
   function drawFlashbackStep1(ctx, p, alpha) {
     if (alpha <= 0.01) return;
     var loc = seg(p, 0.155, 0.305);
+    var collapseT = easeOutCubic(Math.min(1, loc * 1.45));
     ctx.save();
     ctx.globalAlpha *= alpha;
 
@@ -712,92 +717,162 @@
     ctx.font = '600 11.5px ' + SANS;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('记忆回放 · 第 11 / 12 幕', 552, 65);
+    ctx.fillText('强对偶与两期上界', 552, 65);
 
-    // Top Box (y = 78..224): Mini 第 11 幕强对偶夹逼
-    drawPanelSubBox(ctx, 550, 82, 200, 142, '第 11 幕 · 强对偶夹逼');
-    var cx = 650, cy = 154;
-    var r = 34;
-    var g = ctx.createRadialGradient(cx, cy, 4, cx, cy, r * 1.3);
-    g.addColorStop(0, rgbaHex(C.gold, 0.25));
-    g.addColorStop(1, rgbaHex(C.gold, 0));
+    // Top Box (y = 82..224): Mini s64 强对偶 · 上下夹逼
+    drawPanelSubBox(ctx, 550, 82, 200, 142, '强对偶 · 上下夹逼');
+    var cx = 650, cy = 148;
+    var diskR = 28;
+    var outerR = lerp(42, diskR + 2, collapseT);
+
+    // Outer dashed violet Wasserstein ball collapsing onto gold disk
+    ctx.strokeStyle = rgbaHex(C.violet, 0.82);
+    ctx.lineWidth = 1.4;
+    setDashSafe(ctx, [3, 3]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+    ctx.stroke();
+    setDashSafe(ctx, []);
+
+    // Gold disk
+    var g = ctx.createRadialGradient(cx, cy, 4, cx, cy, diskR * 1.25);
+    g.addColorStop(0, rgbaHex(C.gold, 0.28));
+    g.addColorStop(1, rgbaHex(C.gold, 0.02));
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.3, 0, Math.PI * 2);
+    ctx.arc(cx, cy, diskR, 0, Math.PI * 2);
     ctx.fill();
-
     ctx.strokeStyle = C.gold;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // Shifting red tail points + clamp brackets
-    var shift = Math.sin(loc * Math.PI * 2) * 5;
-    var pts = [[-14, -8], [10, -14], [18, 6], [-8, 16]];
-    ctx.fillStyle = C.crimson;
-    for (var i = 0; i < pts.length; i++) {
-      ctx.beginPath();
-      ctx.arc(cx + pts[i][0] + shift * 0.4, cy + pts[i][1] - shift * 0.3, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.strokeStyle = C.goldBright;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(cx - r - 10, cy - 14);
-    ctx.lineTo(cx - r - 16, cy - 14);
-    ctx.lineTo(cx - r - 16, cy + 14);
-    ctx.lineTo(cx - r - 10, cy + 14);
-    ctx.moveTo(cx + r + 10, cy - 14);
-    ctx.lineTo(cx + r + 16, cy - 14);
-    ctx.lineTo(cx + r + 16, cy + 14);
-    ctx.lineTo(cx + r + 10, cy + 14);
+    ctx.arc(cx, cy, diskR, 0, Math.PI * 2);
     ctx.stroke();
 
-    root.drawMath(ctx, '$\\sup_Q \\equiv \\text{名义} + \\rho\\|x_k\\|_2$', 650, 208, {
+    // Cyan stationary cloud dots
+    var cyanPts = [[-16, -12], [-8, 14], [14, -15], [18, 8], [-20, 4]];
+    ctx.fillStyle = rgbaHex(C.cyan, 0.85);
+    for (var ci = 0; ci < cyanPts.length; ci++) {
+      ctx.beginPath();
+      ctx.arc(cx + cyanPts[ci][0], cy + cyanPts[ci][1], 1.9, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Crimson worst-15 tail dots shifting along short arrows
+    var shift = Math.sin(loc * Math.PI * 2) * 3.5;
+    var tailPts = [[-12, -18, 4, -3], [10, -19, 3, -4], [19, -4, 4, 2]];
+    for (var ti = 0; ti < tailPts.length; ti++) {
+      var tx = cx + tailPts[ti][0];
+      var ty = cy + tailPts[ti][1];
+      var dx = tailPts[ti][2] * (0.6 + 0.4 * Math.sin(loc * Math.PI * 2)) + shift * 0.2;
+      var dy = tailPts[ti][3] * (0.6 + 0.4 * Math.sin(loc * Math.PI * 2));
+      ctx.strokeStyle = rgbaHex(C.crimson, 0.72);
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx + dx, ty + dy);
+      ctx.stroke();
+      ctx.fillStyle = C.crimson;
+      ctx.beginPath();
+      ctx.arc(tx + dx, ty + dy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Emerald x_k vector & Magenta delta* vector
+    ctx.strokeStyle = C.emerald;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + 20, cy - 11);
+    ctx.stroke();
+    ctx.fillStyle = C.emerald;
+    ctx.beginPath();
+    ctx.arc(cx + 20, cy - 11, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = C.magenta;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx - 17, cy + 13);
+    ctx.stroke();
+    ctx.fillStyle = C.magenta;
+    ctx.beginPath();
+    ctx.arc(cx - 17, cy + 13, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    root.drawMath(ctx, '$x_k$', cx + 33, cy - 14, { size: 9.0, color: C.emerald, align: 'left', baseline: 'middle' });
+    root.drawMath(ctx, '$\\delta^*$', cx - 33, cy + 16, { size: 9.0, color: C.magenta, align: 'right', baseline: 'middle' });
+
+    root.drawMath(ctx, '$\\sup_Q \\equiv \\text{名义} + \\rho\\|x_k\\|_2$', 650, 210, {
       size: 10.5, color: C.goldBright, align: 'center', baseline: 'middle'
     });
 
-    // Bottom Box (y = 236..382): Mini 第 12 幕正交三角上界
-    drawPanelSubBox(ctx, 550, 236, 200, 146, '第 12 幕 · 正交三角上界');
-    var tx0 = 592, ty0 = 342;
-    var tw = 96, th = 54;
-    ctx.strokeStyle = C.slateBright;
-    ctx.lineWidth = 1.5;
+    // Bottom Box (y = 236..382): Mini s69 两期正交三角上界
+    drawPanelSubBox(ctx, 550, 236, 200, 146, '两期正交三角上界');
+    var tx0 = 598, ty0 = 334;
+    var tw = 92, th = 54;
+
+    // Emerald horizontal vector x_t (a)
+    ctx.strokeStyle = C.emerald;
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.moveTo(tx0, ty0);
     ctx.lineTo(tx0 + tw, ty0);
+    ctx.stroke();
+    ctx.fillStyle = C.emerald;
+    ctx.beginPath();
+    ctx.moveTo(tx0 + tw, ty0);
+    ctx.lineTo(tx0 + tw - 6, ty0 - 3);
+    ctx.lineTo(tx0 + tw - 6, ty0 + 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cyan vertical vector x_{t+1} (b)
+    ctx.strokeStyle = C.cyan;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(tx0 + tw, ty0);
     ctx.lineTo(tx0 + tw, ty0 - th);
     ctx.stroke();
+    ctx.fillStyle = C.cyan;
+    ctx.beginPath();
+    ctx.moveTo(tx0 + tw, ty0 - th);
+    ctx.lineTo(tx0 + tw - 3, ty0 - th + 6);
+    ctx.lineTo(tx0 + tw + 3, ty0 - th + 6);
+    ctx.closePath();
+    ctx.fill();
 
-    // Right angle mark
-    ctx.strokeStyle = C.slate;
-    ctx.lineWidth = 1;
+    // Gold right-angle mark
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 1.1;
     ctx.strokeRect(tx0 + tw - 8, ty0 - 8, 8, 8);
 
-    // Hypotenuse
-    ctx.strokeStyle = C.gold;
+    // Amber hypotenuse
+    ctx.strokeStyle = C.amber;
     ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.moveTo(tx0, ty0);
     ctx.lineTo(tx0 + tw, ty0 - th);
     ctx.stroke();
 
-    ctx.fillStyle = C.slateBright;
-    ctx.font = '500 10px ' + SANS;
-    ctx.textAlign = 'center';
-    ctx.fillText('a', tx0 + tw * 0.5, ty0 + 12);
-    ctx.fillText('b', tx0 + tw + 10, ty0 - th * 0.5);
-    ctx.fillStyle = C.goldBright;
-    ctx.fillText('√(a² + b²) ≤ a + b', 650, 368);
+    root.drawMath(ctx, '$x_t\\,(a)$', tx0 + tw * 0.5, ty0 + 13, {
+      size: 9.5, color: C.emerald, align: 'center', baseline: 'middle'
+    });
+    root.drawMath(ctx, '$x_{t+1}\\,(b)$', tx0 + tw + 6, ty0 - th * 0.5, {
+      size: 9.5, color: C.cyan, align: 'left', baseline: 'middle'
+    });
+    root.drawMath(ctx, '$\\sqrt{a^2+b^2} \\le a + b$', 650, 368, {
+      size: 10.5, color: C.amber, align: 'center', baseline: 'middle'
+    });
 
     ctx.restore();
   }
 
-  // Step 2 Flashback: 记忆回放 · 第 5 幕
+  // Step 2 Panel: RU 线性化 · 消除排序 (100% faithful to s30_w-cvar-laser.js)
   function drawFlashbackStep2(ctx, p, alpha) {
     if (alpha <= 0.01) return;
     var loc = seg(p, 0.305, 0.455);
+    var sweepT = easeOutCubic(Math.min(1, loc * 1.45));
     ctx.save();
     ctx.globalAlpha *= alpha;
 
@@ -805,40 +880,90 @@
     ctx.font = '600 11.5px ' + SANS;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('记忆回放 · 第 5 幕', 552, 65);
+    ctx.fillText('RU 线性化 · 消除排序', 552, 65);
 
-    // Top Box: CVaR 排序柱 + 扫动金激光 η
-    drawPanelSubBox(ctx, 550, 82, 200, 142, '排序柱 + 扫动金激光 η');
-    var bars = [18, 25, 32, 41, 50, 62, 78];
-    var laserX = lerp(572, 686, easeOutCubic(Math.min(1, loc * 1.45)));
-    for (var i = 0; i < bars.length; i++) {
-      var bx = 572 + i * 22;
-      var bh = bars[i] * 0.85;
-      var inTail = bx >= laserX - 4;
-      ctx.fillStyle = inTail ? rgbaHex(C.cyan, 0.78) : 'rgba(148,163,184,0.28)';
-      ctx.fillRect(bx, 198 - bh, 15, bh);
+    // Top Box: 水平阈值 η 切出红柱尖 z_s
+    drawPanelSubBox(ctx, 550, 82, 200, 142, null);
+    root.drawMath(ctx, '水平阈值 $\\eta$ 切出红柱尖 $z_s$', 560, 96, {
+      size: 10.0, color: C.slate, align: 'left', baseline: 'middle'
+    });
+
+    // Ascending loss bars L^(s) on horizontal baseline
+    var baseY = 196;
+    var losses = [3.0, 4.2, 5.5, 6.8, 8.2, 10.0, 12.2, 15.0];
+    var maxLoss = 16.0;
+    var maxBarH = 74;
+    function lossToY(v) {
+      return baseY - (v / maxLoss) * maxBarH;
     }
+
+    // Horizontal baseline
+    ctx.strokeStyle = 'rgba(148,163,184,0.38)';
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(574, baseY);
+    ctx.lineTo(732, baseY);
+    ctx.stroke();
+
+    // Horizontal gold laser η moving UPWARD from 6% to 9%
+    var curEta = lerp(6.0, 9.0, sweepT);
+    var yEta = lossToY(curEta);
+
+    for (var i = 0; i < losses.length; i++) {
+      var bx = 580 + i * 18;
+      var bw = 12;
+      var lv = losses[i];
+      var yVal = lossToY(lv);
+      var isExceed = lv > curEta + 1e-6;
+      var yBodyTop = isExceed ? yEta : yVal;
+      var bodyH = Math.max(0, baseY - yBodyTop);
+
+      // Slate bar body below η
+      if (bodyH > 0.5) {
+        ctx.fillStyle = isExceed ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.34)';
+        ctx.fillRect(bx, yBodyTop, bw, bodyH);
+        ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+        ctx.lineWidth = 0.7;
+        ctx.strokeRect(bx, yBodyTop, bw, bodyH);
+      }
+
+      // Crimson protruding tip z_s ABOVE horizontal η line
+      if (isExceed) {
+        var tipH = Math.max(0.5, yEta - yVal);
+        ctx.fillStyle = C.crimson;
+        ctx.fillRect(bx, yVal, bw, tipH);
+        ctx.strokeStyle = C.crimsonBright;
+        ctx.lineWidth = 0.9;
+        ctx.strokeRect(bx, yVal, bw, tipH);
+      }
+    }
+
+    // Horizontal gold laser line η
     ctx.strokeStyle = C.gold;
     ctx.lineWidth = 2.0;
     ctx.beginPath();
-    ctx.moveTo(laserX, 114);
-    ctx.lineTo(laserX, 204);
+    ctx.moveTo(574, yEta);
+    ctx.lineTo(732, yEta);
     ctx.stroke();
-    ctx.fillStyle = C.goldBright;
-    ctx.font = '600 10px ' + SANS;
-    ctx.textAlign = 'center';
-    ctx.fillText('η', laserX, 108);
-    ctx.fillStyle = C.cyan;
-    ctx.fillText('5% 尾损切分', 650, 212);
 
-    // Bottom Box: 凸函数 F(η) 谷底 (asymmetric piecewise-linear convex polyline + live gold laser)
+    root.drawMath(ctx, '$\\eta$', 566, yEta, {
+      size: 10.0, color: C.goldBright, align: 'center', baseline: 'middle'
+    });
+    root.drawMath(ctx, '$z_s$', 737, yEta - 16, {
+      size: 9.5, color: C.crimsonBright, align: 'left', baseline: 'middle'
+    });
+    root.drawMath(ctx, '$z_s = \\max(L^{(s)} - \\eta, 0)$', 650, 212, {
+      size: 10.0, color: C.cyan, align: 'center', baseline: 'middle'
+    });
+
+    // Bottom Box: 凸函数 F(η) 谷底锁定 (exact asymmetric piecewise-linear convex curve)
     drawPanelSubBox(ctx, 550, 236, 200, 146, '凸函数 F(η) 谷底锁定');
     var pwPts = [
-      { u: 0.00, y: 268 },
-      { u: 0.28, y: 310 },
-      { u: 0.58, y: 336 },
-      { u: 0.82, y: 320 },
-      { u: 1.00, y: 302 }
+      { u: 0.00, y: 272 },
+      { u: 0.24, y: 312 },
+      { u: 0.50, y: 336 },
+      { u: 0.78, y: 322 },
+      { u: 1.00, y: 306 }
     ];
     function evalPwY(uVal) {
       for (var s = 0; s < pwPts.length - 1; s++) {
@@ -850,6 +975,16 @@
       return pwPts[pwPts.length - 1].y;
     }
 
+    // Horizontal dashed reference line locking at minimum F = 12%
+    ctx.strokeStyle = rgbaHex(C.gold, 0.42);
+    ctx.lineWidth = 1.0;
+    setDashSafe(ctx, [3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(570, 336);
+    ctx.lineTo(730, 336);
+    ctx.stroke();
+    setDashSafe(ctx, []);
+
     ctx.strokeStyle = C.cyan;
     ctx.lineWidth = 1.8;
     ctx.beginPath();
@@ -860,7 +995,7 @@
     }
     ctx.stroke();
 
-    // 3 interior kink vertices
+    // Interior kink vertices
     ctx.fillStyle = C.cyan;
     for (var kv = 1; kv <= 3; kv++) {
       ctx.beginPath();
@@ -868,20 +1003,10 @@
       ctx.fill();
     }
 
-    // Live vertical gold laser line + glowing bead synchronized with top box laserX
-    var sweepT = easeOutCubic(Math.min(1, loc * 1.45));
-    var curU = lerp(0.08, 0.58, sweepT);
+    // Live glowing gold bead synced with top horizontal yEta
+    var curU = lerp(0.08, 0.50, sweepT);
     var beadX = 574 + curU * 152;
     var beadY = evalPwY(curU);
-
-    ctx.strokeStyle = rgbaHex(C.gold, 0.72);
-    ctx.lineWidth = 1.25;
-    setDashSafe(ctx, [3, 2]);
-    ctx.beginPath();
-    ctx.moveTo(beadX, 260);
-    ctx.lineTo(beadX, 348);
-    ctx.stroke();
-    setDashSafe(ctx, []);
 
     ctx.fillStyle = rgbaHex(C.gold, 0.35);
     ctx.beginPath();
@@ -892,18 +1017,18 @@
     ctx.arc(beadX, beadY, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = C.goldBright;
-    ctx.font = '500 10px ' + SANS;
-    ctx.textAlign = 'center';
-    ctx.fillText('η* = 9% → CVaR = 12%', 650, 368);
+    root.drawMath(ctx, '$\\eta^* = 9\\% \\rightarrow F = 12\\%$', 650, 368, {
+      size: 10.0, color: C.goldBright, align: 'center', baseline: 'middle'
+    });
 
     ctx.restore();
   }
 
-  // Step 3 Flashback: 记忆回放 · 第 7 幕
+  // Step 3 Panel: L₁ 换手拆分与风控域 (100% faithful to s31_w-constraint-sculptor.js)
   function drawFlashbackStep3(ctx, p, alpha) {
     if (alpha <= 0.01) return;
     var loc = seg(p, 0.455, 0.605);
+    var rayP = easeOutCubic(Math.min(1, loc * 1.55));
     ctx.save();
     ctx.globalAlpha *= alpha;
 
@@ -911,48 +1036,115 @@
     ctx.font = '600 11.5px ' + SANS;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('记忆回放 · 第 7 幕', 552, 65);
+    ctx.fillText('L₁ 换手拆分与风控域', 552, 65);
 
-    // Top Box: |Δx| 折角拆分
-    drawPanelSubBox(ctx, 550, 82, 200, 142, '|Δx| 折角拆分为两条射线');
-    var vx = 650, vy = 186;
-    ctx.strokeStyle = rgbaHex(C.crimson, 0.45);
-    ctx.lineWidth = 1.6;
-    setDashSafe(ctx, [3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(590, 128);
-    ctx.lineTo(vx, vy);
-    ctx.lineTo(710, 128);
-    ctx.stroke();
-    setDashSafe(ctx, []);
+    // Top Box: 第二象限 L₁ 正交拆分
+    drawPanelSubBox(ctx, 550, 82, 200, 142, '第二象限 L₁ 正交拆分');
+    var ox = 716, oy = 179;
+    var xPrev = 674;
+    var xNext = 614;
+    var yNext = 127;
 
-    var rayP = easeOutCubic(Math.min(1, loc * 1.6));
-    ctx.strokeStyle = C.lime;
-    ctx.lineWidth = 2.0;
+    // Quadrant II axes (left = 期货空, up = 认沽多)
+    ctx.strokeStyle = 'rgba(148,163,184,0.45)';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.moveTo(vx, vy);
-    ctx.lineTo(lerp(vx, 710, rayP), lerp(vy, 128, rayP));
-    ctx.moveTo(vx, vy);
-    ctx.lineTo(lerp(vx, 590, rayP), lerp(vy, 128, rayP));
+    ctx.moveTo(574, oy);
+    ctx.lineTo(ox + 12, oy);
+    ctx.moveTo(ox, oy + 8);
+    ctx.lineTo(ox, 114);
     ctx.stroke();
 
-    ctx.fillStyle = C.limeBright;
-    ctx.font = '500 10px ' + SANS;
-    ctx.textAlign = 'center';
-    ctx.fillText('u⁻ ≥ 0', 602, 168);
-    ctx.fillText('u⁺ ≥ 0', 698, 168);
-    root.drawMath(ctx, '$x = x^{\\text{eff}} + u^+ - u^-$', 650, 210, {
-      size: 10.5, color: C.limeBright, align: 'center', baseline: 'middle'
+    ctx.fillStyle = C.slate;
+    ctx.font = '500 9px ' + SANS;
+    ctx.textAlign = 'left';
+    ctx.fillText('期货空', 572, oy + 11);
+    ctx.fillText('认沽多', ox - 28, 116);
+
+    // Horizontal emerald arrow u_fut^-
+    var hProg = clamp01(rayP / 0.55);
+    var vProg = clamp01((rayP - 0.35) / 0.65);
+
+    if (hProg > 0.01) {
+      var curX = lerp(xPrev, xNext, hProg);
+      ctx.strokeStyle = C.emerald;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(xPrev, oy);
+      ctx.lineTo(curX, oy);
+      ctx.stroke();
+      if (hProg > 0.2) {
+        ctx.fillStyle = C.emerald;
+        ctx.beginPath();
+        ctx.moveTo(curX, oy);
+        ctx.lineTo(curX + 5, oy - 3);
+        ctx.lineTo(curX + 5, oy + 3);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (hProg > 0.6) {
+        root.drawMath(ctx, '$u_{\\text{fut}}^-$', (xPrev + xNext) * 0.5, oy - 11, {
+          size: 9.0, color: C.emerald, align: 'center', baseline: 'middle'
+        });
+      }
+    }
+
+    // Vertical crimson arrow u_put^+
+    if (vProg > 0.01) {
+      var curY = lerp(oy, yNext, vProg);
+      ctx.strokeStyle = C.crimson;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(xNext, oy);
+      ctx.lineTo(xNext, curY);
+      ctx.stroke();
+      if (vProg > 0.2) {
+        ctx.fillStyle = C.crimson;
+        ctx.beginPath();
+        ctx.moveTo(xNext, curY);
+        ctx.lineTo(xNext - 3, curY + 5);
+        ctx.lineTo(xNext + 3, curY + 5);
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (vProg > 0.6) {
+        root.drawMath(ctx, '$u_{\\text{put}}^+$', xNext + 6, (oy + yNext) * 0.5, {
+          size: 9.0, color: C.crimsonBright, align: 'left', baseline: 'middle'
+        });
+      }
+    }
+
+    // Gold anchor dot x_{t-1}^{eff} on horizontal axis & target x_t
+    ctx.fillStyle = C.goldBright;
+    ctx.beginPath();
+    ctx.arc(xPrev, oy, 3.0, 0, Math.PI * 2);
+    ctx.fill();
+    root.drawMath(ctx, '$x_{t-1}^{\\text{eff}}$', xPrev + 2, oy + 12, {
+      size: 8.5, color: C.goldBright, align: 'center', baseline: 'middle'
     });
 
-    // Bottom Box: 第二象限凸五边形 (30% 保证金斜切)
-    drawPanelSubBox(ctx, 550, 236, 200, 146, '第二象限凸五边形（30% 保证金）');
+    if (vProg > 0.85) {
+      ctx.fillStyle = C.ivory;
+      ctx.beginPath();
+      ctx.arc(xNext, yNext, 3.0, 0, Math.PI * 2);
+      ctx.fill();
+      root.drawMath(ctx, '$x_t$', xNext - 6, yNext - 4, {
+        size: 9.0, color: C.ivory, align: 'right', baseline: 'middle'
+      });
+    }
+
+    root.drawMath(ctx, '$x_t = x_{t-1}^{\\text{eff}} + u_t^+ - u_t^-$', 650, 212, {
+      size: 10.0, color: C.limeBright, align: 'center', baseline: 'middle'
+    });
+
+    // Bottom Box: 30% 保证金切角凸五边形 (faithful to s31)
+    drawPanelSubBox(ctx, 550, 236, 200, 146, '30% 保证金切角凸五边形');
     var rx = 594, ry = 274, rw = 112, rh = 72;
     var cutT = easeOutCubic(Math.min(1, loc * 1.5));
 
     // Feasible pentagon (clipped top-left corner)
-    ctx.fillStyle = rgbaHex(C.lime, 0.16);
-    ctx.strokeStyle = C.lime;
+    ctx.fillStyle = rgbaHex(C.gold, 0.16);
+    ctx.strokeStyle = C.gold;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(rx + lerp(0, 38, cutT), ry);
@@ -964,7 +1156,7 @@
     ctx.fill();
     ctx.stroke();
 
-    // Margin cut line
+    // Margin cut line (crimson 30% constraint)
     ctx.strokeStyle = C.crimson;
     ctx.lineWidth = 1.4;
     setDashSafe(ctx, [3, 2]);
@@ -982,7 +1174,7 @@
     ctx.restore();
   }
 
-  // Step 4 Flashback: 二阶锥几何升维
+  // Step 4 Panel: epigraph 升维 → 二阶锥
   function drawFlashbackStep4(ctx, p, alpha) {
     if (alpha <= 0.01) return;
     var spin = (p - 0.605) * 6.0;
@@ -993,7 +1185,7 @@
     ctx.font = '600 11.5px ' + SANS;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('二阶锥几何升维', 552, 65);
+    ctx.fillText('epigraph 升维 → 二阶锥', 552, 65);
 
     drawPanelSubBox(ctx, 550, 84, 200, 282, null);
 
@@ -1016,7 +1208,7 @@
     ctx.restore();
   }
 
-  // Step 5 Flashback: 全链条收束一览 (2x2 mini icons + quiet metadata badge)
+  // Step 5 Panel: 标准 SOCP 几何总览 (2x2 mini icons + quiet metadata badge)
   function drawFlashbackStep5(ctx, p, alpha) {
     if (alpha <= 0.01) return;
     var spin = (p - 0.880) * 4.5;
@@ -1027,86 +1219,106 @@
     ctx.font = '600 11.5px ' + SANS;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('全链条收束一览', 552, 65);
+    ctx.fillText('标准 SOCP 几何总览', 552, 65);
 
     // 2x2 grid (y = 84..304)
     var cells = [
       { x: 550, y: 84,  title: '① 强对偶金盘' },
-      { x: 654, y: 84,  title: '② F(η) 激光' },
-      { x: 550, y: 198, title: '③ u± 凸多面体' },
-      { x: 654, y: 198, title: '④ Q³ 3D 金锥' }
+      { x: 654, y: 84,  title: null },
+      { x: 550, y: 198, title: '③ 非负拆分与五边形' },
+      { x: 654, y: 198, title: '④ epigraph 二阶锥' }
     ];
     for (var i = 0; i < cells.length; i++) {
       drawPanelSubBox(ctx, cells[i].x, cells[i].y, 96, 106, null);
-      ctx.fillStyle = C.slateBright;
-      ctx.font = '500 9.5px ' + SANS;
-      ctx.textAlign = 'center';
-      ctx.fillText(cells[i].title, cells[i].x + 48, cells[i].y + 92);
+      if (cells[i].title) {
+        ctx.fillStyle = C.slateBright;
+        ctx.font = '500 9.5px ' + SANS;
+        ctx.textAlign = 'center';
+        ctx.fillText(cells[i].title, cells[i].x + 48, cells[i].y + 92);
+      }
     }
+    root.drawMath(ctx, '② 水平 $\\eta$ 切出 $z_s$', 654 + 48, 84 + 92, {
+      size: 9.2, color: C.slateBright, align: 'center', baseline: 'middle'
+    });
 
-    // Cell 1: Gold disk + [ ] clamp brackets + 3 crimson interior points
+    // Cell 1: Violet outer dashed ring + Gold disk + Emerald/Magenta vectors
+    ctx.strokeStyle = rgbaHex(C.violet, 0.82);
+    ctx.lineWidth = 1.2;
+    setDashSafe(ctx, [2.5, 2.5]);
+    ctx.beginPath();
+    ctx.arc(598, 128, 22, 0, Math.PI * 2);
+    ctx.stroke();
+    setDashSafe(ctx, []);
+
     ctx.strokeStyle = C.gold;
     ctx.lineWidth = 1.4;
     ctx.fillStyle = rgbaHex(C.gold, 0.16);
     ctx.beginPath();
-    ctx.arc(598, 128, 20, 0, Math.PI * 2);
+    ctx.arc(598, 128, 16, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.strokeStyle = C.goldBright;
-    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = C.emerald;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(573, 118);
-    ctx.lineTo(569, 118);
-    ctx.lineTo(569, 138);
-    ctx.lineTo(573, 138);
-    ctx.moveTo(623, 118);
-    ctx.lineTo(627, 118);
-    ctx.lineTo(627, 138);
-    ctx.lineTo(623, 138);
+    ctx.moveTo(598, 128);
+    ctx.lineTo(611, 120);
     ctx.stroke();
 
-    var miniPts = [[-7, -4], [6, -6], [1, 7]];
-    ctx.fillStyle = C.crimson;
-    for (var mp = 0; mp < miniPts.length; mp++) {
-      ctx.beginPath();
-      ctx.arc(598 + miniPts[mp][0], 128 + miniPts[mp][1], 2.1, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.strokeStyle = C.magenta;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(598, 128);
+    ctx.lineTo(587, 137);
+    ctx.stroke();
 
-    // Cell 2: F(η) asymmetric piecewise-linear convex V-kink + vertical gold laser
-    ctx.strokeStyle = C.cyan;
+    // Cell 2: Mini ascending bars + HORIZONTAL gold η line + crimson protruding tips above η
+    var mBaseY = 154;
+    var mBars = [8, 12, 16, 22, 28, 36];
+    var mEtaY = 136;
+    for (var mb = 0; mb < mBars.length; mb++) {
+      var mbx = 670 + mb * 10;
+      var mby = mBaseY - mBars[mb];
+      var mExceed = mby < mEtaY;
+      var mBodyTop = mExceed ? mEtaY : mby;
+      ctx.fillStyle = 'rgba(148,163,184,0.34)';
+      ctx.fillRect(mbx, mBodyTop, 7, mBaseY - mBodyTop);
+      if (mExceed) {
+        ctx.fillStyle = C.crimson;
+        ctx.fillRect(mbx, mby, 7, mEtaY - mby);
+      }
+    }
+    ctx.strokeStyle = C.gold;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(672, 108);
-    ctx.lineTo(687, 132);
-    ctx.lineTo(705, 148);
-    ctx.lineTo(720, 138);
-    ctx.lineTo(732, 124);
+    ctx.moveTo(666, mEtaY);
+    ctx.lineTo(734, mEtaY);
     ctx.stroke();
+
+    // Cell 3: Quadrant II cut pentagon + emerald/crimson u± orthogonal arrows
+    ctx.fillStyle = rgbaHex(C.gold, 0.14);
     ctx.strokeStyle = C.gold;
     ctx.lineWidth = 1.3;
     ctx.beginPath();
-    ctx.moveTo(705, 104);
-    ctx.lineTo(705, 152);
-    ctx.stroke();
-    ctx.fillStyle = C.goldBright;
-    ctx.beginPath();
-    ctx.arc(705, 148, 2.4, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Cell 3: u± pentagon
-    ctx.fillStyle = rgbaHex(C.lime, 0.16);
-    ctx.strokeStyle = C.lime;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(590, 220);
-    ctx.lineTo(622, 220);
-    ctx.lineTo(622, 256);
-    ctx.lineTo(574, 256);
-    ctx.lineTo(574, 234);
+    ctx.moveTo(588, 214);
+    ctx.lineTo(624, 214);
+    ctx.lineTo(624, 256);
+    ctx.lineTo(572, 256);
+    ctx.lineTo(572, 228);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = C.emerald;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(612, 256);
+    ctx.lineTo(592, 256);
+    ctx.stroke();
+    ctx.strokeStyle = C.crimson;
+    ctx.beginPath();
+    ctx.moveTo(592, 256);
+    ctx.lineTo(592, 232);
     ctx.stroke();
 
     // Cell 4: Q^3 gold cone
