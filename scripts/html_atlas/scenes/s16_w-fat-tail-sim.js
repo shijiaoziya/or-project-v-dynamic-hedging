@@ -1,24 +1,53 @@
+/**
+ * Scene 16 (#w-fat-tail-sim): 正态分布与 Student-t(df=4) 尾部崩盘概率对比
+ * Section 2.1.2 — 3-Act, 24.0s Textbook-Grade Animation
+ * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
+ *
+ * Act 1 (p = 0.000..0.340): Linear PDF view of N(0,1) vs t_4 on [-5.5, 5.5].
+ * Act 2 (p = 0.340..0.680): Morph to left-tail log10 P(X < -z) view on [-5.6, -1.6].
+ * Act 3 (p = 0.680..1.010): Reveal z = -3 (14.8x), -4 (254.6x), -5 (13,065.4x) markers & 267 vs 3.48M periods.
+ */
 (function (root) {
   'use strict';
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
-    panel: 'rgba(11,15,25,0.90)',
-    spot: '#f7b731',
-    hedged: '#f8fafc',
-    down: '#26a69a',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
+    gold: '#f7b731',
+    goldBright: '#fde68a',
     up: '#ef5350',
+    down: '#26a69a',
+    cyan: '#38bdf8',
+    ivory: '#f8fafc',
     muted: '#64748b',
+    slate: '#94a3b8',
     text: '#e2e8f0',
-    title: '#94a3b8',
-    grid: 'rgba(148,163,184,0.11)',
-    axis: 'rgba(148,163,184,0.38)',
-    dash: 'rgba(248,250,252,0.45)'
+    grid: 'rgba(148,163,184,0.10)',
+    axis: 'rgba(148,163,184,0.42)'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+
+  var SUBTITLES = [
+    {
+      p0: 0.000, p1: 0.340,
+      text: '在常规概率密度坐标下，标准正态分布 $\\mathcal{N}(0,1)$ 与自由度为 $4$ 的厚尾分布 $t_4$ 在中段高度十分接近，很容易让人误以为正态假设已经足够。'
+    },
+    {
+      p0: 0.340, p1: 0.680,
+      text: '把坐标轴切换到对数左尾概率视角后，正态曲线以二次指数速度急速下坠，而 $t_4$ 曲线则按幂律缓慢衰减，两条曲线在左侧拉开惊人的差距。'
+    },
+    {
+      p0: 0.680, p1: 1.010,
+      text: '在 $z=-3,-4,-5$ 处逐一对比，正态分布分别低估了 $14.8$ 倍、$254.6$ 倍与 $13{,}065.4$ 倍崩盘概率；因此情景模拟必须采用厚尾分布与真实历史残差。'
+    }
+  ];
 
   function clamp01(v) {
     return v < 0 ? 0 : (v > 1 ? 1 : v);
@@ -42,14 +71,32 @@
     return 1 - u * u * u;
   }
 
-  function easeOutQuart(t) {
-    var u = 1 - clamp01(t);
-    return 1 - u * u * u * u;
-  }
-
   function easeInOutCubic(t) {
     var x = clamp01(t);
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+
+  function fillRectSafe(ctx, x, y, w, h) {
+    if (w > 0.5 && h > 0.5) {
+      ctx.fillRect(x, y, w, h);
+    }
+  }
+
+  function setDashSafe(ctx, arr) {
+    if (typeof ctx.setLineDash === 'function') {
+      ctx.setLineDash(arr || []);
+    }
+  }
+
+  function drawTag(ctx, text, x, y, opts) {
+    var o = opts || {};
+    ctx.save();
+    ctx.font = (o.weight || '600') + ' ' + (o.size || 11) + 'px ' + SANS;
+    ctx.fillStyle = o.color || C.text;
+    ctx.textAlign = o.align || 'center';
+    ctx.textBaseline = o.baseline || 'middle';
+    ctx.fillText(text, x, y);
+    ctx.restore();
   }
 
   function drawMathSafe(ctx, expr, x, y, opts) {
@@ -57,33 +104,16 @@
       return root.drawMath(ctx, expr, x, y, opts);
     }
     var o = opts || {};
-    ctx.save();
-    ctx.font = (o.weight || 'normal') + ' ' + (o.size || 12) + 'px ' + SANS;
-    ctx.fillStyle = o.color || C.text;
-    ctx.textAlign = o.align || 'left';
-    ctx.textBaseline = o.baseline || 'middle';
-    var clean = String(expr).replace(/[$\\{}]/g, '');
-    ctx.fillText(clean, x, y);
-    var w = ctx.measureText(clean).width;
-    ctx.restore();
-    return { width: w, height: (o.size || 12) * 1.2 };
+    drawTag(ctx, String(expr).replace(/[$\\{}]/g, ''), x, y, o);
+    return { width: 60, height: 14 };
   }
 
-  function measureMathSafe(ctx, expr, opts) {
-    if (typeof root.measureMath === 'function') {
-      return root.measureMath(ctx, expr, opts);
-    }
-    var o = opts || {};
+  function drawPillBox(ctx, x, y, w, h, borderCol, alpha) {
+    var a = clamp01(alpha === undefined ? 1 : alpha);
+    if (a <= 0.01 || w <= 0.5 || h <= 0.5) return;
+    var r = Math.min(7, w * 0.5, h * 0.5);
     ctx.save();
-    ctx.font = (o.weight || 'normal') + ' ' + (o.size || 12) + 'px ' + SANS;
-    var w = ctx.measureText(String(expr).replace(/[$\\{}]/g, '')).width;
-    ctx.restore();
-    return { width: w, height: (o.size || 12) * 1.2 };
-  }
-
-  function drawPill(ctx, x, y, w, h, fill, stroke, radius) {
-    var r = radius || 6;
-    ctx.save();
+    ctx.globalAlpha *= a;
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.lineTo(x + w - r, y);
@@ -95,52 +125,14 @@
     ctx.lineTo(x, y + r);
     ctx.quadraticCurveTo(x, y, x + r, y);
     ctx.closePath();
-    if (fill) {
-      ctx.fillStyle = fill;
-      ctx.fill();
-    }
-    if (stroke) {
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
+    ctx.fillStyle = C.pillBg;
+    ctx.fill();
+    ctx.strokeStyle = borderCol || 'rgba(148,163,184,0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
     ctx.restore();
   }
 
-  function drawMathPill(ctx, expr, x, y, opts) {
-    var o = opts || {};
-    var padX = o.padX != null ? o.padX : 8;
-    var padY = o.padY != null ? o.padY : 4;
-    var align = o.align || 'left';
-    var box = measureMathSafe(ctx, expr, o);
-    var pw = box.width + padX * 2;
-    var ph = box.height + padY * 2;
-    var px = x;
-    if (align === 'center') px = x - pw / 2;
-    else if (align === 'right') px = x - pw;
-    var py = y - ph / 2;
-
-    drawPill(
-      ctx,
-      px,
-      py,
-      pw,
-      ph,
-      o.pillFill || C.panel,
-      o.pillStroke || 'rgba(148,163,184,0.22)',
-      o.radius || 5
-    );
-    drawMathSafe(ctx, expr, x + (align === 'left' ? padX : (align === 'right' ? -padX : 0)), y, {
-      size: o.size || 12,
-      color: o.color || C.text,
-      weight: o.weight || 'bold',
-      align: align,
-      baseline: 'middle'
-    });
-    return { x: px, y: py, width: pw, height: ph };
-  }
-
-  // Standard Normal PDF & CDF
   function normPdf(x) {
     return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI);
   }
@@ -152,7 +144,6 @@
     return x >= 0 ? 1 - p : p;
   }
 
-  // Student-t (df = 4) PDF & exact closed-form CDF
   function t4Pdf(x) {
     return 0.375 * Math.pow(1 + (x * x) / 4, -2.5);
   }
@@ -165,54 +156,63 @@
   root.SCENE_STUDIO['w-fat-tail-sim'] = function (el) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
-    var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '在普通概率密度坐标下，标准正态分布与厚尾 $t_4\\;(\\nu=4)$ 分布在中段高度十分接近，很容易掩盖两者在尾部的巨大差异。但是，一旦切换到对数左尾概率视角就可以清楚看到，在 $z=-3,-4,-5$ 处，正态分布将极端暴跌概率分别低估了 $14.8\\times$、$254.6\\times$ 与 $13{,}065\\times$（$t_4$ 分布大约每 $267$ 期就会遇到一次，而正态分布需要 $348$ 万期）。因此，构建对冲情景时必须弃用正态假设，改用经验厚尾残差来刻画极端风险。' }
-    ];
-
-    var stage = root.createStudioStage(el, {
-      height: 410,
-      duration: 10.5,
+    var state = root.createStudioStage(el, {
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
-      draw: function (ctx, W, H, t, p, st) {
-        // Clear full canvas (zoom = 1.0 always)
+      draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
-        ctx.fillRect(0, 0, W, H);
+        fillRectSafe(ctx, 0, 0, w, h);
 
-        // Animation phase timelines (normalized p in [0, 1], duration = 10.5s)
-        var pCurve = easeOutCubic(seg(p, 0.00, 0.21));
-        var pMorph = easeInOutCubic(seg(p, 0.22, 0.41));
-        var p3 = easeOutCubic(seg(p, 0.40, 0.54));
-        var p4 = easeOutCubic(seg(p, 0.53, 0.67));
-        var p5 = easeOutCubic(seg(p, 0.66, 0.80));
-        var pFreq = easeOutCubic(seg(p, 0.80, 0.96));
+        if (st && typeof st.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var si = 0; si < SUBTITLES.length; si++) {
+            if (p >= SUBTITLES[si].p0 && p < SUBTITLES[si].p1) {
+              subText = SUBTITLES[si].text;
+              break;
+            }
+          }
+          st.setSubtitle(subText);
+        }
 
-        var padL = 58;
-        var padR = 46;
+        var sc = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * sc) * 0.5;
+        var oy = (h - WORLD_H * sc) * 0.5;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sc, sc);
+
+        var pDraw = easeOutCubic(seg(p, 0.02, 0.24));
+        var pMorph = easeInOutCubic(seg(p, 0.35, 0.58));
+        var pZ3 = easeOutCubic(seg(p, 0.68, 0.78));
+        var pZ4 = easeOutCubic(seg(p, 0.76, 0.86));
+        var pZ5 = easeOutCubic(seg(p, 0.84, 0.94));
+
+        var padL = 78;
+        var padR = 718;
         var padT = 36;
-        var padB = 46;
-        var pw = W - padL - padR;
-        var ph = H - padT - padB;
-        var baseY = padT + ph;
+        var padB = 384;
+        var pw = padR - padL;
+        var ph = padB - padT;
 
-        // X-axis morphs smoothly from full [-5.5, 5.5] to left tail [-5.6, -1.6]
         var xMin = lerp(-5.5, -5.6, pMorph);
         var xMax = lerp(5.5, -1.6, pMorph);
+
         function xOf(x) {
           return padL + ((x - xMin) / (xMax - xMin)) * pw;
         }
 
-        // Y-axis morphs smoothly from Linear PDF [0, 0.46] to Log10 Tail Prob [-7.2, -0.4]
-        var linMax = 0.46;
+        var linMax = 0.45;
         var logFloor = -7.2;
-        var logCeil = -0.4;
+        var logCeil = -0.3;
 
         function yLin(pdf) {
-          return baseY - clamp(pdf / linMax, 0, 1) * ph;
+          return padB - clamp(pdf / linMax, 0, 1) * ph;
         }
 
         function yLog(prob) {
           var lg = Math.log10(Math.max(prob, 1e-9));
-          return baseY - clamp((lg - logFloor) / (logCeil - logFloor), 0, 1) * ph;
+          return padB - clamp((lg - logFloor) / (logCeil - logFloor), 0, 1) * ph;
         }
 
         function yNorm(x) {
@@ -223,334 +223,207 @@
           return lerp(yLin(t4Pdf(x)), yLog(t4Cdf(x)), pMorph);
         }
 
-        // 1. Axes & Gridlines (always visible from t = 0)
+        // 1. Axes & Gridlines
         ctx.save();
-        ctx.strokeStyle = C.axis;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(padL, baseY);
-        ctx.lineTo(W - padR, baseY);
-        ctx.moveTo(padL, padT);
-        ctx.lineTo(padL, baseY);
-        ctx.stroke();
-
-        // Linear Y-ticks (fade out during morph)
         if (pMorph < 0.99) {
           ctx.save();
           ctx.globalAlpha = 1 - pMorph;
-          var linTicks = [0.1, 0.2, 0.3, 0.4];
-          for (var lt = 0; lt < linTicks.length; lt++) {
-            var lv = linTicks[lt];
+          [0.1, 0.2, 0.3, 0.4].forEach(function (lv) {
             var ly = yLin(lv);
             ctx.strokeStyle = C.grid;
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(padL, ly);
-            ctx.lineTo(W - padR, ly);
+            ctx.lineTo(padR, ly);
             ctx.stroke();
-            drawMathSafe(ctx, lv.toFixed(1), padL - 8, ly, {
-              size: 10.5,
-              color: C.muted,
-              align: 'right',
-              baseline: 'middle'
-            });
-          }
-          drawMathSafe(ctx, '\\text{概率密度}', padL + 8, padT - 14, {
-            size: 12,
-            color: C.title,
-            weight: 'bold',
-            align: 'left',
-            baseline: 'middle'
+            drawTag(ctx, lv.toFixed(1), padL - 8, ly, { size: 9.5, color: C.muted, align: 'right' });
           });
           ctx.restore();
         }
 
-        // Log Y-ticks (fade in during morph)
         if (pMorph > 0.01) {
           ctx.save();
           ctx.globalAlpha = pMorph;
-          var logExps = [-1, -3, -5, -7];
-          for (var le = 0; le < logExps.length; le++) {
-            var ev = logExps[le];
-            var ey = yLog(Math.pow(10, ev));
+          [-1, -2, -3, -4, -5, -6, -7].forEach(function (ex) {
+            var ly = yLog(Math.pow(10, ex));
             ctx.strokeStyle = C.grid;
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.moveTo(padL, ey);
-            ctx.lineTo(W - padR, ey);
+            ctx.moveTo(padL, ly);
+            ctx.lineTo(padR, ly);
             ctx.stroke();
-            drawMathSafe(ctx, '10^{' + ev + '}', padL - 8, ey, {
-              size: 10.5,
-              color: C.muted,
-              align: 'right',
-              baseline: 'middle'
+            drawMathSafe(ctx, '$10^{' + ex + '}$', padL - 8, ly, {
+              size: 9.5, color: C.muted, align: 'right', baseline: 'middle'
             });
-          }
-          drawMathSafe(ctx, '\\text{对数尾概率}', padL + 8, padT - 14, {
-            size: 12,
-            color: C.spot,
-            weight: 'bold',
-            align: 'left',
-            baseline: 'middle'
           });
           ctx.restore();
         }
 
-        // X-axis pure z-value ticks (no σ unit since std(t_4) = √2)
+        // X-axis ticks
         var xTicks = [-5, -4, -3, -2, 0, 2, 4];
         for (var xi = 0; xi < xTicks.length; xi++) {
           var xv = xTicks[xi];
-          if (xv < xMin + 0.05 || xv > xMax - 0.05) continue;
+          if (xv < xMin - 0.1 || xv > xMax + 0.1) continue;
           var xx = xOf(xv);
-          ctx.strokeStyle = C.axis;
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = C.grid;
           ctx.beginPath();
-          ctx.moveTo(xx, baseY);
-          ctx.lineTo(xx, baseY + 4);
+          ctx.moveTo(xx, padT);
+          ctx.lineTo(xx, padB);
           ctx.stroke();
-          var xLbl = String(xv);
-          drawMathSafe(ctx, xLbl, xx, baseY + 17, {
-            size: 11,
-            color: xv <= -3 ? C.spot : '#cbd5e1',
-            weight: xv <= -3 ? 'bold' : 'normal',
-            align: 'center',
-            baseline: 'middle'
+          drawMathSafe(ctx, '$' + xv + '\\sigma$', xx, padB + 16, {
+            size: 10, color: xv <= -3 ? C.goldBright : C.muted, align: 'center', baseline: 'middle'
           });
         }
-        ctx.restore();
 
-        // 2. Clipped Curve & Shaded Tail Region
-        ctx.save();
+        ctx.strokeStyle = C.axis;
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.rect(padL, padT, pw, ph);
-        ctx.clip();
-
-        // Left-tail area shading (from -5.6 to -3.0) when p3 > 0
-        if (p3 > 0.02) {
-          var sSteps = 120;
-          var sStart = Math.max(xMin, -5.6);
-          var sEnd = -3.0;
-
-          ctx.save();
-          ctx.globalAlpha = 0.24 * p3;
-          ctx.fillStyle = C.down;
-          ctx.beginPath();
-          ctx.moveTo(xOf(sStart), baseY);
-          for (var si = 0; si <= sSteps; si++) {
-            var sx = lerp(sStart, sEnd, si / sSteps);
-            ctx.lineTo(xOf(sx), yT4(sx));
-          }
-          ctx.lineTo(xOf(sEnd), baseY);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.globalAlpha = 0.18 * p3;
-          ctx.fillStyle = C.hedged;
-          ctx.beginPath();
-          ctx.moveTo(xOf(sStart), baseY);
-          for (var sj = 0; sj <= sSteps; sj++) {
-            var sxn = lerp(sStart, sEnd, sj / sSteps);
-            ctx.lineTo(xOf(sxn), yNorm(sxn));
-          }
-          ctx.lineTo(xOf(sEnd), baseY);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-        }
-
-        // Curves (Normal in ivory, t4 in gold)
-        var maxDrawX = lerp(xMin, xMax, pCurve);
-        var N = 220;
-        if (pCurve > 0.01) {
-          ctx.save();
-          ctx.lineWidth = 2.1;
-          ctx.strokeStyle = C.hedged;
-          ctx.globalAlpha = lerp(0.95, 0.78, pMorph);
-          ctx.beginPath();
-          for (var k = 0; k <= N; k++) {
-            var xk = lerp(xMin, maxDrawX, k / N);
-            var yk = yNorm(xk);
-            if (k === 0) ctx.moveTo(xOf(xk), yk);
-            else ctx.lineTo(xOf(xk), yk);
-          }
-          ctx.stroke();
-
-          ctx.lineWidth = 2.7;
-          ctx.strokeStyle = C.spot;
-          ctx.globalAlpha = 1;
-          ctx.beginPath();
-          for (var m = 0; m <= N; m++) {
-            var xm = lerp(xMin, maxDrawX, m / N);
-            var ym = yT4(xm);
-            if (m === 0) ctx.moveTo(xOf(xm), ym);
-            else ctx.lineTo(xOf(xm), ym);
-          }
-          ctx.stroke();
-          ctx.restore();
-        }
-        ctx.restore(); // end clip
-
-        // 3. Top-Right Legend (far away from top-left Y-axis title and play button)
-        var legRight = W - padR - 4;
-        var legY = padT - 14;
-        drawPill(ctx, legRight - 184, legY - 12, 184, 24, 'rgba(15,23,42,0.78)', 'rgba(148,163,184,0.20)', 6);
-        ctx.save();
-        ctx.fillStyle = C.hedged;
-        ctx.fillRect(legRight - 174, legY - 1, 12, 2.2);
-        drawMathSafe(ctx, '\\text{正态分布}', legRight - 158, legY, {
-          size: 11,
-          color: C.hedged,
-          align: 'left',
-          baseline: 'middle'
-        });
-        ctx.fillStyle = C.spot;
-        ctx.fillRect(legRight - 94, legY - 1.2, 12, 2.6);
-        drawMathSafe(ctx, 't_4\\;(\\nu=4)', legRight - 78, legY, {
-          size: 11,
-          color: C.spot,
-          align: 'left',
-          baseline: 'middle'
-        });
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padB);
+        ctx.lineTo(padR, padB);
+        ctx.stroke();
         ctx.restore();
 
-        // 4. Vertical Markers & Offset Multiplier Pills at -3σ, -4σ, -5σ
+        // 2. Shaded Fat-Tail Gap between t_4 and N(0,1)
+        var samples = 140;
+        var maxIdx = Math.max(2, Math.floor(samples * pDraw));
+        if (pMorph > 0.15) {
+          ctx.save();
+          ctx.globalAlpha = 0.24 * pMorph;
+          ctx.fillStyle = C.up;
+          ctx.beginPath();
+          for (var si = 0; si <= maxIdx; si++) {
+            var ux = lerp(xMin, xMax, si / samples);
+            if (si === 0) ctx.moveTo(xOf(ux), yT4(ux));
+            else ctx.lineTo(xOf(ux), yT4(ux));
+          }
+          for (var sj = maxIdx; sj >= 0; sj--) {
+            var vx = lerp(xMin, xMax, sj / samples);
+            ctx.lineTo(xOf(vx), yNorm(vx));
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 3. Curves: N(0,1) (Cyan) & Student-t4 (Gold)
+        ctx.save();
+        ctx.strokeStyle = C.cyan;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (var ni = 0; ni <= maxIdx; ni++) {
+          var nx = lerp(xMin, xMax, ni / samples);
+          if (ni === 0) ctx.moveTo(xOf(nx), yNorm(nx));
+          else ctx.lineTo(xOf(nx), yNorm(nx));
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = C.gold;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        for (var ti = 0; ti <= maxIdx; ti++) {
+          var tx = lerp(xMin, xMax, ti / samples);
+          if (ti === 0) ctx.moveTo(xOf(tx), yT4(tx));
+          else ctx.lineTo(xOf(tx), yT4(tx));
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // 4. Act 3 Tail Multiplier Vertical Connectors at z = -3, -4, -5
         var markers = [
-          { z: -3, mult: 14.8, dec: 1, prog: p3, yMode: 'belowNorm' },
-          { z: -4, mult: 254.6, dec: 1, prog: p4, yMode: 'mid' },
-          { z: -5, mult: 13065, dec: 0, prog: p5, yMode: 'mid' }
+          { z: -3, prog: pZ3, mult: '14.8\\times', freq: '50 期 vs 741 期' },
+          { z: -4, prog: pZ4, mult: '254.6\\times', freq: '124 期 vs 3.16 万期' },
+          { z: -5, prog: pZ5, mult: '13{,}065.4\\times', freq: '267 期 vs 348 万期' }
         ];
 
         for (var mi = 0; mi < markers.length; mi++) {
           var mk = markers[mi];
           if (mk.prog <= 0.01) continue;
           var mx = xOf(mk.z);
-          var yt = yT4(mk.z);
-          var yn = yNorm(mk.z);
+          var yTop = yT4(mk.z);
+          var yBot = yNorm(mk.z);
+          var yCur = lerp(yTop, yBot, mk.prog);
 
           ctx.save();
           ctx.globalAlpha = mk.prog;
-
-          // Dashed vertical line
-          ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = C.dash;
-          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = C.up;
+          ctx.lineWidth = 1.8;
+          setDashSafe(ctx, [4, 3]);
           ctx.beginPath();
-          ctx.moveTo(mx, padT + 4);
-          ctx.lineTo(mx, baseY);
+          ctx.moveTo(mx, yTop);
+          ctx.lineTo(mx, yCur);
           ctx.stroke();
-          ctx.setLineDash([]);
+          setDashSafe(ctx, []);
 
-          // Curve dots
-          ctx.fillStyle = C.spot;
+          ctx.fillStyle = C.gold;
           ctx.beginPath();
-          ctx.arc(mx, yt, 4.2, 0, Math.PI * 2);
+          ctx.arc(mx, yTop, 4.5, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = C.hedged;
+          ctx.fillStyle = C.cyan;
           ctx.beginPath();
-          ctx.arc(mx, yn, 3.6, 0, Math.PI * 2);
+          ctx.arc(mx, yBot, 4.0, 0, Math.PI * 2);
           ctx.fill();
-
-          // Multiplier badge with dark pill backdrop, offset cleanly RIGHT of dashed line
-          // Always display exact target value (no mid-frame mismatch like 254.4x)
-          var multExpr = (mk.dec === 0
-            ? mk.mult.toLocaleString('en-US')
-            : mk.mult.toFixed(1)) + '\\times';
-          var badgeY = mk.yMode === 'belowNorm'
-            ? Math.min(baseY - 22, yn + 24)
-            : (yt + yn) * 0.5;
-          var popOffset = lerp(8, 0, mk.prog);
-
-          drawMathPill(ctx, multExpr, mx + 10, badgeY + popOffset, {
-            size: 13,
-            color: C.down,
-            weight: 'bold',
-            align: 'left',
-            padX: 8,
-            padY: 4,
-            pillFill: 'rgba(11,15,25,0.92)',
-            pillStroke: 'rgba(38,166,154,0.45)'
-          });
-
           ctx.restore();
         }
 
-        // 5. Frequency Callouts & Live Odometer / Raindrop Ticker at -5σ
-        if (pFreq > 0.01) {
-          var x5 = xOf(-5);
-          var yt5 = yT4(-5);
-          var yn5 = yNorm(-5);
+        // -----------------------------------------------------------------
+        // OPAQUE PILLS DRAWN LAST
+        // -----------------------------------------------------------------
+        drawPillBox(ctx, 514, 36, 206, 52, 'rgba(148,163,184,0.42)', 1);
+        drawMathSafe(ctx, '$t_4\\;(\\nu=4)$ 厚尾分布', 528, 52, { size: 11, color: C.goldBright, align: 'left' });
+        drawMathSafe(ctx, '$\\mathcal{N}(0,1)$ 标准正态', 528, 72, { size: 11, color: C.cyan, align: 'left' });
 
+        drawPillBox(ctx, 90, 36, 224, 28, pMorph > 0.5 ? 'rgba(239,83,80,0.55)' : 'rgba(148,163,184,0.40)', 1);
+        drawMathSafe(ctx, pMorph > 0.5 ? '左尾对数概率 $\\log_{10} \\mathbb{P}(X < z)$' : '概率密度函数 $\\mathrm{PDF}(x)$', 202, 50, {
+          size: 11, color: C.ivory, align: 'center', baseline: 'middle'
+        });
+
+        for (var mj = 0; mj < markers.length; mj++) {
+          var m2 = markers[mj];
+          if (m2.prog <= 0.1) continue;
+          var xM = xOf(m2.z);
+          var yMid = (yT4(m2.z) + yNorm(m2.z)) * 0.5;
+          var boxW = mj === 2 ? 142 : 122;
+          var boxX = clamp(xM - boxW * 0.5, 84, 738 - boxW);
+          var boxY = clamp(yMid - 20, 96, 332);
+          drawPillBox(ctx, boxX, boxY, boxW, 40, 'rgba(239,83,80,0.68)', m2.prog);
           ctx.save();
-          ctx.globalAlpha = pFreq;
-
-          // Live period odometer (0 -> 1,068 periods = 4 x 267)
-          var simPeriods = Math.round(lerp(0, 1068, pFreq));
-          var dropHits = Math.floor(simPeriods / 267);
-          var phase267 = (simPeriods % 267) / 267;
-
-          // Falling gold raindrop on the -5σ line hitting the t4 dot every 267 periods
-          var dropStartY = Math.max(padT + 10, yt5 - 48);
-          var dropY = lerp(dropStartY, yt5, phase267);
-          ctx.fillStyle = C.spot;
-          ctx.beginPath();
-          ctx.arc(x5, dropY, 3.2, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Expanding splash ring at (x5, yt5) whenever a 267-period drop lands
-          if (dropHits > 0) {
-            var ringR = 5 + phase267 * 18;
-            ctx.save();
-            ctx.globalAlpha = pFreq * (1 - phase267) * 0.85;
-            ctx.strokeStyle = C.spot;
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.arc(x5, yt5, ringR, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          // Compact live odometer pill cleanly at top-center (far clear of t4 dot & legend)
-          drawMathPill(ctx, '\\text{模拟 } ' + simPeriods.toLocaleString('en-US') + '\\text{ 期}', padL + pw * 0.5, padT - 14, {
-            size: 10.5,
-            color: C.text,
-            weight: 'bold',
-            align: 'center',
-            padX: 8,
-            padY: 3,
-            pillFill: 'rgba(11,15,25,0.90)',
-            pillStroke: 'rgba(148,163,184,0.28)'
+          ctx.globalAlpha = m2.prog;
+          drawMathSafe(ctx, '$' + m2.mult + '$', boxX + boxW * 0.5, boxY + 13, {
+            size: 11.2, color: '#fda4af', align: 'center', baseline: 'middle'
           });
-
-          // t4 frequency pill cleanly ABOVE the gold t4 curve with live hit count
-          drawMathPill(ctx, 't_4:\\;267\\text{ 期一遇} \\;(' + dropHits + '\\text{次})', x5 + 10, Math.max(padT + 20, yt5 - 26), {
-            size: 11.5,
-            color: C.spot,
-            weight: 'bold',
-            align: 'left',
-            padX: 8,
-            padY: 4,
-            pillFill: 'rgba(11,15,25,0.92)',
-            pillStroke: 'rgba(247,183,49,0.45)'
+          drawTag(ctx, m2.freq, boxX + boxW * 0.5, boxY + 29, {
+            size: 9.2, color: C.slate
           });
-
-          // Normal frequency pill cleanly right of -5σ line, just above the ivory dot (0 hits)
-          drawMathPill(ctx, '\\text{正态: }348\\text{ 万期一遇} \\;(0\\text{次})', x5 + 10, Math.min(baseY - 20, yn5 - 20), {
-            size: 11.5,
-            color: C.hedged,
-            weight: 'bold',
-            align: 'left',
-            padX: 8,
-            padY: 4,
-            pillFill: 'rgba(11,15,25,0.92)',
-            pillStroke: 'rgba(248,250,252,0.32)'
-          });
-
           ctx.restore();
         }
+
+        ctx.restore();
       }
     });
 
-    return stage;
+    if (state) {
+      var customBeats = SUBTITLES.map(function (s, idx) {
+        return {
+          idx: idx,
+          p0: s.p0,
+          p1: s.p1,
+          t0: s.p0 * DURATION,
+          t1: s.p1 * DURATION,
+          text: s.text
+        };
+      });
+      state.duration = DURATION;
+      state.learningSubCues = customBeats;
+      state.learningBeats = customBeats;
+      state.subCues = customBeats;
+      state.beats = customBeats;
+      if (typeof state.setPresentationMode === 'function') {
+        state.setPresentationMode(false);
+      }
+    }
+
+    return state;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

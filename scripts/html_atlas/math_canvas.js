@@ -1648,30 +1648,9 @@
   var SCENE_PACING_MAP = {
     // 1-Slide continuous scenes (slides: 1) — 54 single-idea / single-mechanism scenes
 
-    // Ch.2 Basics (9 scenes, 4.8..5.5s -> 46.0s)
-    'w-vol-cluster-causal': { slides: 1, targetSec: 5.2 },
-    'w-cov-quadrants': { slides: 1, targetSec: 5.0 },
-    'w-fat-tail-sim': { slides: 1, targetSec: 5.0 },
-    'w-ewma-ghost': { slides: 1, targetSec: 5.2 },
-    'w-overlap-5x5': { slides: 1, targetSec: 4.8 },
-    'w-rv5-close2close': { slides: 1, targetSec: 5.0 },
-    'w-day100-105': { slides: 1, targetSec: 5.0 },
-    'w-median-jensen-clamp': { slides: 1, targetSec: 5.4 },
-    'w-deep-itm-iv': { slides: 1, targetSec: 5.4 },
-
     // Remaining 34 single-slide scenes (6.2..7.8s)
     'w-crash-rescue-waterfall': { slides: 1, targetSec: 6.8 },
-    'w-engines-covariates': { slides: 1, targetSec: 12.0 },
     'w-chronos-nn': { slides: 1, targetSec: 12.0 },
-    'w-chronos2-step1-input-patch': { slides: 1, targetSec: 10.0 },
-    'w-chronos2-step2-token-embed': { slides: 1, targetSec: 12.0 },
-    'w-chronos2-step3-dual-attn': { slides: 1, targetSec: 12.0 },
-    'w-chronos2-step4-lora-pinball': { slides: 1, targetSec: 11.0 },
-    'w-chronos2-step5-output-handoff': { slides: 1, targetSec: 12.0 },
-    'w-walkforward-timeline-oos': { slides: 1, targetSec: 6.8 },
-    'w-q9-vs-s300': { slides: 1, targetSec: 7.2 },
-    'w-t5-norm-wash': { slides: 1, targetSec: 6.8 },
-    'w-bs-repricing-matrix': { slides: 1, targetSec: 6.8 },
     'w-cvar-laser': { slides: 1, targetSec: 7.4 },
     'w-constraint-sculptor': { slides: 1, targetSec: 6.4 },
     'w-sec32-00-decision-horizon': { slides: 1, targetSec: 7.4 },

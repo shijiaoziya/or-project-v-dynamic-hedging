@@ -1,6 +1,11 @@
 /**
  * Scene 22b5 (#w-chronos2-step5-output-handoff): Step 5 — Slice h18, Output Head, sinh Inverse Scaling & FHS Handoff
- * Studio Stage (12.0s, 780x440)
+ * Section 2.2.3 — 3-Act, 24.0s Mathematical Documentary Cinema
+ * Stage: 780x440, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
+ *
+ * Act 1 (p = 0.000..0.340): Slice Token 18 h_{c,18} -> Output Residual Head (768 -> 3072 -> 336) -> 21x16 matrix.
+ * Act 2 (p = 0.340..0.680): Monotonic inverse scaling sinh(q_tilde)*s_c + mu_c -> Step 5 median q_{0.5} = -3.50, -3.37.
+ * Act 3 (p = 0.680..1.010): exp(.) -> 3.02%, 3.44% through [0.1%, 50.0%] guardrail -> handoff Factor 1 to Paired FHS.
  *
  * Registers: window.SCENE_STUDIO['w-chronos2-step5-output-handoff']
  */
@@ -11,16 +16,12 @@
 
   var WORLD_W = 780;
   var WORLD_H = 440;
-  var DURATION = 12.0;
+  var DURATION = 24.0;
 
-  var DARK_PALETTE = {
+  var C = {
     bg: '#060910',
-    panel: 'rgba(13, 20, 36, 0.84)',
-    panelAlt: 'rgba(15, 23, 42, 0.85)',
-    subBg: 'rgba(6, 9, 16, 0.72)',
-    pillBg: 'rgba(9, 14, 26, 0.94)',
-    grid: 'rgba(148, 163, 184, 0.10)',
-    border: 'rgba(148, 163, 184, 0.24)',
+    pillBg: 'rgba(8,13,24,0.96)',
+    grid: 'rgba(148,163,184,0.08)',
     cyan: '#22d3ee',
     cyanBright: '#67e8f9',
     blue: '#38bdf8',
@@ -28,68 +29,28 @@
     goldBright: '#fde68a',
     emerald: '#34d399',
     emeraldBright: '#6ee7b7',
-    violet: '#a78bfa',
-    violetBright: '#c4b5fd',
     crimson: '#ef5350',
     crimsonBright: '#fca5a5',
-    amber: '#fb923c',
     ivory: '#f8fafc',
     slate: '#cbd5e1',
-    muted: '#94a3b8',
-    dim: '#64748b'
+    muted: '#94a3b8'
   };
 
-  var LIGHT_PALETTE = {
-    bg: '#f8fafc',
-    panel: 'rgba(255, 255, 255, 0.94)',
-    panelAlt: 'rgba(241, 245, 249, 0.94)',
-    subBg: 'rgba(241, 245, 249, 0.88)',
-    pillBg: 'rgba(255, 255, 255, 0.96)',
-    grid: 'rgba(15, 23, 42, 0.10)',
-    border: 'rgba(15, 23, 42, 0.16)',
-    cyan: '#0284c7',
-    cyanBright: '#0369a1',
-    blue: '#0284c7',
-    gold: '#b45309',
-    goldBright: '#92400e',
-    emerald: '#059669',
-    emeraldBright: '#047857',
-    violet: '#7c3aed',
-    violetBright: '#6d28d9',
-    crimson: '#dc2626',
-    crimsonBright: '#b91c1c',
-    amber: '#d97706',
-    ivory: '#0f172a',
-    slate: '#1e293b',
-    muted: '#475569',
-    dim: '#64748b'
-  };
-
-  function isLightMode() {
-    return typeof document !== 'undefined' &&
-      document.documentElement &&
-      document.documentElement.getAttribute('data-theme') === 'light';
-  }
-
-  var C = DARK_PALETTE;
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
   var MONO = 'ui-monospace,Consolas,monospace';
 
   var SUBTITLES = [
     {
-      p0: 0.00,
-      p1: 0.34,
-      text: '第 5.1 步：仅切片第 $18$ 号考卷词元 $h_{18}\\in\\mathbb{R}^{768}$，经输出残差头（$768\\to 3072\\text{ (ReLU)}\\to 336+\\text{Skip}$）并行吐出 $21\\times 16$ 标准化分位矩阵。'
+      p0: 0.000, p1: 0.340,
+      text: '仅切片第 $18$ 号未来词元隐向量 $h_{c,18}\\in\\mathbb{R}^{768}$，经输出残差头（$768\\to 3072\\text{ (ReLU)}\\to 336+\\text{Skip}$）一次性并行输出 $21\\times 16$ 归一化分位矩阵 $\\tilde{q}_{c,\\tau,h}$。'
     },
     {
-      p0: 0.34,
-      p1: 0.68,
-      text: '第 5.2 步：利用第 1 步保存的 $(\\mu_c, s_c)$ 执行严格单调逆缩放 $\\sinh(\\cdot)\\cdot s_c+\\mu_c$，并抽取纯未来第 $5$ 步中位数 $q_{0.5}=-3.50,-3.37$。'
+      p0: 0.340, p1: 0.680,
+      text: '复用第 $1$ 步保存的 $(\\mu_c, s_c)$ 执行严格单调逆缩放 $q_{c,\\tau,h}=\\sinh(\\tilde{q}_{c,\\tau,h})\\cdot s_c+\\mu_c$，切片第 $5$ 步与 $\\tau=0.50$ 得到对数波动率中位数 $-3.50$ 与 $-3.37$。'
     },
     {
-      p0: 0.68,
-      p1: 1.01,
-      text: '第 5.3 步：经 $\\exp(\\cdot)$ 还原为 $3.02\\%$ 与 $3.44\\%$，通过 $[0.1\\%,50.0\\%]$ 安全截断护栏后，直接交棒配对 $\\text{FHS}$ 引擎缩放 $300$ 个联合情景。'
+      p0: 0.680, p1: 1.010,
+      text: '经 $\\exp(\\cdot)$ 还原为 $3.02\\%$ 与 $3.44\\%$ 并通过 $[0.1\\%,50.0\\%]$ 截断护栏，最终向配对 $\\text{FHS}$ 交付第一因子 $(\\hat{\\sigma}_{\\text{spot}},\\hat{\\sigma}_{50})=(3.02\\%,3.44\\%)$，随后与第二因子相乘合成。'
     }
   ];
 
@@ -98,8 +59,46 @@
   function seg(p, a, b) { return b <= a ? (p >= b ? 1 : 0) : clamp01((p - a) / (b - a)); }
   function easeOutCubic(t) { var u = 1 - clamp01(t); return 1 - u * u * u; }
 
+  function fillRectSafe(ctx, x, y, w, h) {
+    if (w > 0.5 && h > 0.5) {
+      ctx.fillRect(x, y, w, h);
+    }
+  }
+
   function setDash(ctx, arr) {
-    if (typeof ctx.setLineDash === 'function') ctx.setLineDash(arr);
+    if (typeof ctx.setLineDash === 'function') ctx.setLineDash(arr || []);
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    var rr = Math.min(r || 6, w * 0.5, h * 0.5);
+    if (w <= 0.5 || h <= 0.5) return;
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  function drawPill(ctx, x, y, w, h, borderCol, alpha) {
+    var a = clamp01(alpha === undefined ? 1 : alpha);
+    if (a <= 0.01 || w <= 0.5 || h <= 0.5) return;
+    ctx.save();
+    ctx.globalAlpha *= a;
+    roundRectPath(ctx, x, y, w, h, 8);
+    ctx.fillStyle = C.pillBg;
+    ctx.fill();
+    if (borderCol) {
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawText(ctx, txt, x, y, opts) {
@@ -114,34 +113,11 @@
     ctx.restore();
   }
 
-  function drawBox(ctx, x, y, w, h, opts) {
-    var o = opts || {};
-    var r = o.r !== undefined ? o.r : 7;
-    ctx.save();
-    if (o.alpha !== undefined) ctx.globalAlpha *= o.alpha;
-    if (o.shadow) {
-      ctx.shadowColor = o.shadow;
-      ctx.shadowBlur = o.shadowBlur || 12;
-    }
-    ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r);
-    else ctx.rect(x, y, w, h);
-    ctx.fillStyle = o.fill || C.panel;
-    ctx.fill();
-    if (o.stroke !== 'none') {
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = o.stroke || C.border;
-      ctx.lineWidth = o.lw || 1.1;
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
   function drawMathSafe(ctx, expr, x, y, opts) {
     if (typeof root.drawMath === 'function') {
       return root.drawMath(ctx, expr, x, y, opts);
     }
-    drawText(ctx, expr.replace(/\\text\{([^}]*)\}/g, '$1'), x, y, opts);
+    drawText(ctx, expr.replace(/[$\\{}]/g, ''), x, y, opts);
     return { width: 60 };
   }
 
@@ -185,71 +161,39 @@
     ctx.restore();
   }
 
-  function drawHeader(ctx, tSec) {
-    var pulse = 0.5 + 0.5 * Math.sin(tSec * 3.0);
-    drawBox(ctx, 18, 10, 744, 30, { r: 8, fill: C.pillBg, stroke: 'rgba(52, 211, 153, 0.38)' });
-    drawBox(ctx, 26, 14, 96, 22, {
-      r: 11,
-      fill: 'rgba(52, 211, 153, 0.16)',
-      stroke: 'rgba(110, 231, 183, ' + (0.55 + 0.35 * pulse).toFixed(2) + ')'
-    });
-    drawText(ctx, 'STEP 5 / 5', 74, 25, { size: 10.0, weight: 'bold', color: C.emeraldBright, mono: true });
-    drawText(ctx, '切片 h₁₈ · 输出残差头 · sinh 逆还原 · exp 护栏交棒 FHS', 355, 25, {
-      size: 10.8, weight: 'bold', color: C.ivory
-    });
-    drawBox(ctx, 588, 14, 118, 22, { r: 11, fill: 'rgba(247, 183, 49, 0.14)', stroke: 'rgba(247, 183, 49, 0.45)' });
-    drawText(ctx, '3.02% / 3.44%', 647, 25, { size: 9.4, weight: 'bold', color: C.goldBright, mono: true });
-  }
-
   function drawScene(ctx, p, tSec) {
-    var headP = easeOutCubic(seg(p, 0.02, 0.36));
-    var matP = easeOutCubic(seg(p, 0.22, 0.58));
-    var invP = easeOutCubic(seg(p, 0.46, 0.78));
-    var handP = easeOutCubic(seg(p, 0.68, 0.96));
-    var headFrameA = Math.max(0.45, headP);
-    var matFrameA = Math.max(0.45, matP);
-    var invFrameA = Math.max(0.45, invP);
-    var handFrameA = Math.max(0.45, handP);
+    var headP = easeOutCubic(seg(p, 0.02, 0.30));
+    var invP = easeOutCubic(seg(p, 0.34, 0.64));
+    var handP = easeOutCubic(seg(p, 0.68, 0.94));
+
+    // Safe zone: x in [24, 756], y in [22, 418]
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+    ctx.lineWidth = 1;
+    setDash(ctx, [4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(234, 28); ctx.lineTo(234, 412);
+    ctx.moveTo(494, 28); ctx.lineTo(494, 412);
+    ctx.stroke();
+    setDash(ctx, []);
+    ctx.restore();
 
     // =========================================================================
-    // LEFT COLUMN: Slice h18 -> Output Residual Head -> sinh Inverse Scaling
+    // LEFT COLUMN (x: 28..224): Slice h18 -> Output Head -> sinh Inverse
     // =========================================================================
-    drawBox(ctx, 18, 48, 210, 88, { r: 10, fill: C.panel, stroke: 'rgba(247, 183, 49, 0.45)', alpha: headFrameA });
-    drawText(ctx, '① 仅切片第 18 号词元 h₁₈', 123, 68, { size: 10.6, weight: 'bold', color: C.goldBright, alpha: headFrameA });
-    drawBox(ctx, 32, 84, 182, 38, { r: 7, fill: C.pillBg, stroke: 'rgba(247, 183, 49, 0.35)', alpha: headP });
-    drawText(ctx, 'h₁₈ ∈ ℝ⁷⁶⁸ (未来考卷位)', 123, 103, { size: 9.6, color: C.ivory, mono: true, alpha: headP });
+    drawArrow(ctx, 128, 108, 128, 134, { color: C.cyanBright, lw: 1.8, alpha: headP });
+    if (headP > 0.2) drawPulseDot(ctx, 128, 108, 128, 134, tSec * 1.2, C.cyanBright, 2.5);
 
-    drawArrow(ctx, 123, 138, 123, 158, { color: C.cyanBright, lw: 1.8, alpha: headP });
-    if (headP > 0.2) drawPulseDot(ctx, 123, 138, 123, 158, tSec * 1.2, C.cyanBright, 2.5);
-
-    drawBox(ctx, 18, 160, 210, 140, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.40)', alpha: headFrameA });
-    drawText(ctx, '② 输出残差头 (Output Head)', 123, 179, { size: 10.4, weight: 'bold', color: C.cyanBright, alpha: headFrameA });
-    drawBox(ctx, 32, 195, 182, 38, { r: 7, fill: C.pillBg, stroke: 'rgba(34, 211, 238, 0.32)', alpha: headP });
-    drawMathSafe(ctx, '768 \\to 3072\\text{ (ReLU)} \\to 336', 123, 214, {
-      size: 9.6, color: C.cyanBright, align: 'center', baseline: 'middle', alpha: headP
-    });
-    drawText(ctx, '+ Residual Skip 直连', 123, 250, { size: 9.4, weight: 'bold', color: C.emeraldBright, alpha: headP });
-    drawText(ctx, '336 = 21 分位点 × 16 未来步', 123, 274, { size: 9.2, color: C.slate, mono: true, alpha: headP });
-
-    drawArrow(ctx, 123, 302, 123, 322, { color: C.emeraldBright, lw: 1.8, alpha: invP });
-    if (invP > 0.2) drawPulseDot(ctx, 123, 302, 123, 322, tSec * 1.2, C.emeraldBright, 2.5);
-
-    drawBox(ctx, 18, 324, 210, 104, { r: 10, fill: C.panel, stroke: 'rgba(52, 211, 153, 0.45)', alpha: invFrameA });
-    drawText(ctx, '③ 严格单调逆标准化还原', 123, 344, { size: 10.4, weight: 'bold', color: C.emeraldBright, alpha: invFrameA });
-    drawBox(ctx, 32, 360, 182, 40, { r: 7, fill: C.pillBg, stroke: 'rgba(52, 211, 153, 0.35)', alpha: invP });
-    drawMathSafe(ctx, '\\sinh(\\cdot)\\cdot s_c + \\mu_c', 123, 380, {
-      size: 11.0, color: C.emeraldBright, align: 'center', baseline: 'middle', alpha: invP
-    });
-    drawText(ctx, '复用第 1 步保存的 (μ_c, s_c)', 123, 412, { size: 8.6, color: C.muted, mono: true, alpha: invP });
+    if (invP > 0.05) {
+      drawArrow(ctx, 128, 274, 128, 300, { color: C.emeraldBright, lw: 1.8, alpha: invP });
+      drawPulseDot(ctx, 128, 274, 128, 300, tSec * 1.2, C.emeraldBright, 2.5);
+    }
 
     // =========================================================================
-    // CENTER COLUMN: Parallel 21 x 16 Quantile Matrix
+    // CENTER COLUMN (x: 244..484): Parallel 21 x 16 Quantile Matrix
     // =========================================================================
-    drawBox(ctx, 240, 48, 256, 380, { r: 10, fill: C.panel, stroke: 'rgba(34, 211, 238, 0.35)', alpha: matFrameA });
-    drawText(ctx, '并行 21×16 分位预测矩阵', 368, 66, { size: 10.6, weight: 'bold', color: C.cyanBright, alpha: matFrameA });
-
-    var gx = 286, gy = 98, cw = 12.2, ch = 12.4;
-    var step5Col = 4; // 0-indexed Step 5
+    var gx = 286, gy = 78, cw = 12.2, ch = 12.6;
+    var step5Col = 4; // Step 5 (0-indexed)
     for (var qi = 0; qi < 21; qi++) {
       var isMed = (qi === 10);
       var isTop = (qi === 19);
@@ -259,120 +203,125 @@
         var cellCol = isMed ? C.goldBright : (isTop ? C.crimsonBright : (isS5 ? C.cyanBright : C.blue));
         var baseA = isMed ? 0.88 : (isS5 ? 0.65 : 0.25 + 0.35 * (1 - Math.abs(qi - 10) / 10));
         ctx.fillStyle = cellCol;
-        ctx.globalAlpha = matP * clamp01(baseA + shimmer);
-        ctx.fillRect(gx + si * cw, gy + qi * ch, cw - 2.0, ch - 2.0);
+        ctx.globalAlpha = headP * clamp01(baseA + shimmer);
+        fillRectSafe(ctx, gx + si * cw, gy + qi * ch, cw - 2.0, ch - 2.0);
       }
     }
     ctx.globalAlpha = 1;
 
     // Step 5 highlight column
     var s5x = gx + step5Col * cw - 1.5;
-    drawBox(ctx, s5x, gy - 3, cw + 1, 21 * ch + 4, {
-      r: 3, fill: 'rgba(247, 183, 49, 0.08)', stroke: C.goldBright, lw: 1.5, alpha: matP
-    });
-    drawText(ctx, 'Step 5', s5x + cw * 0.5, gy - 12, { size: 8.8, weight: 'bold', color: C.goldBright, mono: true, alpha: matP });
+    ctx.save();
+    ctx.globalAlpha *= Math.max(headP * 0.5, invP);
+    roundRectPath(ctx, s5x, gy - 3, cw + 1, 21 * ch + 4, 3);
+    ctx.fillStyle = 'rgba(247, 183, 49, 0.10)';
+    ctx.fill();
+    ctx.strokeStyle = C.goldBright;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
 
-    drawText(ctx, 'τ=0.95', 280, gy + 19 * ch + 5, { size: 8.2, color: C.crimsonBright, align: 'right', mono: true, alpha: matP });
-    drawText(ctx, 'τ=0.50', 280, gy + 10 * ch + 5, { size: 8.4, weight: 'bold', color: C.goldBright, align: 'right', mono: true, alpha: matP });
-    drawText(ctx, 'τ=0.05', 280, gy + 1 * ch + 5, { size: 8.2, color: C.cyan, align: 'right', mono: true, alpha: matP });
-    drawText(ctx, '16 未来步 (Step 1 .. Step 16)', gx + 8 * cw, gy + 21 * ch + 14, { size: 8.8, color: C.muted, alpha: matP });
-
-    drawBox(ctx, 254, 382, 228, 34, { r: 7, fill: C.pillBg, stroke: 'rgba(247, 183, 49, 0.42)', alpha: matP });
-    drawText(ctx, '第 5 步 = 严格 t+1..t+5 纯未来窗口', 368, 399, { size: 9.4, weight: 'bold', color: C.goldBright, alpha: matP });
+    drawText(ctx, 'Step 5', s5x + cw * 0.5, gy - 12, { size: 8.8, weight: 'bold', color: C.goldBright, mono: true, alpha: headP });
+    drawText(ctx, 'τ=0.95', 280, gy + 19 * ch + 5, { size: 8.2, color: C.crimsonBright, align: 'right', mono: true, alpha: headP });
+    drawText(ctx, 'τ=0.50', 280, gy + 10 * ch + 5, { size: 8.4, weight: 'bold', color: C.goldBright, align: 'right', mono: true, alpha: headP });
+    drawText(ctx, 'τ=0.05', 280, gy + 1 * ch + 5, { size: 8.2, color: C.cyan, align: 'right', mono: true, alpha: headP });
+    drawText(ctx, '16 未来步 (Step 1 .. Step 16)', gx + 8 * cw, gy + 21 * ch + 14, { size: 8.8, color: C.muted, alpha: headP });
 
     // =========================================================================
-    // RIGHT COLUMN: Step 5 Median -> exp(.) -> [0.1%, 50.0%] -> FHS Handoff
+    // RIGHT COLUMN (x: 504..752): Step 5 Median -> exp(.) -> Guardrail -> FHS
     // =========================================================================
-    // 1. Step 5 Median Extraction
-    drawBox(ctx, 508, 48, 254, 108, { r: 10, fill: C.panel, stroke: 'rgba(247, 183, 49, 0.42)', alpha: invFrameA });
-    drawText(ctx, '④ 纯未来第 5 步中位数提取', 635, 66, { size: 10.4, weight: 'bold', color: C.goldBright, alpha: invFrameA });
+    if (handP > 0.05) {
+      drawArrow(ctx, 628, 146, 628, 170, { color: C.emeraldBright, lw: 1.8, alpha: handP });
+      drawArrow(ctx, 628, 294, 628, 318, { color: C.cyanBright, lw: 1.8, alpha: handP });
+      drawPulseDot(ctx, 628, 294, 628, 318, tSec * 1.4, C.cyanBright, 2.6);
+    }
 
-    drawBox(ctx, 520, 82, 230, 28, { r: 6, fill: C.pillBg, stroke: 'rgba(34, 211, 238, 0.45)', alpha: invP });
-    drawText(ctx, '510880', 556, 96, { size: 9.6, weight: 'bold', color: C.cyanBright, mono: true, alpha: invP });
-    drawText(ctx, 'q₀.₅ = -3.50', 666, 96, { size: 9.8, weight: 'bold', color: C.ivory, mono: true, alpha: invP });
-
-    drawBox(ctx, 520, 116, 230, 28, { r: 6, fill: C.pillBg, stroke: 'rgba(247, 183, 49, 0.45)', alpha: invP });
-    drawText(ctx, '510050', 556, 130, { size: 9.6, weight: 'bold', color: C.goldBright, mono: true, alpha: invP });
-    drawText(ctx, 'q₀.₅ = -3.37', 666, 130, { size: 9.8, weight: 'bold', color: C.ivory, mono: true, alpha: invP });
-
-    drawArrow(ctx, 635, 158, 635, 174, { color: C.emeraldBright, lw: 1.8, alpha: handP });
-
-    // 2. exp(.) + [0.1%, 50.0%] Safety Rail
-    drawBox(ctx, 508, 176, 254, 128, { r: 10, fill: C.panel, stroke: 'rgba(52, 211, 153, 0.42)', alpha: handFrameA });
-    drawText(ctx, '⑤ exp(·) 还原 + [0.1%, 50.0%] 护栏', 635, 194, { size: 10.2, weight: 'bold', color: C.emeraldBright, alpha: handFrameA });
-
-    var rx = 524, ry = 236, rw = 222, rh = 14;
-    drawBox(ctx, rx, ry, rw, rh, { r: 7, fill: C.panelAlt, stroke: C.border, alpha: handP });
+    // Safety Guardrail bar
+    var rx = 516, ry = 228, rw = 224, rh = 14;
     ctx.save();
     ctx.globalAlpha *= handP;
+    roundRectPath(ctx, rx, ry, rw, rh, 7);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
     ctx.fillStyle = 'rgba(239, 83, 80, 0.48)';
-    ctx.fillRect(rx + 2, ry + 2, 18, rh - 4);
-    ctx.fillRect(rx + rw - 20, ry + 2, 18, rh - 4);
-    ctx.fillStyle = 'rgba(52, 211, 153, 0.22)';
-    ctx.fillRect(rx + 20, ry + 2, rw - 40, rh - 4);
+    fillRectSafe(ctx, rx + 2, ry + 2, 18, rh - 4);
+    fillRectSafe(ctx, rx + rw - 20, ry + 2, 18, rh - 4);
+    ctx.fillStyle = 'rgba(52, 211, 153, 0.24)';
+    fillRectSafe(ctx, rx + 20, ry + 2, rw - 40, rh - 4);
+
+    var x880 = rx + 60;
+    var x050 = rx + 110;
+    ctx.fillStyle = C.cyanBright;
+    ctx.beginPath(); ctx.arc(x880, ry + 7, 4.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.goldBright;
+    ctx.beginPath(); ctx.arc(x050, ry + 7, 4.4, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
     drawText(ctx, '0.1%', rx + 12, ry + 24, { size: 8.4, weight: 'bold', color: C.crimsonBright, mono: true, alpha: handP });
     drawText(ctx, '50.0%', rx + rw - 14, ry + 24, { size: 8.4, weight: 'bold', color: C.crimsonBright, mono: true, alpha: handP });
 
-    var x880 = rx + 58;
-    var x050 = rx + 106;
-    drawBox(ctx, x880 - 44, ry - 24, 88, 18, { r: 9, fill: C.pillBg, stroke: C.cyanBright, alpha: handP });
+    // =========================================================================
+    // OPAQUE PILLS DRAWN LAST (Safe Zone x in [24, 756], y in [22, 418])
+    // =========================================================================
+    drawPill(ctx, 32, 26, 192, 80, 'rgba(247, 183, 49, 0.48)', headP);
+    drawText(ctx, '1. 切片第 18 号词元', 128, 48, { size: 10.4, weight: 'bold', color: C.goldBright, alpha: headP });
+    drawText(ctx, 'h_{c,18} ∈ R^768', 128, 76, { size: 9.8, color: C.ivory, mono: true, alpha: headP });
+
+    drawPill(ctx, 32, 136, 192, 136, 'rgba(34, 211, 238, 0.45)', headP);
+    drawText(ctx, '2. 输出残差头', 128, 156, { size: 10.4, weight: 'bold', color: C.cyanBright, alpha: headP });
+    drawMathSafe(ctx, '768 \\to 3072\\text{ (ReLU)} \\to 336', 128, 186, {
+      size: 9.4, color: C.cyanBright, align: 'center', baseline: 'middle', alpha: headP
+    });
+    drawText(ctx, '+ Residual Skip 直连', 128, 218, { size: 9.2, weight: 'bold', color: C.emeraldBright, alpha: headP });
+    drawText(ctx, '336 = 21 分位 × 16 步', 128, 246, { size: 9.0, color: C.slate, mono: true, alpha: headP });
+
+    drawPill(ctx, 32, 302, 192, 108, 'rgba(52, 211, 153, 0.45)', invP);
+    drawText(ctx, '3. 严格单调逆缩放', 128, 322, { size: 10.4, weight: 'bold', color: C.emeraldBright, alpha: invP });
+    drawMathSafe(ctx, '\\sinh(\\tilde{q}_{c,\\tau,h})\\cdot s_c + \\mu_c', 128, 354, {
+      size: 10.6, color: C.emeraldBright, align: 'center', baseline: 'middle', alpha: invP
+    });
+    drawText(ctx, '复用第 1 步 (μ_c, s_c)', 128, 388, { size: 8.8, color: C.muted, mono: true, alpha: invP });
+
+    drawPill(ctx, 250, 26, 232, 30, 'rgba(34, 211, 238, 0.42)', headP);
+    drawText(ctx, '并行 21×16 分位预测矩阵', 366, 41, { size: 10.4, weight: 'bold', color: C.cyanBright, alpha: headP });
+
+    drawPill(ctx, 250, 374, 232, 36, 'rgba(247, 183, 49, 0.45)', invP);
+    drawText(ctx, '第 5 步 = 严格 t+1..t+5 纯未来', 366, 392, { size: 9.6, weight: 'bold', color: C.goldBright, alpha: invP });
+
+    drawPill(ctx, 508, 26, 240, 118, 'rgba(247, 183, 49, 0.45)', invP);
+    drawText(ctx, '4. 提取第 5 步中位数 (τ=0.50)', 628, 48, { size: 10.2, weight: 'bold', color: C.goldBright, alpha: invP });
+    drawText(ctx, '510880   q_0.5 = -3.50', 628, 82, { size: 10.2, weight: 'bold', color: C.cyanBright, mono: true, alpha: invP });
+    drawText(ctx, '510050   q_0.5 = -3.37', 628, 114, { size: 10.2, weight: 'bold', color: C.goldBright, mono: true, alpha: invP });
+
+    drawPill(ctx, 508, 172, 240, 26, 'rgba(52, 211, 153, 0.42)', handP);
+    drawText(ctx, '5. exp(·) 还原 + [0.1%, 50.0%] 护栏', 628, 185, { size: 9.8, weight: 'bold', color: C.emeraldBright, alpha: handP });
+
+    drawPill(ctx, x880 - 44, ry - 24, 88, 18, C.cyanBright, handP);
     drawText(ctx, 'exp = 3.02%', x880, ry - 15, { size: 8.6, weight: 'bold', color: C.cyanBright, mono: true, alpha: handP });
-    drawBox(ctx, x050 - 20, ry + 22, 88, 18, { r: 9, fill: C.pillBg, stroke: C.goldBright, alpha: handP });
+
+    drawPill(ctx, x050 - 20, ry + 22, 88, 18, C.goldBright, handP);
     drawText(ctx, 'exp = 3.44%', x050 + 24, ry + 31, { size: 8.6, weight: 'bold', color: C.goldBright, mono: true, alpha: handP });
 
-    ctx.save();
-    ctx.globalAlpha *= handP;
-    ctx.fillStyle = C.cyanBright;
-    ctx.beginPath(); ctx.arc(x880, ry + 7, 4.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = C.goldBright;
-    ctx.beginPath(); ctx.arc(x050, ry + 7, 4.2, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-
-    drawArrow(ctx, 635, 306, 635, 322, { color: C.cyanBright, lw: 1.8, alpha: handP });
-    if (handP > 0.2) drawPulseDot(ctx, 635, 306, 635, 322, tSec * 1.4, C.cyanBright, 2.6);
-
-    // 3. Handoff Badges to Paired FHS
-    var glow = 0.5 + 0.5 * Math.sin(tSec * 3.6);
-    drawBox(ctx, 494, 324, 272, 104, {
-      r: 10,
-      fill: 'rgba(34, 211, 238, 0.12)',
-      stroke: 'rgba(103, 232, 249, ' + (0.50 + 0.35 * glow).toFixed(2) + ')',
-      lw: 1.6,
-      shadow: 'rgba(34, 211, 238, 0.25)',
-      alpha: handFrameA
-    });
-    drawText(ctx, '因子 1（仅波动率大小 σ̂）→ 交棒 FHS × 因子 2（方向/厚尾/联动 z）', 630, 344, { size: 8.2, weight: 'bold', color: C.cyanBright, alpha: handFrameA });
-    drawBox(ctx, 522, 360, 226, 24, { r: 6, fill: C.pillBg, stroke: C.cyan, alpha: handP });
-    drawText(ctx, 'σ̂₅₁₀₈₈₀ = 3.02%  →  300 情景缩放', 635, 372, { size: 9.2, weight: 'bold', color: C.ivory, alpha: handP });
-    drawBox(ctx, 522, 390, 226, 24, { r: 6, fill: C.pillBg, stroke: C.gold, alpha: handP });
-    drawText(ctx, 'σ̂₅₁₀₀₅₀ = 3.44%  →  300 情景缩放', 635, 402, { size: 9.2, weight: 'bold', color: C.ivory, alpha: handP });
+    drawPill(ctx, 508, 320, 240, 90, 'rgba(103, 232, 249, 0.55)', handP);
+    drawText(ctx, '因子 1 交棒 Paired FHS 引擎', 628, 340, { size: 9.6, weight: 'bold', color: C.cyanBright, alpha: handP });
+    drawText(ctx, 'σ̂_spot = 3.02% → 300 情景缩放', 628, 366, { size: 9.2, weight: 'bold', color: C.ivory, alpha: handP });
+    drawText(ctx, 'σ̂_50   = 3.44% → 300 情景缩放', 628, 390, { size: 9.2, weight: 'bold', color: C.ivory, alpha: handP });
   }
 
   root.SCENE_STUDIO['w-chronos2-step5-output-handoff'] = function (el) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
-    return root.createStudioStage(el, {
+    var state = root.createStudioStage(el, {
       height: WORLD_H,
       duration: DURATION,
       subtitles: SUBTITLES,
-      draw: function (ctx, w, h, tSec, p, st) {
-        C = isLightMode() ? LIGHT_PALETTE : DARK_PALETTE;
+      draw: function (ctx, w, h, tSec, p) {
         ctx.fillStyle = C.bg;
-        ctx.fillRect(0, 0, w, h);
-
-        if (st && typeof st.setSubtitle === 'function') {
-          var subTxt = SUBTITLES[0].text;
-          for (var si = 0; si < SUBTITLES.length; si++) {
-            if (p >= SUBTITLES[si].p0 && p < SUBTITLES[si].p1) {
-              subTxt = SUBTITLES[si].text;
-              break;
-            }
-          }
-          if (p >= 1.0) subTxt = SUBTITLES[SUBTITLES.length - 1].text;
-          st.setSubtitle(subTxt);
-        }
+        fillRectSafe(ctx, 0, 0, w, h);
 
         var sc = Math.min(w / WORLD_W, h / WORLD_H);
         var ox = (w - WORLD_W * sc) * 0.5;
@@ -386,18 +335,40 @@
         ctx.strokeStyle = C.grid;
         ctx.lineWidth = 1;
         for (var gx = 40; gx < WORLD_W; gx += 40) {
-          ctx.beginPath(); ctx.moveTo(gx, 46); ctx.lineTo(gx, WORLD_H - 10); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(gx, 24); ctx.lineTo(gx, WORLD_H - 24); ctx.stroke();
         }
         for (var gy = 60; gy < WORLD_H; gy += 40) {
-          ctx.beginPath(); ctx.moveTo(16, gy); ctx.lineTo(WORLD_W - 16, gy); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(24, gy); ctx.lineTo(WORLD_W - 24, gy); ctx.stroke();
         }
         ctx.restore();
 
-        drawHeader(ctx, tSec);
         drawScene(ctx, p, tSec);
 
         ctx.restore();
       }
     });
+
+    if (state) {
+      var customBeats = SUBTITLES.map(function (s, idx) {
+        return {
+          idx: idx,
+          p0: s.p0,
+          p1: s.p1,
+          t0: s.p0 * DURATION,
+          t1: s.p1 * DURATION,
+          text: s.text
+        };
+      });
+      state.duration = DURATION;
+      state.learningSubCues = customBeats;
+      state.learningBeats = customBeats;
+      state.subCues = customBeats;
+      state.beats = customBeats;
+      if (typeof state.setPresentationMode === 'function') {
+        state.setPresentationMode(false);
+      }
+    }
+
+    return state;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

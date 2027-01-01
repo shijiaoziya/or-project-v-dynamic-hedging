@@ -1,26 +1,55 @@
+/**
+ * Scene 14 (#w-vol-cluster-causal): 波动率聚集性与严格因果信息墙 F_t
+ * Section 2.0 — 3-Act, 24.0s Textbook-Grade Animation
+ * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
+ *
+ * Act 1 (p = 0.000..0.340): 85-day 510880 K-line + signed daily log returns r_t.
+ * Act 2 (p = 0.340..0.680): Fold negative bars upward into |r_t|, revealing calm vs turbulent clusters.
+ * Act 3 (p = 0.680..1.010): Causal wall F_t at 2020-02-03 (-8.97%), masking future data and lifting
+ *   conditional forecast \hat{\sigma}_{t+5|t} from 2.5% to 5.5%.
+ */
 (function (root) {
   'use strict';
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
-    panel: '#0f1626',
-    spot: '#f7b731',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
+    gold: '#f7b731',
+    goldBright: '#fde68a',
     up: '#ef5350',
     down: '#26a69a',
-    fut: '#38bdf8',
+    cyan: '#38bdf8',
     ivory: '#f8fafc',
     muted: '#64748b',
-    pillSlate: '#94a3b8',
+    slate: '#94a3b8',
     text: '#e2e8f0',
-    title: '#94a3b8',
     grid: 'rgba(148,163,184,0.10)',
-    axis: 'rgba(148,163,184,0.38)'
+    axis: 'rgba(148,163,184,0.42)'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
   var MONO = 'ui-monospace,Consolas,monospace';
+
+  var SUBTITLES = [
+    {
+      p0: 0.000, p1: 0.340,
+      text: '单看每日涨跌幅 $r_t$，红绿柱围绕零轴上下随机跳动，很难直观看出风险何时聚集；先把 $510880$ 最近 $85$ 个交易日的 K 线与日收益率摆在同一条时间轴上。'
+    },
+    {
+      p0: 0.340, p1: 0.680,
+      text: '把负收益柱向上翻折成绝对波动 $|r_t|$ 后，平静期与剧烈震荡期立刻成群显现；尤其是 $2020\\text{-}02\\text{-}03$ 的 $-8.97\\%$ 急跌之后，连续数日余震不断。'
+    },
+    {
+      p0: 0.680, p1: 1.010,
+      text: '在今日收盘时刻立起因果信息墙 $\\mathcal{F}_t$ 并严格屏蔽未来数据，仅凭墙内历史波动聚集信号，条件预期 $\\hat{\\sigma}_{t+5\\mid t}$ 便从常态均值 $2.5\\%$ 及时上调至 $5.5\\%$。'
+    }
+  ];
 
   function clamp01(v) {
     return v < 0 ? 0 : (v > 1 ? 1 : v);
@@ -45,28 +74,28 @@
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   }
 
-  function hexToRgba(hex, alpha) {
-    var h = hex.replace('#', '');
-    var r = parseInt(h.slice(0, 2), 16);
-    var g = parseInt(h.slice(2, 4), 16);
-    var b = parseInt(h.slice(4, 6), 16);
-    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha.toFixed(3) + ')';
+  function fillRectSafe(ctx, x, y, w, h) {
+    if (w > 0.5 && h > 0.5) {
+      ctx.fillRect(x, y, w, h);
+    }
   }
 
-  function lerpColor(hexA, hexB, t) {
-    var u = clamp01(t);
-    var a = hexA.replace('#', '');
-    var b = hexB.replace('#', '');
-    var r = Math.round(lerp(parseInt(a.slice(0, 2), 16), parseInt(b.slice(0, 2), 16), u));
-    var g = Math.round(lerp(parseInt(a.slice(2, 4), 16), parseInt(b.slice(2, 4), 16), u));
-    var bl = Math.round(lerp(parseInt(a.slice(4, 6), 16), parseInt(b.slice(4, 6), 16), u));
-    return 'rgb(' + r + ',' + g + ',' + bl + ')';
+  function strokeRectSafe(ctx, x, y, w, h) {
+    if (w > 0.5 && h > 0.5) {
+      ctx.strokeRect(x, y, w, h);
+    }
+  }
+
+  function setDashSafe(ctx, arr) {
+    if (typeof ctx.setLineDash === 'function') {
+      ctx.setLineDash(arr || []);
+    }
   }
 
   function drawTag(ctx, text, x, y, opts) {
     var o = opts || {};
     ctx.save();
-    ctx.font = (o.weight || 'bold') + ' ' + (o.size || 12) + 'px ' + (o.mono ? MONO : SANS);
+    ctx.font = (o.weight || '600') + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : SANS);
     ctx.fillStyle = o.color || C.text;
     ctx.textAlign = o.align || 'center';
     ctx.textBaseline = o.baseline || 'middle';
@@ -76,50 +105,36 @@
 
   function drawMathSafe(ctx, expr, x, y, opts) {
     if (typeof root.drawMath === 'function') {
-      root.drawMath(ctx, expr, x, y, opts);
-    } else {
-      drawTag(ctx, expr.replace(/[$\\{}]/g, ''), x, y, opts);
+      return root.drawMath(ctx, expr, x, y, opts);
     }
-  }
-
-  function roundRectPath(ctx, x, y, w, h, r) {
-    var rr = Math.min(r || 6, w * 0.5, h * 0.5);
-    ctx.beginPath();
-    ctx.moveTo(x + rr, y);
-    ctx.lineTo(x + w - rr, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
-    ctx.lineTo(x + w, y + h - rr);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
-    ctx.lineTo(x + rr, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
-    ctx.lineTo(x, y + rr);
-    ctx.quadraticCurveTo(x, y, x + rr, y);
-    ctx.closePath();
-  }
-
-  function drawPill(ctx, text, cx, cy, opts) {
     var o = opts || {};
-    var fontSize = o.size || 11;
-    var padX = o.padX || 8;
-    var h = o.height || 20;
+    drawTag(ctx, String(expr).replace(/[$\\{}]/g, ''), x, y, o);
+    return { width: 60, height: 14 };
+  }
+
+  function drawPillBox(ctx, x, y, w, h, borderCol, alpha) {
+    var a = clamp01(alpha === undefined ? 1 : alpha);
+    if (a <= 0.01 || w <= 0.5 || h <= 0.5) return;
+    var r = Math.min(7, w * 0.5, h * 0.5);
     ctx.save();
-    ctx.font = (o.weight || '700') + ' ' + fontSize + 'px ' + (o.mono ? MONO : SANS);
-    var tw = ctx.measureText(text).width;
-    var w = tw + padX * 2;
-    var x = cx - w * 0.5;
-    var y = cy - h * 0.5;
-    roundRectPath(ctx, x, y, w, h, o.radius || 6);
-    ctx.fillStyle = o.bg || 'rgba(15, 23, 42, 0.94)';
+    ctx.globalAlpha *= a;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fillStyle = C.pillBg;
     ctx.fill();
-    ctx.strokeStyle = o.border || C.pillSlate;
-    ctx.lineWidth = o.lineWidth || 1.2;
+    ctx.strokeStyle = borderCol || 'rgba(148,163,184,0.45)';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
-    ctx.fillStyle = o.color || C.text;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, cx, cy + 0.5);
     ctx.restore();
-    return { x: x, y: y, w: w, h: h };
   }
 
   function resolveEwmaData(data) {
@@ -133,12 +148,11 @@
     }
 
     if (!src) {
-      // Minimal deterministic fallback if bundle is absent in standalone harness
       var fbDates = [];
       var fbRets = [];
       for (var k = 0; k < 85; k++) {
         fbDates.push('D' + (k + 1));
-        fbRets.push(k === 59 ? -8.9735 : (k >= 57 && k <= 62 ? (k % 2 === 0 ? 1.8 : -2.6) : Math.sin(k * 1.7) * 0.9));
+        fbRets.push(k === 59 ? -8.9735 : (k >= 57 && k <= 64 ? (k % 2 === 0 ? 2.1 : -2.9) : Math.sin(k * 1.7) * 0.85));
       }
       src = { ticker: '510880', crash_date: '2020-02-03', crash_idx: 59, dates: fbDates, ret_1d_pct: fbRets };
     }
@@ -148,7 +162,6 @@
     var crashIdx = typeof src.crash_idx === 'number' ? src.crash_idx : 59;
     var crashDate = src.crash_date || (dates[crashIdx] || '2020-02-03');
 
-    // Reconstruct 85-day 510880 normalized price candles from daily returns
     var candles = [];
     var price = 100.0;
     var minP = price;
@@ -187,12 +200,6 @@
     var nDays = ewma.rets.length;
     var crashIdx = ewma.crashIdx;
 
-    // Fixed zoom = 1.0 camera across all beats
-    var keyframes = [
-      { p: 0.00, cx: 360, cy: 210, zoom: 1.0 },
-      { p: 1.00, cx: 360, cy: 210, zoom: 1.0 }
-    ];
-
     var dateTicks = [
       { idx: 0, label: '19-11' },
       { idx: 21, label: '19-12' },
@@ -201,49 +208,67 @@
       { idx: Math.min(nDays - 1, 79), label: '20-03' }
     ];
 
-    var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '虽然资产单日收益的方向近似随机，但是波动幅度却具有显著的时间聚集特征。观察 $510880$ 连续 $85$ 个交易日的对数收益 $r_t$，将其翻折为绝对波动 $|r_t|$ 后可以看到，平静期与高波动期往往成群出现。因此，我们以 $2020\\text{-}02\\text{-}03$ 单日 $-8.97\\%$ 急跌作为因果信息集 $\\mathcal{F}_t$ 的边界并严格屏蔽未来数据，仅凭借截至当日的历史观测，就能将未来 $5$ 日条件波动预测 $\\hat{\\sigma}_{t+5|t}$ 从常态的 $2.5\\%$ 上调至 $5.5\\%$。' }
-    ];
-
     var state = root.createStudioStage(el, {
-      height: 420,
-      duration: 10.5,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
-        ctx.fillRect(0, 0, w, h);
+        fillRectSafe(ctx, 0, 0, w, h);
 
-        var cam = root.applyTrackCamera(ctx, w, h, 720, 420, keyframes, p);
-        cam.apply(ctx);
+        if (st && typeof st.setSubtitle === 'function') {
+          var subText = SUBTITLES[SUBTITLES.length - 1].text;
+          for (var si = 0; si < SUBTITLES.length; si++) {
+            if (p >= SUBTITLES[si].p0 && p < SUBTITLES[si].p1) {
+              subText = SUBTITLES[si].text;
+              break;
+            }
+          }
+          st.setSubtitle(subText);
+        }
 
-        // Peak crimson impact on 2020-02-03 (-8.97%) shock bar right before F_t aftershocks ripple
-        var impactProg = seg(p, 0.72, 0.84);
-        var shakeImp = (impactProg > 0 && impactProg < 1)
-          ? Math.sin(impactProg * Math.PI) * (1 - 0.35 * impactProg)
-          : 0;
-        var shake = (typeof root.applyImpactShake === 'function' && shakeImp > 0.01)
-          ? root.applyImpactShake(ctx, shakeImp, t, { maxAmp: 3.5 })
-          : null;
+        var sc = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * sc) * 0.5;
+        var oy = (h - WORLD_H * sc) * 0.5;
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sc, sc);
 
-        // Aligned 2-Pane TradingView Geometry
-        var chartX = 56;
-        var chartW = 638;
+        // Phase timelines across 3 acts
+        var pReveal = easeOutCubic(seg(p, 0.02, 0.26));
+        var pFold = easeInOutCubic(seg(p, 0.36, 0.54));
+        var pCluster = easeOutCubic(seg(p, 0.45, 0.54));
+        var pWall = easeOutCubic(seg(p, 0.68, 0.78));
+        var pMask = easeInOutCubic(seg(p, 0.74, 0.84));
+        var pBeam = easeOutCubic(seg(p, 0.80, 0.94));
+
+        // Safe zone geometry: x in [24, 756], y in [22, 418]
+        var chartX = 68;
+        var chartW = 668;
         var stepX = chartW / nDays;
-        var barW = Math.max(2.4, Math.min(8, stepX * 0.64));
+        var barW = Math.max(2.6, Math.min(7.5, stepX * 0.66));
         var wallX = chartX + (crashIdx + 1) * stepX;
 
-        var topPane = { x: chartX, y: 38, w: chartW, h: 144 };
-        var botPane = { x: chartX, y: 208, w: chartW, h: 172 };
+        var topPane = { x: chartX, y: 34, w: chartW, h: 146 };
+        var botPane = { x: chartX, y: 206, w: chartW, h: 176 };
 
-        // ---------------------------------------------------------------------
-        // Top Pane: Real 85-day 510880 TV K-Lines + Always-visible Axes
-        // ---------------------------------------------------------------------
-        drawTag(ctx, ewma.ticker + ' · 日线 K', topPane.x + 2, topPane.y - 14, {
-          size: 11, color: C.title, align: 'left'
-        });
-
-        // Subtle panel frame & axes (ALWAYS visible)
+        // -----------------------------------------------------------------
+        // Top Pane: 510880 Daily K-Lines
+        // -----------------------------------------------------------------
         ctx.save();
+        ctx.strokeStyle = C.grid;
+        ctx.lineWidth = 1;
+        for (var g = 0; g <= 3; g++) {
+          var gy = topPane.y + (topPane.h * g) / 3;
+          ctx.beginPath();
+          ctx.moveTo(topPane.x, gy);
+          ctx.lineTo(topPane.x + topPane.w, gy);
+          ctx.stroke();
+          var pVal = lerp(ewma.maxPrice, ewma.minPrice, g / 3);
+          drawTag(ctx, pVal.toFixed(0), topPane.x - 8, gy, {
+            size: 9.5, color: C.muted, align: 'right', mono: true
+          });
+        }
         ctx.strokeStyle = C.axis;
         ctx.lineWidth = 1.1;
         ctx.beginPath();
@@ -252,86 +277,76 @@
         ctx.lineTo(topPane.x + topPane.w, topPane.y + topPane.h);
         ctx.stroke();
 
-        // Top Y-axis price ticks
-        var pTicks = 3;
-        for (var pt = 0; pt <= pTicks; pt++) {
-          var pFrac = pt / pTicks;
-          var pVal = lerp(ewma.minPrice, ewma.maxPrice, pFrac);
-          var py = topPane.y + topPane.h - pFrac * topPane.h;
-          drawTag(ctx, pVal.toFixed(0), topPane.x - 6, py, {
-            size: 10, color: C.muted, align: 'right', mono: true
+        var visCount = Math.max(2, Math.round(lerp(18, nDays, pReveal)));
+        var visibleCandles = ewma.candles.slice(0, visCount);
+        if (typeof root.drawTVCandles === 'function') {
+          var subW = (visCount / nDays) * topPane.w;
+          root.drawTVCandles(ctx, visibleCandles, topPane.x, topPane.y, subW, topPane.h, {
+            minP: ewma.minPrice,
+            maxP: ewma.maxPrice,
+            upColor: C.up,
+            downColor: C.down
           });
+        } else {
+          for (var ci = 0; ci < visCount; ci++) {
+            var cd = ewma.candles[ci];
+            var cx = topPane.x + (ci + 0.5) * stepX;
+            var yHi = topPane.y + ((ewma.maxPrice - cd.h) / (ewma.maxPrice - ewma.minPrice)) * topPane.h;
+            var yLo = topPane.y + ((ewma.maxPrice - cd.l) / (ewma.maxPrice - ewma.minPrice)) * topPane.h;
+            var yOp = topPane.y + ((ewma.maxPrice - cd.o) / (ewma.maxPrice - ewma.minPrice)) * topPane.h;
+            var yCl = topPane.y + ((ewma.maxPrice - cd.c) / (ewma.maxPrice - ewma.minPrice)) * topPane.h;
+            var col = cd.c >= cd.o ? C.up : C.down;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx, yHi);
+            ctx.lineTo(cx, yLo);
+            ctx.stroke();
+            ctx.fillStyle = col;
+            fillRectSafe(ctx, cx - barW * 0.4, Math.min(yOp, yCl), barW * 0.8, Math.max(1.5, Math.abs(yCl - yOp)));
+          }
         }
         ctx.restore();
 
-        // Progressive reveal of K-lines in Beat 1 (0..0.22), full thereafter
-        var revealCount = p < 0.24
-          ? Math.max(1, Math.round(lerp(8, nDays, easeOutCubic(seg(p, 0.00, 0.22)))))
-          : nDays;
-        var visCandles = ewma.candles.slice(0, revealCount);
-        var showClusterHl = p >= 0.48;
+        // -----------------------------------------------------------------
+        // Bottom Pane: Signed r_t -> Folded |r_t| + Vol Clusters + F_t Beam
+        // -----------------------------------------------------------------
+        var zeroY = lerp(botPane.y + botPane.h * 0.50, botPane.y + botPane.h - 14, pFold);
+        var maxRet = 10.0;
+        var scaleUp = (botPane.h - 24) / maxRet;
+        var scaleSign = (botPane.h * 0.44) / maxRet;
+        var curScale = lerp(scaleSign, scaleUp, pFold);
 
-        // Draw candles aligned to full 85-day width
-        var candleDrawW = (revealCount / nDays) * topPane.w;
-        var tvMeta = null;
-        if (typeof root.drawTVCandles === 'function') {
-          tvMeta = root.drawTVCandles(ctx, visCandles, topPane.x, topPane.y, candleDrawW, topPane.h, {
-            minPrice: ewma.minPrice,
-            maxPrice: ewma.maxPrice,
-            gridLines: 3,
-            highlightIdx: showClusterHl ? [crashIdx - 1, crashIdx, crashIdx + 1, crashIdx + 2] : crashIdx,
-            highlightColor: showClusterHl ? 'rgba(247, 183, 49, 0.16)' : 'rgba(38, 166, 154, 0.14)'
-          });
-        }
-
-        // Crisp -8.97% tag beside the 2020-02-03 crash candle (zero collision with F_t badge)
-        if (revealCount > crashIdx + 1 && p >= 0.22 && tvMeta && typeof tvMeta.priceToY === 'function') {
-          var cc = ewma.candles[crashIdx];
-          var crashMidY = tvMeta.priceToY((cc.o + cc.c) * 0.5);
-          var crashLeftX = topPane.x + crashIdx * stepX - 6;
+        // Cluster highlight bands (Act 2+)
+        if (pCluster > 0.01) {
           ctx.save();
-          ctx.globalAlpha = easeOutCubic(seg(p, 0.22, 0.28));
-          drawTag(ctx, '-8.97%', crashLeftX, crashMidY, {
-            size: 10.5, color: C.down, align: 'right', mono: true
-          });
+          // Calm band [10..42]
+          ctx.fillStyle = 'rgba(38,166,154,' + (0.09 * pCluster).toFixed(3) + ')';
+          fillRectSafe(ctx, chartX + 10 * stepX, botPane.y + 8, 32 * stepX, botPane.h - 22);
+          // Turbulent cluster band [56..72]
+          ctx.fillStyle = 'rgba(239,83,80,' + (0.11 * pCluster).toFixed(3) + ')';
+          fillRectSafe(ctx, chartX + 56 * stepX, botPane.y + 8, 16 * stepX, botPane.h - 22);
           ctx.restore();
         }
 
-        // ---------------------------------------------------------------------
-        // Bottom Aligned TV Sub-Pane: r_t -> |r_t| flip -> Causal Barrier + Cones
-        // ---------------------------------------------------------------------
-        var pFlip = easeInOutCubic(seg(p, 0.35, 0.52));
-        var pScale = easeInOutCubic(seg(p, 0.38, 0.54));
-
-        // In Beat 1: +4.2% above zero, -10.0% below zero (total 14.2% span)
-        // In Beat 2 & 3: 0% at bottom, +10.0% at top (total 10.0% span)
-        var yZeroBeat1 = botPane.y + botPane.h * (4.2 / 14.2);
-        var yZeroBeat2 = botPane.y + botPane.h;
-        var yZero = lerp(yZeroBeat1, yZeroBeat2, pScale);
-
-        var pxPerPct1 = botPane.h / 14.2;
-        var pxPerPct2 = botPane.h / 10.0;
-        var pxPerPct = lerp(pxPerPct1, pxPerPct2, pScale);
-
-        // Sub-pane header (0-4 char tags + drawMath)
-        if (pFlip < 0.5) {
-          drawTag(ctx, '日收益', topPane.x + 2, botPane.y - 12, {
-            size: 11, color: C.title, align: 'left'
-          });
-          drawMathSafe(ctx, 'r_t', topPane.x + 42, botPane.y - 12, {
-            size: 12, color: C.text, align: 'left', baseline: 'middle'
-          });
-        } else {
-          drawTag(ctx, '绝对波动', topPane.x + 2, botPane.y - 12, {
-            size: 11, color: C.title, align: 'left'
-          });
-          drawMathSafe(ctx, '|r_t|', topPane.x + 54, botPane.y - 12, {
-            size: 12, color: C.spot, align: 'left', baseline: 'middle'
-          });
-        }
-
-        // Bottom Y-axis & gridlines (ALWAYS visible)
+        // Grid & axes
         ctx.save();
+        ctx.strokeStyle = C.grid;
+        ctx.lineWidth = 1;
+        var yPcts = pFold < 0.5 ? [-8, -4, 0, 4, 8] : [0, 3, 6, 9];
+        for (var yi = 0; yi < yPcts.length; yi++) {
+          var pv = yPcts[yi];
+          var py = zeroY - pv * curScale;
+          if (py >= botPane.y && py <= botPane.y + botPane.h) {
+            ctx.beginPath();
+            ctx.moveTo(botPane.x, py);
+            ctx.lineTo(botPane.x + botPane.w, py);
+            ctx.stroke();
+            drawTag(ctx, (pv > 0 ? '+' : '') + pv + '%', botPane.x - 8, py, {
+              size: 9.5, color: C.muted, align: 'right', mono: true
+            });
+          }
+        }
         ctx.strokeStyle = C.axis;
         ctx.lineWidth = 1.1;
         ctx.beginPath();
@@ -340,296 +355,215 @@
         ctx.lineTo(botPane.x + botPane.w, botPane.y + botPane.h);
         ctx.stroke();
 
-        // Zero baseline
-        ctx.strokeStyle = 'rgba(226, 232, 240, 0.36)';
-        ctx.lineWidth = 1.0;
+        // Zero axis line
+        ctx.strokeStyle = 'rgba(148,163,184,0.34)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(botPane.x, yZero);
-        ctx.lineTo(botPane.x + botPane.w, yZero);
+        ctx.moveTo(botPane.x, zeroY);
+        ctx.lineTo(botPane.x + botPane.w, zeroY);
         ctx.stroke();
 
-        // Dynamic Y-axis percentage ticks
-        var pctTicks = pScale < 0.5 ? [4, 0, -5, -10] : [10, 5, 0];
-        for (var ti = 0; ti < pctTicks.length; ti++) {
-          var pv = pctTicks[ti];
-          var ty = yZero - pv * pxPerPct;
-          if (ty >= botPane.y - 2 && ty <= botPane.y + botPane.h + 2) {
-            if (pv !== 0) {
-              ctx.strokeStyle = C.grid;
-              ctx.beginPath();
-              ctx.moveTo(botPane.x, ty);
-              ctx.lineTo(botPane.x + botPane.w, ty);
-              ctx.stroke();
-            }
-            drawTag(ctx, (pv > 0 ? '+' : '') + pv + '%', botPane.x - 6, ty, {
-              size: 10, color: pv === 0 ? C.text : C.muted, align: 'right', mono: true
-            });
-          }
-        }
-        ctx.restore();
-
-        // Draw Bottom Bars (Beat 1: pop in; Beat 2: physical flip upward; Beat 3: right side fogged)
-        var barReveal = p < 0.25
-          ? easeOutCubic(seg(p, 0.02, 0.24)) * nDays
-          : nDays;
-        var pFog = easeInOutCubic(seg(p, 0.72, 0.82));
-
-        for (var i = 0; i < nDays; i++) {
-          if (i > barReveal) break;
-          var pop = i > barReveal - 1 ? clamp01(barReveal - i) : 1;
+        // Return bars (smoothly folding upward)
+        for (var i = 0; i < visCount; i++) {
           var r = ewma.rets[i];
           var absR = Math.abs(r);
-          var barH = absR * pxPerPct * pop;
-          var bx = botPane.x + (i + 0.5) * stepX - barW * 0.5;
+          var bx = chartX + (i + 0.5) * stepX - barW * 0.5;
+          var signedH = r * curScale;
+          var absH = absR * curScale;
+          var isFuture = i > crashIdx;
+          var futDim = isFuture ? lerp(1.0, 0.14, pMask) : 1.0;
 
-          // Physical flip: negative bars rotate/fold over yZero from downward to upward
-          var signedDir = r >= 0 ? 1 : lerp(-1, 1, pFlip);
-          var barTop, drawH;
-          if (signedDir >= 0) {
-            drawH = Math.max(1.2, barH * signedDir);
-            barTop = yZero - drawH;
+          ctx.save();
+          ctx.globalAlpha = futDim;
+          if (r >= 0) {
+            ctx.fillStyle = pFold > 0.55 ? C.gold : C.up;
+            fillRectSafe(ctx, bx, zeroY - absH, barW, absH);
           } else {
-            drawH = Math.max(1.2, barH * (-signedDir));
-            barTop = yZero;
+            // Interpolate bar from downward (-r) to upward (+|r|)
+            var topPos = lerp(zeroY, zeroY - absH, pFold);
+            var hBar = Math.max(1.5, absH);
+            ctx.fillStyle = i === crashIdx ? C.up : (pFold > 0.55 ? C.gold : C.down);
+            fillRectSafe(ctx, bx, topPos, barW, hBar);
           }
-
-          // Color transition: Red/Green -> crisp white/amber (high-vol cluster >= 2.5%)
-          var baseCol = r >= 0 ? C.up : C.down;
-          var flipTargetCol = absR >= 2.5 ? C.spot : C.ivory;
-          var col = pFlip > 0 ? lerpColor(baseCol, flipTargetCol, pFlip) : baseCol;
-
-          // In Beat 3, bars to the right of wallX dim into fog
-          var barAlpha = (i > crashIdx && pFog > 0) ? lerp(1.0, 0.22, pFog) : 1.0;
-
-          ctx.save();
-          ctx.globalAlpha = barAlpha * (0.35 + 0.65 * pop);
-          ctx.fillStyle = col;
-          ctx.fillRect(bx, barTop, barW, drawH);
           ctx.restore();
         }
 
-        // ---------------------------------------------------------------------
-        // Beat 3 (0.68..1.00): Causal Barrier F_t + Right Fog + 5.5% vs 2.5% Cones
-        // ---------------------------------------------------------------------
-        if (p >= 0.68) {
-          var pWall = easeOutCubic(seg(p, 0.68, 0.76));
-          var pCone = easeInOutCubic(seg(p, 0.76, 0.90));
-          var pLabels = easeOutCubic(seg(p, 0.82, 0.92));
-
-          var rightX = botPane.x + botPane.w;
-          var rightW = rightX - wallX;
-
-          // 1. Right-side fog (covers Top & Bottom panes to the right of wallX)
-          if (pFog > 0.01) {
-            ctx.save();
-            ctx.globalAlpha = pFog;
-            var fogGradTop = ctx.createLinearGradient(wallX, 0, rightX, 0);
-            fogGradTop.addColorStop(0, 'rgba(11, 15, 25, 0.72)');
-            fogGradTop.addColorStop(1, 'rgba(11, 15, 25, 0.84)');
-            ctx.fillStyle = fogGradTop;
-            ctx.fillRect(wallX, topPane.y, rightW, topPane.h);
-            ctx.fillRect(wallX, botPane.y, rightW, botPane.h);
-            ctx.restore();
-          }
-
-          // 2. Conditional (5.5%) Wide Cone vs Unconditional (2.5%) Band in Bottom Pane
-          if (pCone > 0.01) {
-            var coneW = rightW * pCone;
-            var coneEndX = wallX + coneW;
-            var y25 = yZero - 2.5 * pxPerPct;
-            var y55 = yZero - 5.5 * pxPerPct;
-
-            ctx.save();
-            // Bright wide Conditional Volatility Cone (5.5%)
-            var coneGrad = ctx.createLinearGradient(wallX, yZero, coneEndX, y55);
-            coneGrad.addColorStop(0, 'rgba(247, 183, 49, 0.34)');
-            coneGrad.addColorStop(1, 'rgba(247, 183, 49, 0.14)');
-            ctx.fillStyle = coneGrad;
-            ctx.beginPath();
-            ctx.moveTo(wallX, yZero);
-            ctx.lineTo(wallX, y25);
-            ctx.quadraticCurveTo(wallX + coneW * 0.35, y55, coneEndX, y55);
-            ctx.lineTo(coneEndX, yZero);
-            ctx.closePath();
-            ctx.fill();
-
-            // Crisp bright upper edge for 5.5%
-            ctx.strokeStyle = C.spot;
-            ctx.lineWidth = 2.0;
-            ctx.beginPath();
-            ctx.moveTo(wallX, y25);
-            ctx.quadraticCurveTo(wallX + coneW * 0.35, y55, coneEndX, y55);
-            ctx.stroke();
-
-            // Normal / Unconditional Band (2.5%)
-            ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
-            ctx.fillRect(wallX, y25, coneW, yZero - y25);
-
-            ctx.strokeStyle = C.pillSlate;
-            ctx.lineWidth = 1.6;
-            ctx.setLineDash([5, 4]);
-            ctx.beginPath();
-            ctx.moveTo(wallX, y25);
-            ctx.lineTo(coneEndX, y25);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // Decaying golden aftershock ripples propagating rightward from 20-02-03 shock bar
-            var pRipple = seg(p, 0.78, 1.00);
-            if (pRipple > 0.01) {
-              ctx.save();
-              ctx.beginPath();
-              ctx.moveTo(wallX, yZero);
-              ctx.lineTo(wallX, y25);
-              ctx.quadraticCurveTo(wallX + coneW * 0.35, y55, coneEndX, y55);
-              ctx.lineTo(coneEndX, yZero);
-              ctx.closePath();
-              ctx.clip();
-
-              // Decaying golden aftershock wave curve inside the 5.5% cone
-              ctx.strokeStyle = 'rgba(247, 183, 49, 0.78)';
-              ctx.lineWidth = 1.6;
-              ctx.beginPath();
-              var nPts = 44;
-              for (var ri = 0; ri <= nPts; ri++) {
-                var u = ri / nPts;
-                var rx = wallX + u * coneW;
-                var env = 5.5 * Math.exp(-1.8 * u);
-                var wave = Math.abs(Math.sin(u * 14.0 - pRipple * 10.0));
-                var ry = yZero - (0.35 * env + 0.65 * env * wave) * pxPerPct;
-                if (ri === 0) ctx.moveTo(rx, ry);
-                else ctx.lineTo(rx, ry);
-              }
-              ctx.stroke();
-
-              // Expanding shockwave arcs radiating from the 20-02-03 shock bar
-              for (var wIdx = 0; wIdx < 3; wIdx++) {
-                var phase = (pRipple * 2.2 + wIdx * 0.33) % 1.0;
-                var radX = phase * rightW * 0.92;
-                var radAlpha = (1 - phase) * 0.55;
-                ctx.strokeStyle = hexToRgba('#f7b731', radAlpha);
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.arc(wallX, yZero - 4.5 * pxPerPct, Math.max(4, radX), -0.45, 0.55);
-                ctx.stroke();
-              }
-              ctx.restore();
-            }
-            ctx.restore();
-          }
-
-          // 3. Crisp legible pills placed in bar-free zones (NO overlap with grey bars!)
-          if (pLabels > 0.01) {
-            ctx.save();
-            ctx.globalAlpha = pLabels;
-            // Place pills around idx 66..75 where all dimmed grey bars are <= 1.89%
-            var pillX = wallX + rightW * 0.50;
-            var y55Line = yZero - 5.5 * pxPerPct;
-            var y25Line = yZero - 2.5 * pxPerPct;
-
-            // Conditional Volatility 5.5% pill (above 5.5% line — 100% clear of all bars)
-            drawPill(ctx, '条件波动率 5.5%', pillX, y55Line - 15, {
-              size: 11,
-              color: C.spot,
-              border: C.spot,
-              bg: 'rgba(11, 15, 25, 0.94)'
-            });
-
-            // Normal 2.5% bright #94a3b8 pill (in 2.6%..4.0% band — clear of <=1.89% bars & 5.5% pill)
-            drawPill(ctx, '常态 2.5%', pillX, y25Line - 13, {
-              size: 11,
-              color: C.ivory,
-              border: C.pillSlate,
-              bg: 'rgba(30, 41, 59, 0.95)'
-            });
-
-            // Math expectation tag in clear top-right sky of Bottom Pane
-            drawMathSafe(ctx, '\\hat{\\sigma}_{t+5|t}', wallX + rightW * 0.50, botPane.y + 18, {
-              size: 13,
-              color: C.fut,
-              align: 'center',
-              baseline: 'middle'
-            });
-            ctx.restore();
-          }
-
-          // 4. Glowing vertical Current-Time Barrier (今天 t | 未来不可见, with \mathcal{F}_t)
-          var wallTopY = topPane.y - 4;
-          var wallBotY = lerp(wallTopY, botPane.y + botPane.h, pWall);
-
-          ctx.save();
-          ctx.shadowColor = C.fut;
-          ctx.shadowBlur = 12;
-          ctx.strokeStyle = C.fut;
-          ctx.lineWidth = 2.4;
-          ctx.beginPath();
-          ctx.moveTo(wallX, wallTopY);
-          ctx.lineTo(wallX, wallBotY);
-          ctx.stroke();
-          ctx.restore();
-
-          // Barrier header badge: freshman-friendly \mathcal{F}_t · 今日截止(未来不可见) pill in clear top lane
-          ctx.save();
-          ctx.globalAlpha = pWall;
-          var badgeW = 156;
-          var badgeX = Math.min(wallX, rightX - badgeW * 0.5 - 6);
-          roundRectPath(ctx, badgeX - badgeW * 0.5, 6, badgeW, 22, 6);
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
-          ctx.fill();
-          ctx.strokeStyle = C.fut;
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-
-          drawMathSafe(ctx, '\\mathcal{F}_t', badgeX - badgeW * 0.5 + 10, 17, {
-            size: 12.5, color: C.fut, align: 'left', baseline: 'middle'
-          });
-          drawTag(ctx, '· 今日截止(未来不可见)', badgeX + 12, 17, {
-            size: 10.5, color: C.ivory, align: 'center', baseline: 'middle'
-          });
-          ctx.restore();
-
-          // Crimson crash impact flash right on the 2020-02-03 -8.97% shock bar
-          if (typeof root.drawImpactFlash === 'function' && impactProg > 0 && impactProg < 1) {
-            var shockBarX = botPane.x + (crashIdx + 0.5) * stepX;
-            var shockBarTopY = yZero - Math.abs(ewma.rets[crashIdx]) * pxPerPct;
-            root.drawImpactFlash(ctx, shockBarX, shockBarTopY, 44, impactProg, {
-              color: '#ef4444',
-              sparks: 8
-            });
-          }
-        }
-
-        // ---------------------------------------------------------------------
-        // Shared Bottom Date Ticks & Axes (ALWAYS visible!)
-        // ---------------------------------------------------------------------
-        ctx.save();
-        for (var di = 0; di < dateTicks.length; di++) {
-          var tick = dateTicks[di];
-          var idx = tick.idx;
-          var tx = botPane.x + (idx + 0.5) * stepX;
-          var isCrash = idx === crashIdx;
-          ctx.strokeStyle = isCrash ? C.spot : C.axis;
-          ctx.lineWidth = isCrash ? 1.4 : 1.0;
-          ctx.beginPath();
-          ctx.moveTo(tx, botPane.y + botPane.h);
-          ctx.lineTo(tx, botPane.y + botPane.h + 5);
-          ctx.stroke();
-
-          drawTag(ctx, tick.label, tx, botPane.y + botPane.h + 15, {
+        // X-axis date ticks
+        for (var ti = 0; ti < dateTicks.length; ti++) {
+          var tk = dateTicks[ti];
+          var tx = chartX + (tk.idx + 0.5) * stepX;
+          drawTag(ctx, tk.label, tx, botPane.y + botPane.h + 13, {
             size: 9.5,
-            color: isCrash ? C.spot : C.muted,
-            mono: true,
-            align: idx === 0 ? 'left' : 'center'
+            color: tk.idx === crashIdx ? C.up : C.muted,
+            mono: true
           });
         }
         ctx.restore();
 
-        if (shake) shake.restore(ctx);
-        if (typeof root.drawVignettePulse === 'function' && shakeImp > 0.01) {
-          root.drawVignettePulse(ctx, w, h, shakeImp * 0.70, '#ef4444');
+        // -----------------------------------------------------------------
+        // Act 3: Future Mask Curtain + Causal Wall F_t + Expectation Beams
+        // -----------------------------------------------------------------
+        if (pMask > 0.01) {
+          var maskW = (chartX + chartW) - wallX;
+          ctx.save();
+          ctx.fillStyle = 'rgba(6,9,16,' + (0.76 * pMask).toFixed(3) + ')';
+          fillRectSafe(ctx, wallX, topPane.y, maskW, topPane.h);
+          fillRectSafe(ctx, wallX, botPane.y, maskW, botPane.h);
+          ctx.restore();
         }
+
+        if (pWall > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = pWall;
+          ctx.strokeStyle = C.cyan;
+          ctx.lineWidth = 2.2;
+          setDashSafe(ctx, [6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(wallX, topPane.y - 4);
+          ctx.lineTo(wallX, botPane.y + botPane.h);
+          ctx.stroke();
+          setDashSafe(ctx, []);
+          ctx.restore();
+        }
+
+        if (pBeam > 0.01) {
+          var beamEndX = chartX + chartW - 10;
+          var yUncond = zeroY - 2.5 * curScale;
+          var yCond = zeroY - 5.5 * curScale;
+
+          ctx.save();
+          ctx.globalAlpha = pBeam;
+
+          // Unconditional E[sigma] = 2.5%
+          ctx.strokeStyle = C.slate;
+          ctx.lineWidth = 1.6;
+          setDashSafe(ctx, [4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(wallX, yUncond);
+          ctx.lineTo(lerp(wallX, beamEndX, pBeam), yUncond);
+          ctx.stroke();
+          setDashSafe(ctx, []);
+
+          // Conditional E[sigma | F_t] = 5.5% fan + line
+          var xEnd = lerp(wallX, beamEndX, pBeam);
+          var fanGrad = ctx.createLinearGradient(wallX, 0, xEnd, 0);
+          fanGrad.addColorStop(0, 'rgba(247,183,49,0.34)');
+          fanGrad.addColorStop(1, 'rgba(247,183,49,0.06)');
+          ctx.fillStyle = fanGrad;
+          ctx.beginPath();
+          ctx.moveTo(wallX, yCond);
+          ctx.lineTo(xEnd, yCond - 18);
+          ctx.lineTo(xEnd, yCond + 18);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = C.gold;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(wallX, yCond);
+          ctx.lineTo(xEnd, yCond);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // -----------------------------------------------------------------
+        // OPAQUE PILLS DRAWN LAST (Always after curves, bars & axes)
+        // -----------------------------------------------------------------
+        // Top-left pane pill
+        drawPillBox(ctx, topPane.x + 8, topPane.y + 6, 152, 24, 'rgba(148,163,184,0.36)', 1);
+        drawTag(ctx, ewma.ticker + ' 日线 K（85 日）', topPane.x + 84, topPane.y + 18, {
+          size: 10.5, color: C.ivory
+        });
+
+        // Bottom-left pane pill
+        drawPillBox(ctx, botPane.x + 8, botPane.y + 6, 166, 24, pFold > 0.5 ? 'rgba(247,183,49,0.45)' : 'rgba(148,163,184,0.36)', 1);
+        drawMathSafe(ctx, pFold < 0.5 ? '日对数收益 $r_t$' : '绝对波动 $|r_t|$ 聚集', botPane.x + 91, botPane.y + 18, {
+          size: 10.8, color: pFold > 0.5 ? C.goldBright : C.ivory, align: 'center', baseline: 'middle'
+        });
+
+        // Act 2 cluster badges (opaque dark pills drawn after bars)
+        if (pCluster > 0.05 && pWall < 0.5) {
+          var cAlpha = pCluster * (1 - seg(p, 0.66, 0.72));
+          if (cAlpha > 0.02) {
+            drawPillBox(ctx, chartX + 16 * stepX, botPane.y + 38, 108, 24, 'rgba(52,211,153,0.85)', cAlpha);
+            ctx.save();
+            ctx.globalAlpha = cAlpha;
+            drawTag(ctx, '平静低波区', chartX + 16 * stepX + 54, botPane.y + 50, { size: 10.5, color: '#a7f3d0' });
+            ctx.restore();
+
+            drawPillBox(ctx, chartX + 40 * stepX, botPane.y + 8, 130, 24, 'rgba(239,83,80,0.85)', cAlpha);
+            ctx.save();
+            ctx.globalAlpha = cAlpha;
+            drawTag(ctx, '02-03 暴跌 -8.97%', chartX + 40 * stepX + 65, botPane.y + 20, { size: 10.5, color: '#fecdd3' });
+            ctx.restore();
+          }
+        }
+
+        // Act 3 causal wall & forecast pills (drawn after K-lines & cyan dashed line)
+        if (pWall > 0.05) {
+          drawPillBox(ctx, wallX - 74, topPane.y - 10, 148, 24, 'rgba(56,189,248,0.88)', pWall);
+          ctx.save();
+          ctx.globalAlpha = pWall;
+          drawMathSafe(ctx, '因果信息墙 $\\mathcal{F}_t$', wallX, topPane.y + 2, {
+            size: 11, color: '#e0f2fe', align: 'center', baseline: 'middle'
+          });
+          ctx.restore();
+        }
+
+        if (pMask > 0.15) {
+          var futCx = wallX + ((chartX + chartW) - wallX) * 0.5;
+          drawPillBox(ctx, futCx - 66, topPane.y + 60, 132, 26, 'rgba(148,163,184,0.40)', pMask);
+          ctx.save();
+          ctx.globalAlpha = pMask;
+          drawTag(ctx, '未来信息已屏蔽', futCx, topPane.y + 73, { size: 10.5, color: C.slate });
+          ctx.restore();
+        }
+
+        if (pBeam > 0.15) {
+          var futX = wallX + ((chartX + chartW) - wallX) * 0.52;
+          var yCondP = zeroY - 5.5 * curScale;
+          var yUncP = zeroY - 2.5 * curScale;
+          drawPillBox(ctx, futX - 78, yCondP - 34, 156, 26, 'rgba(247,183,49,0.65)', pBeam);
+          ctx.save();
+          ctx.globalAlpha = pBeam;
+          drawMathSafe(ctx, '$\\hat{\\sigma}_{t+5\\mid t} = 5.5\\%$', futX, yCondP - 21, {
+            size: 11.2, color: C.goldBright, align: 'center', baseline: 'middle'
+          });
+          ctx.restore();
+
+          drawPillBox(ctx, futX - 74, yUncP + 10, 148, 24, 'rgba(148,163,184,0.45)', pBeam);
+          ctx.save();
+          ctx.globalAlpha = pBeam;
+          drawMathSafe(ctx, '常态均值 $2.5\\%$', futX, yUncP + 22, {
+            size: 10.5, color: C.slate, align: 'center', baseline: 'middle'
+          });
+          ctx.restore();
+        }
+
+        ctx.restore();
       }
     });
+
+    if (state) {
+      var customBeats = SUBTITLES.map(function (s, idx) {
+        return {
+          idx: idx,
+          p0: s.p0,
+          p1: s.p1,
+          t0: s.p0 * DURATION,
+          t1: s.p1 * DURATION,
+          text: s.text
+        };
+      });
+      state.duration = DURATION;
+      state.learningSubCues = customBeats;
+      state.learningBeats = customBeats;
+      state.subCues = customBeats;
+      state.beats = customBeats;
+      if (typeof state.setPresentationMode === 'function') {
+        state.setPresentationMode(false);
+      }
+    }
 
     return state;
   };

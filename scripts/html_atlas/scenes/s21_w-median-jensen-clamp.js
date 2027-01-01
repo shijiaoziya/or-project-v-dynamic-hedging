@@ -21,8 +21,8 @@
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
   var C = {
-    bg: '#0b0f19',
-    panel: 'rgba(11,15,25,0.92)',
+    bg: '#060910',
+    panel: 'rgba(8,13,24,0.96)',
     spot: '#f7b731',
     fut: '#38bdf8',
     put: '#a78bfa',
@@ -55,6 +55,12 @@
     if (sig <= 1e-6) return 0;
     var z = (Math.log(sig) - mu) / s;
     return Math.exp(-0.5 * z * z) / (sig * s * SQRT2PI);
+  }
+
+  function fillRectSafe(ctx, x, y, w, h) {
+    if (w > 0.5 && h > 0.5) {
+      ctx.fillRect(x, y, w, h);
+    }
   }
 
   function clamp(v, lo, hi) {
@@ -195,7 +201,7 @@
     var box = measureMathSafe(ctx, expr, { size: sz, weight: wt, mathMode: o.mathMode });
     var px = align === 'center' ? x - box.width * 0.5 : (align === 'right' ? x - box.width : x);
     var py = y - box.height * 0.5;
-    drawPill(ctx, px - 6, py - 3, box.width + 12, box.height + 6, 'rgba(11,15,25,0.82)', null, 4);
+    drawPill(ctx, px - 6, py - 3, box.width + 12, box.height + 6, 'rgba(8,13,24,0.96)', null, 4);
     drawMathSafe(ctx, expr, x, y, {
       size: sz,
       color: o.color || C.text,
@@ -236,8 +242,9 @@
   root.SCENE_STUDIO['w-median-jensen-clamp'] = function (el) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
-    var W = 720;
-    var H = 410;
+    var W = 780;
+    var H = 440;
+    var DURATION = 24.0;
     var keyframes = [
       { p: 0.00, cx: W * 0.5, cy: H * 0.5, zoom: 1.0 },
       { p: 1.00, cx: W * 0.5, cy: H * 0.5, zoom: 1.0 }
@@ -274,7 +281,7 @@
         });
         // Subtle calm normal-cluster zone highlight around [1.6%, 2.8%]
         ctx.fillStyle = 'rgba(56,189,248,0.06)';
-        ctx.fillRect(xVal(1.5), lineY - 14, xVal(2.9) - xVal(1.5), 28);
+        fillRectSafe(ctx, xVal(1.5), lineY - 14, xVal(2.9) - xVal(1.5), 28);
         ctx.restore();
       }
 
@@ -545,8 +552,8 @@
       var uPdfH = Math.max(24, uBaseY - (qy + qh) - 22);
       var sigPdfW = Math.max(24, qx - rect.x - 14);
 
-      var uMin = -3.7, uMax = -0.8;
-      var sigMax = 0.35; // 35%
+      var uMin = -3.7, uMax = -1.06;
+      var sigMax = 0.35; // 35% (exp(-1.06) = 34.65% < 35%, avoids top-right clamp)
 
       function pxU(u) { return qx + ((u - uMin) / (uMax - uMin)) * qw; }
       function pyS(sig) { return qy + qh - (clamp(sig, 0, sigMax) / sigMax) * qh; }
@@ -760,15 +767,18 @@
         ctx.fill();
 
         if (gp < 0.45) {
-          // Crisp crimson vertical double-headed gap caliper between 11.56% and 10.45%
-          ctx.strokeStyle = C.up;
-          ctx.lineWidth = 2.0;
+          // Clean crimson leader stem from 11.56% line up to pill (avoids colliding arrowheads in 5.8px gap)
+          ctx.strokeStyle = 'rgba(239,83,80,0.85)';
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.moveTo(calX, yMeanS + 3);
-          ctx.lineTo(calX, yMedS - 3);
+          ctx.moveTo(calX, yMeanS);
+          ctx.lineTo(calX, yMeanS - 13);
           ctx.stroke();
-          drawArrowHead(ctx, calX, yMeanS, -Math.PI * 0.5, 5, C.up);
-          drawArrowHead(ctx, calX, yMedS, Math.PI * 0.5, 5, C.up);
+
+          ctx.fillStyle = C.up;
+          ctx.beginPath();
+          ctx.arc(calX, yMeanS, 3.2, 0, Math.PI * 2);
+          ctx.fill();
 
           drawMathPill(ctx, 'e^{\\mathbb{E}[u]} < \\mathbb{E}[e^u]=11.56\\%', calX - 16, yMeanS - 24, {
             size: 11, color: C.up, align: 'center', pillStroke: 'rgba(239,83,80,0.45)', padX: 12, padY: 4
@@ -806,9 +816,9 @@
       ctx.globalAlpha = pEnter;
 
       // Full-stage centered corridor (clean left margin for 0.1%->0.5% callout, zero ghost clutter)
-      var gx = 136;
+      var gx = 166;
       var gw = 532;
-      var baseY = 344;
+      var baseY = 354;
       var pdfH = 196;
       var sigMin = 0.0;
       var sigMax = 0.40; // 40%
@@ -823,10 +833,10 @@
 
       // Safe corridor & danger tail bands
       ctx.fillStyle = 'rgba(38,166,154,0.06)';
-      ctx.fillRect(xLo, baseY - pdfH - 14, xHi - xLo, pdfH + 14);
+      fillRectSafe(ctx, xLo, baseY - pdfH - 14, xHi - xLo, pdfH + 14);
       ctx.fillStyle = 'rgba(239,83,80,0.06)';
-      ctx.fillRect(gx, baseY - pdfH - 14, xLo - gx, pdfH + 14);
-      ctx.fillRect(xHi, baseY - pdfH - 14, gx + gw - xHi, pdfH + 14);
+      fillRectSafe(ctx, gx, baseY - pdfH - 14, xLo - gx, pdfH + 14);
+      fillRectSafe(ctx, xHi, baseY - pdfH - 14, gx + gw - xHi, pdfH + 14);
 
       // Real Shaded Log-Normal PDF p(sigma) on [0%, 40%] (96 points > 40)
       var N_LN = 96;
@@ -1080,18 +1090,26 @@
 
     var SUBTITLES = [
       {
-        p0: 0.000, p1: 1.010,
-        text: '当样本中混入极端离群值（例如由 $2.4\\%$ 被拉偏至 $20.0\\%$）时，算术均值很容易被明显拖偏，而中位数 $q_{0.5}$ 依然能够保持稳健。进一步看，从对数空间 $u=\\ln\\sigma$ 还原回原始尺度 $\\sigma=e^u$ 时，因为指数函数是严格凸函数，根据琴生不等式必然有 $e^{\\mathbb{E}[u]}<\\mathbb{E}[e^u]$（$10.45\\%<11.56\\%$）；相比之下，中位数满足保序不变性，直接还原为 $e^{q_{0.5}}=10.45\\%$，最后再经由 $\\mathcal{T}_{[0.5\\%,25\\%]}$ 护栏截断极端外推值。'
+        p0: 0.000, p1: 0.340,
+        text: '假设样本为 $\\{2.0\\%,2.1\\%,2.2\\%,2.3\\%,2.4\\%\\}$，中位数与均值同为 $2.2\\%$；若第 $6$ 个样本出现 $20.0\\%$ 极端值，算术均值立刻被拉偏至 $5.17\\%$，而中位数仅微移至 $2.25\\%$。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '从对数空间 $u=\\ln\\sigma$ 还原到原始尺度 $\\sigma=e^u$ 时，指数函数为严格下凸函数，琴生不等式导致 $e^{\\mathbb{E}[u]}<\\mathbb{E}[e^u]$（$10.45\\%<11.56\\%$）；而中位数满足严格单调等变性，$e^{q_{0.5}}=10.45\\%$ 精确无偏。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '最后施加区间截断算子 $\\mathcal{T}_{[a,b]}(u)$ 安全护栏：教学示意区间 $[0.5\\%,25.0\\%]$ 将极端尾部预测钳位至边界（主模型采用更宽的 $[0.1\\%,50.0\\%]$），同时完整保留安全区内的 $e^{q_{0.5}}=10.45\\%$。'
       }
     ];
 
-    return root.createStudioStage(el, {
+    var state = root.createStudioStage(el, {
       subtitles: SUBTITLES,
       height: H,
-      duration: 11.5,
+      duration: DURATION,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
-        ctx.fillRect(0, 0, w, h);
+        fillRectSafe(ctx, 0, 0, w, h);
 
         // Camera + guarded Impact Shake on Act 1 slam (0.15..0.21) & Act 3 wall bounce (0.83..0.88)
         var shakeImp = 0;
@@ -1107,10 +1125,10 @@
           : { apply: function () {}, reset: function () {} };
         cam.apply(ctx);
 
-        // Act 1: Centered Lever -> shrinks & dims to top strip
+        // Act 1: Centered Lever -> shrinks & dims to top strip (safe zone y >= 22)
         var pDock1 = seg(p, 0.30, 0.40);
-        var from1 = { x: 48, y: 92, w: 624, h: 224 };
-        var to1   = { x: 44, y: 8,  w: 632, h: 62 };
+        var from1 = { x: 78, y: 102, w: 624, h: 224 };
+        var to1   = { x: 74, y: 22,  w: 632, h: 62 };
         if (typeof root.tweenTransform === 'function') {
           root.tweenTransform(ctx, pDock1, from1, to1, function (c, rect, gp) {
             drawAct1(c, rect, gp, p);
@@ -1126,8 +1144,8 @@
         // Act 2: Dual-Axis Real PDF Transformation -> docks & dims to left <=22% width
         var pEnter2 = easeOutCubic(seg(p, 0.34, 0.43));
         var pDock2 = seg(p, 0.66, 0.76);
-        var from2 = { x: 42, y: 78, w: 636, h: 312 };
-        var to2   = { x: 24, y: 84, w: 146, h: 296 };
+        var from2 = { x: 72, y: 92, w: 636, h: 312 };
+        var to2   = { x: 34, y: 94, w: 146, h: 296 };
         var act2Anchor = null;
         if (pEnter2 > 0.01) {
           if (typeof root.tweenTransform === 'function') {
@@ -1152,5 +1170,28 @@
         }
       }
     });
+
+    if (state) {
+      var customBeats = SUBTITLES.map(function (s, idx) {
+        return {
+          idx: idx,
+          p0: s.p0,
+          p1: s.p1,
+          t0: s.p0 * DURATION,
+          t1: s.p1 * DURATION,
+          text: s.text
+        };
+      });
+      state.duration = DURATION;
+      state.learningSubCues = customBeats;
+      state.learningBeats = customBeats;
+      state.subCues = customBeats;
+      state.beats = customBeats;
+      if (typeof state.setPresentationMode === 'function') {
+        state.setPresentationMode(false);
+      }
+    }
+
+    return state;
   };
 })(typeof window !== 'undefined' ? window : this);
