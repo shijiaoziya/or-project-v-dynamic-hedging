@@ -15,6 +15,7 @@ Features:
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import re
@@ -63,7 +64,7 @@ OBJECTIVE_STAGES_SPEC: list[tuple[str, str, str, str]] = [
     ("O1", "单期组合损益", r"W_1 = h_1 + \Sigma_1 x_t", "基础损益"),
     ("O2", "RU 线性化尾部风险", r"\min\; \eta + \tfrac{1}{15}\sum_{s=1}^{300} z_s", "+免排序"),
     ("O3", "两期 10 日加权", r"0.25\,\text{CVaR}_{5\text{d}} + 0.75\,\text{CVaR}_{10\text{d}}", "+两期前瞻"),
-    ("O4", "名义完整目标", r"+\,\alpha c_t^\top(u_t^\pm + 0.80\,u_{t+1}^\pm) + \text{roll}", "+三重摩擦"),
+    ("O4", "交易与展期摩擦", r"+\,\alpha c_t^\top(u_t^\pm + 0.80\,u_{t+1}^\pm) + \text{roll}", "+三重摩擦"),
     ("O5", "极小极大分布鲁棒", r"\min_x \sup_{Q \in \mathcal{B}_{\tilde{\rho}}(\hat{P})}[\text{CVaR}^Q] + \text{摩擦}", "+对抗分布球"),
     ("O6", "强对偶范数惩罚", r"+\,\rho(\|x_t\|_2 + 0.80\,\|x_{t+1}\|_2)", "+尖点锁零"),
     ("O7", "epigraph 纯线性目标", r"\min\; c^\top y \;\;(\rho t_1 + 0.80\rho t_2)", "标准 SOCP"),
@@ -1278,6 +1279,11 @@ __KATEX_INLINED_CSS__
     .obj-item.superseded .hud-label {
       text-decoration: line-through;
       opacity: 0.82;
+    }
+
+    .obj-item.superseded .hud-math {
+      text-decoration: line-through;
+      opacity: 0.72;
     }
 
     body.light-theme .obj-item.superseded {
@@ -2546,6 +2552,8 @@ __SCENE_STUDIO_SCRIPTS__
         var bestActiveObj = null;
         var bestUnlockedObj = null;
         var reachedObjItems = [];
+        var reachedObjMap = {};
+        var OBJ_SUPERSEDED_BY = { O5: 'O6', O6: 'O7' };
 
         objAnchors.forEach(function (anchor) {
           var oid = anchor.getAttribute('data-obj');
@@ -2557,6 +2565,7 @@ __SCENE_STUDIO_SCRIPTS__
           item.classList.remove('locked', 'active', 'unlocked', 'superseded');
           if (absTop < activeLine) {
             reachedObjItems.push(item);
+            reachedObjMap[oid] = true;
             unlockedObjCount++;
             if (!bestUnlockedObj || absTop >= bestUnlockedObj.top) {
               bestUnlockedObj = { id: 'obj:' + oid, el: item, top: absTop };
@@ -2566,6 +2575,7 @@ __SCENE_STUDIO_SCRIPTS__
             }
           } else if (absTop <= bottomLine) {
             reachedObjItems.push(item);
+            reachedObjMap[oid] = true;
             unlockedObjCount++;
             if (!bestActiveObj || absTop >= bestActiveObj.top) {
               bestActiveObj = { id: 'obj:' + oid, el: item, top: absTop };
@@ -2580,10 +2590,13 @@ __SCENE_STUDIO_SCRIPTS__
 
         var latestObjFocus = bestActiveObj || bestUnlockedObj;
         reachedObjItems.forEach(function (item) {
-          if (latestObjFocus && item === latestObjFocus.el) {
+          var oid = item.getAttribute('data-obj');
+          if (OBJ_SUPERSEDED_BY[oid] && reachedObjMap[OBJ_SUPERSEDED_BY[oid]]) {
+            item.classList.add('superseded');
+          } else if (latestObjFocus && item === latestObjFocus.el) {
             item.classList.add('active');
           } else {
-            item.classList.add('superseded');
+            item.classList.add('unlocked');
           }
         });
 
@@ -2886,7 +2899,7 @@ __SCENE_STUDIO_SCRIPTS__
         }
 
         if (manifestEntry && typeof manifestEntry.file === 'string' && manifestEntry.file.trim()) {
-          var audioSrc = manifestEntry.file.trim();
+          var audioSrc = manifestEntry.file.trim() + (manifestEntry.v ? '?v=' + encodeURIComponent(manifestEntry.v) : '');
           var prevSrc = presAudio.getAttribute('src') || '';
           presAudio.onended = markAudioEnded;
           presAudio.onerror = fallbackToSpeech;
@@ -3298,21 +3311,25 @@ __SCENE_STUDIO_SCRIPTS__
 
         var unlockedObjCount = 0;
         var unlockedConsCount = 0;
+        var OBJ_SUPERSEDED_BY = { O5: 'O6', O6: 'O7' };
 
         objHudItems.forEach(function (item) {
           var oid = item.getAttribute('data-obj');
           item.classList.remove('locked', 'active', 'unlocked', 'superseded');
-          if (oid === latestObjId) {
+          if (!reachedObjSet[oid]) {
+            item.classList.add('locked');
+          } else if (OBJ_SUPERSEDED_BY[oid] && reachedObjSet[OBJ_SUPERSEDED_BY[oid]]) {
+            item.classList.add('superseded');
+            unlockedObjCount++;
+          } else if (oid === latestObjId) {
             item.classList.add('active');
             unlockedObjCount++;
             if (curObj[oid]) {
               triggerJumpPulse(item, 'hud-obj-jump-pulse', 700);
             }
-          } else if (reachedObjSet[oid]) {
-            item.classList.add('superseded');
-            unlockedObjCount++;
           } else {
-            item.classList.add('locked');
+            item.classList.add('unlocked');
+            unlockedObjCount++;
           }
         });
 
@@ -4249,6 +4266,17 @@ def main() -> None:
         if AUDIO_MANIFEST_PATH.exists()
         else {}
     )
+    for scene_entries in audio_manifest_obj.get("scenes", {}).values():
+        entries_iter = (
+            scene_entries
+            if isinstance(scene_entries, list)
+            else scene_entries.values() if isinstance(scene_entries, dict) else []
+        )
+        for entry in entries_iter:
+            if isinstance(entry, dict) and entry.get("file"):
+                mp3_p = DOCS_DIR / entry["file"]
+                if mp3_p.exists():
+                    entry["v"] = hashlib.sha256(mp3_p.read_bytes()).hexdigest()[:8]
     audio_manifest_json = safe_inline_script(
         json.dumps(audio_manifest_obj, ensure_ascii=False, separators=(",", ":"))
     )
