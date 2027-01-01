@@ -36,3 +36,7 @@ Thumbs.db
 
 # Downloaded offline KaTeX cache (reproducible via prepare_katex_offline.py)
 scripts/html_atlas/katex_cache/
+
+# Local PDF & classroom presentation exports (untracked)
+docs/pdf/
+scripts/pdf_export/

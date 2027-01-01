@@ -247,12 +247,14 @@ def normalize_indented_tables(md_text: str) -> str:
 
 def convert_markdown_with_math_protection(
     md_text: str,
-) -> tuple[str, list[str], list[str], list[str]]:
+) -> tuple[str, list[str], list[str | None], list[str], list[str]]:
     """
     Strip static figure embeds, protect $$...$$, $...$, <!-- ANIM:id -->,
-    and <!-- CONSTRAINT:Ck --> markers before mistune conversion.
+    <!-- EQ:slug -->, and <!-- CONSTRAINT:Ck --> markers before mistune conversion.
     """
     display_maths: list[str] = []
+    display_eq_slugs: list[str | None] = []
+    seen_eq_slugs: set[str] = set()
     inline_maths: list[str] = []
     anim_ids: list[str] = []
 
@@ -269,9 +271,25 @@ def convert_markdown_with_math_protection(
         oid = match.group(1).strip().upper()
         return f"\n\nXKOBJX{oid}X\n\n"
 
+    def _norm_eq_slug(raw: str) -> str:
+        s = raw.strip()
+        if s.startswith("eq:"):
+            s = s[3:]
+        elif s.startswith("eq-"):
+            s = s[3:]
+        return s
+
     def _sub_display(match: re.Match[str]) -> str:
+        raw_slug = match.group(1)
+        slug: str | None = None
+        if raw_slug:
+            slug = _norm_eq_slug(raw_slug)
+            if slug in seen_eq_slugs:
+                raise ValueError(f"Duplicate equation anchor slug: {raw_slug!r}")
+            seen_eq_slugs.add(slug)
         idx = len(display_maths)
-        display_maths.append(match.group(1))
+        display_maths.append(match.group(2))
+        display_eq_slugs.append(slug)
         return f"XKMATHDISPX{idx}X"
 
     def _sub_inline(match: re.Match[str]) -> str:
@@ -286,7 +304,12 @@ def convert_markdown_with_math_protection(
     protected = re.sub(r"<!--\s*ANIM:([a-zA-Z0-9_-]+)\s*-->", _sub_anim, cleaned)
     protected = re.sub(r"<!--\s*CONSTRAINT:(C\d+)\s*-->", _sub_constraint, protected)
     protected = re.sub(r"<!--\s*OBJ:(O\d+)\s*-->", _sub_obj, protected)
-    protected = re.sub(r"\$\$(.*?)\$\$", _sub_display, protected, flags=re.DOTALL)
+    protected = re.sub(
+        r"(?:<!--\s*EQ:([a-zA-Z0-9_:-]+)\s*-->[ \t]*\r?\n[ \t]*)?\$\$(.*?)\$\$",
+        _sub_display,
+        protected,
+        flags=re.DOTALL,
+    )
     protected = re.sub(r"(?<!\\)\$([^\n$]+?)(?<!\\)\$", _sub_inline, protected)
     protected = rewrite_prose_figure_refs(protected)
     # Fix CJK-punctuation-adjacent **“...”** bold where CommonMark flanking rules fail
@@ -294,46 +317,65 @@ def convert_markdown_with_math_protection(
 
     md_parser = mistune.create_markdown(escape=False, plugins=["table"])
     raw_html = md_parser(protected)
-    return raw_html, display_maths, inline_maths, anim_ids
+    return raw_html, display_maths, display_eq_slugs, inline_maths, anim_ids
+
+
+def _parse_chapter_prefix(h2_text: str) -> str | None:
+    """Extract chapter prefix ('0'..'5', 'A', 'B') from an H2 heading."""
+    m_num = re.match(r"^(?:第\s*)?(\d+)", h2_text)
+    if m_num:
+        return m_num.group(1)
+    m_app = re.match(r"^附录\s*([A-Z])", h2_text)
+    if m_app:
+        return m_app.group(1)
+    return None
 
 
 def enhance_html_and_build_toc(
     raw_html: str,
     anim_ids: list[str],
-) -> tuple[str, str, list[dict[str, object]]]:
+) -> tuple[str, str, list[dict[str, object]], dict[int, str]]:
     """
     Post-process HTML with BeautifulSoup:
     - Assign deterministic IDs to h1/h2/h3/h4 and extract TOC items (h2/h3)
     - Wrap <table> in <div class="table-wrap">
     - Ensure 0 <img> tags remain
-    - Assign scene metadata (chapter 0..5, scene 1..46)
+    - Assign scene metadata (chapter 0..5, scene 1..46) and chapter-scoped equation numbers (C-N)
     """
     soup = BeautifulSoup(raw_html, "html.parser")
 
     toc_items: list[tuple[str, str, str]] = []
-    current_chapter = 0
-    heading_chapters: dict[str, int] = {}
+    current_chapter = "0"
+    heading_chapters: dict[str, str] = {}
 
     for sec_counter, tag in enumerate(soup.find_all(["h1", "h2", "h3", "h4"]), start=1):
         sec_id = f"sec-{sec_counter}"
         tag["id"] = sec_id
         text = tag.get_text(" ", strip=True)
         if tag.name == "h2":
-            m_ch = re.match(r"^(?:第\s*)?(\d+)", text)
-            if m_ch:
-                current_chapter = int(m_ch.group(1))
+            parsed = _parse_chapter_prefix(text)
+            if parsed is not None:
+                current_chapter = parsed
         heading_chapters[sec_id] = current_chapter
         if tag.name in ("h2", "h3"):
             toc_items.append((tag.name, sec_id, text))
 
     anim_chapters: dict[int, int] = {}
-    active_ch = 0
+    disp_eq_numbers: dict[int, str] = {}
+    ch_eq_counts: dict[str, int] = {}
+    active_ch = "0"
     for el in soup.descendants:
         if getattr(el, "name", None) == "h2" and el.get("id") in heading_chapters:
             active_ch = heading_chapters[el["id"]]
-        elif isinstance(el, str) and "XKANIMMOUNTX" in el:
-            for m in re.finditer(r"XKANIMMOUNTX(\d+)X", el):
-                anim_chapters[int(m.group(1))] = active_ch
+        elif isinstance(el, str):
+            if "XKANIMMOUNTX" in el:
+                ch_int = int(active_ch) if active_ch.isdigit() else 5
+                for m in re.finditer(r"XKANIMMOUNTX(\d+)X", el):
+                    anim_chapters[int(m.group(1))] = ch_int
+            if "XKMATHDISPX" in el:
+                for m in re.finditer(r"XKMATHDISPX(\d+)X", el):
+                    ch_eq_counts[active_ch] = ch_eq_counts.get(active_ch, 0) + 1
+                    disp_eq_numbers[int(m.group(1))] = f"({active_ch}-{ch_eq_counts[active_ch]})"
 
     for table in soup.find_all("table"):
         wrap = soup.new_tag("div", attrs={"class": "table-wrap"})
@@ -364,17 +406,24 @@ def enhance_html_and_build_toc(
             }
         )
 
-    return str(soup), "\n".join(toc_html_parts), scenes_meta
+    return str(soup), "\n".join(toc_html_parts), scenes_meta, disp_eq_numbers
 
 
 def restore_math_anims_and_hud(
     body_html: str,
     toc_html: str,
     display_maths: list[str],
+    display_eq_slugs: list[str | None],
+    disp_eq_numbers: dict[int, str],
     inline_maths: list[str],
     scenes_meta: list[dict[str, object]],
 ) -> tuple[str, str, str, str]:
     """Pre-render all formulas (body, TOC, 12 constraints, and 7 objective stages) via offline KaTeX."""
+    if len(disp_eq_numbers) != len(display_maths):
+        raise ValueError(
+            f"Display math numbering mismatch: numbered {len(disp_eq_numbers)} vs {len(display_maths)}"
+        )
+
     constraint_texs = [tex for _, _, tex in CONSTRAINTS_SPEC]
     obj_texs = [tex for _, _, tex, _ in OBJECTIVE_STAGES_SPEC]
     all_pairs: list[tuple[str, bool]] = (
@@ -393,10 +442,43 @@ def restore_math_anims_and_hud(
     rendered_constraints = rendered_all[n_disp + n_inl : n_disp + n_inl + n_cons]
     rendered_objs = rendered_all[n_disp + n_inl + n_cons :]
 
+    eq_slug_to_num: dict[str, str] = {}
     for idx, r_html in enumerate(rendered_display):
         token = f"XKMATHDISPX{idx}X"
-        body_html = body_html.replace(token, f'<div class="math-display">{r_html}</div>')
+        eq_num = disp_eq_numbers[idx]
+        slug = display_eq_slugs[idx]
+        id_attr = ""
+        if slug:
+            eq_slug_to_num[slug] = eq_num
+            id_attr = f' id="eq-{html.escape(slug, quote=True)}"'
+        disp_html = (
+            f'<div class="math-display"{id_attr}>'
+            f'<div class="math-body">{r_html}</div>'
+            f'<span class="eq-num">{eq_num}</span>'
+            f"</div>"
+        )
+        body_html = body_html.replace(token, disp_html)
         toc_html = toc_html.replace(token, r_html)
+
+    def _sub_eqref(match: re.Match[str]) -> str:
+        raw_prefix = match.group(1) or ""
+        raw_key = match.group(2).strip()
+        key = raw_key
+        if key.startswith("eq:"):
+            key = key[3:]
+        elif key.startswith("eq-"):
+            key = key[3:]
+        if key not in eq_slug_to_num:
+            raise ValueError(f"Unresolved \\eqref{{{raw_key}}} in study_guide.md")
+        eq_num = eq_slug_to_num[key]
+        prefix = "式&nbsp;" if raw_prefix else ""
+        return f'{prefix}<a class="eq-ref" href="#eq-{html.escape(key, quote=True)}">{eq_num}</a>'
+
+    body_html = re.sub(
+        r"(式(?:\s*~\s*|\s+)?)?\\eqref\{([^}]+)\}",
+        _sub_eqref,
+        body_html,
+    )
 
     for idx, r_html in enumerate(rendered_inline):
         token = f"XKMATHINLX{idx}X"
@@ -884,13 +966,60 @@ __KATEX_INLINED_CSS__
 
     .math-display {
       position: relative;
-      overflow-x: auto;
-      overflow-y: hidden;
-      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
       margin: 14px 0;
       background: var(--bg-elevated);
       border: 1px solid var(--border);
       border-radius: 10px;
+      scroll-margin-top: calc(var(--topbar-h) + 24px);
+    }
+
+    .math-body {
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+
+    .eq-num {
+      flex-shrink: 0;
+      margin-left: 16px;
+      color: var(--text-muted);
+      font-size: 0.92em;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+
+    a.eq-ref {
+      color: var(--accent-blue);
+      font-variant-numeric: tabular-nums;
+      text-decoration: none;
+      border-bottom: 1px dashed rgba(59, 130, 246, 0.45);
+    }
+
+    a.eq-ref:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      text-decoration: none;
+    }
+
+    @keyframes eqTargetHighlight {
+      0% {
+        box-shadow: 0 0 0 3px rgba(247, 183, 49, 0.78);
+        border-color: var(--accent);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(247, 183, 49, 0);
+        border-color: var(--border);
+      }
+    }
+
+    .math-display:target {
+      animation: eqTargetHighlight 2.2s ease-out;
+      border-color: var(--accent);
     }
 
     .katex-display { margin: 0.35em 0 !important; }
@@ -4597,10 +4726,20 @@ __SCENE_STUDIO_SCRIPTS__
 
 def main() -> None:
     md_text = MD_PATH.read_text(encoding="utf-8")
-    raw_html, display_maths, inline_maths, anim_ids = convert_markdown_with_math_protection(md_text)
-    body_html, toc_html, scenes_meta = enhance_html_and_build_toc(raw_html, anim_ids)
+    raw_html, display_maths, display_eq_slugs, inline_maths, anim_ids = (
+        convert_markdown_with_math_protection(md_text)
+    )
+    body_html, toc_html, scenes_meta, disp_eq_numbers = enhance_html_and_build_toc(
+        raw_html, anim_ids
+    )
     body_html, toc_html, hud_items_html, obj_hud_items_html = restore_math_anims_and_hud(
-        body_html, toc_html, display_maths, inline_maths, scenes_meta
+        body_html,
+        toc_html,
+        display_maths,
+        display_eq_slugs,
+        disp_eq_numbers,
+        inline_maths,
+        scenes_meta,
     )
 
     katex_inlined_css = build_inlined_katex_css()
