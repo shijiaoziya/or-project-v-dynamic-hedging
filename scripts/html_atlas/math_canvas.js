@@ -1692,16 +1692,6 @@
     'w-sec33-02-transport-plan': { slides: 1, targetSec: 7.2 },
     'w-sec33-07-kkt-disk-gate': { slides: 1, targetSec: 7.4 },
     'w-socp-616-blueprint': { slides: 1, targetSec: 7.8 },
-    'w-qlike-cliff': { slides: 1, targetSec: 6.4 },
-    'w-sec51-regimes-oos': { slides: 1, targetSec: 7.2 },
-    'w-pbo-dsr-concepts': { slides: 1, targetSec: 7.2 },
-    'w-cscv-pbo-shuffle': { slides: 1, targetSec: 6.8 },
-    'w-backtest-replay': { slides: 1, targetSec: 7.4 },
-    'w-ablation-vss-regimes': { slides: 1, targetSec: 6.8 },
-    'w-plateau-capacity': { slides: 1, targetSec: 6.4 },
-    'w-vrp-cost-stress': { slides: 1, targetSec: 6.4 },
-    'w-two-asset-synergy-ih-if': { slides: 1, targetSec: 7.2 },
-    'w-sec54-five-stage-finale': { slides: 1, targetSec: 7.6 },
 
     // 9 Multi-Act Centerpieces (code-verified settled act boundaries)
     'w-sec00-insurer-story-hook': { slides: [0, 0.478, 0.74], targetSec: 15.0 },
@@ -1712,7 +1702,6 @@
     'w-sec33-05b-two-period-dro': { slides: [0, 0.52], targetSec: 28.0 },
     'w-sec33-09-socp-pipeline': { slides: [0, 0.29, 0.44, 0.59, 0.886], targetSec: 18.0 },
     'w-kkt-hysteresis': { slides: [0, 0.15, 0.55, 0.70], targetSec: 13.0 },
-    'w-second-half-gating': { slides: [0, 0.37, 0.68], targetSec: 14.0 },
     'w-pres-ch5-results-mosaic': { slides: [0, 0.34, 0.68], targetSec: 21.0 }
   };
 

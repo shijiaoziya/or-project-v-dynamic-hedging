@@ -1,30 +1,17 @@
 /**
  * Scene 59 (#w-pbo-dsr-concepts): 防过拟合统计量定义：多重检验偏差、CSCV-Logit 与折减夏普 (DSR)
- * Section 5.2 Opening Concept Foundation — 4-Act, 24.0s 3Blue1Brown Quantitative-Statistics Cinema
- * Mounts immediately BEFORE s42_w-cscv-pbo-shuffle.js.
+ * Section 5.2.3–5.2.4 — 3-Act, 24.0s 3Blue1Brown Quantitative-Statistics Cinema
  * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
  *
- * Act 1 (p = 0.00..0.24): Multiple-Testing Selection Bias
- *   - N = 28 zero-alpha candidate return paths fan out across In-Sample (IS) and Out-of-Sample (OOS).
- *   - The in-sample winner n* = arg max_n SR_n^{IS} surges purely by extreme-value noise, then
- *     reverts sharply downward in OOS; right mini-chart plots E[max_n SR_n] rising with N.
- *
- * Act 2 (p = 0.24..0.48): CSCV Combinatorially Symmetric Partitioning C(S, S/2)
- *   - Return matrix M in R^{T x N} slices horizontally into S = 4 equal contiguous time blocks
- *     (B_1..B_4), cycling through all C(4,2) = 6 symmetric IS (cyan) / OOS (amber) complements,
- *     then scales visually to production S = 16 blocks, C(16,8) = 12,870 partitions.
- *
- * Act 3 (p = 0.48..0.74): OOS Relative Rank r_c -> Logit omega_c & PBO
- *   - For partition c, tracks IS winner n* into its OOS rank percentile r_c in (0, 1) and maps
- *     through omega_c = ln(r_c / (1 - r_c)) onto the real Logit axis centered at r_c = 0.5 <-> omega_c = 0.
- *   - Contrasts red overfit region (omega_c < 0, r_c < 0.5) vs emerald robust region (omega_c >= 0, r_c >= 0.5)
- *     and defines PBO = P(omega_c < 0).
- *
- * Act 4 (p = 0.74..1.00): Deflated Sharpe Ratio (DSR) — Dual Haircut Calibration
- *   - Bailey & Lopez de Prado DSR formula with two visual haircuts on raw hat{SR}:
- *     (1) multiple-testing expected max noise SR_0(N); (2) skewness gamma_3 & kurtosis gamma_4
- *     variance inflation, mapped through Phi(z) to verified benchmark DSR = 0.6959 > 0.50
- *     (drawImpactFlash) + closing bridge pill to s42_w-cscv-pbo-shuffle.js.
+ * Act 1 (p = 0.000..0.340): Multiple-Testing Selection Bias
+ *   - N = 28 zero-alpha paths fan across IS and OOS; winner n* surges IS (+2.14) then collapses OOS (-0.48)
+ *   - Right chart plots E[max_n SR_n] ~ sqrt(2 ln N) climbing with trials N
+ * Act 2 (p = 0.340..0.680): CSCV Symmetric Partitioning + Logit omega_c & PBO
+ *   - Top row: Return matrix sliced into S = 4 blocks cycling C(4,2) = 6 splits, scaling to S = 16 -> C(16,8) = 12,870
+ *   - Bottom half: OOS relative rank r_c -> omega_c = ln(r_c / (1 - r_c)) density (red overfit vs emerald robust), PBO = 0.3571 < 0.50
+ * Act 3 (p = 0.680..1.010): Deflated Sharpe Ratio (DSR) — Dual Haircuts & Normal CDF
+ *   - Bailey & Lopez de Prado formula: haircut 1 (-SR_0(N)) + haircut 2 (skewness gamma_3, kurtosis gamma_4)
+ *   - Mapped through Phi(z_DSR) to verified DSR = 0.6959 > 0.50 + closing bridge pill
  *
  * Registers: window.SCENE_STUDIO['w-pbo-dsr-concepts']
  */
@@ -39,7 +26,7 @@
 
   var C = {
     bg: '#060910',
-    pillBg: 'rgba(6,9,16,0.90)',
+    pillBg: 'rgba(8,13,24,0.96)',
     grid: 'rgba(148,163,184,0.085)',
     axis: 'rgba(148,163,184,0.48)',
     cyan: '#22d3ee',
@@ -64,8 +51,16 @@
 
   var SUBTITLES = [
     {
-      p0: 0.000, p1: 1.010,
-      text: '在多组参数试错中直接挑选历史表现最佳的方案，很容易陷入选择性偏差。为了量化这一风险，组合对称交叉验证（CSCV）将时间序列等分为 $S$ 块并遍历 $C(S,S/2)$ 种对称切分（教科书常以 $S=16$、$C(16,8)=12{,}870$ 组为例），统计样本内冠军在样本外的相对排名 $r_c$ 与对数秩次 $\\omega_c=\\ln\\frac{r_c}{1-r_c}$，进而将过拟合概率定义为 $\\text{PBO}=P(\\omega_c<0)$。在本项目实证中，我们采用 $C(8,4)=70$ 组切分与 $\\text{embargo}=5$ 日隔离，测得 $\\text{PBO}=25/70=0.3571<0.50$，并且在校正试错次数与偏度峰度后，折减夏普概率 $\\text{DSR}=0.6959>0.50$。'
+      p0: 0.000, p1: 0.340,
+      text: '多重检验选择偏差：即使 $N$ 组候选策略真实超额收益均为零，样本内极值夏普仍会随试错次数按 $\\sqrt{2\\ln N}$ 虚高攀升，样本内冠军 $n^{*}$ 转入样本外后迅速均值回归。'
+    },
+    {
+      p0: 0.340, p1: 0.680,
+      text: '策略端防线一（CSCV-PBO）：将时序等分为 $S$ 块并遍历 $C(S, S/2)$ 种对称划分（实证 $S=16$、$C(16,8)=12{,}870$ 次切分），把样本外相对排名 $r_{c}$ 经 $\\omega_{c}=\\ln\\frac{r_{c}}{1-r_{c}}$ 映射至实轴，测得 $\\mathrm{PBO}=0.3571<0.50$。'
+    },
+    {
+      p0: 0.680, p1: 1.010,
+      text: '策略端防线二（DSR）：Bailey–López de Prado 校准夏普对原始估计施加双重折减——先扣除多次试错门槛 $\\mathrm{SR}_{0}(N)$，再按负偏度 $\\gamma_{3}$ 与厚尾峰度 $\\gamma_{4}$ 校正方差，经标准正态分布得 $\\mathrm{DSR}=0.6959>0.50$。'
     }
   ];
 
@@ -97,12 +92,12 @@
 
   function setDashSafe(ctx, arr) {
     if (typeof ctx.setLineDash === 'function') {
-      ctx.setLineDash(arr);
+      ctx.setLineDash(arr || []);
     }
   }
 
   function roundRectPath(ctx, x, y, w, h, r) {
-    var rad = Math.min(r || 4, w * 0.5, h * 0.5);
+    var rad = Math.min(r || 5, w * 0.5, h * 0.5);
     ctx.beginPath();
     ctx.moveTo(x + rad, y);
     ctx.lineTo(x + w - rad, y);
@@ -116,9 +111,23 @@
     ctx.closePath();
   }
 
+  function drawPill(ctx, x, y, w, h, stroke, r, alpha) {
+    ctx.save();
+    if (typeof alpha === 'number') ctx.globalAlpha *= clamp01(alpha);
+    roundRectPath(ctx, x, y, w, h, r || 6);
+    ctx.fillStyle = C.pillBg;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawMathBare(ctx, expr, x, y, opts) {
     var o = opts || {};
-    var sz = o.size || 12.2;
+    var sz = o.size || 12.0;
     var align = o.align || 'center';
     var baseline = o.baseline || 'middle';
     var color = o.color || C.text;
@@ -138,8 +147,8 @@
           }
         }
       }
-      var padX = o.padX !== undefined ? o.padX : 5;
-      var padY = o.padY !== undefined ? o.padY : 3;
+      var padX = o.padX !== undefined ? o.padX : 6;
+      var padY = o.padY !== undefined ? o.padY : 4;
       var bx = align === 'left'
         ? x - padX
         : (align === 'right' ? x - wEst - padX : x - wEst * 0.5 - padX);
@@ -149,6 +158,11 @@
       ctx.fillStyle = o.backdropColor || C.pillBg;
       roundRectPath(ctx, bx, by, wEst + padX * 2, hEst + padY * 2, 5);
       ctx.fill();
+      if (o.borderColor) {
+        ctx.strokeStyle = o.borderColor;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
     }
 
     if (typeof root.drawMath === 'function') {
@@ -243,7 +257,6 @@
     ctx.restore();
   }
 
-  // Standard normal PDF & inverse-CDF (Acklam rational approximation) for exact extreme-value curve
   function normPdf(z) {
     return Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
   }
@@ -277,7 +290,6 @@
       ((((d1 * q + d2) * q + d3) * q + d4) * q + 1);
   }
 
-  // Bailey & Lopez de Prado expected maximum of N standard normal trials
   var EULER_GAMMA = 0.5772156649;
   function expectedMaxSR(nTrials) {
     if (nTrials <= 1.05) return 0;
@@ -313,7 +325,6 @@
       var pts = [0];
       var cur = 0;
       for (var s = 1; s <= TOTAL_STEPS; s++) {
-        // Pure zero-drift Brownian increments, lightly bounded to remain visually balanced
         var step = randn() * 0.145 - cur * 0.015;
         cur += step;
         cur = Math.max(-1.65, Math.min(1.62, cur));
@@ -322,7 +333,6 @@
       paths.push(pts);
     }
 
-    // Pin trial 7 as the exact extreme-value in-sample noise winner n* that collapses OOS
     var winPts = [0];
     var v = 0;
     for (var j = 1; j <= IS_STEPS; j++) {
@@ -342,50 +352,17 @@
     return { paths: paths, winIdx: 7 };
   }
 
-  // ---------------------------------------------------------------------------
-  // Act 2 CSCV C(4,2) = 6 Symmetric Partitions & 4x4 Matrix Return Intensities
-  // ---------------------------------------------------------------------------
+  // Act 2 CSCV C(4,2) = 6 Partitions + 16-block production split
   var CSCV_4_PARTITIONS = [
-    { c: 1, is: [0, 1], oos: [2, 3], tag: '$(B_1,B_2) \\mid (B_3,B_4)$' },
-    { c: 2, is: [0, 2], oos: [1, 3], tag: '$(B_1,B_3) \\mid (B_2,B_4)$' },
-    { c: 3, is: [0, 3], oos: [1, 2], tag: '$(B_1,B_4) \\mid (B_2,B_3)$' },
-    { c: 4, is: [1, 2], oos: [0, 3], tag: '$(B_2,B_3) \\mid (B_1,B_4)$' },
-    { c: 5, is: [1, 3], oos: [0, 2], tag: '$(B_2,B_4) \\mid (B_1,B_3)$' },
-    { c: 6, is: [2, 3], oos: [0, 1], tag: '$(B_3,B_4) \\mid (B_1,B_2)$' }
+    { c: 1, is: [0, 1], oos: [2, 3], overfit: false, rc: 0.75, om: '+1.10' },
+    { c: 2, is: [0, 2], oos: [1, 3], overfit: true,  rc: 0.25, om: '-1.10' },
+    { c: 3, is: [0, 3], oos: [1, 2], overfit: false, rc: 0.75, om: '+1.10' },
+    { c: 4, is: [1, 2], oos: [0, 3], overfit: false, rc: 0.75, om: '+1.10' },
+    { c: 5, is: [1, 3], oos: [0, 2], overfit: false, rc: 0.50, om: '0.00'  },
+    { c: 6, is: [2, 3], oos: [0, 1], overfit: false, rc: 0.75, om: '+1.10' }
   ];
 
-  var MATRIX_CELLS = [
-    [ 0.62,  1.24,  0.35, -0.40],
-    [ 0.58, -0.32,  0.48,  0.22],
-    [ 0.74,  1.18,  0.28, -0.18],
-    [ 0.52, -0.28,  0.44,  0.31]
-  ];
-
-  // 16-block symmetric sample split (8 IS = 1, 8 OOS = 0)
   var PROD_16_SPLIT = [1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0];
-
-  // ---------------------------------------------------------------------------
-  // Act 3 Candidate Rank Showcase (N = 3 strategies matching §5.2 walkthrough:
-  //   Overfit: n* ranks bottom (1 of 3) => r_c = 1/(3+1) = 0.25, omega_c = -1.10
-  //   Robust:  n* ranks top    (3 of 3) => r_c = 3/(3+1) = 0.75, omega_c = +1.10)
-  // ---------------------------------------------------------------------------
-  var ACT3_IS_BARS = [
-    { id: '$n^*$', label: '$n^*$', sr: 1.35, isWinner: true },
-    { id: '$n_2$', label: '$n_2$', sr: 0.85, isWinner: false },
-    { id: '$n_3$', label: '$n_3$', sr: 0.42, isWinner: false }
-  ];
-
-  var ACT3_OOS_OVERFIT = [
-    { label: '$n_2$', sr: 0.75, isWinner: false },
-    { label: '$n_3$', sr: 0.48, isWinner: false },
-    { label: '$n^*$', sr: -0.25, isWinner: true }
-  ];
-
-  var ACT3_OOS_ROBUST = [
-    { label: '$n^*$', sr: 0.82, isWinner: true },
-    { label: '$n_2$', sr: 0.55, isWinner: false },
-    { label: '$n_3$', sr: 0.30, isWinner: false }
-  ];
 
   // ---------------------------------------------------------------------------
   // Main Scene Registration
@@ -417,7 +394,6 @@
           st.setSubtitle(subText);
         }
 
-        // Uniform 780x440 full-bleed world fit (zoom = 1.0)
         var sc = Math.min(w / WORLD_W, h / WORLD_H);
         var ox = (w - WORLD_W * sc) * 0.5;
         var oy = (h - WORLD_H * sc) * 0.5;
@@ -426,46 +402,43 @@
         ctx.translate(ox, oy);
         ctx.scale(sc, sc);
 
-        // Subtle radial ambient depth
         var bgGrad = ctx.createRadialGradient(390, 210, 45, 390, 210, 460);
         bgGrad.addColorStop(0, 'rgba(30,41,59,0.20)');
         bgGrad.addColorStop(1, 'rgba(6,9,16,0)');
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // Impact flash timing for Act 4 DSR = 0.6959 lock (p = 0.885..0.930)
-        var pDsrFlash = seg(p, 0.885, 0.930);
+        // Impact flash timing for Act 3 DSR = 0.6959 lock (p = 0.885..0.935)
+        var pDsrFlash = seg(p, 0.885, 0.935);
         var shake = null;
         if (pDsrFlash > 0.001 && pDsrFlash < 0.68 && typeof root.applyImpactShake === 'function') {
-          var imp = Math.sin(clamp01(pDsrFlash / 0.68) * Math.PI) * 0.52;
-          shake = root.applyImpactShake(ctx, imp, t, { maxAmp: 2.8, freq: 42 });
+          var imp = Math.sin(clamp01(pDsrFlash / 0.68) * Math.PI) * 0.48;
+          shake = root.applyImpactShake(ctx, imp, t, { maxAmp: 2.4, freq: 42 });
         }
 
         // =====================================================================
-        // ACT 1 (p = 0.00..0.24): Multiple-Testing Selection Bias
+        // ACT 1 (p = 0.000..0.340): Multiple-Testing Selection Bias
         // =====================================================================
-        var act1In = easeOutCubic(seg(p, 0.00, 0.025));
-        var act1Out = 1 - easeInOutCubic(seg(p, 0.222, 0.240));
+        var act1In = easeOutCubic(seg(p, 0.000, 0.030));
+        var act1Out = 1 - easeInOutCubic(seg(p, 0.318, 0.340));
         var act1A = act1In * act1Out;
 
-        if (act1A > 0.01) {
+        if (act1A > 0.01 && p < 0.342) {
           ctx.save();
           ctx.globalAlpha = act1A;
 
-          var cX0 = 58;
-          var cSplitX = 296;
-          var cX1 = 478;
-          var cY0 = 52;
+          var cX0 = 56;
+          var cSplitX = 294;
+          var cX1 = 476;
+          var cY0 = 56;
           var cY1 = 360;
           var cZeroY = 224;
 
-          // Subtle IS / OOS zone washes
           ctx.fillStyle = 'rgba(34,211,238,0.035)';
           ctx.fillRect(cX0, cY0, cSplitX - cX0, cY1 - cY0);
           ctx.fillStyle = 'rgba(245,158,11,0.035)';
           ctx.fillRect(cSplitX, cY0, cX1 - cSplitX, cY1 - cY0);
 
-          // Subtle horizontal gridlines
           ctx.strokeStyle = C.grid;
           ctx.lineWidth = 1;
           for (var gy = 92; gy <= 356; gy += 44) {
@@ -475,7 +448,6 @@
             ctx.stroke();
           }
 
-          // Zero baseline & axes
           ctx.strokeStyle = 'rgba(148,163,184,0.34)';
           ctx.lineWidth = 1.1;
           setDashSafe(ctx, [4, 4]);
@@ -485,7 +457,6 @@
           ctx.stroke();
           setDashSafe(ctx, []);
 
-          // Y-axis & X-axis lines
           ctx.strokeStyle = C.axis;
           ctx.lineWidth = 1.2;
           ctx.beginPath();
@@ -494,7 +465,6 @@
           ctx.lineTo(cX1, cY1);
           ctx.stroke();
 
-          // Vertical IS/OOS split line
           ctx.strokeStyle = 'rgba(245,158,11,0.58)';
           ctx.lineWidth = 1.3;
           setDashSafe(ctx, [5, 4]);
@@ -504,17 +474,16 @@
           ctx.stroke();
           setDashSafe(ctx, []);
 
-          // Zone headers
-          drawMathBare(ctx, '样本内 (IS)', (cX0 + cSplitX) * 0.5, 34, {
+          drawMathBare(ctx, '样本内 (IS)', (cX0 + cSplitX) * 0.5, 36, {
             size: 11.8, color: C.cyanBright, align: 'center', weight: 'bold'
           });
-          drawMathBare(ctx, '样本外 (OOS)', (cSplitX + cX1) * 0.5, 34, {
+          drawMathBare(ctx, '样本外 (OOS)', (cSplitX + cX1) * 0.5, 36, {
             size: 11.8, color: C.amberBright, align: 'center', weight: 'bold'
           });
-          drawMathBare(ctx, '$R_t$', cX0 - 12, cY0 + 8, {
+          drawMathBare(ctx, '$R_{t}$', cX0 - 10, cY0 + 8, {
             size: 11.4, color: C.slate, align: 'right'
           });
-          drawMathBare(ctx, '$0$', cX0 - 12, cZeroY, {
+          drawMathBare(ctx, '$0$', cX0 - 10, cZeroY, {
             size: 11.0, color: C.slate, align: 'right'
           });
           drawMathBare(ctx, '切分点', cSplitX, cY1 + 18, {
@@ -524,13 +493,12 @@
             size: 10.8, color: C.slate, align: 'right'
           });
 
-          // Animate IS draw (p = 0.01..0.095) then OOS reveal (p = 0.130..0.200)
-          var pIsDraw = easeOutCubic(seg(p, 0.010, 0.095));
-          var pOosDraw = easeOutCubic(seg(p, 0.130, 0.200));
-          var pWinLock = easeOutCubic(seg(p, 0.088, 0.125));
+          var pIsDraw = easeOutCubic(seg(p, 0.015, 0.130));
+          var pWinLock = easeOutCubic(seg(p, 0.120, 0.165));
+          var pOosDraw = easeOutCubic(seg(p, 0.170, 0.275));
 
           var maxStepToDraw = Math.floor(pIsDraw * IS_STEPS + pOosDraw * OOS_STEPS);
-          var yScale = 72; // 1.0 unit -> 72px
+          var yScale = 70;
 
           function stepToX(s) {
             if (s <= IS_STEPS) {
@@ -543,7 +511,6 @@
             return cZeroY - v * yScale;
           }
 
-          // Background N-1 zero-alpha candidate curves
           var paths = simData.paths;
           var winIdx = simData.winIdx;
           var bgAlpha = lerp(0.32, 0.15, pWinLock);
@@ -560,7 +527,6 @@
             ctx.stroke();
           }
 
-          // Highlighted in-sample winner n* (IS in bright cyan/gold, OOS collapsing in crimson)
           var wPts = paths[winIdx];
           var isEnd = Math.min(maxStepToDraw, IS_STEPS);
           if (isEnd >= 1) {
@@ -593,49 +559,47 @@
             ctx.restore();
           }
 
-          // Winner peak node & annotation
+          // Opaque badges drawn AFTER curves
           if (pWinLock > 0.05) {
             var peakX = stepToX(IS_STEPS);
             var peakY = valToY(wPts[IS_STEPS]);
             drawGlowDot(ctx, peakX, peakY, 4.2, C.goldPure, 0.55 * pWinLock);
-            drawMathBare(ctx, '$n^* = \\arg\\max_n \\text{SR}_n^{\\text{IS}}$', 184, 72, {
-              size: 11.8, color: C.goldPure, align: 'center', weight: 'bold',
-              alpha: pWinLock, softBackdrop: true
+            drawPill(ctx, 62, 56, 170, 46, 'rgba(247,183,49,0.55)', 6, pWinLock);
+            drawMathBare(ctx, '$n^{*} = \\arg\\max_{n} \\mathrm{SR}_{n}^{\\mathrm{IS}}$', 147, 70, {
+              size: 11.2, color: C.goldPure, align: 'center', weight: 'bold', alpha: pWinLock
             });
-            drawMathBare(ctx, '$\\text{SR}_{n^*}^{\\text{IS}} = +2.14$', 184, 98, {
-              size: 11.0, color: C.goldBright, align: 'center', alpha: pWinLock
+            drawMathBare(ctx, '$\\mathrm{SR}_{n^{*}}^{\\mathrm{IS}} = +2.14$', 147, 90, {
+              size: 10.6, color: C.goldBright, align: 'center', alpha: pWinLock
             });
           }
 
-          // OOS collapse node & annotation
           if (pOosDraw > 0.55) {
             var oosFade = easeOutCubic(seg(pOosDraw, 0.55, 1.0));
             var endX = stepToX(maxStepToDraw);
             var endY = valToY(wPts[maxStepToDraw]);
             drawGlowDot(ctx, endX, endY, 4.4, C.crimson, 0.6 * oosFade);
-            drawMathBare(ctx, '$\\text{SR}_{n^*}^{\\text{OOS}} = -0.48$', 388, 336, {
-              size: 11.6, color: C.crimsonBright, align: 'center', weight: 'bold',
-              alpha: oosFade, softBackdrop: true
+            drawPill(ctx, 318, 322, 142, 26, 'rgba(239,83,80,0.65)', 6, oosFade);
+            drawMathBare(ctx, '$\\mathrm{SR}_{n^{*}}^{\\mathrm{OOS}} = -0.48$', 389, 335, {
+              size: 11.2, color: C.crimsonBright, align: 'center', weight: 'bold', alpha: oosFade
             });
           }
 
           // Right Analytical Column: Extreme-Value Bias E[max SR_n] vs N
-          var rx1 = 514;
-          drawMathBare(ctx, '多重检验选择偏差', rx1, 46, {
+          var rx1 = 508;
+          drawMathBare(ctx, '多重检验选择偏差', rx1, 44, {
             size: 13.4, color: C.ivory, align: 'left', weight: 'bold'
           });
-          drawMathBare(ctx, '零收益假设：$\\mu_n = 0\\;(n=1,\\ldots,N)$', rx1, 74, {
-            size: 11.2, color: C.slate, align: 'left'
+          drawMathBare(ctx, '零收益假设：$\\mu_{n} = 0\\;(n=1,\\ldots,N)$', rx1, 70, {
+            size: 11.0, color: C.slate, align: 'left'
           });
-          drawHairline(ctx, rx1, 756, 94, 'rgba(148,163,184,0.38)');
+          drawHairline(ctx, rx1, 750, 90, 'rgba(148,163,184,0.38)');
 
-          // Mini chart: E[max_n SR_n] vs N in [1, 100]
-          var mX0 = 524;
-          var mX1 = 746;
-          var mY0 = 132;
+          var mX0 = 518;
+          var mX1 = 744;
+          var mY0 = 130;
           var mY1 = 248;
 
-          drawMathBare(ctx, '$\\mathbb{E}[\\max_n \\text{SR}_n]$', mX0, 114, {
+          drawMathBare(ctx, '$\\mathbb{E}[\\max_{n} \\mathrm{SR}_{n}]$', mX0, 112, {
             size: 11.4, color: C.goldBright, align: 'left'
           });
 
@@ -647,8 +611,7 @@
           ctx.lineTo(mX1, mY1);
           ctx.stroke();
 
-          // Plot exact extreme-value scaling curve up to current animated N
-          var pCurve = easeOutCubic(seg(p, 0.085, 0.205));
+          var pCurve = easeOutCubic(seg(p, 0.110, 0.280));
           var nCur = 1 + 99 * pCurve;
           var yMaxSR = 2.8;
 
@@ -683,408 +646,163 @@
 
             var nInt = Math.round(nCur);
             var srVal = expectedMaxSR(nCur);
-            drawMathBare(ctx, '$N=' + nInt + '\\;\\rightarrow\\;+' + srVal.toFixed(2) + '$', 636, 224, {
-              size: 11.0, color: C.goldPure, align: 'center', softBackdrop: true
+            drawPill(ctx, 566, 212, 134, 24, 'rgba(247,183,49,0.55)', 5);
+            drawMathBare(ctx, '$N=' + nInt + '\\;\\to\\;+' + srVal.toFixed(2) + '$', 633, 224, {
+              size: 10.8, color: C.goldPure, align: 'center', weight: 'bold'
             });
           }
 
           drawMathBare(ctx, '$N=1$', mX0 + 4, mY1 + 16, {
-            size: 10.4, color: C.slate, align: 'left'
+            size: 10.2, color: C.slate, align: 'left'
           });
           drawMathBare(ctx, '试验次数 $N=100$', mX1, mY1 + 16, {
-            size: 10.4, color: C.slate, align: 'right'
+            size: 10.2, color: C.slate, align: 'right'
           });
 
-          drawHairline(ctx, rx1, 756, 284, 'rgba(247,183,49,0.40)');
+          drawHairline(ctx, rx1, 750, 282, 'rgba(247,183,49,0.40)');
 
-          drawMathBare(ctx, '$\\mathbb{E}[\\max_n \\text{SR}_n] \\approx \\sqrt{2\\ln N}$', rx1, 312, {
-            size: 13.0, color: C.goldPure, align: 'left', weight: 'bold'
+          drawMathBare(ctx, '$\\mathbb{E}[\\max_{n} \\mathrm{SR}_{n}] \\approx \\sqrt{2\\ln N}$', rx1, 312, {
+            size: 12.8, color: C.goldPure, align: 'left', weight: 'bold'
           });
           drawMathBare(ctx, '试验次数 $N$ 越多，样本内极值虚高越强', rx1, 344, {
-            size: 11.2, color: C.text, align: 'left'
+            size: 11.0, color: C.text, align: 'left'
           });
-          drawMathBare(ctx, '原始 $\\text{SR}_{\\max}$ 存在显著向上选择偏差', rx1, 372, {
-            size: 11.2, color: C.crimsonBright, align: 'left'
+          drawMathBare(ctx, '原始极值夏普存在显著向上选择偏差', rx1, 372, {
+            size: 11.0, color: C.crimsonBright, align: 'left'
           });
 
           ctx.restore();
         }
 
         // =====================================================================
-        // ACT 2 (p = 0.24..0.48): CSCV Combinatorially Symmetric Partitioning
+        // ACT 2 (p = 0.340..0.680): CSCV Symmetric Partitioning + Logit & PBO
         // =====================================================================
-        var act2In = easeOutCubic(seg(p, 0.242, 0.268));
-        var act2Out = 1 - easeInOutCubic(seg(p, 0.462, 0.480));
+        var act2In = easeOutCubic(seg(p, 0.342, 0.372));
+        var act2Out = 1 - easeInOutCubic(seg(p, 0.658, 0.680));
         var act2A = act2In * act2Out;
 
-        if (act2A > 0.01) {
+        if (act2A > 0.01 && p >= 0.340 && p < 0.682) {
           ctx.save();
           ctx.globalAlpha = act2A;
 
-          var pSlice = easeOutCubic(seg(p, 0.262, 0.305));
-          var pCycle = seg(p, 0.305, 0.445);
+          var pCycle = seg(p, 0.365, 0.560);
           var activeIdx = Math.min(5, Math.floor(pCycle * 6));
           var activePart = CSCV_4_PARTITIONS[activeIdx];
-          var pProd = easeOutCubic(seg(p, 0.405, 0.448));
+          var pDistReveal = easeOutCubic(seg(p, 0.490, 0.610));
+          var pPboLock = easeOutCubic(seg(p, 0.585, 0.640));
 
-          // Left Panel: Return Matrix M in R^{T x N} sliced into S = 4 blocks
-          var matX = 82;
-          var matW = 248;
-          var colW = matW / 4;
-          var baseY = 92;
-          var blkH = 54;
-          var blkGap = lerp(2, 14, pSlice);
-
-          drawMathBare(ctx, '收益矩阵 $M \\in \\mathbb{R}^{T \\times N}$', matX + matW * 0.5, 40, {
-            size: 13.2, color: C.ivory, align: 'center', weight: 'bold'
+          // TOP-LEFT (x = 36..412, y = 28..188): S = 4 -> C(4,2) = 6 & S = 16 -> C(16,8) = 12,870
+          drawMathBare(ctx, '① 组合对称交叉验证 $C(S, S/2)$', 36, 36, {
+            size: 12.8, color: C.cyanBright, align: 'left', weight: 'bold'
           });
 
-          var colLabels = ['$n=1$', '$n=2$', '$\\cdots$', '$n=N$'];
-          for (var cl = 0; cl < 4; cl++) {
-            drawMathBare(ctx, colLabels[cl], matX + (cl + 0.5) * colW, 70, {
-              size: 10.8, color: C.slate, align: 'center'
-            });
-          }
-
+          var bx0 = 38;
+          var bW = 76;
+          var bGap = 10;
+          var bY = 58;
+          var bH = 32;
           for (var b = 0; b < 4; b++) {
-            var by = baseY + b * (blkH + blkGap);
-            var isBlockIS = activePart.is.indexOf(b) !== -1;
-            var assignOn = pCycle > 0.01;
-            var borderCol = !assignOn
-              ? 'rgba(148,163,184,0.45)'
-              : (isBlockIS ? C.cyan : C.amber);
-            var washCol = !assignOn
-              ? 'rgba(148,163,184,0.08)'
-              : (isBlockIS ? 'rgba(34,211,238,0.16)' : 'rgba(245,158,11,0.16)');
-
-            // Block outer frame
-            roundRectPath(ctx, matX, by, matW, blkH, 6);
-            ctx.fillStyle = washCol;
+            var xBlk = bx0 + b * (bW + bGap);
+            var isIS = activePart.is.indexOf(b) !== -1;
+            roundRectPath(ctx, xBlk, bY, bW, bH, 5);
+            ctx.fillStyle = isIS ? 'rgba(34,211,238,0.22)' : 'rgba(245,158,11,0.22)';
             ctx.fill();
-            ctx.strokeStyle = borderCol;
-            ctx.lineWidth = assignOn ? 1.8 : 1.2;
-            ctx.stroke();
-
-            // Internal 4 strategy cells showing block return magnitudes
-            for (var j2 = 0; j2 < 4; j2++) {
-              var cx0 = matX + j2 * colW + 5;
-              var cy0 = by + 9;
-              var cw = colW - 10;
-              var ch = blkH - 18;
-              var val = MATRIX_CELLS[b][j2];
-              var mag = clamp01(Math.abs(val) / 1.35);
-              ctx.fillStyle = val >= 0
-                ? 'rgba(52,211,153,' + (0.14 + 0.28 * mag).toFixed(2) + ')'
-                : 'rgba(239,83,80,' + (0.14 + 0.28 * mag).toFixed(2) + ')';
-              roundRectPath(ctx, cx0, cy0, cw, ch, 3);
-              ctx.fill();
-
-              // Subtle internal time-series sparkline hint inside each cell
-              ctx.strokeStyle = val >= 0 ? 'rgba(110,231,183,0.55)' : 'rgba(252,165,165,0.55)';
-              ctx.lineWidth = 1.1;
-              ctx.beginPath();
-              ctx.moveTo(cx0 + 4, cy0 + ch * (val >= 0 ? 0.72 : 0.30));
-              ctx.lineTo(cx0 + cw * 0.45, cy0 + ch * (val >= 0 ? 0.48 : 0.56));
-              ctx.lineTo(cx0 + cw - 4, cy0 + ch * (val >= 0 ? 0.24 : 0.78));
-              ctx.stroke();
-            }
-
-            // Left block label B_1..B_4
-            drawMathBare(ctx, '$B_' + (b + 1) + '$', 58, by + blkH * 0.5, {
-              size: 12.0, color: assignOn ? borderCol : C.text, align: 'center', weight: 'bold'
-            });
-
-            // Right IS / OOS role badge
-            if (assignOn) {
-              drawMathBare(ctx, isBlockIS ? 'IS' : 'OOS', matX + matW + 14, by + blkH * 0.5, {
-                size: 11.4, color: borderCol, align: 'left', weight: 'bold'
-              });
-            }
-          }
-
-          // Laser slicing highlight between blocks during split transition
-          if (pSlice > 0.05 && pSlice < 0.95) {
-            var laserA = Math.sin(pSlice * Math.PI) * 0.85;
-            ctx.save();
-            ctx.strokeStyle = 'rgba(103,232,249,' + laserA.toFixed(2) + ')';
+            ctx.strokeStyle = isIS ? C.cyan : C.amber;
             ctx.lineWidth = 1.6;
-            setDashSafe(ctx, [6, 4]);
-            for (var ls = 1; ls <= 3; ls++) {
-              var ly = baseY + ls * blkH + (ls - 0.5) * blkGap;
-              ctx.beginPath();
-              ctx.moveTo(matX - 10, ly);
-              ctx.lineTo(matX + matW + 10, ly);
-              ctx.stroke();
-            }
-            setDashSafe(ctx, []);
-            ctx.restore();
-          }
-
-          drawMathBare(ctx, '时间轴 $T = 1{,}995$ 日 $\\rightarrow$ 等分为 $S$ 个连续块', matX + matW * 0.5, 384, {
-            size: 11.0, color: C.slate, align: 'center'
-          });
-
-          // Right Panel: All C(4,2) = 6 Symmetric Partitions + S = 16 Production Scale
-          var rx2 = 406;
-          drawMathBare(ctx, '组合对称划分 $C(S, S/2)$', rx2, 40, {
-            size: 13.2, color: C.goldPure, align: 'left', weight: 'bold'
-          });
-          drawMathBare(ctx, '微型演示 $S=4 \\Rightarrow C(4,2)=6$ 种互补切分', rx2, 68, {
-            size: 11.4, color: C.cyanBright, align: 'left'
-          });
-
-          var rowStartY = 104;
-          var rowStep = 28;
-          var miniX = 454;
-          var miniW = 34;
-          var miniH = 18;
-          var miniGap = 6;
-
-          for (var pi = 0; pi < CSCV_4_PARTITIONS.length; pi++) {
-            var part = CSCV_4_PARTITIONS[pi];
-            var ry = rowStartY + pi * rowStep;
-            var isCur = (pi === activeIdx) && (pCycle > 0.01);
-
-            if (isCur) {
-              ctx.fillStyle = 'rgba(247,183,49,0.11)';
-              roundRectPath(ctx, rx2 - 6, ry - 12, 354, 24, 5);
-              ctx.fill();
-              ctx.fillStyle = C.gold;
-              ctx.fillRect(rx2 - 6, ry - 10, 3, 20);
-            }
-
-            drawMathBare(ctx, '$c=' + part.c + '$', rx2 + 2, ry, {
-              size: 11.0, color: isCur ? C.goldPure : C.slate, align: 'left',
-              weight: isCur ? 'bold' : 'normal'
-            });
-
-            for (var mb = 0; mb < 4; mb++) {
-              var mx = miniX + mb * (miniW + miniGap);
-              var mIS = part.is.indexOf(mb) !== -1;
-              roundRectPath(ctx, mx, ry - miniH * 0.5, miniW, miniH, 3);
-              ctx.fillStyle = mIS
-                ? (isCur ? 'rgba(34,211,238,0.44)' : 'rgba(34,211,238,0.22)')
-                : (isCur ? 'rgba(245,158,11,0.44)' : 'rgba(245,158,11,0.22)');
-              ctx.fill();
-              ctx.strokeStyle = mIS ? C.cyan : C.amber;
-              ctx.lineWidth = isCur ? 1.4 : 0.9;
-              ctx.stroke();
-
-              drawMathBare(ctx, mIS ? 'IS' : 'OOS', mx + miniW * 0.5, ry, {
-                size: 8.8, color: C.ivory, align: 'center', weight: isCur ? 'bold' : 'normal'
-              });
-            }
-
-            drawMathBare(ctx, part.tag, 622, ry, {
-              size: 10.6, color: isCur ? C.ivory : C.slate, align: 'left'
-            });
-          }
-
-          drawHairline(ctx, rx2, 754, 278, 'rgba(247,183,49,0.42)');
-
-          // Production Scale S = 16 micro-strip
-          if (pProd > 0.02) {
-            ctx.save();
-            ctx.globalAlpha = act2A * pProd;
-
-            var stripX = rx2;
-            var stripY = 296;
-            var stripW = 344;
-            var cellW16 = stripW / 16;
-
-            for (var k16 = 0; k16 < 16; k16++) {
-              var sx16 = stripX + k16 * cellW16;
-              var isIS16 = PROD_16_SPLIT[k16] === 1;
-              roundRectPath(ctx, sx16 + 1, stripY, cellW16 - 2, 20, 2);
-              ctx.fillStyle = isIS16 ? 'rgba(34,211,238,0.36)' : 'rgba(245,158,11,0.36)';
-              ctx.fill();
-              ctx.strokeStyle = isIS16 ? C.cyan : C.amber;
-              ctx.lineWidth = 0.9;
-              ctx.stroke();
-            }
-
-            drawMathBare(ctx, '教材示例：$S = 16 \\Rightarrow C(16,8) = 12{,}870$ 种切分', rx2, 344, {
-              size: 11.8, color: C.cyanBright, align: 'left', weight: 'bold'
-            });
-            drawMathBare(ctx, '本项目实证：$S = 8 \\Rightarrow C(8,4) = 70$ 组（$\\text{embargo}=5$ 日）', rx2, 374, {
-              size: 11.4, color: C.goldPure, align: 'left', weight: 'bold'
-            });
-            ctx.restore();
-          }
-
-          ctx.restore();
-        }
-
-        // =====================================================================
-        // ACT 3 (p = 0.48..0.74): OOS Rank r_c -> Logit omega_c & PBO
-        // =====================================================================
-        var act3In = easeOutCubic(seg(p, 0.482, 0.508));
-        var act3Out = 1 - easeInOutCubic(seg(p, 0.722, 0.740));
-        var act3A = act3In * act3Out;
-
-        if (act3A > 0.01) {
-          ctx.save();
-          ctx.globalAlpha = act3A;
-
-          // Sub-beat 3a (0.49..0.605): Overfit case (r_c = 0.25 -> omega_c = -1.10)
-          // Sub-beat 3b (0.605..0.74): Robust case (r_c = 0.75 -> omega_c = +1.10) + full density
-          var pOverfitIn = easeOutCubic(seg(p, 0.505, 0.560));
-          var pSwitchRobust = easeInOutCubic(seg(p, 0.602, 0.638));
-          var pDistReveal = easeOutCubic(seg(p, 0.648, 0.705));
-
-          var showRobust = pSwitchRobust >= 0.5;
-          var oosBars = showRobust ? ACT3_OOS_ROBUST : ACT3_OOS_OVERFIT;
-
-          // Top Left: IS Ranking (x = 54..240, y = 34..172)
-          drawMathBare(ctx, '划分 $c$：样本内 IS 排名', 148, 36, {
-            size: 11.8, color: C.cyanBright, align: 'center', weight: 'bold'
-          });
-
-          var barBaseY = 74;
-          var barPitch = 30;
-          var isBarX = 82;
-          var isBarMaxW = 148;
-
-          for (var ib = 0; ib < ACT3_IS_BARS.length; ib++) {
-            var item = ACT3_IS_BARS[ib];
-            var by3 = barBaseY + ib * barPitch;
-            var bw = (item.sr / 1.55) * isBarMaxW;
-            var isW = item.isWinner;
-
-            drawMathBare(ctx, item.label, 68, by3 + 7, {
-              size: 11.0, color: isW ? C.goldPure : C.slate, align: 'right',
-              weight: isW ? 'bold' : 'normal'
-            });
-
-            roundRectPath(ctx, isBarX, by3, bw, 14, 3);
-            ctx.fillStyle = isW ? 'rgba(247,183,49,0.42)' : 'rgba(56,189,248,0.22)';
-            ctx.fill();
-            ctx.strokeStyle = isW ? C.gold : 'rgba(56,189,248,0.50)';
-            ctx.lineWidth = isW ? 1.6 : 1.0;
             ctx.stroke();
-
-            if (isW) {
-              drawMathBare(ctx, '#1', isBarX + bw + 8, by3 + 7, {
-                size: 10.6, color: C.goldPure, align: 'left', weight: 'bold'
-              });
-            }
-          }
-
-          // Center Transfer Arrow (IS winner -> OOS lookup)
-          drawArrow(ctx, 256, 108, 326, 108, showRobust ? C.emerald : C.crimson, 2.2, 8,
-            showRobust ? 'rgba(52,211,153,0.45)' : 'rgba(239,83,80,0.45)');
-          drawMathBare(ctx, '查 OOS 秩', 291, 90, {
-            size: 10.6, color: C.text, align: 'center'
-          });
-
-          // Top Middle: OOS Ranking (x = 344..544, y = 34..172)
-          drawMathBare(ctx, '样本外 OOS 相对排序', 442, 36, {
-            size: 11.8, color: C.amberBright, align: 'center', weight: 'bold'
-          });
-
-          var oosBarX = 378;
-          var oosZeroX = 422;
-          var oosWinY = barBaseY;
-          for (var ob = 0; ob < oosBars.length; ob++) {
-            var oItem = oosBars[ob];
-            var oby = barBaseY + ob * barPitch;
-            var obW = (oItem.sr / 1.05) * 98;
-            var oIsW = oItem.isWinner;
-            if (oIsW) oosWinY = oby + 7;
-
-            var winColor = showRobust ? C.emerald : C.crimson;
-            var winFill = showRobust ? 'rgba(52,211,153,0.40)' : 'rgba(239,83,80,0.42)';
-
-            drawMathBare(ctx, oItem.label, 366, oby + 7, {
-              size: 11.0, color: oIsW ? winColor : C.slate, align: 'right',
-              weight: oIsW ? 'bold' : 'normal'
+            drawMathBare(ctx, '$B_{' + (b + 1) + '}$ · ' + (isIS ? 'IS' : 'OOS'), xBlk + bW * 0.5, bY + bH * 0.5, {
+              size: 10.6, color: isIS ? C.cyanBright : C.amberBright, align: 'center', weight: 'bold'
             });
-
-            if (obW >= 0) {
-              roundRectPath(ctx, oosZeroX, oby, Math.max(8, obW), 14, 3);
-            } else {
-              roundRectPath(ctx, oosZeroX + obW, oby, Math.max(8, -obW), 14, 3);
-            }
-            ctx.fillStyle = oIsW ? winFill : 'rgba(148,163,184,0.22)';
-            ctx.fill();
-            ctx.strokeStyle = oIsW ? winColor : 'rgba(148,163,184,0.45)';
-            ctx.lineWidth = oIsW ? 1.6 : 1.0;
-            ctx.stroke();
-
-            if (oIsW) {
-              drawMathBare(ctx, showRobust ? '$r_c=\\frac{3}{4}=0.75$' : '$r_c=\\frac{1}{4}=0.25$', 526, oby + 7, {
-                size: 10.6, color: winColor, align: 'left', weight: 'bold'
-              });
-            }
           }
 
-          // Subtle OOS zero hairline
-          ctx.strokeStyle = 'rgba(148,163,184,0.35)';
-          ctx.lineWidth = 1.0;
-          ctx.beginPath();
-          ctx.moveTo(oosZeroX, barBaseY - 6);
-          ctx.lineTo(oosZeroX, barBaseY + ACT3_IS_BARS.length * barPitch - 10);
-          ctx.stroke();
+          drawMathBare(
+            ctx,
+            '微型演示 $S=4$（第 $' + activePart.c + '/6$ 组）：$r_{c}=' + activePart.rc.toFixed(2) + '\\;\\to\\;\\omega_{c}=' + activePart.om + '$',
+            38, 108,
+            { size: 10.8, color: activePart.overfit ? C.crimsonBright : C.emeraldBright, align: 'left', weight: 'bold' }
+          );
 
-          // Top Right: Exact Logit Formula Anchor (x = 598..756)
-          drawMathBare(ctx, 'Logit 对数几率映射', 600, 44, {
-            size: 12.2, color: C.ivory, align: 'left', weight: 'bold'
+          // 16-block production micro-strip
+          var stripX = 38;
+          var stripY = 128;
+          var stripW = 336;
+          var cellW16 = stripW / 16;
+          for (var k16 = 0; k16 < 16; k16++) {
+            var sx16 = stripX + k16 * cellW16;
+            var isIS16 = PROD_16_SPLIT[k16] === 1;
+            roundRectPath(ctx, sx16 + 1, stripY, cellW16 - 2, 18, 2);
+            ctx.fillStyle = isIS16 ? 'rgba(34,211,238,0.34)' : 'rgba(245,158,11,0.34)';
+            ctx.fill();
+            ctx.strokeStyle = isIS16 ? C.cyan : C.amber;
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+          }
+          drawMathBare(ctx, '实证框架：$S=16 \\Rightarrow C(16,8) = 12{,}870$ 种对称切分', 38, 164, {
+            size: 11.2, color: C.goldBright, align: 'left', weight: 'bold'
           });
-          drawMathBare(ctx, '$\\omega_c = \\ln\\frac{r_c}{1 - r_c}$', 600, 88, {
-            size: 15.0, color: C.goldPure, align: 'left', weight: 'bold'
+
+          // TOP-RIGHT (x = 428..748, y = 28..184): Exact Logit Mapping Definition
+          drawMathBare(ctx, '② 样本外相对秩 $r_{c}$ 与 Logit 映射', 432, 36, {
+            size: 12.6, color: C.goldPure, align: 'left', weight: 'bold'
           });
-          drawMathBare(ctx, '$r_c = 0.5 \\leftrightarrow \\omega_c = 0$', 600, 134, {
-            size: 11.6, color: C.cyanBright, align: 'left'
+          drawPill(ctx, 432, 56, 316, 114, 'rgba(148,163,184,0.28)', 7);
+          drawMathBare(ctx, '$r_{c} = \\frac{\\mathrm{rank}_{c}}{N + 1} \\in (0, 1)$', 450, 82, {
+            size: 12.6, color: C.cyanBright, align: 'left', weight: 'bold'
           });
-          drawMathBare(ctx, '$r_c \\in (0,1) \\rightarrow \\omega_c \\in (-\\infty,+\\infty)$', 600, 162, {
+          drawMathBare(ctx, '$\\omega_{c} = \\ln\\frac{r_{c}}{1 - r_{c}}$', 610, 82, {
+            size: 14.0, color: C.goldPure, align: 'left', weight: 'bold'
+          });
+          drawMathBare(ctx, '$r_{c} = 0.5 \\leftrightarrow \\omega_{c} = 0$（样本外中位数分界）', 450, 122, {
+            size: 10.8, color: C.ivory, align: 'left'
+          });
+          drawMathBare(ctx, '$r_{c}=0.25 \\to \\omega_{c}=-1.10$　|　$r_{c}=0.75 \\to \\omega_{c}=+1.10$', 450, 150, {
             size: 10.4, color: C.slate, align: 'left'
           });
 
-          // Bottom Half: Crisp Logit Real Axis & Empirical Density (y = 202..392)
-          var axX0 = 66;
-          var axX1 = 714;
-          var axMidX = 390; // omega = 0
-          var axY = 318;
-          var pxPerUnit = (axX1 - axX0) / 8; // omega in [-4, +4]
+          drawHairline(ctx, 42, 742, 188, 'rgba(148,163,184,0.30)');
+
+          // BOTTOM HALF (y = 204..414): Logit Empirical Density & PBO = 0.3571
+          var axX0 = 62;
+          var axX1 = 718;
+          var axMidX = 390;
+          var axY = 330;
+          var pxPerUnit = (axX1 - axX0) / 8;
 
           function omegaToX(om) {
             return axMidX + om * pxPerUnit;
           }
 
-          // Vertical median boundary at omega_c = 0
           ctx.strokeStyle = 'rgba(248,250,252,0.52)';
           ctx.lineWidth = 1.3;
           setDashSafe(ctx, [5, 4]);
           ctx.beginPath();
-          ctx.moveTo(axMidX, 218);
+          ctx.moveTo(axMidX, 224);
           ctx.lineTo(axMidX, axY + 8);
           ctx.stroke();
           setDashSafe(ctx, []);
 
-          drawMathBare(ctx, '中位数分界 $\\omega_c = 0$', axMidX, 202, {
-            size: 11.4, color: C.ivory, align: 'center', weight: 'bold'
+          drawMathBare(ctx, '中位数分界 $\\omega_{c} = 0$', axMidX, 208, {
+            size: 11.2, color: C.ivory, align: 'center', weight: 'bold'
           });
 
-          // Region captions cleanly above density curve
-          drawMathBare(ctx, '$\\omega_c < 0\\;(r_c < 0.5)$：样本外跌破中位数 = 过拟合', 224, 228, {
-            size: 11.0, color: C.crimsonBright, align: 'center', weight: 'bold'
+          drawMathBare(ctx, '$\\omega_{c} < 0\\;(r_{c} < 0.5)$：跌破中位数 = 过拟合', 208, 232, {
+            size: 10.8, color: C.crimsonBright, align: 'center', weight: 'bold'
           });
-          drawMathBare(ctx, '$\\omega_c \\ge 0\\;(r_c \\ge 0.5)$：样本外稳居前半 = 稳健', 556, 228, {
-            size: 11.0, color: C.emeraldBright, align: 'center', weight: 'bold'
+          drawMathBare(ctx, '$\\omega_{c} \\ge 0\\;(r_{c} \\ge 0.5)$：稳居前半区 = 稳健', 572, 232, {
+            size: 10.8, color: C.emeraldBright, align: 'center', weight: 'bold'
           });
 
-          // Empirical Logit density curve (mu = 0.53, sigma = 1.45 -> P(omega < 0) = 0.3571)
+          // Empirical Logit density (mu = 0.531, sigma = 1.45 => P(omega < 0) = 0.3571)
           if (pDistReveal > 0.02) {
             var muL = 0.531;
             var sigL = 1.45;
-            var densH = 66 * pDistReveal;
+            var densH = 74 * pDistReveal;
 
             function logitDensY(om) {
               var z = (om - muL) / sigL;
               return axY - Math.exp(-0.5 * z * z) * densH;
             }
 
-            // Left red shaded overfit area (omega < 0)
             ctx.beginPath();
             ctx.moveTo(omegaToX(-4), axY);
             for (var xl = -4; xl <= 0.001; xl += 0.1) {
@@ -1092,10 +810,9 @@
             }
             ctx.lineTo(axMidX, axY);
             ctx.closePath();
-            ctx.fillStyle = 'rgba(239,83,80,0.30)';
+            ctx.fillStyle = 'rgba(239,83,80,0.32)';
             ctx.fill();
 
-            // Right emerald shaded robust area (omega >= 0)
             ctx.beginPath();
             ctx.moveTo(axMidX, axY);
             for (var xr = 0; xr <= 4.001; xr += 0.1) {
@@ -1106,9 +823,8 @@
             ctx.fillStyle = 'rgba(52,211,153,0.24)';
             ctx.fill();
 
-            // Density outline
-            ctx.strokeStyle = 'rgba(226,232,240,0.72)';
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = 'rgba(226,232,240,0.78)';
+            ctx.lineWidth = 1.65;
             ctx.beginPath();
             for (var xd = -4; xd <= 4.001; xd += 0.1) {
               var pxD = omegaToX(xd);
@@ -1119,13 +835,13 @@
             ctx.stroke();
           }
 
-          // Main horizontal Logit axis
           drawArrow(ctx, axX0, axY, axX1, axY, C.axis, 1.5, 8);
 
-          // Axis ticks (well spaced: -3, -1.10, 0, +1.10, +3)
           var ticks = [
             { w: -3, lbl: '$-3$', col: C.slate },
+            { w: -1.10, lbl: '$-1.10$', col: C.crimsonBright },
             { w: 0, lbl: '$0$', col: C.ivory },
+            { w: 1.10, lbl: '$+1.10$', col: C.emeraldBright },
             { w: 3, lbl: '$+3$', col: C.slate }
           ];
           for (var ti = 0; ti < ticks.length; ti++) {
@@ -1136,75 +852,65 @@
             ctx.moveTo(tx, axY - 4);
             ctx.lineTo(tx, axY + 4);
             ctx.stroke();
-            drawMathBare(ctx, ticks[ti].lbl, tx, axY + 20, {
-              size: 10.8, color: ticks[ti].col, align: 'center'
+            drawMathBare(ctx, ticks[ti].lbl, tx, axY + 18, {
+              size: 10.6, color: ticks[ti].col, align: 'center',
+              weight: (Math.abs(ticks[ti].w) === 1.10) ? 'bold' : 'normal'
             });
           }
 
-          // Projected points on Logit axis
-          if (pOverfitIn > 0.05) {
-            var negX = omegaToX(-1.0986);
-            drawGlowDot(ctx, negX, axY, 4.8, C.crimson, 0.65 * pOverfitIn);
-            drawMathBare(ctx, '$-1.10$', negX, axY + 20, {
-              size: 11.2, color: C.crimsonBright, align: 'center', weight: 'bold', alpha: pOverfitIn
-            });
-          }
+          drawGlowDot(ctx, omegaToX(-1.0986), axY, 4.4, C.crimson, 0.58);
+          drawGlowDot(ctx, omegaToX(1.0986), axY, 4.4, C.emerald, 0.58);
 
-          if (pSwitchRobust > 0.45) {
-            var robA = easeOutCubic(seg(pSwitchRobust, 0.45, 1.0));
-            var posX = omegaToX(1.0986);
-            drawGlowDot(ctx, posX, axY, 4.8, C.emerald, 0.65 * robA);
-            drawMathBare(ctx, '$+1.10$', posX, axY + 20, {
-              size: 11.2, color: C.emeraldBright, align: 'center', weight: 'bold', alpha: robA
-            });
+          // Opaque PBO verdict pill drawn AFTER axis/density (y = 374..408)
+          if (pPboLock > 0.02) {
+            drawPill(ctx, 114, 372, 552, 34, 'rgba(247,183,49,0.62)', 8, pPboLock);
+            drawMathBare(
+              ctx,
+              '$\\mathrm{PBO} = P(\\omega_{c} < 0) = 0.3571 < 0.50$（实证 $12{,}870$ 次切分通过防过拟合检验）',
+              390, 389,
+              { size: 12.2, color: C.goldPure, align: 'center', weight: 'bold', alpha: pPboLock }
+            );
           }
-
-          // Bottom Hero PBO Definition
-          drawMathBare(ctx, '$\\text{PBO} = P(\\omega_c < 0)$　（过拟合概率，越低越稳健；实证门限 $< 0.50$）', 390, 378, {
-            size: 13.0, color: C.goldPure, align: 'center', weight: 'bold'
-          });
 
           ctx.restore();
         }
 
         // =====================================================================
-        // ACT 4 (p = 0.74..1.00): Deflated Sharpe Ratio (DSR) Dual Haircuts
+        // ACT 3 (p = 0.680..1.010): Deflated Sharpe Ratio (DSR) Dual Haircuts
         // =====================================================================
-        var act4In = easeOutCubic(seg(p, 0.742, 0.770));
-        var act4A = act4In;
-
-        if (act4A > 0.01) {
+        var act3In = easeOutCubic(seg(p, 0.682, 0.715));
+        if (act3In > 0.01 && p >= 0.680) {
           ctx.save();
-          ctx.globalAlpha = act4A;
+          ctx.globalAlpha = act3In;
 
-          var pHaircut1 = easeOutCubic(seg(p, 0.778, 0.822));
-          var pHaircut2 = easeOutCubic(seg(p, 0.822, 0.868));
-          var pPhiSweep = easeOutCubic(seg(p, 0.848, 0.892));
-          var pBridge = easeOutCubic(seg(p, 0.922, 0.960));
+          var pHaircut1 = easeOutCubic(seg(p, 0.720, 0.785));
+          var pHaircut2 = easeOutCubic(seg(p, 0.785, 0.850));
+          var pPhiSweep = easeOutCubic(seg(p, 0.825, 0.895));
+          var pBridge = easeOutCubic(seg(p, 0.915, 0.960));
 
-          // Top Hero Bailey & Lopez de Prado DSR Formula (centered at x = 390, y = 56)
+          // Top Hero DSR Formula (NO \widehat, clean \hat{\mathrm{SR}})
           drawMathBare(
             ctx,
-            '$\\text{DSR} = \\Phi\\!\\left(\\frac{(\\hat{\\text{SR}} - \\text{SR}_0)\\sqrt{T - 1}}{\\sqrt{1 - \\gamma_3\\hat{\\text{SR}} + \\frac{\\gamma_4 - 1}{4}\\hat{\\text{SR}}^2}}\\right)$',
+            '$\\mathrm{DSR} = \\Phi\\!\\left(\\frac{(\\hat{\\mathrm{SR}} - \\mathrm{SR}_{0})\\sqrt{T - 1}}{\\sqrt{1 - \\gamma_{3}\\hat{\\mathrm{SR}} + \\frac{\\gamma_{4} - 1}{4}\\hat{\\mathrm{SR}}^{2}}}\\right)$',
             390, 56,
-            { size: 15.2, color: C.ivory, align: 'center', weight: 'bold' }
+            { size: 15.0, color: C.ivory, align: 'center', weight: 'bold' }
           );
 
-          drawHairline(ctx, 48, 732, 106, 'rgba(148,163,184,0.34)');
+          drawHairline(ctx, 48, 732, 104, 'rgba(148,163,184,0.34)');
 
-          // Middle Left: Two-Step Downward Haircuts Waterfall (x = 46..396, y = 122..328)
-          drawMathBare(ctx, '对原始 $\\hat{\\text{SR}}$ 施加双重统计折减', 220, 126, {
-            size: 12.2, color: C.cyanBright, align: 'center', weight: 'bold'
+          // Middle Left: Two-Step Downward Haircuts Waterfall
+          drawMathBare(ctx, '对原始 $\\hat{\\mathrm{SR}}$ 施加双重统计折减', 220, 124, {
+            size: 12.0, color: C.cyanBright, align: 'center', weight: 'bold'
           });
 
           var wfX = 178;
           var wfFullW = 196;
-          var barH4 = 20;
+          var barH4 = 22;
 
           // Row 1: Raw SR
-          var r1Y = 160;
-          drawMathBare(ctx, '原始估计 $\\hat{\\text{SR}}$', wfX - 12, r1Y + barH4 * 0.5, {
-            size: 11.2, color: C.text, align: 'right'
+          var r1Y = 156;
+          drawMathBare(ctx, '原始估计 $\\hat{\\mathrm{SR}}$', wfX - 12, r1Y + barH4 * 0.5, {
+            size: 11.0, color: C.text, align: 'right'
           });
           roundRectPath(ctx, wfX, r1Y, wfFullW, barH4, 4);
           ctx.fillStyle = 'rgba(34,211,238,0.34)';
@@ -1212,17 +918,17 @@
           ctx.strokeStyle = C.cyan;
           ctx.lineWidth = 1.4;
           ctx.stroke();
-          drawMathBare(ctx, '$\\hat{\\text{SR}}$', wfX + wfFullW * 0.5, r1Y + barH4 * 0.5, {
+          drawMathBare(ctx, '$\\hat{\\mathrm{SR}}$', wfX + wfFullW * 0.5, r1Y + barH4 * 0.5, {
             size: 10.6, color: C.ivory, align: 'center', weight: 'bold'
           });
 
           // Row 2: Haircut 1 — Multiple-Testing Benchmark -SR_0(N)
-          var r2Y = 212;
-          var keepW1 = lerp(wfFullW, 122, pHaircut1);
+          var r2Y = 208;
+          var keepW1 = lerp(wfFullW, 120, pHaircut1);
           var cutW1 = wfFullW - keepW1;
 
           drawMathBare(ctx, '折减 1：试验次数 $N$', wfX - 12, r2Y + barH4 * 0.5, {
-            size: 11.0, color: C.crimsonBright, align: 'right'
+            size: 10.8, color: C.crimsonBright, align: 'right'
           });
           roundRectPath(ctx, wfX, r2Y, keepW1, barH4, 4);
           ctx.fillStyle = 'rgba(34,211,238,0.30)';
@@ -1243,21 +949,21 @@
           }
 
           if (pHaircut1 > 0.35) {
-            drawMathBare(ctx, '$\\hat{\\text{SR}}-\\text{SR}_0$', wfX + keepW1 * 0.5, r2Y + barH4 * 0.5, {
-              size: 10.2, color: C.ivory, align: 'center', alpha: pHaircut1
+            drawMathBare(ctx, '$\\hat{\\mathrm{SR}}-\\mathrm{SR}_{0}$', wfX + keepW1 * 0.5, r2Y + barH4 * 0.5, {
+              size: 10.0, color: C.ivory, align: 'center', alpha: pHaircut1
             });
-            drawMathBare(ctx, '$-\\text{SR}_0(N)$', wfX + keepW1 + cutW1 * 0.5, r2Y - 12, {
-              size: 10.2, color: C.crimsonBright, align: 'center', alpha: pHaircut1
+            drawMathBare(ctx, '$-\\mathrm{SR}_{0}(N)$', wfX + keepW1 + cutW1 * 0.5, r2Y - 12, {
+              size: 10.0, color: C.crimsonBright, align: 'center', alpha: pHaircut1
             });
           }
 
           // Row 3: Haircut 2 — Skewness gamma_3 & Kurtosis gamma_4 Variance Inflation
-          var r3Y = 266;
+          var r3Y = 262;
           var keepW2 = lerp(keepW1, 86, pHaircut2);
           var cutW2 = keepW1 - keepW2;
 
-          drawMathBare(ctx, '折减 2：偏度 $\\gamma_3$ 峰度 $\\gamma_4$', wfX - 12, r3Y + barH4 * 0.5, {
-            size: 10.8, color: C.amberBright, align: 'right'
+          drawMathBare(ctx, '折减 2：偏度 $\\gamma_{3}$ 峰度 $\\gamma_{4}$', wfX - 12, r3Y + barH4 * 0.5, {
+            size: 10.6, color: C.amberBright, align: 'right'
           });
           roundRectPath(ctx, wfX, r3Y, keepW2, barH4, 4);
           ctx.fillStyle = 'rgba(52,211,153,0.34)';
@@ -1278,26 +984,26 @@
           }
 
           if (pHaircut2 > 0.35) {
-            drawMathBare(ctx, '$z_{\\text{DSR}}$', wfX + keepW2 * 0.5, r3Y + barH4 * 0.5, {
+            drawMathBare(ctx, '$z_{\\mathrm{DSR}}$', wfX + keepW2 * 0.5, r3Y + barH4 * 0.5, {
               size: 10.4, color: C.ivory, align: 'center', weight: 'bold', alpha: pHaircut2
             });
             drawMathBare(ctx, '尾部方差膨胀', wfX + keepW2 + cutW2 + 8, r3Y + barH4 * 0.5, {
-              size: 10.2, color: C.amberBright, align: 'left', alpha: pHaircut2
+              size: 10.0, color: C.amberBright, align: 'left', alpha: pHaircut2
             });
           }
 
-          drawMathBare(ctx, '负偏度 $\\gamma_3<0$ 与厚尾 $\\gamma_4>3$ 放大分母方差', 216, 314, {
-            size: 10.8, color: C.slate, align: 'center'
+          drawMathBare(ctx, '负偏度 $\\gamma_{3}<0$ 与厚尾 $\\gamma_{4}>3$ 放大分母方差', 216, 314, {
+            size: 10.6, color: C.slate, align: 'center'
           });
 
-          // Middle Right: Standard Normal CDF Phi(z) -> DSR = 0.6959 (x = 434..746, y = 122..328)
-          var nX0 = 440;
+          // Middle Right: Standard Normal CDF Phi(z) -> DSR = 0.6959
+          var nX0 = 442;
           var nX1 = 740;
-          var nMidX = 590; // z = 0
-          var nBaseY = 258;
-          var nPxPerZ = 50; // z in [-3, +3]
-          var nPeakH = 92;
-          var zStar = 0.51265; // Phi(0.51265) = 0.6959 exact
+          var nMidX = 591;
+          var nBaseY = 256;
+          var nPxPerZ = 49;
+          var nPeakH = 90;
+          var zStar = 0.51265;
 
           function zToX(zv) {
             return nMidX + zv * nPxPerZ;
@@ -1306,11 +1012,10 @@
             return nBaseY - (normPdf(zv) / 0.39894) * nPeakH;
           }
 
-          drawMathBare(ctx, '标准正态分布 $\\Phi(z_{\\text{DSR}})$ 显著性检验', nMidX, 126, {
-            size: 12.2, color: C.goldBright, align: 'center', weight: 'bold'
+          drawMathBare(ctx, '标准正态分布 $\\Phi(z_{\\mathrm{DSR}})$ 显著性检验', nMidX, 124, {
+            size: 12.0, color: C.goldBright, align: 'center', weight: 'bold'
           });
 
-          // Filled cumulative area under phi(z) from -3 up to animated zCur
           var zCur = lerp(-2.6, zStar, pPhiSweep);
           if (pPhiSweep > 0.01) {
             ctx.beginPath();
@@ -1329,7 +1034,6 @@
             ctx.fill();
           }
 
-          // Bell curve outline
           ctx.strokeStyle = 'rgba(226,232,240,0.78)';
           ctx.lineWidth = 1.7;
           ctx.beginPath();
@@ -1341,7 +1045,6 @@
           }
           ctx.stroke();
 
-          // Baseline axis & z = 0 threshold
           drawArrow(ctx, nX0, nBaseY, nX1, nBaseY, C.axis, 1.3, 7);
           ctx.strokeStyle = 'rgba(148,163,184,0.45)';
           ctx.lineWidth = 1.1;
@@ -1356,7 +1059,6 @@
           drawMathBare(ctx, '$0$', nMidX, nBaseY + 16, { size: 10.6, color: C.ivory, align: 'center' });
           drawMathBare(ctx, '$+2$', zToX(2), nBaseY + 16, { size: 10.2, color: C.slate, align: 'center' });
 
-          // z* marker line + glowing climax readout DSR = 0.6959
           var zStarX = zToX(zCur);
           ctx.strokeStyle = C.gold;
           ctx.lineWidth = 2.0;
@@ -1367,51 +1069,32 @@
           drawGlowDot(ctx, zStarX, nBaseY, 4.4, C.goldPure, 0.62);
 
           if (pDsrFlash > 0.005 && pDsrFlash < 0.995 && typeof root.drawImpactFlash === 'function') {
-            root.drawImpactFlash(ctx, zToX(zStar), nBaseY, 42, pDsrFlash, { color: C.gold, sparks: 12 });
+            root.drawImpactFlash(ctx, zToX(zStar), nBaseY, 40, pDsrFlash, { color: C.gold, sparks: 12 });
           }
 
+          // Opaque DSR readout pill drawn AFTER curve/axis
           var dsrShow = lerp(0.50, 0.6959, easeOutCubic(seg(pPhiSweep, 0.35, 1.0)));
-          var dsrHalo = ctx.createRadialGradient(nMidX, 310, 8, nMidX, 310, 125);
-          dsrHalo.addColorStop(0, 'rgba(247,183,49,0.20)');
-          dsrHalo.addColorStop(1, 'rgba(6,9,16,0)');
-          ctx.fillStyle = dsrHalo;
-          ctx.fillRect(nMidX - 130, 286, 260, 48);
-
-          drawMathBare(ctx, '$\\text{DSR} = ' + dsrShow.toFixed(4) + ' > 0.50$', nMidX, 310, {
-            size: 15.2, color: C.goldPure, align: 'center', weight: 'bold', softBackdrop: true
+          drawPill(ctx, nMidX - 110, 296, 220, 32, 'rgba(247,183,49,0.72)', 7);
+          drawMathBare(ctx, '$\\mathrm{DSR} = ' + dsrShow.toFixed(4) + ' > 0.50$', nMidX, 312, {
+            size: 14.2, color: C.goldPure, align: 'center', weight: 'bold'
           });
 
-          // Bottom Bridge Pill to s42_w-cscv-pbo-shuffle.js
+          // Bottom Bridge Pill (drawn LAST, strictly inside y <= 418, NO \rightarrow)
           if (pBridge > 0.01) {
-            ctx.save();
-            ctx.globalAlpha = act4A * pBridge;
-            var pillX = 96;
-            var pillY = 352;
-            var pillW = 588;
-            var pillH = 50;
-
-            roundRectPath(ctx, pillX, pillY, pillW, pillH, 24);
-            ctx.fillStyle = 'rgba(247,183,49,0.09)';
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(247,183,49,0.38)';
-            ctx.lineWidth = 1.25;
-            ctx.stroke();
-
+            drawPill(ctx, 88, 362, 604, 42, 'rgba(247,183,49,0.52)', 18, pBridge);
             drawMathBare(
               ctx,
-              '下一步：检验 $C(4,2)=6$ 机制演示与 $C(8,4)=70$ 实证 CSCV-PBO $\\rightarrow$',
-              pillX + pillW * 0.5, pillY + pillH * 0.5,
-              { size: 12.2, color: C.goldPure, align: 'center', weight: 'bold' }
+              '下一步：观察 $16$ 块 $C(16,8)=12{,}870$ 次组合洗牌如何生成经验 Logit 分布 $\\to$',
+              390, 383,
+              { size: 11.8, color: C.goldPure, align: 'center', weight: 'bold', alpha: pBridge }
             );
-            ctx.restore();
           }
 
           ctx.restore();
         }
 
-        // Subtle golden vignette pulse on Act 4 DSR benchmark lock
         if (pDsrFlash > 0.01 && pDsrFlash < 0.99 && typeof root.drawVignettePulse === 'function') {
-          var vigI = Math.sin(pDsrFlash * Math.PI) * 0.45;
+          var vigI = Math.sin(pDsrFlash * Math.PI) * 0.40;
           root.drawVignettePulse(ctx, WORLD_W, WORLD_H, vigI, C.gold);
         }
 

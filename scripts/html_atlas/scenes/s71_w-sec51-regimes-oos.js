@@ -1,15 +1,11 @@
 /**
  * Scene 71 (#w-sec51-regimes-oos): 历史检验区间、四大市场周期与严格样本外封印
- * Section 5.1 — 3-Act, 22.0s 3Blue1Brown Empirical Presentation Cinema
+ * Section 5.1 — 3-Act, 24.0s 3Blue1Brown Empirical Documentary Cinema
  * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
  *
- * 本幕唯一使命：建立第 5 章历史实证舞台——界定 2012–2017 预热区、1,995 日主回测窗口与加锁封印的
- * 538 日 Strict OOS，高亮 510880 真实四大市场周期的差异化考验，并交代统一评估口径与零泄漏结算，
- * 自然过渡到下一幕波动率预测 QLIKE 检验（s41）。
- *
- * Act 1 (p = 0.00..0.34, 7.48s): 2012–2026 历史时间轴、1,995d 主回测与 538d Strict OOS 加锁封印
- * Act 2 (p = 0.34..0.74, 8.80s): 510880 真实周期轨迹与四大市场周期逐一聚焦
- * Act 3 (p = 0.74..1.00, 5.72s): 统一实证口径（CAGR/MaxDD/Sharpe/95% CVaR）、日终零泄漏结算与 QLIKE 过渡
+ * Act 1 (p = 0.000..0.340): 2012–2026 历史时间轴、1,995 日主回测与 538 日 Strict OOS 加锁封印
+ * Act 2 (p = 0.340..0.680): 510880 全收益轨迹与四大市场周期逐一聚焦
+ * Act 3 (p = 0.680..1.010): 统一评估口径（CAGR/MaxDD/Sharpe/95% CVaR）、日终零泄漏结算与 QLIKE 过渡
  *
  * Registers: window.SCENE_STUDIO['w-sec51-regimes-oos']
  */
@@ -20,10 +16,11 @@
 
   var WORLD_W = 780;
   var WORLD_H = 440;
-  var DURATION = 22.0;
+  var DURATION = 24.0;
 
   var C = {
     bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     axis: 'rgba(148,163,184,0.46)',
     grid: 'rgba(148,163,184,0.10)',
     cyan: '#22d3ee',
@@ -45,8 +42,16 @@
 
   var SUBTITLES = [
     {
-      p0: 0.000, p1: 1.010,
-      text: '在完成前期预热之后，实证回测体系完整覆盖了 $2018\\text{–}2026$ 年共 $1{,}995$ 个交易日的主回测区间，以及末端 $538$ 个交易日永久封存的严格样本外区间（Strict OOS），横跨熊市、疫情冲击、风格分化与脉冲行情四大市场周期。评估时统一采用年化收益率 CAGR、最大回撤 MaxDD、零基准夏普比率 Sharpe 与 $95\\%$ CVaR 四大核心指标，并基于 $99.45\\%$ 的真实期权市场报价进行核算，日终资金守恒误差严格低于 $10^{-10}$。'
+      p0: 0.000, p1: 0.340,
+      text: '实证时间轴严格划分为三段：2012–2017 年历史预热期（含 2015 年 2 月期权上市后逾 $500$ 日真实 IV 累积）、2018–2026 年共 $1{,}995$ 日主回测窗口，以及末端永久冻结参数的 $538$ 日严格样本外留出集。'
+    },
+    {
+      p0: 0.340, p1: 0.680,
+      text: '近八年完整横跨四大市场周期：2018 年单边熊市（$243$ 日）、2020 年疫情冲击与风格分化（$243$ 日）、2022–2023 年熊市红利独涨（$484$ 日）以及 2024–2026 年样本外反弹与 924 脉冲行情（$538$ 日）。'
+    },
+    {
+      p0: 0.680, p1: 1.010,
+      text: '全周期统一采用年化收益 CAGR、最大回撤 MaxDD、零基准夏普 Sharpe 与 $95\\%$ CVaR 四大核心指标，基于 $99.45\\%$ 真实期权报价逐日核算且资金守恒误差低于 $10^{-10}$，随后转入 QLIKE 波动率检验。'
     }
   ];
 
@@ -78,8 +83,33 @@
 
   function setDashSafe(ctx, arr) {
     if (typeof ctx.setLineDash === 'function') {
-      ctx.setLineDash(arr);
+      ctx.setLineDash(arr || []);
     }
+  }
+
+  function drawPill(ctx, x, y, w, h, stroke, r, alpha) {
+    var rad = Math.min(r || 7, w * 0.5, h * 0.5);
+    ctx.save();
+    if (typeof alpha === 'number') ctx.globalAlpha *= clamp01(alpha);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+    ctx.fillStyle = C.pillBg;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function drawM(ctx, expr, x, y, opts) {
@@ -147,20 +177,16 @@
     ctx.restore();
   }
 
-  // Minimal geometric padlock icon (pure arc + fillRect)
   function drawPadlock(ctx, cx, cy, color, alpha) {
     ctx.save();
     ctx.globalAlpha *= clamp01(alpha);
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = 1.9;
-    // Shackle
     ctx.beginPath();
     ctx.arc(cx, cy - 3, 4.2, Math.PI, 0, false);
     ctx.stroke();
-    // Body
     ctx.fillRect(cx - 6, cy - 2, 12, 9.5);
-    // Keyhole cutout
     ctx.fillStyle = C.bg;
     ctx.beginPath();
     ctx.arc(cx, cy + 1.8, 1.5, 0, Math.PI * 2);
@@ -171,7 +197,6 @@
 
   // ---------------------------------------------------------------------------
   // Stylized Realistic 510880 Total-Return Series (2018.00 .. 2026.23, 8.23 yrs)
-  // Anchored to true historical regime behavior across the 4 regimes
   // ---------------------------------------------------------------------------
   var TR_WAYPOINTS = [
     [2018.00, 1.00], [2018.18, 0.99], [2018.42, 0.91], [2018.68, 0.85], [2018.96, 0.80],
@@ -202,38 +227,39 @@
 
   var TR_CURVE = buildSmoothTRCurve();
 
+  // Four regimes timed evenly inside Act 2 (0.340..0.680)
   var REGIMES = [
     {
       id: '①',
       y0: 2018.00, y1: 2018.99,
       col: C.crimson, bright: C.crimsonBright, fill: 'rgba(239,83,80,',
-      pStart: 0.365, pEnd: 0.455,
+      pStart: 0.355, pEnd: 0.435,
       heading: '① 2018 单边熊市（$243$ 日）',
-      desc: '持续阴跌且与宽基高度共振：检验果断突破锁零门槛、提供足额下行保护'
+      desc: '持续阴跌且与宽基高度共振：检验果断突破不调仓门槛、提供足额下行保护'
     },
     {
       id: '②',
       y0: 2020.00, y1: 2020.99,
       col: C.orange, bright: C.orangeBright, fill: 'rgba(251,146,60,',
-      pStart: 0.460, pEnd: 0.550,
-      heading: '② 2020 疫情脉冲 + 风格分化（$243$ 日）',
-      desc: '年初剧烈暴跌与下半年基差逆风：极限考验"危机激活—事后退防"快速切换'
+      pStart: 0.435, pEnd: 0.515,
+      heading: '② 2020 疫情冲击 + 风格分化（$243$ 日）',
+      desc: '年初剧烈暴跌与下半年基差逆风：极限考验「危机激活—事后退防」双速切换'
     },
     {
       id: '③',
       y0: 2022.00, y1: 2023.99,
       col: C.emerald, bright: C.emeraldBright, fill: 'rgba(52,211,153,',
-      pStart: 0.555, pEnd: 0.645,
+      pStart: 0.515, pEnd: 0.595,
       heading: '③ 2022–2023 熊市红利独涨（$484$ 日）',
-      desc: '宽基承压而高股息独立走强：检验识别底仓低波特征、避免无脑空头拖累'
+      desc: '宽基承压而高股息独立走强：检验识别底仓低波特征、避免无效空头拖累'
     },
     {
       id: '④',
       y0: 2024.00, y1: 2026.23,
       col: C.gold, bright: C.goldBright, fill: 'rgba(247,183,49,',
-      pStart: 0.650, pEnd: 0.730,
-      heading: '④ 2024–2026 样本外慢牛 + 924 脉冲（$538$ 日 Strict OOS）',
-      desc: '低波慢牛与政策脉冲交替：检验平静期安静休眠锁零、守住底仓复利收益'
+      pStart: 0.595, pEnd: 0.678,
+      heading: '④ 2024–2026 样本外反弹牛市 + 924 脉冲（$538$ 日 Strict OOS）',
+      desc: '低波慢牛与政策脉冲交替：检验平静期安静休眠于零仓位、守住底仓复利收益'
     }
   ];
 
@@ -280,12 +306,12 @@
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
         // =====================================================================
-        // ACT 1 (p = 0.000..0.339, 7.48s): 2012–2026 Timeline & Sealed Strict OOS
+        // ACT 1 (p = 0.000..0.340): 2012–2026 Timeline & Sealed Strict OOS
         // =====================================================================
-        var act1In = easeOutCubic(seg(p, 0.000, 0.035));
-        var act1Out = 1 - easeInOutCubic(seg(p, 0.318, 0.338));
+        var act1In = easeOutCubic(seg(p, 0.000, 0.032));
+        var act1Out = 1 - easeInOutCubic(seg(p, 0.318, 0.340));
         var act1A = act1In * act1Out;
-        if (act1A > 0.005 && p < 0.340) {
+        if (act1A > 0.005 && p < 0.342) {
           ctx.save();
           ctx.globalAlpha *= act1A;
 
@@ -293,7 +319,6 @@
             size: 13.4, color: C.text, align: 'center', weight: 'bold'
           });
 
-          // Timeline mapping: 2012.00 -> 46, 2026.23 -> 734
           var tlL = 46;
           var tlR = 734;
           var tlY = 216;
@@ -302,10 +327,10 @@
           }
 
           var x2012 = xOfYr1(2012.0);
-          var x2015 = xOfYr1(2015.11); // 2015-02-10
-          var x2018 = xOfYr1(2018.0);  // 2018-01-02
-          var x2024 = xOfYr1(2024.0);  // 2024-01-02
-          var x2026 = xOfYr1(2026.23); // 2026-03-26
+          var x2015 = xOfYr1(2015.11);
+          var x2018 = xOfYr1(2018.0);
+          var x2024 = xOfYr1(2024.0);
+          var x2026 = xOfYr1(2026.23);
 
           var warmT = easeOutCubic(seg(p, 0.025, 0.110));
           var mainT = easeOutCubic(seg(p, 0.115, 0.210));
@@ -321,7 +346,6 @@
               size: 11.4, color: C.slate, align: 'center', alpha: warmT
             });
 
-            // 2015-02-10 Option IV launch milestone
             var ivA = easeOutCubic(seg(p, 0.065, 0.120));
             if (ivA > 0.01) {
               ctx.save();
@@ -331,35 +355,33 @@
               setDashSafe(ctx, [3, 3]);
               ctx.beginPath();
               ctx.moveTo(x2015, tlY - 22);
-              ctx.lineTo(x2015, 134);
+              ctx.lineTo(x2015, 142);
               ctx.stroke();
               setDashSafe(ctx, []);
               drawGlowDot(ctx, x2015, tlY - 22, 3.6, C.violetBright, 0.65);
               ctx.restore();
 
-              drawM(ctx, '2015-02-10 期权上市', x2015, 118, {
-                size: 11.2, color: C.violetBright, align: 'center', weight: 'bold', alpha: ivA
+              drawPill(ctx, x2015 - 78, 102, 156, 40, 'rgba(167,139,250,0.48)', 6, ivA);
+              drawM(ctx, '2015-02-10 期权上市', x2015, 114, {
+                size: 10.8, color: C.violetBright, align: 'center', weight: 'bold', alpha: ivA
               });
-              drawM(ctx, '真实 IV 累积 $> 500$ 日', x2015, 138, {
-                size: 10.6, color: C.muted, align: 'center', alpha: ivA
+              drawM(ctx, '真实 IV 累积 $> 500$ 日', x2015, 132, {
+                size: 10.0, color: C.muted, align: 'center', alpha: ivA
               });
             }
           }
 
-          // 2. Main Backtest Window (2018–2026: 1,995 trading days, ~8.2 yrs)
+          // 2. Main Backtest Window (2018–2026: 1,995 trading days)
           if (mainT > 0.01) {
             var mEnd = lerp(x2018, x2026, mainT);
-            // In-sample portion 2018..2024 (1,457d)
             var isEnd = Math.min(mEnd, x2024);
             ctx.fillStyle = 'rgba(34,211,238,0.16)';
             ctx.fillRect(x2018, tlY - 22, Math.max(0, isEnd - x2018), 44);
-            // OOS portion initially painted cyan before gold seal locks in
             if (mEnd > x2024) {
               ctx.fillStyle = 'rgba(34,211,238,0.10)';
               ctx.fillRect(x2024, tlY - 22, mEnd - x2024, 44);
             }
 
-            // Top spanning bracket for full 1,995d main window
             ctx.save();
             ctx.globalAlpha *= mainT;
             ctx.strokeStyle = C.cyan;
@@ -373,14 +395,14 @@
             ctx.restore();
 
             drawM(ctx, '主回测窗口：$1{,}995$ 个交易日（约 $8.2$ 年）', (x2018 + x2026) * 0.5, 92, {
-              size: 13.6, color: C.cyanBright, align: 'center', weight: 'bold', alpha: mainT
+              size: 13.4, color: C.cyanBright, align: 'center', weight: 'bold', alpha: mainT
             });
             drawM(ctx, '2018-01-02 — 2026-03-26', (x2018 + x2026) * 0.5, 116, {
-              size: 11.4, color: C.slate, align: 'center', alpha: mainT
+              size: 11.2, color: C.slate, align: 'center', alpha: mainT
             });
 
             drawM(ctx, '样本内 $1{,}457$ 日（9 折滚动微调）', (x2018 + x2024) * 0.5, tlY, {
-              size: 11.4, color: C.cyanBright, align: 'center', weight: 'bold', alpha: mainT
+              size: 11.2, color: C.cyanBright, align: 'center', weight: 'bold', alpha: mainT
             });
           }
 
@@ -391,7 +413,6 @@
             ctx.fillStyle = 'rgba(247,183,49,0.24)';
             ctx.fillRect(x2024, tlY - 24, x2026 - x2024, 48);
 
-            // Vertical GOLD seal wall at 2024-01-02
             ctx.strokeStyle = C.goldBright;
             ctx.lineWidth = 2.2;
             ctx.shadowColor = C.gold;
@@ -404,7 +425,6 @@
             setDashSafe(ctx, []);
             ctx.restore();
 
-            // Padlock seated atop the seal wall
             drawPadlock(ctx, x2024, tlY - 52, C.goldBright, oosT);
 
             var sealFlash = seg(p, 0.225, 0.268);
@@ -415,11 +435,13 @@
             drawM(ctx, '$538$ 日', (x2024 + x2026) * 0.5, tlY, {
               size: 12.2, color: C.goldBright, align: 'center', weight: 'bold', alpha: oosT
             });
-            drawM(ctx, 'Strict OOS 严格样本外留出集', 736, 294, {
-              size: 12.2, color: C.goldBright, align: 'right', weight: 'bold', alpha: oosT
+
+            drawPill(ctx, 476, 282, 268, 48, 'rgba(247,183,49,0.58)', 7, oosT);
+            drawM(ctx, 'Strict OOS 严格样本外留出集', 610, 297, {
+              size: 11.8, color: C.goldBright, align: 'center', weight: 'bold', alpha: oosT
             });
-            drawM(ctx, '2024-01-02 — 2026-03-26 · 严禁参与调参', 736, 318, {
-              size: 11.0, color: C.gold, align: 'right', alpha: oosT
+            drawM(ctx, '2024-01-02 — 2026-03-26 · 严禁参与调参', 610, 317, {
+              size: 10.4, color: C.gold, align: 'center', alpha: oosT
             });
           }
 
@@ -451,12 +473,12 @@
             });
           }
 
-          // Bottom audit discipline strip
+          // Bottom audit discipline strip (strictly inside y <= 418)
           var noteA = easeOutCubic(seg(p, 0.250, 0.295));
           if (noteA > 0.01) {
-            drawHairline(ctx, 84, 696, 354, 0.24 * noteA);
-            drawM(ctx, '统一基于真实期权平值 IV 与红利复权全收益；$2024$ 起权重与参数永久冻结', 390, 382, {
-              size: 11.8, color: C.slate, align: 'center', alpha: noteA
+            drawPill(ctx, 88, 368, 604, 34, 'rgba(34,211,238,0.36)', 8, noteA);
+            drawM(ctx, '统一基于真实期权平值 IV 与红利复权全收益；$2024$ 起权重与参数永久冻结', 390, 385, {
+              size: 11.6, color: C.slate, align: 'center', alpha: noteA
             });
           }
 
@@ -464,16 +486,16 @@
         }
 
         // =====================================================================
-        // ACT 2 (p = 0.340..0.739, 8.80s): 510880 Curve & Four Distinct Regimes
+        // ACT 2 (p = 0.340..0.680): 510880 Curve & Four Distinct Regimes
         // =====================================================================
         var act2In = easeOutCubic(seg(p, 0.342, 0.368));
-        var act2Out = 1 - easeInOutCubic(seg(p, 0.722, 0.739));
+        var act2Out = 1 - easeInOutCubic(seg(p, 0.658, 0.680));
         var act2A = act2In * act2Out;
-        if (act2A > 0.005 && p >= 0.340 && p < 0.740) {
+        if (act2A > 0.005 && p >= 0.340 && p < 0.682) {
           ctx.save();
           ctx.globalAlpha *= act2A;
 
-          drawM(ctx, '上证红利 ETF（510880）全收益轨迹：完整横跨四大市场周期', 390, 28, {
+          drawM(ctx, '上证红利 ETF（510880）全收益轨迹：完整横跨四大市场周期', 390, 30, {
             size: 13.4, color: C.text, align: 'center', weight: 'bold'
           });
 
@@ -485,11 +507,9 @@
             return cL + ((yr - 2018.0) / 8.23) * (cR - cL);
           }
           function yOfNav(v) {
-            // v in [0.75, 1.80]
             return cBot - ((v - 0.75) / 1.05) * (cBot - cTop);
           }
 
-          // Horizontal subtle gridlines & Y ticks
           var navTicks = [0.8, 1.0, 1.4, 1.8];
           for (var ni = 0; ni < navTicks.length; ni++) {
             var nv = navTicks[ni];
@@ -505,7 +525,6 @@
             });
           }
 
-          // Axes
           ctx.strokeStyle = C.axis;
           ctx.lineWidth = 1.2;
           ctx.beginPath();
@@ -514,7 +533,6 @@
           ctx.lineTo(cR + 6, cBot);
           ctx.stroke();
 
-          // Year ticks 2018..2026 along chart bottom
           for (var yrTick = 2018; yrTick <= 2026; yrTick++) {
             var tx = xOfYr2(yrTick);
             ctx.strokeStyle = yrTick === 2024 ? C.goldBright : C.axis;
@@ -528,18 +546,18 @@
             });
           }
 
-          // Highlighted vertical regime bands
-          var activeRegime = null;
+          // Vertical regime bands
+          var activeRegime = REGIMES[REGIMES.length - 1];
           var activeAlpha = 0;
           for (var ri = 0; ri < REGIMES.length; ri++) {
             var reg = REGIMES[ri];
-            var rIn = easeOutCubic(seg(p, reg.pStart, reg.pStart + 0.022));
+            var rIn = easeOutCubic(seg(p, reg.pStart, reg.pStart + 0.020));
             if (rIn <= 0.01) continue;
 
             var isCur = (p >= reg.pStart && p < reg.pEnd);
             if (isCur) {
               activeRegime = reg;
-              activeAlpha = rIn * (1 - easeInOutCubic(seg(p, reg.pEnd - 0.012, reg.pEnd)));
+              activeAlpha = rIn * (1 - easeInOutCubic(seg(p, reg.pEnd - 0.010, reg.pEnd)));
             }
 
             var rx1 = xOfYr2(reg.y0);
@@ -549,20 +567,10 @@
             ctx.fillStyle = reg.fill + (bandOp * rIn).toFixed(3) + ')';
             ctx.fillRect(rx1, cTop, rx2 - rx1, cBot - cTop);
 
-            // Top accent bar on each regime band
             ctx.fillStyle = reg.bright;
             ctx.globalAlpha = act2A * (isCur ? 0.95 : 0.40) * rIn;
             ctx.fillRect(rx1, cTop, rx2 - rx1, isCur ? 3.0 : 1.5);
             ctx.globalAlpha = act2A;
-
-            // Regime badge cleanly above each band
-            drawM(ctx, reg.id, (rx1 + rx2) * 0.5, cTop - 13, {
-              size: isCur ? 13.0 : 11.2,
-              color: reg.bright,
-              align: 'center',
-              weight: isCur ? 'bold' : 'normal',
-              alpha: rIn * (isCur ? 1.0 : 0.65)
-            });
           }
 
           // Strict OOS dashed gold divider at 2024
@@ -578,8 +586,8 @@
           setDashSafe(ctx, []);
           ctx.restore();
 
-          // Progressive 510880 TR trajectory drawn in sync with regime sweep
-          var curveProg = easeOutCubic(seg(p, 0.348, 0.675));
+          // Progressive 510880 TR trajectory
+          var curveProg = easeOutCubic(seg(p, 0.348, 0.635));
           var maxPts = Math.max(2, Math.floor(TR_CURVE.length * curveProg));
 
           ctx.save();
@@ -598,18 +606,34 @@
           ctx.stroke();
           ctx.restore();
 
-          // Luminous leading dot on TR curve
           var leadPt = TR_CURVE[maxPts - 1];
           drawGlowDot(ctx, xOfYr2(leadPt[0]), yOfNav(leadPt[1]), 4.0, C.cyanBright, 0.65);
 
-          // Active regime bottom 2-line spotlight (ZERO overlap between regimes)
-          if (activeRegime && activeAlpha > 0.01) {
-            drawHairline(ctx, 84, 696, 314, 0.24 * activeAlpha);
-            drawM(ctx, activeRegime.heading, 390, 344, {
-              size: 14.2, color: activeRegime.bright, align: 'center', weight: 'bold', alpha: activeAlpha
+          // Regime badges drawn AFTER curves
+          for (var ri2 = 0; ri2 < REGIMES.length; ri2++) {
+            var reg2 = REGIMES[ri2];
+            var rIn2 = easeOutCubic(seg(p, reg2.pStart, reg2.pStart + 0.020));
+            if (rIn2 <= 0.01) continue;
+            var isCur2 = (p >= reg2.pStart && p < reg2.pEnd);
+            var rxMid = (xOfYr2(reg2.y0) + xOfYr2(reg2.y1)) * 0.5;
+            drawPill(ctx, rxMid - 14, cTop - 24, 28, 20, isCur2 ? reg2.bright : 'rgba(148,163,184,0.35)', 5, rIn2);
+            drawM(ctx, reg2.id, rxMid, cTop - 14, {
+              size: isCur2 ? 12.2 : 10.8,
+              color: reg2.bright,
+              align: 'center',
+              weight: isCur2 ? 'bold' : 'normal',
+              alpha: rIn2 * (isCur2 ? 1.0 : 0.72)
             });
-            drawM(ctx, activeRegime.desc, 390, 378, {
-              size: 12.2, color: C.slate, align: 'center', alpha: activeAlpha
+          }
+
+          // Active regime bottom spotlight pill (strictly inside y <= 418)
+          if (activeRegime && activeAlpha > 0.01) {
+            drawPill(ctx, 56, 316, 668, 86, activeRegime.col, 10, activeAlpha);
+            drawM(ctx, activeRegime.heading, 390, 342, {
+              size: 13.8, color: activeRegime.bright, align: 'center', weight: 'bold', alpha: activeAlpha
+            });
+            drawM(ctx, activeRegime.desc, 390, 376, {
+              size: 11.8, color: C.slate, align: 'center', alpha: activeAlpha
             });
           }
 
@@ -617,10 +641,10 @@
         }
 
         // =====================================================================
-        // ACT 3 (p = 0.740..1.000, 5.72s): Unified Metrics + Zero-Leakage + QLIKE Bridge
+        // ACT 3 (p = 0.680..1.010): Unified Metrics + Zero-Leakage + QLIKE Bridge
         // =====================================================================
-        var act3In = easeOutCubic(seg(p, 0.742, 0.775));
-        if (act3In > 0.005 && p >= 0.740) {
+        var act3In = easeOutCubic(seg(p, 0.682, 0.715));
+        if (act3In > 0.005 && p >= 0.680) {
           ctx.save();
           ctx.globalAlpha *= act3In;
 
@@ -628,17 +652,16 @@
             size: 14.0, color: C.text, align: 'center', weight: 'bold'
           });
 
-          // Four borderless metric pillars (top glowing accent line + symbol + gloss, ZERO boxes)
           var pillars = [
-            { x: 118, sym: 'CAGR',           sub: '年化复合收益率', col: C.cyan,    bright: C.cyanBright,    p0: 0.750 },
-            { x: 299, sym: 'MaxDD',          sub: '最大回撤深度',   col: C.crimson, bright: C.crimsonBright, p0: 0.768 },
-            { x: 481, sym: 'Sharpe',         sub: '零基准夏普比率', col: C.gold,    bright: C.goldBright,    p0: 0.786 },
-            { x: 662, sym: '$95\\%\\ \\text{CVaR}$', sub: '日度极端尾部均值', col: C.violet,  bright: C.violetBright,  p0: 0.804 }
+            { x: 118, sym: 'CAGR',           sub: '年化复合收益率', col: C.cyan,    bright: C.cyanBright,    p0: 0.700 },
+            { x: 299, sym: 'MaxDD',          sub: '最大回撤深度',   col: C.crimson, bright: C.crimsonBright, p0: 0.725 },
+            { x: 481, sym: 'Sharpe',         sub: '零基准夏普比率', col: C.gold,    bright: C.goldBright,    p0: 0.750 },
+            { x: 662, sym: '$95\\%\\,\\mathrm{CVaR}$', sub: '日度极端尾部均值', col: C.violet, bright: C.violetBright, p0: 0.775 }
           ];
 
           for (var pi = 0; pi < pillars.length; pi++) {
             var pl = pillars[pi];
-            var pA = easeOutCubic(seg(p, pl.p0, pl.p0 + 0.036));
+            var pA = easeOutCubic(seg(p, pl.p0, pl.p0 + 0.042));
             if (pA <= 0.01) continue;
 
             ctx.save();
@@ -648,53 +671,52 @@
             ctx.shadowColor = pl.col;
             ctx.shadowBlur = 8;
             ctx.beginPath();
-            ctx.moveTo(pl.x - 54, 100);
-            ctx.lineTo(pl.x + 54, 100);
+            ctx.moveTo(pl.x - 54, 98);
+            ctx.lineTo(pl.x + 54, 98);
             ctx.stroke();
             ctx.restore();
 
-            drawM(ctx, pl.sym, pl.x, 134, {
-              size: 16.5, color: pl.bright, align: 'center', weight: 'bold', alpha: pA
+            drawM(ctx, pl.sym, pl.x, 132, {
+              size: 16.2, color: pl.bright, align: 'center', weight: 'bold', alpha: pA
             });
-            drawM(ctx, pl.sub, pl.x, 166, {
+            drawM(ctx, pl.sub, pl.x, 164, {
               size: 11.4, color: C.slate, align: 'center', alpha: pA
             });
           }
 
-          // Zero-leakage settlement accuracy line
-          var auditA = easeOutCubic(seg(p, 0.818, 0.858));
+          var auditA = easeOutCubic(seg(p, 0.800, 0.848));
           if (auditA > 0.01) {
-            drawHairline(ctx, 78, 702, 206, 0.25 * auditA);
-            drawM(ctx, '日终 $15{:}00$ 先盯市·再展期·后调仓 · 资金守恒误差 $< 10^{-10}$', 390, 240, {
-              size: 13.6, color: C.emeraldBright, align: 'center', weight: 'bold', alpha: auditA
+            drawHairline(ctx, 78, 702, 198, 0.25 * auditA);
+            drawPill(ctx, 76, 214, 628, 74, 'rgba(52,211,153,0.48)', 9, auditA);
+            drawM(ctx, '日终 $15{:}00$ 先盯市·再展期·后调仓 · 资金守恒误差 $< 10^{-10}$', 390, 238, {
+              size: 13.2, color: C.emeraldBright, align: 'center', weight: 'bold', alpha: auditA
             });
-            drawM(ctx, '$99.45\\%$ 真实期权报价 · $1{,}995$ 日全样本与 $538$ 日严格样本外共用冻结参数', 390, 272, {
-              size: 11.8, color: C.muted, align: 'center', alpha: auditA
+            drawM(ctx, '$99.45\\%$ 真实期权报价 · $1{,}995$ 日全样本与 $538$ 日严格样本外共用冻结参数', 390, 266, {
+              size: 11.4, color: C.muted, align: 'center', alpha: auditA
             });
           }
 
-          // Natural bridge into next scene s41 (QLIKE volatility forecast loss)
-          var brA = easeOutCubic(seg(p, 0.872, 0.916));
+          var brA = easeOutCubic(seg(p, 0.865, 0.915));
           if (brA > 0.01) {
-            drawHairline(ctx, 130, 650, 306, 0.24 * brA, '167,139,250');
+            drawHairline(ctx, 130, 650, 308, 0.24 * brA, '167,139,250');
 
-            // Subtle violet glow behind QLIKE bridge formula
             ctx.save();
             ctx.globalAlpha *= brA;
-            var qBloom = ctx.createRadialGradient(390, 374, 6, 390, 374, 140);
+            var qBloom = ctx.createRadialGradient(390, 372, 6, 390, 372, 140);
             qBloom.addColorStop(0, 'rgba(167,139,250,0.18)');
             qBloom.addColorStop(1, 'rgba(167,139,250,0)');
             ctx.fillStyle = qBloom;
             ctx.beginPath();
-            ctx.ellipse(390, 374, 160, 28, 0, 0, Math.PI * 2);
+            ctx.ellipse(390, 372, 160, 28, 0, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
 
-            drawM(ctx, '第一道防线：检验波动率预测是否漏报极端危机', 390, 338, {
-              size: 11.8, color: C.slate, align: 'center', alpha: brA
+            drawM(ctx, '第一道防线：检验波动率预测是否漏报极端危机', 390, 334, {
+              size: 11.6, color: C.slate, align: 'center', alpha: brA
             });
-            drawM(ctx, '进一步：拟似然损失 $\\text{QLIKE}(r) = r - \\ln r - 1$ 与 DM 检验 $\\rightarrow$', 390, 374, {
-              size: 14.0, color: C.violetBright, align: 'center', weight: 'bold', alpha: brA
+            drawPill(ctx, 124, 354, 532, 42, 'rgba(167,139,250,0.58)', 16, brA);
+            drawM(ctx, '进一步：拟似然损失 $\\mathrm{QLIKE}(r) = r - \\ln r - 1$ 与 DM 检验 $\\to$', 390, 375, {
+              size: 13.4, color: C.violetBright, align: 'center', weight: 'bold', alpha: brA
             });
           }
 

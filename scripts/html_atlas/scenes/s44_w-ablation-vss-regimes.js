@@ -1,16 +1,15 @@
 /**
- * Scene 44 Studio (#w-ablation-vss-regimes) — 消融阶梯与四周期
- * Single-Focal-Point Cinema Overhaul (zoom = 1.0, full open axes from t = 0,
- * ZERO static PPT cards, ZERO side-by-side sprawl, ONE lit focal point per beat):
- *   - Act 1 (0.00..0.42): Full-screen SR-only staircase (0.412 -> 0.412 -> 0.461 -> 0.614,
- *                         ghost OOS 0.887 cap) lighting strictly 1 bar per beat (inactive
- *                         bars dimmed to <= 0.15 opacity), then morphing via
- *                         window.tweenTransform into a tiny top-left `SR 0.614` corner chip.
- *   - Act 2 (0.44..1.00): Full-screen 4 Market Regimes (2018 熊市, 2020 疫情, 21-23 结构,
- *                         24-26 慢牛) appearing one-by-one with strictly 1 lit regime at a
- *                         time (inactive dimmed to 0.14), climaxing on the 2020 疫情 spotlight
- *                         with the drawdown bar physically compressing in half (-17.13% -> -9.38%)
- *                         and ONE headline callout: VSS = +0.63%.
+ * Scene 44 (#w-ablation-vss-regimes) — 渐进式消融阶梯与四大市场周期
+ * Section 5.3.1, 5.3.2 & 5.3.5 — 3-Act, 24.0s Gold Standard Quantitative Cinema
+ * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO top title bar.
+ *
+ * Act 1 (p = 0.000..0.340): 5-step progressive ablation Sharpe ladder
+ *                           (50ETF 0.1962 -> 510880 0.4124 -> EV 0.4124 -> Single DRO 0.4609
+ *                           -> 2-Period DRO+Hyst 0.6137, dashed OOS 0.8867 crown).
+ * Act 2 (p = 0.340..0.680): Full-stage 4 Market Regimes comparison
+ *                           (2018 熊市, 2020 疫情, 21-23 结构, 24-26 慢牛) cumulative return & MaxDD.
+ * Act 3 (p = 0.680..1.010): 2020 Pandemic Climax spotlight — MaxDD physically compresses
+ *                           -17.13% -> -9.38% with +13.47% return & VSS = +0.63% (0/1,995 violations).
  *
  * Registers: window.SCENE_STUDIO['w-ablation-vss-regimes']
  */
@@ -19,38 +18,62 @@
 
   root.SCENE_STUDIO = root.SCENE_STUDIO || {};
 
+  var WORLD_W = 780;
+  var WORLD_H = 440;
+  var DURATION = 24.0;
+
   var C = {
-    bg: '#0b0f19',
+    bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     spot: '#f7b731',
+    spotBright: '#fde68a',
     fut: '#38bdf8',
+    futBright: '#7dd3fc',
     model: '#f8fafc',
+    emerald: '#34d399',
+    emeraldBright: '#6ee7b7',
     up: '#ef5350',
     down: '#26a69a',
-    muted: '#64748b',
     slate: '#94a3b8',
+    muted: '#64748b',
     text: '#e2e8f0',
-    grid: 'rgba(148,163,184,0.10)',
-    axis: 'rgba(148,163,184,0.34)',
-    pillBg: 'rgba(11,15,25,0.95)'
+    grid: 'rgba(148,163,184,0.085)',
+    axis: 'rgba(148,163,184,0.42)'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+  var MONO = '"JetBrains Mono","SFMono-Regular",Consolas,monospace';
 
-  // Verified Full-Sample (1,995d) SR Ablation Ladder (study_guide.md §5.3 + champion_v3_summary.csv)
-  // All 4 bars complete cleanly by p=0.165 (+ OOS 0.887 by p=0.175) so Frame 1 (p=0.18) shows the full 4-bar step-up
-  var ABLATION_STEPS = [
-    { tag: '裸现货', sr: 0.4124, prevSr: 0.0, col: C.spot, a: 0.00, b: 0.04, litEnd: 0.04 },
-    { tag: '基准EV', sr: 0.4124, prevSr: 0.4124, col: '#94a3b8', a: 0.04, b: 0.08, litEnd: 0.08 },
-    { tag: 'DRO', sr: 0.4609, prevSr: 0.4124, col: C.fut, a: 0.08, b: 0.12, litEnd: 0.12 },
-    { tag: 'FHS滞回', sr: 0.6137, prevSr: 0.4609, col: C.model, a: 0.12, b: 0.165, litEnd: 0.39 }
+  var SUBTITLES = [
+    {
+      p0: 0.000, p1: 0.340,
+      text: '渐进式消融实验逐层剥离模块贡献：全样本 $1{,}995$ 日夏普比率由 $50\\text{ETF}$ 宽基的 $0.1962$ 升至 $510880$ 无对冲基准的 $0.4124$（确定性均值解 $\\text{EV}$ 退化为零仓 $0.4124$），引入单步 DRO 升至 $0.4609$，叠加两期前瞻与滞回带跃升至 $0.6137$（严格样本外 $0.8867$）。'
+    },
+    {
+      p0: 0.340, p1: 0.680,
+      text: '横向对照近八年四大市场周期可见：策略在 $2018$ 年单边熊市缓冲下行（$-11.41\\%$ 对比 $-15.24\\%$），在 $2020$ 年疫情冲击录得 $+13.47\\%$ 收益，而在 $21\\text{–}23$ 结构行情（$+11.26\\%$）与 $24\\text{–}26$ 样本外慢牛（$+31.32\\%$）中低频休眠、守住复利。'
+    },
+    {
+      p0: 0.680, p1: 1.010,
+      text: '聚焦 $2020$ 年疫情极端冲击切片：两期随机规划将最大回撤由无对冲基准的 $-17.13\\%$ 压缩至 $-9.38\\%$，兑现尾部随机解价值 $\\text{VSS} = +0.63\\%$；全样本 $1{,}995$ 日严格满足 Birge–Louveaux 不等式 $\\text{WS} \\le \\text{RP} \\le \\text{EEV}$（$0$ 次违约）。'
+    }
   ];
 
-  // Verified 4-Regime cumulative returns & max drawdowns (study_guide.md §5.3 + screenplay)
+  // Exact §5.3.2 5-step ablation ladder
+  var ABLATION_STEPS = [
+    { tag: '50ETF 宽基', sub: '+1.94%', sr: 0.1962, prevSr: 0.0000, col: '#64748b', a: 0.00, b: 0.055 },
+    { tag: '510880 基准', sub: '+5.74%', sr: 0.4124, prevSr: 0.1962, col: C.spot,    a: 0.055, b: 0.110 },
+    { tag: '确定性 EV',   sub: '退化零仓', sr: 0.4124, prevSr: 0.4124, col: '#94a3b8', a: 0.110, b: 0.160 },
+    { tag: '单步 DRO',    sub: 'DD -19.4%', sr: 0.4609, prevSr: 0.4124, col: C.fut,   a: 0.160, b: 0.215 },
+    { tag: '两期+滞回',   sub: '+8.73%', sr: 0.6137, prevSr: 0.4609, col: C.model,   a: 0.215, b: 0.275 }
+  ];
+
+  // Verified 4-Regime cumulative returns & max drawdowns
   var REGIMES = [
-    { yearMath: '2018', tag: '熊市', sRet: -15.24, sDd: -23.63, mRet: -11.41, mDd: -20.31, a: 0.44, b: 0.475, litEnd: 0.51 },
-    { yearMath: '2020', tag: '疫情', sRet: 0.42, sDd: -17.13, mRet: 13.47, mDd: -9.38, a: 0.51, b: 0.54, litEnd: 0.585 },
-    { yearMath: '21\\text{-}23', tag: '结构', sRet: 10.04, sDd: -11.10, mRet: 11.26, mDd: -11.10, a: 0.585, b: 0.615, litEnd: 0.655 },
-    { yearMath: '24\\text{-}26', tag: '慢牛', sRet: 28.07, sDd: -13.61, mRet: 31.32, mDd: -13.61, a: 0.655, b: 0.685, litEnd: 0.73 }
+    { year: '2018', tag: '熊市', sRet: -15.24, sDd: -23.63, mRet: -11.41, mDd: -20.31, a: 0.37, b: 0.43 },
+    { year: '2020', tag: '疫情', sRet:   0.42, sDd: -17.13, mRet:  13.47, mDd:  -9.38, a: 0.44, b: 0.50 },
+    { year: '21-23', tag: '结构', sRet: 10.04, sDd: -11.10, mRet:  11.26, mDd: -11.10, a: 0.51, b: 0.57 },
+    { year: '24-26', tag: '慢牛', sRet: 28.07, sDd: -13.61, mRet:  31.32, mDd: -13.61, a: 0.58, b: 0.64 }
   ];
 
   function clamp01(v) {
@@ -76,28 +99,44 @@
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
   }
 
+  function setDashSafe(ctx, arr) {
+    if (typeof ctx.setLineDash === 'function') {
+      ctx.setLineDash(arr || []);
+    }
+  }
+
   function drawTag(ctx, text, x, y, opts) {
     var o = opts || {};
     ctx.save();
-    ctx.font = (o.weight || '600') + ' ' + (o.size || 11) + 'px ' + SANS;
+    ctx.font = (o.weight || '600') + ' ' + (o.size || 11) + 'px ' + (o.mono ? MONO : SANS);
     ctx.fillStyle = o.color || C.text;
     ctx.textAlign = o.align || 'center';
     ctx.textBaseline = o.baseline || 'middle';
-    ctx.fillText(text, x, y);
+    ctx.fillText(String(text), x, y);
     ctx.restore();
   }
 
   function drawMathSafe(ctx, expr, x, y, opts) {
     if (typeof root.drawMath === 'function') {
-      return root.drawMath(ctx, expr, x, y, opts);
+      return root.drawMath(ctx, expr, x, y, opts || {});
     }
+    var o = opts || {};
     var plain = String(expr).replace(/[$\\{}]/g, '');
-    drawTag(ctx, plain, x, y, opts);
-    return { width: plain.length * ((opts && opts.size) || 10) * 0.6, height: ((opts && opts.size) || 10) };
+    drawTag(ctx, plain, x, y, o);
+    return { width: plain.length * ((o.size || 11) * 0.58), height: (o.size || 11) * 1.2 };
   }
 
-  function drawPill(ctx, x, y, w, h, fill, stroke, radius) {
-    var r = radius || 5;
+  function measureMathSafe(ctx, expr, opts) {
+    if (typeof root.measureMath === 'function') {
+      return root.measureMath(ctx, expr, opts || {});
+    }
+    var o = opts || {};
+    var plain = String(expr).replace(/[$\\{}]/g, '');
+    return { width: plain.length * ((o.size || 11) * 0.58), height: (o.size || 11) * 1.2 };
+  }
+
+  function drawPillBox(ctx, x, y, w, h, fill, stroke, radius, lw) {
+    var r = Math.min(radius || 6, w * 0.5, h * 0.5);
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -116,588 +155,36 @@
     }
     if (stroke) {
       ctx.strokeStyle = stroke;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = lw || 1.2;
       ctx.stroke();
     }
     ctx.restore();
   }
 
-  function drawMathPill(ctx, expr, cx, cy, opts) {
+  function drawOpaquePill(ctx, expr, x, y, opts) {
     var o = opts || {};
     var sz = o.size || 11;
-    var padX = o.padX || 8;
-    var padY = o.padY || 4;
-    var m = (typeof root.measureMath === 'function')
-      ? root.measureMath(ctx, expr, { size: sz, weight: o.weight || 'bold' })
-      : { width: String(expr).length * sz * 0.55, height: sz };
+    var padX = o.padX != null ? o.padX : 8;
+    var padY = o.padY != null ? o.padY : 4;
+    var align = o.align || 'center';
+    var m = measureMathSafe(ctx, expr, { size: sz, weight: o.weight || 'bold' });
     var pw = m.width + padX * 2;
-    var ph = Math.max(18, m.height + padY * 2);
-    drawPill(ctx, cx - pw * 0.5, cy - ph * 0.5, pw, ph, o.bg || C.pillBg, o.border || 'rgba(148,163,184,0.40)', o.radius || 5);
-    drawMathSafe(ctx, expr, cx, cy, {
-      size: sz,
-      color: o.color || C.text,
-      align: 'center',
-      baseline: 'middle',
-      weight: o.weight || 'bold'
+    var ph = Math.max(m.height, sz) + padY * 2;
+    var px = align === 'center' ? x - pw * 0.5 : (align === 'right' ? x - pw : x);
+    var py = y - ph * 0.5;
+    drawPillBox(ctx, px, py, pw, ph, o.fill || C.pillBg, o.stroke || 'rgba(148,163,184,0.45)', o.radius || 6, o.lw || 1.2);
+    drawMathSafe(ctx, expr, px + pw * 0.5, y, {
+      size: sz, color: o.color || C.ivory, weight: o.weight || 'bold', align: 'center', baseline: 'middle'
     });
-    return { w: pw, h: ph };
+    return { x: px, y: py, w: pw, h: ph };
   }
 
-  function getActiveAblationIdx(p) {
-    for (var i = ABLATION_STEPS.length - 1; i >= 0; i--) {
-      if (p >= ABLATION_STEPS[i].a) return i;
-    }
-    return 0;
-  }
-
-  // Act 1: Full-screen SR-only staircase -> morphs cleanly into tiny top-left `SR 0.614` corner chip
-  function drawAct1Staircase(ctx, rect, p, shrinkP) {
-    var chartAlpha = clamp01(1 - shrinkP * 1.45);
-    var chipAlpha = clamp01((shrinkP - 0.55) / 0.45);
-
-    // 1) Full-screen SR Staircase (fades completely to 0 before Act 2 opens — NEVER side-by-side!)
-    if (chartAlpha > 0.01) {
-      var x0 = rect.x;
-      var y0 = rect.y;
-      var rw = rect.w;
-      var rh = rect.h;
-      var baseY = y0 + rh;
-      var maxSR = 0.95;
-      var activeIdx = getActiveAblationIdx(p);
-
-      ctx.save();
-      ctx.globalAlpha *= chartAlpha;
-
-      // Clean open SR Y-axis & gridlines (visible at 100% from t = 0)
-      var srTicks = [0.0, 0.3, 0.6, 0.9];
-      for (var ti = 0; ti < srTicks.length; ti++) {
-        var sv = srTicks[ti];
-        var ty = baseY - (sv / maxSR) * rh;
-        ctx.strokeStyle = sv === 0 ? C.axis : C.grid;
-        ctx.lineWidth = sv === 0 ? 1.3 : 1;
-        ctx.beginPath();
-        ctx.moveTo(x0, ty);
-        ctx.lineTo(x0 + rw, ty);
-        ctx.stroke();
-
-        drawMathSafe(ctx, sv.toFixed(1), x0 - 8, ty, {
-          size: 10.5,
-          color: sv === 0 ? C.slate : C.muted,
-          align: 'right',
-          baseline: 'middle'
-        });
-      }
-
-      // Left vertical spine
-      ctx.strokeStyle = C.axis;
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x0, baseY);
-      ctx.stroke();
-
-      drawMathSafe(ctx, '\\text{SR}', x0 - 6, y0 - 16, {
-        size: 11.5,
-        color: C.text,
-        align: 'right',
-        baseline: 'middle',
-        weight: 'bold'
-      });
-
-      var slotW = rw / ABLATION_STEPS.length;
-      var barW = Math.min(78, slotW * 0.52);
-      var allDone = p >= 0.165;
-
-      for (var i = 0; i < ABLATION_STEPS.length; i++) {
-        var stp = ABLATION_STEPS[i];
-        var cx = x0 + (i + 0.5) * slotW;
-        var bx = cx - barW * 0.5;
-        var isLit = (i === activeIdx);
-        var isBuilt = (p >= stp.b);
-
-        // X-axis micro-tags visible from t = 0; once all 4 complete, every bar label is crisp
-        drawTag(ctx, stp.tag, cx, baseY + 20, {
-          size: 12,
-          color: (isLit || allDone) ? (i === 3 ? C.model : stp.col) : (isBuilt ? 'rgba(226,232,240,0.55)' : 'rgba(148,163,184,0.28)'),
-          weight: (isLit || (allDone && i === 3)) ? '700' : '600'
-        });
-
-        if (p < stp.a && i > 0) continue;
-
-        var pRise = easeOutCubic(seg(p, stp.a, stp.b));
-        if (i === 0 && pRise < 0.08) pRise = 0.08;
-
-        // Physically stack lift delta atop previous stage height
-        var inheritedSr = i === 0 ? stp.sr * pRise : stp.prevSr;
-        var deltaSr = i === 0 ? 0 : Math.max(0, stp.sr - stp.prevSr) * pRise;
-        var baseH = (inheritedSr / maxSR) * rh * (i === 0 ? 1 : clamp01(pRise * 2.2));
-        var liftH = (deltaSr / maxSR) * rh;
-        var totalH = baseH + liftH;
-        var topY = baseY - totalH;
-
-        // Sequential build spotlight -> complete 4-bar Sharpe step-up once all 4 finish at p=0.165
-        var barAlpha = isLit ? 1.0 : (allDone ? (i === 2 ? 0.86 : (i === 0 ? 0.80 : 0.72)) : 0.45);
-
-        ctx.save();
-        ctx.globalAlpha *= barAlpha;
-
-        // Step connector hairline from previous bar into current bar
-        if (i > 0 && (isLit || allDone) && pRise > 0.2) {
-          var prevCx = x0 + (i - 0.5) * slotW + barW * 0.5;
-          var prevY = baseY - (stp.prevSr / maxSR) * rh;
-          ctx.strokeStyle = isLit ? 'rgba(148,163,184,0.45)' : 'rgba(148,163,184,0.26)';
-          ctx.lineWidth = 1.1;
-          ctx.setLineDash([4, 3]);
-          ctx.beginPath();
-          ctx.moveTo(prevCx, prevY);
-          ctx.lineTo(bx, prevY);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-
-        // Inherited base block
-        if (baseH > 0.5) {
-          ctx.fillStyle = i === 0 ? C.spot : (i === 1 ? '#94a3b8' : (i === 2 ? 'rgba(56,189,248,0.42)' : 'rgba(248,250,252,0.55)'));
-          ctx.fillRect(bx, baseY - baseH, barW, baseH);
-        }
-
-        // Physically stacked lift cap
-        if (liftH > 0.5) {
-          if (i === 3 && isLit) {
-            ctx.shadowColor = 'rgba(247,183,49,0.55)';
-            ctx.shadowBlur = 14;
-          }
-          ctx.fillStyle = stp.col;
-          ctx.fillRect(bx, topY, barW, liftH);
-          ctx.shadowBlur = 0;
-
-          // Clean seam line between inherited base and new module lift
-          ctx.strokeStyle = C.bg;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(bx, baseY - baseH);
-          ctx.lineTo(bx + barW, baseY - baseH);
-          ctx.stroke();
-        }
-
-        // Ghost OOS 0.887 crown atop Stage 3 (locks cleanly by p=0.175 before Frame 1 p=0.18!)
-        var pOos = i === 3 ? easeOutCubic(seg(p, 0.155, 0.175)) : 0;
-        if (i === 3 && pOos > 0.02) {
-          var oosY = baseY - (0.8867 / maxSR) * rh;
-          var curOosY = lerp(topY, oosY, pOos);
-          var capH = Math.max(0, topY - curOosY);
-          ctx.fillStyle = 'rgba(247,183,49,0.16)';
-          ctx.fillRect(bx, curOosY, barW, capH);
-          ctx.strokeStyle = C.spot;
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash([5, 4]);
-          ctx.strokeRect(bx, curOosY, barW, capH);
-          ctx.setLineDash([]);
-
-          var oosLblA = clamp01((pOos - 0.85) / 0.15);
-          if (isLit && oosLblA > 0.02) {
-            ctx.save();
-            ctx.globalAlpha *= oosLblA;
-            drawMathSafe(ctx, '\\text{OOS}\\;0.887', cx, oosY - 14, {
-              size: 12,
-              color: C.spot,
-              align: 'center',
-              baseline: 'middle',
-              weight: 'bold'
-            });
-            ctx.restore();
-          }
-        }
-
-        // Crisp SR readout on every built/active bar (live during rise, locked at true final SR once complete)
-        var lblA = (p > 0.005) ? clamp01(pRise / 0.15) : 0;
-        var liveSr = pRise >= 0.98 ? stp.sr : ((totalH / rh) * maxSR);
-        if ((isLit || isBuilt || allDone) && lblA > 0.02) {
-          ctx.save();
-          ctx.globalAlpha *= lblA;
-          if (i === 3 && pOos > 0.05) {
-            drawMathPill(ctx, liveSr.toFixed(3), cx, topY - 13, {
-              size: 13,
-              color: C.model,
-              bg: C.pillBg,
-              border: 'rgba(247,183,49,0.60)',
-              padX: 7,
-              padY: 3
-            });
-          } else {
-            drawMathSafe(ctx, liveSr.toFixed(3), cx, topY - 14, {
-              size: isLit ? 14 : 12,
-              color: i === 3 ? C.model : stp.col,
-              align: 'center',
-              baseline: 'middle',
-              weight: 'bold'
-            });
-          }
-          ctx.restore();
-        }
-
-        ctx.restore();
-      }
-
-      ctx.restore();
-    }
-
-    // 2) Docked tiny top-left corner chip (`SR 0.614`) persisting quietly in Act 2
-    if (chipAlpha > 0.01) {
-      ctx.save();
-      ctx.globalAlpha *= chipAlpha;
-      drawPill(ctx, rect.x, rect.y, rect.w, rect.h, 'rgba(15,23,42,0.88)', 'rgba(247,183,49,0.45)', 5);
-      drawMathSafe(ctx, '\\text{SR}\\;0.614', rect.x + rect.w * 0.5, rect.y + rect.h * 0.5, {
-        size: 11,
-        color: C.spot,
-        align: 'center',
-        baseline: 'middle',
-        weight: 'bold'
-      });
-      ctx.restore();
-    }
-  }
-
-  function getActiveRegimeIdx(p) {
-    if (p >= 0.73) return 1; // Climax spotlight returns to 2020 疫情
-    for (var i = REGIMES.length - 1; i >= 0; i--) {
-      if (p >= REGIMES[i].a) return i;
-    }
-    return 0;
-  }
-
-  // Act 2: Full-screen 4 Market Regimes appearing one-by-one (ONE lit at a time) -> 2020 climax
-  function drawAct2Regimes(ctx, p) {
-    var pEnter = easeOutCubic(seg(p, 0.42, 0.48));
-    if (pEnter <= 0.01) return;
-
-    var rx0 = 84;
-    var rw = 592; // x = 84..676, centered & strictly clear of top-right || pause icon (x=702..730)
-    var gw = rw / 4;
-    var rZero = 232;
-    var scaleR = 4.15; // px per 1%
-
-    var isClimax = (p >= 0.73);
-    var activeIdx = getActiveRegimeIdx(p);
-    var pShrinkDd = easeInOutCubic(seg(p, 0.75, 0.86));
-    var pClimaxBadge = easeOutCubic(seg(p, 0.84, 0.91));
-
-    ctx.save();
-    ctx.globalAlpha *= pEnter;
-
-    // Clean full-screen horizontal gridlines & Y-ticks (-30% .. +30%)
-    var rTicks = [-30, -15, 0, 15, 30];
-    for (var ti = 0; ti < rTicks.length; ti++) {
-      var rv = rTicks[ti];
-      var ry = rZero - rv * scaleR;
-      ctx.strokeStyle = rv === 0 ? C.axis : C.grid;
-      ctx.lineWidth = rv === 0 ? 1.3 : 1;
-      ctx.beginPath();
-      ctx.moveTo(rx0, ry);
-      ctx.lineTo(rx0 + rw, ry);
-      ctx.stroke();
-
-      var tExpr = (rv > 0 ? '+' : '') + rv + '\\%';
-      drawMathSafe(ctx, tExpr, rx0 - 8, ry, {
-        size: 10,
-        color: rv === 0 ? C.slate : C.muted,
-        align: 'right',
-        baseline: 'middle'
-      });
-    }
-
-    // Left vertical axis spine + minimal `+收益` / `-回撤` Y-axis semantic hints
-    ctx.strokeStyle = C.axis;
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(rx0, rZero - 35 * scaleR);
-    ctx.lineTo(rx0, rZero + 31 * scaleR);
-    ctx.stroke();
-
-    drawTag(ctx, '+收益', rx0 - 8, rZero - 35 * scaleR - 12, {
-      size: 10,
-      color: C.slate,
-      align: 'right',
-      weight: '700'
-    });
-    drawTag(ctx, '-回撤', rx0 - 8, rZero + 31 * scaleR + 12, {
-      size: 10,
-      color: C.down,
-      align: 'right',
-      weight: '700'
-    });
-
-    // Top summary bar: in Climax (p >= 0.73), show `VSS = +0.63%（2020 尾部价值）` cleanly beside `SR 0.614`
-    if (isClimax && pClimaxBadge > 0.02) {
-      var vssExpr = '\\text{VSS}=+0.63\\%\\text{（2020 尾部价值）}';
-      var vssSz = 11;
-      var vssM = (typeof root.measureMath === 'function')
-        ? root.measureMath(ctx, vssExpr, { size: vssSz, weight: 'bold' })
-        : { width: 196, height: 12 };
-      var vssX = 132;
-      var vssY = 14;
-      var vssW = vssM.width + 18;
-      var vssH = 24;
-      ctx.save();
-      ctx.globalAlpha *= pClimaxBadge;
-      drawPill(ctx, vssX, vssY, vssW, vssH, 'rgba(15,23,42,0.92)', 'rgba(247,183,49,0.75)', 5);
-      drawMathSafe(ctx, vssExpr, vssX + vssW * 0.5, vssY + vssH * 0.5, {
-        size: vssSz,
-        color: C.spot,
-        align: 'center',
-        baseline: 'middle',
-        weight: 'bold'
-      });
-      ctx.restore();
-    }
-
-    // Draw 4 regime columns sequentially — spotlight active regime while keeping context legible!
-    for (var r = 0; r < REGIMES.length; r++) {
-      var rg = REGIMES[r];
-      var colCenter = rx0 + (r + 0.5) * gw;
-      var isLit = (r === activeIdx);
-      var isCovid = (r === 1);
-
-      // Regime bottom label: bright when lit, clearly legible in Frame 3 climax (0.74) and soft context during sweep (0.42)
-      var inactiveLblCol = isClimax ? 'rgba(226,232,240,0.74)' : 'rgba(148,163,184,0.42)';
-      drawMathSafe(ctx, rg.yearMath, colCenter - 16, 396, {
-        size: 11,
-        color: isLit ? (isCovid && isClimax ? C.spot : C.text) : inactiveLblCol,
-        align: 'center',
-        baseline: 'middle',
-        weight: 'bold'
-      });
-      drawTag(ctx, rg.tag, colCenter + 22, 396, {
-        size: 11,
-        color: isLit ? (isCovid && isClimax ? C.spot : C.slate) : inactiveLblCol,
-        weight: isLit ? '700' : '600'
-      });
-
-      if (p < rg.a) continue;
-
-      var barW = 30;
-      var barGap = 10;
-      var sX = colCenter - barW - barGap * 0.5;
-      var mX = colCenter + barGap * 0.5;
-
-      // Minimal inline `现货` / `模型` footers rendered crisply under WHICHEVER regime pair is active
-      if (isLit) {
-        var footY = (rg.mRet < 0) ? (rZero - 12) : 368;
-        drawTag(ctx, '现货', sX + barW * 0.5, footY, {
-          size: 10,
-          color: C.spot,
-          weight: '600'
-        });
-        drawTag(ctx, '模型', mX + barW * 0.5, footY, {
-          size: 10,
-          color: C.model,
-          weight: '600'
-        });
-      }
-
-      var pCol = easeOutCubic(seg(p, rg.a, rg.b));
-      // Keep inactive regimes clearly legible in Frame 3 climax (0.48) while 2020 shines at 1.0!
-      var colAlpha = isLit ? 1.0 : (isClimax ? 0.48 : 0.28);
-
-      ctx.save();
-      ctx.globalAlpha *= pCol * colAlpha;
-
-      // Subtle vertical spotlight column aura during 2020 Climax
-      if (isCovid && isClimax) {
-        var auraA = 0.08 * easeOutCubic(seg(p, 0.73, 0.80));
-        ctx.fillStyle = 'rgba(247,183,49,' + auraA.toFixed(3) + ')';
-        ctx.fillRect(colCenter - gw * 0.44, 62, gw * 0.88, 314);
-      }
-
-      // 1) Drawdown bars below 0% axis
-      var sDdH = Math.abs(rg.sDd) * scaleR * pCol;
-      var rawMDdPct = Math.abs(rg.mDd);
-      // In 2020 climax, physically animate the Model drawdown compressing in half: -17.13% -> -9.38%
-      var animMDdPct = (isCovid && p >= 0.73)
-        ? lerp(Math.abs(rg.sDd), rawMDdPct, pShrinkDd)
-        : (isCovid ? Math.abs(rg.sDd) : rawMDdPct);
-      var mDdH = animMDdPct * scaleR * pCol;
-
-      // Spot drawdown bar (faint teal reference)
-      ctx.fillStyle = 'rgba(38,166,154,0.28)';
-      ctx.fillRect(sX, rZero, barW, sDdH);
-
-      // In 2020 climax, show dashed ghost footprint of original -17.13% drawdown on Model bar
-      if (isCovid && isClimax && pShrinkDd > 0.02) {
-        var fullDdH = Math.abs(rg.sDd) * scaleR;
-        ctx.save();
-        ctx.strokeStyle = 'rgba(38,166,154,0.45)';
-        ctx.lineWidth = 1.2;
-        ctx.setLineDash([4, 3]);
-        ctx.strokeRect(mX, rZero, barW, fullDdH);
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
-
-      // Model drawdown bar
-      ctx.fillStyle = 'rgba(38,166,154,0.72)';
-      ctx.fillRect(mX, rZero, barW, mDdH);
-
-      // Crisp bottom tick on Model drawdown bar (only when lit so inactive regimes stay <= 0.14)
-      if (isLit) {
-        ctx.strokeStyle = C.down;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(mX, rZero + mDdH);
-        ctx.lineTo(mX + barW, rZero + mDdH);
-        ctx.stroke();
-      }
-
-      // Upward physical compression arrow + `-9.38%` & `回撤减半` cleanly OUTSIDE the dashed box to the right!
-      if (isCovid && isClimax && pShrinkDd > 0.08) {
-        var fullBotY = rZero + Math.abs(rg.sDd) * scaleR;
-        var curBotY = rZero + mDdH;
-        var arrowX = mX + barW + 10;
-        if (fullBotY - curBotY > 8) {
-          ctx.save();
-          ctx.strokeStyle = C.spot;
-          ctx.fillStyle = C.spot;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(arrowX, fullBotY - 2);
-          ctx.lineTo(arrowX, curBotY + 4);
-          ctx.stroke();
-          // Arrowhead pointing UP
-          ctx.beginPath();
-          ctx.moveTo(arrowX, curBotY);
-          ctx.lineTo(arrowX - 4.5, curBotY + 7);
-          ctx.lineTo(arrowX + 4.5, curBotY + 7);
-          ctx.closePath();
-          ctx.fill();
-
-          if (pClimaxBadge > 0.02) {
-            ctx.globalAlpha *= pClimaxBadge;
-            // `-9.38%` aligned with the compressed bar tip, strictly clear right of dashed box (`x = arrowX + 7 = 358`)
-            drawMathSafe(ctx, '-9.38\\%', arrowX + 7, curBotY, {
-              size: 11,
-              color: C.down,
-              align: 'left',
-              baseline: 'middle',
-              weight: 'bold'
-            });
-            drawTag(ctx, '回撤减半', arrowX + 7, curBotY + 18, {
-              size: 10,
-              color: C.spot,
-              align: 'left',
-              weight: '700'
-            });
-          }
-          ctx.restore();
-        }
-        // Subtle golden flash right when 2020 drawdown snaps in half
-        if (typeof root.drawImpactFlash === 'function') {
-          var fProg = seg(p, 0.84, 0.90);
-          if (fProg > 0 && fProg < 1) {
-            root.drawImpactFlash(ctx, mX + barW * 0.5, curBotY, 24, fProg, {
-              color: C.spot,
-              sparks: 6
-            });
-          }
-        }
-      }
-
-      // 2) Cumulative Return bars (Spot gold left, Model ivory right)
-      var sRetH = Math.abs(rg.sRet) * scaleR * pCol;
-      var mRetH = Math.abs(rg.mRet) * scaleR * pCol;
-
-      if (rg.sRet >= 0) {
-        ctx.fillStyle = C.spot;
-        ctx.fillRect(sX, rZero - Math.max(2, sRetH), barW, Math.max(2, sRetH));
-      } else if (isLit || isClimax) {
-        ctx.fillStyle = 'rgba(247,183,49,0.85)';
-        ctx.fillRect(sX + 4, rZero, barW - 8, sRetH);
-      }
-
-      if (rg.mRet >= 0) {
-        ctx.save();
-        if (isLit) {
-          ctx.shadowColor = isCovid && isClimax ? 'rgba(247,183,49,0.55)' : 'rgba(248,250,252,0.30)';
-          ctx.shadowBlur = isCovid && isClimax ? 14 : 6;
-        }
-        ctx.fillStyle = C.model;
-        ctx.fillRect(mX, rZero - mRetH, barW, mRetH);
-        ctx.restore();
-      } else if (isLit || isClimax) {
-        // 2018 negative return bar
-        ctx.fillStyle = C.model;
-        ctx.fillRect(mX + 4, rZero, barW - 8, mRetH);
-      }
-
-      // 3) Single-Focal Numeric Readout (ONLY on the currently lit regime once locked!)
-      var lockA = clamp01((pCol - 0.88) / 0.12);
-      if (isLit && lockA > 0.02) {
-        ctx.save();
-        ctx.globalAlpha *= lockA;
-
-        if (rg.mRet >= 0) {
-          // ALWAYS keep the bar's own return (`+13.47%` on 2020!) cleanly above the white Model bar
-          drawMathPill(ctx, '+' + rg.mRet.toFixed(2) + '\\%', mX + barW * 0.5, rZero - mRetH - 16, {
-            size: isCovid && isClimax ? 12.5 : 11.5,
-            color: C.model,
-            bg: C.pillBg,
-            border: isCovid && isClimax ? 'rgba(247,183,49,0.85)' : 'rgba(248,250,252,0.40)',
-            padX: isCovid && isClimax ? 8 : 6,
-            padY: isCovid && isClimax ? 4 : 3
-          });
-        } else {
-          // 2018 Bear Market spotlight: `-11.41%` cleanly BELOW the entire negative bar (ZERO collision)
-          var lowestNegY = rZero + Math.abs(rg.sDd) * scaleR;
-          var pillY = lowestNegY + 18;
-          ctx.strokeStyle = 'rgba(248,250,252,0.45)';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([2, 2]);
-          ctx.beginPath();
-          ctx.moveTo(mX + barW * 0.5, rZero + mRetH + 1);
-          ctx.lineTo(mX + barW * 0.5, pillY - 10);
-          ctx.stroke();
-          ctx.setLineDash([]);
-
-          drawMathPill(ctx, rg.mRet.toFixed(2) + '\\%', colCenter + 4, pillY, {
-            size: 11.5,
-            color: C.model,
-            bg: C.pillBg,
-            border: 'rgba(248,250,252,0.50)',
-            padX: 7,
-            padY: 3.5
-          });
-        }
-
-        ctx.restore();
-      }
-
-      ctx.restore();
-    }
-
-    ctx.restore();
-  }
-
-  root.SCENE_STUDIO['w-ablation-vss-regimes'] = function (el, data) {
+  root.SCENE_STUDIO['w-ablation-vss-regimes'] = function (el) {
     if (!el || typeof root.createStudioStage !== 'function') return null;
 
-    var keyframes = [
-      { p: 0.00, cx: 370, cy: 210, zoom: 1.0 },
-      { p: 1.00, cx: 370, cy: 210, zoom: 1.0 }
-    ];
-
-    var act1From = { x: 76, y: 54, w: 592, h: 298 };
-    var act1Chip = { x: 26, y: 14, w: 94, h: 24 };
-
-    var SUBTITLES = [
-      {
-        p0: 0.000, p1: 1.010,
-        text: '通过逐步消融实验，我们可以逐层剥离出各个模块的真实贡献。全周期夏普比率从裸持现货的 $0.412$ 起步，引入分布鲁棒优化（DRO）后提升至 $0.461$，在叠加两期前瞻规划与滞回执行层后进一步跃升至 $0.614$，严格样本外更是达到 $0.887$。分周期检验进一步表明，在 $2020$ 年疫情冲击阶段，对冲组合录得了 $+13.47\\%$ 的正收益，并将最大回撤从 $-17.13\\%$ 几乎减半压低至 $-9.38\\%$，兑现了 $\\text{VSS}=+0.63\\%$ 的尾部随机规划价值。'
-      }
-    ];
-
     return root.createStudioStage(el, {
-      title: '消融阶梯与四周期',
-      height: 420,
-      duration: 11.5,
+      height: WORLD_H,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
@@ -714,29 +201,416 @@
           st.setSubtitle(subText);
         }
 
-        var cam = root.applyTrackCamera(ctx, w, h, 740, 420, keyframes, p);
-        cam.apply(ctx);
+        var sc = Math.min(w / WORLD_W, h / WORLD_H);
+        var ox = (w - WORLD_W * sc) * 0.5;
+        var oy = (h - WORLD_H * sc) * 0.5;
 
-        // Act 1 -> tiny corner chip via window.tweenTransform (starts at 0.39 after full hold!)
-        var pShrink = seg(p, 0.39, 0.445);
-        if (typeof root.tweenTransform === 'function') {
-          root.tweenTransform(ctx, pShrink, act1From, act1Chip, function (c, rect, sp) {
-            drawAct1Staircase(c, rect, p, sp);
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(sc, sc);
+
+        var bgGrad = ctx.createRadialGradient(390, 220, 40, 390, 220, 470);
+        bgGrad.addColorStop(0, 'rgba(30,41,59,0.20)');
+        bgGrad.addColorStop(1, 'rgba(6,9,16,0)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        var act1Alpha = 1 - easeInOutCubic(seg(p, 0.335, 0.375));
+        var act2Alpha = easeOutCubic(seg(p, 0.355, 0.405));
+
+        // =====================================================================
+        // ACT 1 (0.000..0.340): Full-Stage 5-Step Progressive Ablation Ladder
+        // =====================================================================
+        if (act1Alpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = act1Alpha;
+
+          var x0 = 86;
+          var y0 = 72;
+          var rw = 620;
+          var rh = 276;
+          var baseY = y0 + rh;
+          var maxSR = 0.96;
+
+          drawTag(ctx, '① 渐进式消融实验 · 全样本 1,995 日夏普比率阶梯', x0, 34, {
+            size: 13.0, color: C.spotBright, align: 'left', weight: '700'
           });
-        } else {
-          var sp = easeInOutCubic(pShrink);
-          drawAct1Staircase(ctx, {
-            x: lerp(act1From.x, act1Chip.x, sp),
-            y: lerp(act1From.y, act1Chip.y, sp),
-            w: lerp(act1From.w, act1Chip.w, sp),
-            h: lerp(act1From.h, act1Chip.h, sp)
-          }, p, sp);
+
+          // Horizontal gridlines & Y ticks
+          [0.0, 0.3, 0.6, 0.9].forEach(function (sv) {
+            var ty = baseY - (sv / maxSR) * rh;
+            ctx.strokeStyle = sv === 0 ? C.axis : C.grid;
+            ctx.lineWidth = sv === 0 ? 1.3 : 1.0;
+            ctx.beginPath();
+            ctx.moveTo(x0, ty); ctx.lineTo(x0 + rw, ty);
+            ctx.stroke();
+            drawMathSafe(ctx, '$' + sv.toFixed(1) + '$', x0 - 10, ty, {
+              size: 10.5, color: sv === 0 ? C.slate : C.muted, align: 'right', baseline: 'middle'
+            });
+          });
+
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, baseY); ctx.stroke();
+          drawMathSafe(ctx, '$\\text{SR}$', x0 - 8, y0 - 16, {
+            size: 11.2, color: C.text, align: 'right', baseline: 'middle', weight: 'bold'
+          });
+
+          var slotW = rw / ABLATION_STEPS.length;
+          var barW = 68;
+          var deferredPills = [];
+
+          for (var i = 0; i < ABLATION_STEPS.length; i++) {
+            var stp = ABLATION_STEPS[i];
+            var cx = x0 + (i + 0.5) * slotW;
+            var bx = cx - barW * 0.5;
+            var pRise = easeOutCubic(seg(p, stp.a, stp.b));
+            if (i === 0 && pRise < 0.12) pRise = 0.12;
+
+            drawTag(ctx, stp.tag, cx, baseY + 18, {
+              size: 11.2, color: pRise > 0.05 ? (i === 4 ? C.ivory : stp.col) : C.muted,
+              weight: i === 4 ? '700' : '600'
+            });
+            drawTag(ctx, stp.sub, cx, baseY + 34, {
+              size: 9.4, mono: true, color: C.muted
+            });
+
+            if (p < stp.a && i > 0) continue;
+
+            var totalH = (stp.sr / maxSR) * rh * pRise;
+            var topY = baseY - totalH;
+            var prevH = (stp.prevSr / maxSR) * rh;
+
+            // Step guide hairline from previous bar
+            if (i > 0 && pRise > 0.25) {
+              var prevRight = x0 + (i - 0.5) * slotW + barW * 0.5;
+              var prevY = baseY - prevH;
+              ctx.save();
+              setDashSafe(ctx, [4, 3]);
+              ctx.strokeStyle = 'rgba(148,163,184,0.34)';
+              ctx.lineWidth = 1.1;
+              ctx.beginPath();
+              ctx.moveTo(prevRight, prevY); ctx.lineTo(bx, prevY);
+              ctx.stroke();
+              setDashSafe(ctx, []);
+              ctx.restore();
+            }
+
+            // Inherited base vs incremental lift
+            var baseDrawH = i === 0 ? totalH : Math.min(totalH, prevH);
+            var liftDrawH = Math.max(0, totalH - baseDrawH);
+
+            if (baseDrawH > 0.5) {
+              ctx.fillStyle = i === 0 ? 'rgba(100,116,139,0.72)'
+                : (i === 1 ? 'rgba(247,183,49,0.35)'
+                : (i === 2 ? 'rgba(148,163,184,0.52)'
+                : (i === 3 ? 'rgba(56,189,248,0.36)' : 'rgba(248,250,252,0.42)')));
+              ctx.fillRect(bx, baseY - baseDrawH, barW, baseDrawH);
+            }
+            if (liftDrawH > 0.5) {
+              ctx.fillStyle = stp.col;
+              ctx.fillRect(bx, topY, barW, liftDrawH);
+              ctx.strokeStyle = C.bg;
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(bx, baseY - baseDrawH); ctx.lineTo(bx + barW, baseY - baseDrawH);
+              ctx.stroke();
+            }
+
+            // Border around final champion bar
+            if (i === 4 && pRise > 0.6) {
+              ctx.strokeStyle = C.spotBright;
+              ctx.lineWidth = 1.4;
+              ctx.strokeRect(bx, topY, barW, totalH);
+            }
+
+            // Dashed OOS 0.8867 crown atop Stage 4
+            var pOos = i === 4 ? easeOutCubic(seg(p, 0.265, 0.315)) : 0;
+            if (i === 4 && pOos > 0.02) {
+              var oosY = baseY - (0.8867 / maxSR) * rh;
+              var curOosY = lerp(topY, oosY, pOos);
+              var capH = Math.max(0, topY - curOosY);
+              ctx.fillStyle = 'rgba(247,183,49,0.16)';
+              ctx.fillRect(bx, curOosY, barW, capH);
+              ctx.save();
+              setDashSafe(ctx, [5, 4]);
+              ctx.strokeStyle = C.spot;
+              ctx.lineWidth = 1.6;
+              ctx.strokeRect(bx, curOosY, barW, capH);
+              setDashSafe(ctx, []);
+              ctx.restore();
+
+              if (pOos > 0.72) {
+                deferredPills.push({
+                  expr: '$\\text{OOS}\\;0.8867$',
+                  x: cx,
+                  y: oosY - 18,
+                  color: C.spotBright,
+                  stroke: 'rgba(247,183,49,0.80)',
+                  size: 11.0,
+                  alpha: seg(pOos, 0.72, 1.0)
+                });
+              }
+            }
+
+            if (pRise > 0.75) {
+              deferredPills.push({
+                expr: '$' + stp.sr.toFixed(4) + '$',
+                x: cx,
+                y: i === 4 ? (topY + 22) : (topY - 16),
+                color: i === 4 ? C.ivory : stp.col,
+                stroke: i === 4 ? 'rgba(247,183,49,0.75)' : 'rgba(148,163,184,0.42)',
+                size: i === 4 ? 11.2 : 10.6,
+                alpha: seg(pRise, 0.75, 1.0)
+              });
+            }
+          }
+
+          // DRAWN LAST: All Act 1 opaque numeric pills + bottom summary pill
+          for (var di = 0; di < deferredPills.length; di++) {
+            var dp = deferredPills[di];
+            ctx.save();
+            ctx.globalAlpha = act1Alpha * dp.alpha;
+            drawOpaquePill(ctx, dp.expr, dp.x, dp.y, {
+              size: dp.size, color: dp.color, stroke: dp.stroke, padX: 7, padY: 3
+            });
+            ctx.restore();
+          }
+
+          if (p > 0.24) {
+            var sumA = easeOutCubic(seg(p, 0.24, 0.30));
+            ctx.save();
+            ctx.globalAlpha = act1Alpha * sumA;
+            drawOpaquePill(ctx, '消融阶梯: $0.1962 \\to 0.4124 \\to 0.4609 \\to 0.6137$（$\\text{OOS}\\;0.8867$）', 390, 404, {
+              size: 11.0, color: C.spotBright, stroke: 'rgba(247,183,49,0.70)', padX: 11, padY: 4.5
+            });
+            ctx.restore();
+          }
+
+          ctx.restore();
         }
 
-        // Act 2: Full-screen 4 Market Regimes -> 2020 Climax
-        drawAct2Regimes(ctx, p);
+        // =====================================================================
+        // ACTS 2 & 3 (0.355..1.000): Full-Stage 4 Market Regimes + 2020 Climax
+        // =====================================================================
+        if (act2Alpha > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = act2Alpha;
 
-        cam.reset(ctx);
+          var rx0 = 84;
+          var rw2 = 640;
+          var gw = rw2 / 4;
+          var rZero = 248;
+          var scaleR = 3.60; // px per 1% (ceiling +40% at y=104, floor -30% at y=356)
+
+          var isClimax = p >= 0.68;
+          var pShrinkDd = easeInOutCubic(seg(p, 0.72, 0.85));
+          var pClimaxBadge = easeOutCubic(seg(p, 0.82, 0.91));
+
+          // Y gridlines (-30% .. +40%)
+          [-30, -15, 0, 15, 30, 40].forEach(function (rv) {
+            var ry = rZero - rv * scaleR;
+            ctx.strokeStyle = rv === 0 ? C.axis : C.grid;
+            ctx.lineWidth = rv === 0 ? 1.3 : 1.0;
+            ctx.beginPath(); ctx.moveTo(rx0, ry); ctx.lineTo(rx0 + rw2, ry); ctx.stroke();
+            drawMathSafe(ctx, '$' + (rv > 0 ? '+' : '') + rv + '\\%$', rx0 - 10, ry, {
+              size: 10.0, color: rv === 0 ? C.slate : C.muted, align: 'right', baseline: 'middle'
+            });
+          });
+
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(rx0, rZero - 40 * scaleR);
+          ctx.lineTo(rx0, rZero + 30 * scaleR);
+          ctx.stroke();
+
+          drawTag(ctx, '+累计收益', rx0 - 10, rZero - 40 * scaleR - 14, { size: 9.8, color: C.slate, align: 'right', weight: '700' });
+          drawTag(ctx, '-最大回撤', rx0 - 10, rZero + 30 * scaleR + 14, { size: 9.8, color: C.down, align: 'right', weight: '700' });
+
+          // Compact inline legend shifted left into open middle whitespace (clear of 2020 spotlight & +31.32% pill)
+          ctx.fillStyle = C.spot; ctx.fillRect(406, 65, 10, 10);
+          drawTag(ctx, '510880 基准', 420, 70, { size: 10.2, color: C.spotBright, align: 'left' });
+          ctx.fillStyle = C.model; ctx.fillRect(504, 65, 10, 10);
+          drawTag(ctx, '两期 DRO+滞回', 518, 70, { size: 10.2, color: C.ivory, align: 'left', weight: '700' });
+
+          var deferredRegimePills = [];
+
+          for (var r = 0; r < REGIMES.length; r++) {
+            var rg = REGIMES[r];
+            var colC = rx0 + (r + 0.5) * gw;
+            var isCovid = (r === 1);
+            var pCol = easeOutCubic(seg(p, rg.a, rg.b));
+            var colDim = isClimax ? (isCovid ? 1.0 : 0.42) : 1.0;
+
+            // Regime bottom label
+            drawTag(ctx, rg.year + ' ' + rg.tag, colC, 398, {
+              size: 11.4,
+              color: (isCovid && isClimax) ? C.spotBright : (colDim < 0.8 ? C.slate : C.ivory),
+              weight: (isCovid && isClimax) ? '700' : '600'
+            });
+
+            if (p < rg.a) continue;
+
+            var bW = 30;
+            var bGap = 12;
+            var sX = colC - bW - bGap * 0.5;
+            var mX = colC + bGap * 0.5;
+
+            ctx.save();
+            ctx.globalAlpha = act2Alpha * pCol * colDim;
+
+            // Golden spotlight aura on 2020 in Act 3
+            if (isCovid && isClimax) {
+              var auraA = 0.085 * easeOutCubic(seg(p, 0.69, 0.77));
+              ctx.fillStyle = 'rgba(247,183,49,' + auraA.toFixed(3) + ')';
+              ctx.fillRect(colC - gw * 0.46, 96, gw * 0.92, 286);
+            }
+
+            // 1) Drawdown sleeves below 0% axis
+            var sDdH = Math.abs(rg.sDd) * scaleR * pCol;
+            var animMDd = (isCovid && isClimax)
+              ? lerp(Math.abs(rg.sDd), Math.abs(rg.mDd), pShrinkDd)
+              : (isCovid ? Math.abs(rg.sDd) : Math.abs(rg.mDd));
+            var mDdH = animMDd * scaleR * pCol;
+
+            ctx.fillStyle = 'rgba(38,166,154,0.24)';
+            ctx.fillRect(sX, rZero, bW, sDdH);
+
+            if (isCovid && isClimax && pShrinkDd > 0.02) {
+              ctx.save();
+              setDashSafe(ctx, [4, 3]);
+              ctx.strokeStyle = 'rgba(38,166,154,0.52)';
+              ctx.lineWidth = 1.2;
+              ctx.strokeRect(mX, rZero, bW, Math.abs(rg.sDd) * scaleR);
+              setDashSafe(ctx, []);
+              ctx.restore();
+            }
+
+            ctx.fillStyle = 'rgba(38,166,154,0.68)';
+            ctx.fillRect(mX, rZero, bW, mDdH);
+
+            // 2) Cumulative return bars
+            var sRetH = Math.abs(rg.sRet) * scaleR * pCol;
+            var mRetH = Math.abs(rg.mRet) * scaleR * pCol;
+
+            if (rg.sRet >= 0) {
+              ctx.fillStyle = C.spot;
+              ctx.fillRect(sX, rZero - Math.max(2, sRetH), bW, Math.max(2, sRetH));
+            } else {
+              // 2018 negative return inset cleanly inside drawdown sleeve
+              ctx.fillStyle = 'rgba(247,183,49,0.88)';
+              ctx.fillRect(sX + 5, rZero, bW - 10, sRetH);
+            }
+
+            if (rg.mRet >= 0) {
+              ctx.fillStyle = C.model;
+              ctx.fillRect(mX, rZero - mRetH, bW, mRetH);
+            } else {
+              ctx.fillStyle = C.model;
+              ctx.fillRect(mX + 5, rZero, bW - 10, mRetH);
+            }
+
+            // 2020 Climax upward compression arrow & impact flash
+            if (isCovid && isClimax && pShrinkDd > 0.08) {
+              var fullBotY = rZero + Math.abs(rg.sDd) * scaleR;
+              var curBotY = rZero + mDdH;
+              var arrowX = mX + bW + 10;
+              if (fullBotY - curBotY > 8) {
+                ctx.strokeStyle = C.spot;
+                ctx.fillStyle = C.spot;
+                ctx.lineWidth = 2.0;
+                ctx.beginPath();
+                ctx.moveTo(arrowX, fullBotY - 2);
+                ctx.lineTo(arrowX, curBotY + 5);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(arrowX, curBotY);
+                ctx.lineTo(arrowX - 4.5, curBotY + 7);
+                ctx.lineTo(arrowX + 4.5, curBotY + 7);
+                ctx.closePath();
+                ctx.fill();
+              }
+              if (typeof root.drawImpactFlash === 'function') {
+                var flP = seg(p, 0.82, 0.90);
+                if (flP > 0 && flP < 1) {
+                  root.drawImpactFlash(ctx, mX + bW * 0.5, curBotY, 24, flP, { color: C.spot, sparks: 7 });
+                }
+              }
+              if (pClimaxBadge > 0.05) {
+                deferredRegimePills.push({
+                  expr: '$-9.38\\%$ 减半',
+                  x: arrowX + 10,
+                  y: curBotY + 4,
+                  align: 'left',
+                  color: C.emeraldBright,
+                  stroke: 'rgba(52,211,153,0.75)',
+                  size: 10.6,
+                  alpha: pClimaxBadge
+                });
+              }
+            }
+
+            ctx.restore();
+
+            // Queue clean non-overlapping return pills for each completed regime
+            if (pCol > 0.82) {
+              var lblAlpha = seg(pCol, 0.82, 1.0) * (isClimax && !isCovid ? 0.52 : 1.0);
+              if (rg.mRet >= 0) {
+                deferredRegimePills.push({
+                  expr: '$+' + rg.mRet.toFixed(2) + '\\%$',
+                  x: mX + bW * 0.5,
+                  y: rZero - mRetH - 18,
+                  align: 'center',
+                  color: (isCovid && isClimax) ? C.spotBright : C.ivory,
+                  stroke: (isCovid && isClimax) ? 'rgba(247,183,49,0.85)' : 'rgba(148,163,184,0.45)',
+                  size: (isCovid && isClimax) ? 11.6 : 10.4,
+                  alpha: lblAlpha
+                });
+              } else {
+                // 2018 negative return pill placed cleanly ABOVE 0% axis (zero collision with downward bars!)
+                deferredRegimePills.push({
+                  expr: '$' + rg.mRet.toFixed(2) + '\\%$',
+                  x: mX + bW * 0.5,
+                  y: rZero - 22,
+                  align: 'center',
+                  color: C.ivory,
+                  stroke: 'rgba(148,163,184,0.50)',
+                  size: 10.4,
+                  alpha: lblAlpha
+                });
+              }
+            }
+          }
+
+          // DRAWN LAST: Top anchor pill, VSS climax pill, and all regime value pills
+          drawOpaquePill(ctx, '全样本 $\\text{SR}\\;0.6137$ · $\\text{OOS}\\;0.8867$', 34, 34, {
+            align: 'left', size: 10.8, color: C.spotBright, stroke: 'rgba(247,183,49,0.68)', padX: 10, padY: 4.5
+          });
+
+          if (isClimax && pClimaxBadge > 0.02) {
+            ctx.save();
+            ctx.globalAlpha = act2Alpha * pClimaxBadge;
+            drawOpaquePill(ctx, '2020 尾部价值 $\\text{VSS} = +0.63\\%$ · 全样本 $0 / 1{,}995$ 违约', 704, 34, {
+              align: 'right', size: 10.8, color: C.emeraldBright, stroke: 'rgba(52,211,153,0.78)', padX: 10, padY: 4.5
+            });
+            ctx.restore();
+          }
+
+          for (var rp = 0; rp < deferredRegimePills.length; rp++) {
+            var dp2 = deferredRegimePills[rp];
+            ctx.save();
+            ctx.globalAlpha = act2Alpha * dp2.alpha;
+            drawOpaquePill(ctx, dp2.expr, dp2.x, dp2.y, {
+              align: dp2.align, size: dp2.size, color: dp2.color, stroke: dp2.stroke, padX: 7, padY: 3
+            });
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        ctx.restore();
       }
     });
   };
