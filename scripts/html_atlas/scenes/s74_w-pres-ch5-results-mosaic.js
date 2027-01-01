@@ -77,7 +77,7 @@
     {
       p0: 0.00,
       p1: 0.34,
-      text: '为验证稳健性，预测层较单变量基线将 $\\text{QLIKE}$ 显著降低 $8.8\\%$（$p=0.039$），样本外降至 $0.743$。同时，$70$ 组组合对称交叉验证得出 $\\text{PBO}=0.3571$，$81$ 项试验得出 $\\text{DSR}=0.6959$，稳居 $\\pm 20\\%$ 参数高原；溢价压测下优化器自动减配认沽，双倍费率下主策略仍守住 $0.596$ 夏普。'
+      text: '为验证稳健性，预测层较单变量基线将 $\\text{QLIKE}$ 显著降低 $8.8\\%$（$p=0.039$），样本外降至 $0.743$。同时，$70$ 组组合对称交叉验证得出 $\\text{PBO}=0.3571$，$81$ 项试验得出 $\\text{DSR}=0.6959$，在鲁棒半径 $\\rho$、开仓门槛 $\\theta$ 与换手惩罚等核心参数上稳居 $\\pm 20\\%$ 参数高原；溢价压测下优化器自动减配认沽，双倍费率下主策略仍守住 $0.596$ 夏普。'
     },
     {
       p0: 0.34,
@@ -302,6 +302,22 @@
     }
     ctx.restore();
     return res;
+  }
+
+  function drawRotatedYLabel(ctx, expr, x, y, opts) {
+    var o = opts || {};
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-Math.PI / 2);
+    drawM(ctx, expr, 0, 0, {
+      size: o.size || 8.4,
+      color: o.color || C.slate,
+      align: 'center',
+      baseline: 'middle',
+      weight: o.weight || 'normal',
+      alpha: o.alpha
+    });
+    ctx.restore();
   }
 
   function interpSmooth(knots, x) {
@@ -692,10 +708,10 @@
     drawHairline(ctx, Q1.x + 12, Q1.x + Q1.w - 12, Q1.y + 32, 0.85);
 
     // Q1 Left sub-zone: Asymmetric QLIKE Cliff f(r) = r - ln(r) - 1 on log-r axis
-    var gx = Q1.x + 16;
-    var gy = Q1.y + 44;
-    var gw = 166;
-    var gh = 132;
+    var gx = Q1.x + 28;
+    var gy = Q1.y + 42;
+    var gw = 154;
+    var gh = 118;
     var minLogR = Math.log(0.35);
     var maxLogR = Math.log(5.5);
     var maxLoss = 4.2;
@@ -712,13 +728,18 @@
     ctx.fillStyle = 'rgba(239,83,80,0.08)';
     ctx.fillRect(xOne, gy, gx + gw - xOne, gh);
 
-    // Axes
+    // Axes (crisp Y-axis and X-axis)
     ctx.strokeStyle = C.axis;
     ctx.lineWidth = 1.0;
     ctx.beginPath();
-    ctx.moveTo(gx, gy + gh);
+    ctx.moveTo(gx, gy);
+    ctx.lineTo(gx, gy + gh);
     ctx.lineTo(gx + gw, gy + gh);
     ctx.stroke();
+
+    drawRotatedYLabel(ctx, 'QLIKE 损失', Q1.x + 15, gy + gh * 0.5, {
+      size: 8.2, color: C.slate
+    });
 
     // Dashed r = 1 exact forecast guide
     setDashSafe(ctx, [3, 3]);
@@ -762,14 +783,17 @@
     ctx.arc(pxQ, pyQ, 3.0, 0, Math.PI * 2);
     ctx.fill();
 
-    // QLIKE curve axis ticks & compact tags
+    // QLIKE curve axis ticks & direct X-axis label
     var rTicks = [0.5, 1.0, 2.0, 4.0];
     for (var rt = 0; rt < rTicks.length; rt++) {
       var rv = rTicks[rt];
-      drawM(ctx, rv === 1.0 ? '$r=1$' : String(rv), xR(rv), gy + gh + 10, {
+      drawM(ctx, rv === 1.0 ? '$r=1$' : String(rv), xR(rv), gy + gh + 9, {
         size: 7.8, color: rv === 1.0 ? C.goldBright : C.muted, align: 'center'
       });
     }
+    drawM(ctx, '方差比 $r$', gx + gw * 0.5, gy + gh + 22, {
+      size: 8.2, color: C.slate, align: 'center'
+    });
     drawM(ctx, '高估', gx + 18, gy + 12, { size: 8.0, color: C.skyBright, align: 'center' });
     drawM(ctx, '低估悬崖 $r>1$', xOne + (gx + gw - xOne) * 0.5, gy + 12, {
       size: 8.2, color: C.crimsonBright, align: 'center', weight: 'bold'
@@ -822,7 +846,7 @@
     ctx.fill();
     drawM(ctx, '$0.743$', bxQ + bwQ, Q1.y + 160, { size: 8.8, color: C.emeraldBright, align: 'right', weight: 'bold' });
 
-    drawM(ctx, 'Chronos-2 LoRA 削平低估尾部损失 · Purge 5日零泄漏', Q1.x + Q1.w * 0.5, Q1.y + 201, {
+    drawM(ctx, 'Chronos-2 LoRA 削平低估尾部损失 · Purge 5日零泄漏', Q1.x + Q1.w * 0.5, Q1.y + 203, {
       size: 8.4, color: C.slate, align: 'center'
     });
 
@@ -932,10 +956,10 @@
     drawM(ctx, 'SR $0.576\\text{–}0.614$', Q3.x + Q3.w - 12, Q3.y + 17.2, { size: 9.2, color: C.emeraldBright, align: 'right', weight: 'bold' });
     drawHairline(ctx, Q3.x + 12, Q3.x + Q3.w - 12, Q3.y + 32, 0.85);
 
-    var hmX = Q3.x + 50;
+    var hmX = Q3.x + 64;
     var hmY = Q3.y + 40;
-    var hmW = 336;
-    var hmH = 130;
+    var hmW = 322;
+    var hmH = 114;
     var cols = 7;
     var rows = 5;
     var cw = hmW / cols;
@@ -998,6 +1022,10 @@
         });
       }
 
+      drawRotatedYLabel(ctx, '开仓门槛 θ', Q3.x + 15, hmY + hmH * 0.5, {
+        size: 8.4, color: C.slate
+      });
+
       var xLbls = [
         { ix: 0, txt: '0.034' },
         { ix: 1, txt: '0.040' },
@@ -1007,7 +1035,7 @@
       ];
       for (var rxI = 0; rxI < xLbls.length; rxI++) {
         var xl = xLbls[rxI];
-        drawM(ctx, xl.txt, hmX + (xl.ix + 0.5) * cw, hmY + hmH + 11, {
+        drawM(ctx, xl.txt, hmX + (xl.ix + 0.5) * cw, hmY + hmH + 10, {
           size: 8.2,
           color: xl.ix === 3 ? C.goldBright : C.muted,
           align: 'center',
@@ -1015,7 +1043,11 @@
         });
       }
 
-      drawM(ctx, '横轴 DRO 半径 $\\rho$ · 纵轴开仓门槛 $\\theta$ · 虚框内 $\\pm 20\\%$ 宽阔绿原', Q3.x + Q3.w * 0.5, Q3.y + 201, {
+      drawM(ctx, '有效鲁棒半径 $\\rho$', hmX + hmW * 0.5, hmY + hmH + 23, {
+        size: 8.4, color: C.slate, align: 'center'
+      });
+
+      drawM(ctx, '虚框：±20% 高原 · 格值：夏普 SR', Q3.x + Q3.w * 0.5, Q3.y + 203, {
         size: 8.4, color: C.emeraldBright, align: 'center', weight: 'bold'
       });
       ctx.restore();
@@ -1046,13 +1078,14 @@
     ctx.stroke();
 
     // --- Q4 Left Mini-Chart: VRP Adaptive Substitution (Put 39.2->28.0 vs IH 40.4->45.0) ---
-    drawM(ctx, 'VRP 溢价替代（Put / IH）', Q4.x + 104, Q4.y + 45, {
+    drawM(ctx, 'VRP 溢价替代（Put / IH）', Q4.x + 104, Q4.y + 42, {
       size: 8.8, color: C.slate, align: 'center', weight: 'bold'
     });
     var vx = Q4.x + 38;
-    var vy = Q4.y + 58;
+    var vy = Q4.y + 62;
     var vw = 148;
-    var vh = 108;
+    var vh = 96;
+    drawM(ctx, '均仓占比', vx - 2, vy - 10, { size: 7.8, color: C.slate, align: 'left' });
     var vMin = 22;
     var vMax = 49;
     function vyAt(val) {
@@ -1083,8 +1116,11 @@
 
     var vXLabels = ['0%', '+2%', '+4%'];
     for (var vxi = 0; vxi < 3; vxi++) {
-      drawM(ctx, vXLabels[vxi], vXs[vxi], vy + vh + 11, { size: 8.0, color: C.muted, align: 'center' });
+      drawM(ctx, vXLabels[vxi], vXs[vxi], vy + vh + 10, { size: 8.0, color: C.muted, align: 'center' });
     }
+    drawM(ctx, '溢价冲击 $\\Delta\\text{VRP}$', vx + vw * 0.5, vy + vh + 21, {
+      size: 8.0, color: C.slate, align: 'center'
+    });
 
     // Animated polylines for Put (purple) & IH (sky)
     var vrpPts = stress.vrp;
@@ -1127,13 +1163,14 @@
     drawM(ctx, 'Put ↓', vXs[1], vyAt(putVals[1]) + 12, { size: 7.8, color: C.violetBright, align: 'center', weight: 'bold' });
 
     // --- Q4 Right Mini-Chart: 0x / 1x / 2x Cost Stress (Main 0.632->0.596 vs Baseline 0.166->-0.024) ---
-    drawM(ctx, '0×/1×/2× 成本压测（SR）', Q4.x + 302, Q4.y + 45, {
+    drawM(ctx, '0×/1×/2× 成本压测（SR）', Q4.x + 302, Q4.y + 42, {
       size: 8.8, color: C.slate, align: 'center', weight: 'bold'
     });
     var cxQ = Q4.x + 236;
-    var cyQ = Q4.y + 58;
+    var cyQ = Q4.y + 62;
     var cwQ = 148;
-    var chQ = 108;
+    var chQ = 96;
+    drawM(ctx, '夏普 SR', cxQ - 2, cyQ - 10, { size: 7.8, color: C.slate, align: 'left' });
     var cMin = -0.10;
     var cMax = 0.74;
     function cyAt(val) {
@@ -1172,8 +1209,11 @@
 
     var cXLabels = ['0×', '1×', '2×'];
     for (var cxi = 0; cxi < 3; cxi++) {
-      drawM(ctx, cXLabels[cxi], cXs[cxi], cyQ + chQ + 11, { size: 8.0, color: C.muted, align: 'center' });
+      drawM(ctx, cXLabels[cxi], cXs[cxi], cyQ + chQ + 10, { size: 8.0, color: C.muted, align: 'center' });
     }
+    drawM(ctx, '交易费率倍数', cxQ + cwQ * 0.5, cyQ + chQ + 21, {
+      size: 8.0, color: C.slate, align: 'center'
+    });
 
     var chVals = stress.cost.champ;
     var nmVals = stress.cost.nominal;
@@ -1198,7 +1238,7 @@
     drawM(ctx, '单期基线', cXs[1], cyAt(nmVals[1]) - 13, { size: 7.6, color: C.crimsonBright, align: 'center' });
     drawM(ctx, nmVals[2].toFixed(3), cXs[2] - 12, cyAt(nmVals[2]) - 12, { size: 7.8, color: C.crimsonBright, align: 'center', weight: 'bold' });
 
-    drawM(ctx, 'Put $39.2\\%\\to 28.0\\%$ 替代 · $2\\times$ 费率主模型 $0.596$ vs 基线 $-0.024$', Q4.x + Q4.w * 0.5, Q4.y + 201, {
+    drawM(ctx, 'Put $39.2\\%\\to 28.0\\%$ 替代 · $2\\times$ 费率主模型 $0.596$ vs 基线 $-0.024$', Q4.x + Q4.w * 0.5, Q4.y + 203, {
       size: 8.3, color: C.goldBright, align: 'center', weight: 'bold'
     });
     ctx.restore();
@@ -1405,10 +1445,13 @@
       });
       drawHairline(ctx, 26, 402, 252, 0.75);
 
-      var lx = 66;
+      var lx = 76;
       var ly = 268;
-      var lw = 322;
+      var lw = 312;
       var lh = 136;
+      drawRotatedYLabel(ctx, '尾部损失 CVaR', 28, ly + lh * 0.5, {
+        size: 8.4, color: C.slate
+      });
       var vMin = -2.0;
       var vMax = 9.5;
       function yVSS(pct) {
@@ -1538,15 +1581,18 @@
       drawM(ctx, '多模型有效前沿对比与帕累托支配', 436, 238, {
         size: 10.6, color: C.ivory, align: 'left', weight: 'bold'
       });
-      drawM(ctx, '波动率 $\\sigma$ vs 年化净收益', 812, 238, {
-        size: 8.6, color: C.cyanBright, align: 'right'
+      drawM(ctx, '左上角帕累托最优', 812, 238, {
+        size: 8.6, color: C.cyanBright, align: 'right', weight: 'bold'
       });
       drawHairline(ctx, 434, 814, 252, 0.75);
 
-      var fx = 468;
+      var fx = 478;
       var fy = 266;
-      var fw = 338;
+      var fw = 328;
       var fh = 144;
+      drawRotatedYLabel(ctx, '年化净收益 (%)', 436, fy + fh * 0.5, {
+        size: 8.4, color: C.slate
+      });
       var volMin = 12.0;
       var volMax = 17.6;
       var retMin = -1.2;
@@ -1594,7 +1640,7 @@
       ctx.moveTo(fx, fy - 4);
       ctx.lineTo(fx, fy + fh);
       ctx.stroke();
-      drawM(ctx, '年化波动率 $\\sigma$', fx + fw * 0.5, 437.5, {
+      drawM(ctx, '年化波动率 $\\sigma$ (%)', fx + fw * 0.5, 437.5, {
         size: 8.2, color: C.slate, align: 'center'
       });
 
@@ -1674,8 +1720,8 @@
             ctx.strokeStyle = C.ivory;
             ctx.lineWidth = 1.4;
             ctx.stroke();
-            drawM(ctx, '单期 $\\rho=0.05$ ($0.461$)', dx - 8, dyF + 13, {
-              size: 7.8, color: C.emeraldBright, align: 'right', weight: 'bold'
+            drawM(ctx, '单期 $\\rho=0.05$ ($0.461$)', dx + 10, dyF + 14, {
+              size: 7.8, color: C.emeraldBright, align: 'left', weight: 'bold'
             });
           } else if (dpt.tag === '0') {
             drawM(ctx, '$\\rho=0$', dx + 14, dyF + 2, {
@@ -1854,15 +1900,18 @@
     // -------------------------------------------------------------------------
     // 2. Main K-Line Chart & Aligned Drawdown / IH-Put Sub-Pane Geometry
     // -------------------------------------------------------------------------
-    var cL = 54;
+    var cL = 62;
     var cR = 782;
-    var cW = cR - cL; // 728px
+    var cW = cR - cL; // 720px
     var navT = 56;
     var navH = 226;   // y = 56..282
     var ddT = 290;
     var ddH = 52;     // y = 290..342
     var posT = 348;
     var posH = 30;    // y = 348..378
+
+    drawRotatedYLabel(ctx, '净值倍数', 15, navT + navH * 0.5, { size: 8.6, color: C.slate });
+    drawRotatedYLabel(ctx, '回撤', 15, ddT + ddH * 0.5, { size: 8.4, color: C.slate });
 
     var minNav = 0.78;
     var maxNav = 2.08;
