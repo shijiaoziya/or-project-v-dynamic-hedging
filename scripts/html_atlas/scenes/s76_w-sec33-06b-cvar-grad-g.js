@@ -1,22 +1,22 @@
 /**
  * Scene 76 (#w-sec33-06b-cvar-grad-g): 原点处的 CVaR 次梯度 g
- * Section 3.3.6b — 3-Act, 24.0s 3Blue1Brown Documentary Cinema
- * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
+ * Section 3.4.4 — 3-Beat, 24.0s Mathematical Cinema
+ * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO top title bar.
  *
- * Act 1 (p = 0.00..0.34): 尾部名单锁死
+ * Act 1 (p = 0.00..0.34): 尾部名单稳定不变
  *   - 25 个情景按损失排序的柱状图，最差 15 个（#1..#15）以深红/橙色高亮，
  *     与 #16 之间存在明显断层（L_(15) > L_(16)）。
  *   - 原点附近微幅摆动 x_t = 0 ± Δx，柱高轻微晃动，但最差 15 名边框始终不变。
  *
- * Act 2 (p = 0.34..0.68): 提炼梯度 g 与救援方向 -g
+ * Act 2 (p = 0.34..0.68): 提炼梯度 g 与对冲方向 -g
  *   - 将最差 15 个情景的衍生品收益向量（平均期货 -5.76%、认沽 +4.32%）投射到二维平面，
  *     求平均并取负，生长出橙色梯度箭头 g = (+0.0576, -0.0432)^T 与相反方向的
- *     翡翠色救援箭头 -g = (-0.0576, +0.0432)^T（做空期货 + 买入认沽）。
+ *     翡翠色对冲箭头 -g = (-0.0576, +0.0432)^T（做空期货 + 买入认沽）。
  *
- * Act 3 (p = 0.68..1.00): 单位对冲收益 vs 5% 鲁棒保险费门槛
+ * Act 3 (p = 0.68..1.00): 单位对冲收益 vs 5% 鲁棒惩罚成本门槛
  *   - 沿 -g 放置单位长度对冲 x_t = (-0.8, +0.6)^T（||x_t||_2 = 1），
  *     右侧并排柱状对比：危机期尾损削减 0.0576*0.8 + 0.0432*0.6 = 0.072 = ||g||_2，
- *     平静期 0.018，金色门槛线 ρ = 0.05（鲁棒保险费 5%）。
+ *     平静期 0.018，金色门槛线 ρ = 0.05（鲁棒惩罚成本 5%）。
  *
  * Registers: window.SCENE_STUDIO['w-sec33-06b-cvar-grad-g']
  */
@@ -47,21 +47,22 @@
     muted: '#64748b',
     slate: '#94a3b8',
     axis: 'rgba(148,163,184,0.44)',
-    grid: 'rgba(148,163,184,0.075)'
+    grid: 'rgba(148,163,184,0.075)',
+    pillBg: 'rgba(8,13,24,0.96)'
   };
 
   var SUBTITLES = [
     {
       p0: 0.000, p1: 0.340,
-      text: '在零仓位 $x_t = \\mathbf{0}$ 附近，将各情景按损失从大到小排序：最差 $15$ 个情景 $L_{(1)} \\dots L_{(15)}$ 与第 $16$ 名之间存在清晰断层。即使仓位在原点附近微幅摆动 $\\pm\\Delta x$，尾部 $15$ 强名单依然完全锁死。'
+      text: '在零仓位 $x_t = (0, 0)^\\top$ 附近，将各情景按损失从大到小排序：最差 $15$ 个情景 $L_{(1)} \\dots L_{(15)}$ 与第 $16$ 名之间存在清晰断层。即使仓位在原点附近微幅摆动 $\\pm\\Delta x$，尾部 $15$ 个情景的成员集合依然保持不变。'
     },
     {
       p0: 0.340, p1: 0.680,
-      text: '把这 $15$ 个最差情景的衍生品收益向量（平均期货 $-5.76\\%$、认沽 $+4.32\\%$）投射到二维平面，求平均并取负，就得到唯一的 CVaR 梯度 $g = (+0.0576, -0.0432)^\\top$；而相反方向 $-g$ 正好指向「做空期货 + 买入认沽」。'
+      text: '把这 $15$ 个最差情景的衍生品收益向量（平均期货 $-5.76\\%$、认沽 $+4.32\\%$）投射到二维平面，求平均并取负，就得到唯一的 CVaR 梯度 $g = (+0.0576, -0.0432)^\\top$；而相反的对冲方向 $-g$ 正好指向「做空期货 + 买入认沽」。'
     },
     {
       p0: 0.680, p1: 1.010,
-      text: '沿 $-g$ 放置单位长度对冲 $x_t = (-0.8, +0.6)^\\top$（$\\|x_t\\|_2 = 1$）：危机期每单位可削减尾损 $0.0576\\times 0.8 + 0.0432\\times 0.6 = 0.072 = \\|g\\|_2$，远超 $\\rho = 5\\%$ 的鲁棒保险费门槛；平静期仅 $0.018$，因此按兵不动。'
+      text: '沿 $-g$ 放置单位长度对冲 $x_t = (-0.8, +0.6)^\\top$（$\\|x_t\\|_2 = 1$）：危机期每单位可削减尾损 $0.0576\\times 0.8 + 0.0432\\times 0.6 = 0.072 = \\|g\\|_2$，远超 $\\rho = 5\\%$ 的鲁棒惩罚成本门槛；平静期仅 $0.018$，因此保持零仓位。'
     }
   ];
 
@@ -95,6 +96,31 @@
     if (typeof ctx.setLineDash === 'function') {
       ctx.setLineDash(arr || []);
     }
+  }
+
+  function drawPill(ctx, x, y, w, h, borderCol, alpha) {
+    var a = clamp01(alpha === undefined ? 1 : alpha);
+    if (a <= 0.01) return;
+    var r = Math.min(8, w * 0.5, h * 0.5);
+    ctx.save();
+    ctx.globalAlpha *= a;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fillStyle = C.pillBg;
+    ctx.fill();
+    ctx.strokeStyle = borderCol || 'rgba(148,163,184,0.42)';
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+    ctx.restore();
   }
 
   // Borderless radial dark halo behind floating text
@@ -354,9 +380,9 @@
 
             // Label above locked box
             var lockCx = (lockX0 + lockX1) * 0.5;
-            drawDarkHalo(ctx, lockCx, 84, 150, 18, act1A * boxAppear);
-            drawMath(ctx, '最差 $15$ 个情景：尾部名单锁死', lockCx, 84, {
-              size: 14.5, color: C.crimsonBright, align: 'center', baseline: 'middle'
+            drawPill(ctx, lockCx - 134, 68, 268, 30, 'rgba(251,113,133,0.58)', 1.0);
+            drawMath(ctx, '最差 $15$ 个情景：尾部成员不变', lockCx, 83, {
+              size: 13.8, color: C.crimsonBright, align: 'center', baseline: 'middle'
             });
 
             // Gap marker between #15 and #16
@@ -376,40 +402,37 @@
             drawArrow(ctx, gapX, y16Top - 2, gapX, y15Top + 2, C.goldBright, 1.8, 6, null);
             drawArrow(ctx, gapX, y15Top + 2, gapX, y16Top - 2, C.goldBright, 1.8, 6, null);
 
-            drawDarkHalo(ctx, gapX + 54, (y15Top + y16Top) * 0.5 - 24, 96, 18, act1A * boxAppear);
-            drawMath(ctx, '$L_{(15)} > L_{(16)}$', gapX + 54, (y15Top + y16Top) * 0.5 - 24, {
-              size: 14, color: C.goldBright, align: 'center', baseline: 'middle'
+            drawPill(ctx, gapX + 10, (y15Top + y16Top) * 0.5 - 38, 108, 26, 'rgba(247,183,49,0.58)', 1.0);
+            drawMath(ctx, '$L_{(15)} > L_{(16)}$', gapX + 64, (y15Top + y16Top) * 0.5 - 25, {
+              size: 13.4, color: C.goldBright, align: 'center', baseline: 'middle'
             });
 
             // #15 and #16 tick labels under axis
-            drawDarkHalo(ctx, x15Right - barW * 0.5, baseY + 22, 26, 14, act1A * boxAppear);
-            drawMath(ctx, '$\\#15$', x15Right - barW * 0.5, baseY + 22, {
-              size: 12, color: C.orangeBright, align: 'center', baseline: 'middle'
+            drawMath(ctx, '#15', x15Right - barW * 0.5, baseY + 22, {
+              size: 11.8, color: C.orangeBright, align: 'center', baseline: 'middle'
             });
-            drawDarkHalo(ctx, x16Left + barW * 0.5, baseY + 22, 26, 14, act1A * boxAppear);
-            drawMath(ctx, '$\\#16$', x16Left + barW * 0.5, baseY + 22, {
-              size: 12, color: C.slate, align: 'center', baseline: 'middle'
+            drawMath(ctx, '#16', x16Left + barW * 0.5, baseY + 22, {
+              size: 11.8, color: C.slate, align: 'center', baseline: 'middle'
             });
-            drawDarkHalo(ctx, chartLeft + barW * 0.5, baseY + 22, 22, 14, act1A * boxAppear);
-            drawMath(ctx, '$\\#1$', chartLeft + barW * 0.5, baseY + 22, {
-              size: 12, color: C.crimsonBright, align: 'center', baseline: 'middle'
+            drawMath(ctx, '#1', chartLeft + barW * 0.5, baseY + 22, {
+              size: 11.8, color: C.crimsonBright, align: 'center', baseline: 'middle'
             });
             ctx.restore();
           }
 
-          // Origin oscillation badge (top-right, well inside [24, 756])
+          // Origin oscillation opaque pill (top-right, drawn last)
           var oscLabelA = easeOutCubic(seg(p, 0.11, 0.17));
           if (oscLabelA > 0.01) {
             ctx.save();
             ctx.globalAlpha = act1A * oscLabelA;
-            drawDarkHalo(ctx, 610, 62, 130, 22, act1A * oscLabelA);
-            drawMath(ctx, '原点微扰：$x_t = 0 \\pm \\Delta x$', 610, 56, {
-              size: 14, color: C.ivory, align: 'center', baseline: 'middle'
+            drawPill(ctx, 484, 34, 264, 110, 'rgba(251,146,60,0.52)', 1.0);
+            drawMath(ctx, '原点微扰：$x_t = 0 \\pm \\Delta x$', 616, 56, {
+              size: 13.4, color: C.ivory, align: 'center', baseline: 'middle'
             });
             // Mini oscillation bar
-            var trackX = 550;
+            var trackX = 556;
             var trackW = 120;
-            var trackY = 82;
+            var trackY = 86;
             ctx.strokeStyle = C.axis;
             ctx.lineWidth = 1.5;
             ctx.beginPath();
@@ -419,9 +442,8 @@
             var dotX = trackX + trackW * 0.5 + (dxOsc / 0.008) * 44;
             drawGlowDot(ctx, dotX, trackY, 4.2, C.goldBright, 0.55);
 
-            drawDarkHalo(ctx, 610, 128, 125, 18, act1A * oscLabelA);
-            drawMath(ctx, '局部线性化 $\\implies g$ 唯一确定', 610, 128, {
-              size: 12.8, color: C.orangeBright, align: 'center', baseline: 'middle'
+            drawMath(ctx, '局部线性化 $\\implies g$ 唯一确定', 616, 122, {
+              size: 12.6, color: C.orangeBright, align: 'center', baseline: 'middle'
             });
             ctx.restore();
           }
@@ -430,7 +452,7 @@
         }
 
         // ===================================================================
-        // ACT 2 (p = 0.34..0.68): 2D Axis Plane -> g and Rescue Direction -g
+        // ACT 2 (p = 0.34..0.68): 2D Axis Plane -> g and Hedge Direction -g
         // ===================================================================
         var act2In = easeOutCubic(seg(p, 0.335, 0.385));
         var act2Out = 1 - easeInOutCubic(seg(p, 0.645, 0.685));
@@ -442,7 +464,7 @@
 
           var axX = 390;
           var axY = 220;
-          var scale2 = 2550; // 0.0576 -> ~146.9 px, 0.0432 -> ~110.2 px
+          var scale2 = 2200; // 0.0576 -> ~126.7 px, 0.0432 -> ~95.0 px (clears top-left pill cleanly)
 
           function toP2(vx, vy) {
             return { x: axX + vx * scale2, y: axY - vy * scale2 };
@@ -503,10 +525,13 @@
 
             var lblA = easeOutCubic(seg(p, 0.45, 0.49));
             if (lblA > 0.01) {
-              drawDarkHalo(ctx, 185, 86, 136, 20, act2A * lblA);
-              drawMath(ctx, '最差 $15$ 名平均收益：$(-5.76\\%, +4.32\\%)$', 185, 86, {
-                size: 12.8, color: C.crimsonBright, align: 'center', baseline: 'middle'
+              drawPill(ctx, 26, 22, 286, 30, 'rgba(251,113,133,0.52)', act2A * lblA);
+              ctx.save();
+              ctx.globalAlpha = act2A * lblA;
+              drawMath(ctx, '最差 $15$ 名平均收益：$(-5.76\\%, +4.32\\%)$', 169, 37, {
+                size: 12.2, color: C.crimsonBright, align: 'center', baseline: 'middle'
               });
+              ctx.restore();
             }
           }
 
@@ -519,34 +544,38 @@
 
             var gLblA = easeOutCubic(seg(p, 0.52, 0.57));
             if (gLblA > 0.01) {
-              drawDarkHalo(ctx, 590, 344, 145, 22, act2A * gLblA);
-              drawMath(ctx, '$g = (+0.0576, -0.0432)^\\top$', 590, 344, {
-                size: 14.5, color: C.orangeBright, align: 'center', baseline: 'middle'
+              drawPill(ctx, 492, 342, 256, 62, 'rgba(251,146,60,0.62)', act2A * gLblA);
+              ctx.save();
+              ctx.globalAlpha = act2A * gLblA;
+              drawMath(ctx, '$g = (+0.0576, -0.0432)^\\top$', 620, 362, {
+                size: 13.6, color: C.orangeBright, align: 'center', baseline: 'middle'
               });
-              drawDarkHalo(ctx, 590, 372, 108, 16, act2A * gLblA);
-              drawMath(ctx, '取负平均 $\\implies$ 风险梯度', 590, 372, {
-                size: 12.2, color: C.text, align: 'center', baseline: 'middle'
+              drawMath(ctx, '取负平均 $\\implies$ 尾部风险梯度', 620, 388, {
+                size: 11.8, color: C.text, align: 'center', baseline: 'middle'
               });
+              ctx.restore();
             }
           }
 
-          // Opposite EMERALD rescue arrow -g = (-0.0576, +0.0432) in Q-II
-          var pRescue = easeOutCubic(seg(p, 0.56, 0.63));
-          if (pRescue > 0.01) {
-            var rTip = toP2(-0.0576 * pRescue, 0.0432 * pRescue);
+          // Opposite EMERALD hedge arrow -g = (-0.0576, +0.0432) in Q-II
+          var pHedge = easeOutCubic(seg(p, 0.56, 0.63));
+          if (pHedge > 0.01) {
+            var rTip = toP2(-0.0576 * pHedge, 0.0432 * pHedge);
             drawArrow(ctx, axX, axY, rTip.x, rTip.y, C.emerald, 3.4, 11, null);
             drawGlowDot(ctx, rTip.x, rTip.y, 4.8, C.emeraldBright, 0.7);
 
             var rLblA = easeOutCubic(seg(p, 0.58, 0.63));
             if (rLblA > 0.01) {
-              drawDarkHalo(ctx, 185, 138, 136, 20, act2A * rLblA);
-              drawMath(ctx, '$-g = (-0.0576, +0.0432)^\\top$', 185, 138, {
-                size: 14.2, color: C.emeraldBright, align: 'center', baseline: 'middle'
+              drawPill(ctx, 26, 248, 256, 62, 'rgba(52,211,153,0.62)', act2A * rLblA);
+              ctx.save();
+              ctx.globalAlpha = act2A * rLblA;
+              drawMath(ctx, '$-g = (-0.0576, +0.0432)^\\top$', 154, 268, {
+                size: 13.4, color: C.emeraldBright, align: 'center', baseline: 'middle'
               });
-              drawDarkHalo(ctx, 185, 168, 106, 18, act2A * rLblA);
-              drawMath(ctx, '做空期货 + 买入认沽', 185, 168, {
-                size: 14, color: C.ivory, align: 'center', baseline: 'middle'
+              drawMath(ctx, '最优对冲方向：做空期货 + 买入认沽', 154, 294, {
+                size: 12.0, color: C.ivory, align: 'center', baseline: 'middle'
               });
+              ctx.restore();
             }
           }
 
@@ -671,15 +700,19 @@
             ctx.stroke();
             setDashSafe(ctx, []);
 
-            drawDarkHalo(ctx, 572, rhoY - 16, 118, 15, act3In * pThresh);
-            drawMath(ctx, '鲁棒保险费 $5\\%$（$\\rho = 0.05$）', 572, rhoY - 16, {
-              size: 12.8, color: C.goldBright, align: 'center', baseline: 'middle'
+            // Right edge 434 + 152 = 586 <= 590, strictly left of crisisX = 598 over calm bar whitespace
+            drawPill(ctx, 434, rhoY - 46, 152, 40, 'rgba(247,183,49,0.65)', 1.0);
+            drawMath(ctx, '鲁棒惩罚成本 $5\\%$', 510, rhoY - 34, {
+              size: 11.4, color: C.goldBright, align: 'center', baseline: 'middle'
+            });
+            drawMath(ctx, '（$\\rho = 0.05$）', 510, rhoY - 16, {
+              size: 11.0, color: C.goldBright, align: 'center', baseline: 'middle'
             });
             ctx.restore();
           }
 
           // Bar value labels & bottom labels
-          var pBarLbl = easeOutCubic(seg(p, 0.83, 0.89));
+          var pBarLbl = easeOutCubic(seg(p, 0.82, 0.87));
           if (pBarLbl > 0.01) {
             ctx.save();
             ctx.globalAlpha = act3In * pBarLbl;
@@ -706,19 +739,19 @@
             ctx.restore();
           }
 
-          // Final dot-product & decision formula
-          var pFinal = easeOutCubic(seg(p, 0.87, 0.94));
+          // Final dot-product & decision opaque pills drawn LAST
+          var pFinal = easeOutCubic(seg(p, 0.83, 0.885));
           if (pFinal > 0.01) {
             ctx.save();
             ctx.globalAlpha = act3In * pFinal;
-            drawDarkHalo(ctx, 572, 56, 168, 20, act3In * pFinal);
-            drawMath(ctx, '$0.0576 \\times 0.8 + 0.0432 \\times 0.6 = 0.072$', 572, 56, {
-              size: 13.5, color: C.ivory, align: 'center', baseline: 'middle'
+            drawPill(ctx, 412, 40, 326, 32, 'rgba(248,250,252,0.40)', 1.0);
+            drawMath(ctx, '$0.0576 \\times 0.8 + 0.0432 \\times 0.6 = 0.072$', 575, 56, {
+              size: 13.0, color: C.ivory, align: 'center', baseline: 'middle'
             });
 
-            drawDarkHalo(ctx, 572, 392, 162, 18, act3In * pFinal);
-            drawMath(ctx, '平静期 $0.018 < 0.05$（观望） ｜ 危机期 $0.072 > 0.05$（建仓）', 572, 392, {
-              size: 12.2, color: C.goldBright, align: 'center', baseline: 'middle'
+            drawPill(ctx, 396, 378, 358, 32, 'rgba(247,183,49,0.62)', 1.0);
+            drawMath(ctx, '平静期 $0.018 < 0.05$（零仓） ｜ 危机期 $0.072 > 0.05$（建仓）', 575, 394, {
+              size: 12.0, color: C.goldBright, align: 'center', baseline: 'middle'
             });
             ctx.restore();
           }

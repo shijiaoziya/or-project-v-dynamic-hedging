@@ -1,12 +1,10 @@
 /**
- * Scene 60 (#w-sec33-01-empirical-cloud): 经验分布 P̂：300 个等权情景与有限样本噪声
- * Duration: 20.0s | Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
+ * Scene 60 (#w-sec33-01-empirical-cloud): 经验分布 P̂：300 个等权情景与有限样本尾部噪声
+ * Duration: 24.0s | Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
  *
- * 本幕唯一使命：让观众看到“300 个等权点 = 经验分布”，以及“只有 15 个红点决定 CVaR，所以噪声大、仓位会被噪声拖着反复开平”。
- *
- * Act 1 (p = 0.00..0.36, 7.2s): 点就是情景 — 300 个等权 CYAN 情景点落位，构成经验分布 \hat{P}。
- * Act 2 (p = 0.36..0.70, 6.8s): 只有 15 个点说了算，而它们会抖 — 最差 15 点变 CRIMSON，重抽样触发 0.10% 均值漂移与名义仓位反复开关。
- * Act 3 (p = 0.70..1.00, 6.0s): 真实分布 Q 在哪？ — AMBER 云 Q 叠现与 VIOLET 距离问号，推镜至 3 个 CYAN 点交接第 2 幕。
+ * Act 1 (p = 0.00..0.34): 经验分布构造 — 300 个等权 CYAN 情景点落位，构成经验分布 \hat{P}。
+ * Act 2 (p = 0.34..0.68): 尾部 15 样本敏感性 — 最差 15 点变 CRIMSON，单点重抽样触发 +0.10% 均值漂移与名义仓位噪声调仓。
+ * Act 3 (p = 0.68..1.00): 未知真实分布 Q — AMBER 云 Q 叠现与 VIOLET 分布距离问号，推镜至 3 个 CYAN 点交接下节。
  *
  * Registers: window.SCENE_STUDIO['w-sec33-01-empirical-cloud']
  */
@@ -17,11 +15,12 @@
 
   var WORLD_W = 780;
   var WORLD_H = 440;
-  var DURATION = 20.0;
+  var DURATION = 24.0;
 
   // Section 1.2 Visual Bible Palette (strict one-color-per-object mapping)
   var C = {
     bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     grid: 'rgba(148,163,184,0.065)',
     axis: 'rgba(148,163,184,0.52)',
     cyan: '#22d3ee',
@@ -41,8 +40,16 @@
 
   var SUBTITLES = [
     {
-      p0: 0.000, p1: 1.010,
-      text: '经验分布 $\\hat{P}$ 由 $300$ 个等权（权重均为 $\\frac{1}{300}$）的期货与期权收益情景点共同构成；但是，由于 $\\text{CVaR}_{0.95}$ 只取决于最差的 $15$ 个极端情景，一旦进行重抽样，尾部均值就会出现约 $0.10\\%$ 的随机漂移，进而引发名义仓位的频繁噪声调仓。因此，我们必须准确度量经验分布 $\\hat{P}$ 与未知真实分布 $Q$ 之间的分布距离。'
+      p0: 0.000, p1: 0.340,
+      text: '风险情景生成器输出的 $300$ 个二维衍生品收益散点各自携带相等权重 $\\frac{1}{300}$，合起来构成优化器所见的经验分布 $\\hat{P}=\\frac{1}{300}\\sum_{s=1}^{300}\\delta_{\\xi^{(s)}}$。'
+    },
+    {
+      p0: 0.340, p1: 0.680,
+      text: '由于 $\\text{CVaR}_{0.95}$ 仅由最差的 $15$ 个极端情景决定，只要其中 $1$ 个样本的期货收益由 $-6.0\\%$ 波动至 $-4.5\\%$，尾部均值便漂移 $+0.10\\%$；名义优化器将其误判为信号并在平静期反复调仓，持续消耗交易成本。'
+    },
+    {
+      p0: 0.680, p1: 1.010,
+      text: '未来真实分布 $Q$ 永远未知，历史抽样 $\\hat{P}$ 只是其有限样本近似。要构造能抵御有限样本噪声的分布鲁棒框架，首先必须定义严格度量 $\\hat{P}$ 与 $Q$ 之间偏移代价的分布距离。'
     }
   ];
 
@@ -78,20 +85,29 @@
     }
   }
 
-  // Borderless radial dark halo for readability over dense scatter clouds (NO boxes!)
+  // Opaque dark pill for crystal-clear floating labels drawn AFTER scatter & curves
   function drawSoftHalo(ctx, cx, cy, rx, ry, alpha) {
-    var a = clamp01(alpha == null ? 0.78 : alpha);
+    var a = clamp01(alpha == null ? 1.0 : alpha);
     if (a <= 0.005 || rx <= 2 || ry <= 2) return;
+    var w = rx * 1.65;
+    var h = ry * 1.55;
+    var x = cx - w * 0.5;
+    var y = cy - h * 0.5;
+    var r = Math.min(7, w * 0.5, h * 0.5);
     ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(1, ry / rx);
-    var grad = ctx.createRadialGradient(0, 0, rx * 0.15, 0, 0, rx);
-    grad.addColorStop(0, 'rgba(6,9,16,' + a.toFixed(3) + ')');
-    grad.addColorStop(0.62, 'rgba(6,9,16,' + (a * 0.55).toFixed(3) + ')');
-    grad.addColorStop(1, 'rgba(6,9,16,0)');
-    ctx.fillStyle = grad;
+    ctx.globalAlpha *= a;
+    ctx.fillStyle = C.pillBg;
     ctx.beginPath();
-    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
     ctx.fill();
     ctx.restore();
   }
@@ -441,9 +457,9 @@
 
         // -------------------------------------------------------------------
         // Camera transform: default (300, 220), 3000 px/unit ->
-        // push-in p = 0.90..0.96 -> (260, 220), 9000 px/unit (held 0.96..1.00 = last 0.8s)
+        // push-in p = 0.895..0.955 -> (260, 220), 9000 px/unit (held 0.955..1.00)
         // -------------------------------------------------------------------
-        var zoomU = easeInOutCubic(seg(p, 0.90, 0.96));
+        var zoomU = easeInOutCubic(seg(p, 0.895, 0.955));
         var originX = lerp(300, 260, zoomU);
         var originY = 220;
         var scale = lerp(3000, 9000, zoomU);
@@ -456,46 +472,46 @@
         }
 
         // -------------------------------------------------------------------
-        // Resampling motion state for tail[2] & mini-plane position
-        // Act 2.2 (0.475..0.520): -0.060 -> -0.045 (0.9s)
-        // Act 2.3 (0.610..0.665): 3 days oscillation (-4.5% -> -6.0% -> -4.5% -> -6.0%)
+        // Resampling motion state for tail[2] & mini-plane position (synced to Act 2: 0.34..0.68)
+        // Act 2.2 (0.445..0.495): -0.060 -> -0.045
+        // Act 2.3 (0.585..0.646): 3 days oscillation (-4.5% -> -6.0% -> -4.5% -> -6.0%)
         // -------------------------------------------------------------------
-        var shift1 = easeInOutCubic(seg(p, 0.475, 0.520));
-        var osc1 = easeInOutCubic(seg(p, 0.610, 0.625)); // back to -0.060
-        var osc2 = easeInOutCubic(seg(p, 0.630, 0.645)); // to -0.045
-        var osc3 = easeInOutCubic(seg(p, 0.650, 0.665)); // back to -0.060
+        var shift1 = easeInOutCubic(seg(p, 0.445, 0.495));
+        var osc1 = easeInOutCubic(seg(p, 0.585, 0.600)); // back to -0.060
+        var osc2 = easeInOutCubic(seg(p, 0.608, 0.623)); // to -0.045
+        var osc3 = easeInOutCubic(seg(p, 0.631, 0.646)); // back to -0.060
 
         var resampleFrac = shift1 - osc1 + osc2 - osc3; // 0 = -0.060, 1 = -0.045
         var jitterAmt = 0;
-        if (p >= 0.475 && p <= 0.525) {
-          jitterAmt = Math.sin(seg(p, 0.475, 0.525) * Math.PI);
-        } else if (p >= 0.610 && p <= 0.668) {
-          jitterAmt = 0.7 * Math.abs(Math.sin((p - 0.610) / 0.020 * Math.PI));
+        if (p >= 0.445 && p <= 0.500) {
+          jitterAmt = Math.sin(seg(p, 0.445, 0.500) * Math.PI);
+        } else if (p >= 0.585 && p <= 0.650) {
+          jitterAmt = 0.7 * Math.abs(Math.sin((p - 0.585) / 0.023 * Math.PI));
         }
 
-        // Act phase alphas (clean handoffs, zero ghosting)
-        var axisGrow = easeOutCubic(seg(p, 0.00, 0.08));
-        var axisLblA = easeOutCubic(seg(p, 0.04, 0.08));
-        var tickFadeOut = 1 - easeInOutCubic(seg(p, 0.895, 0.925));
+        // Act phase alphas (clean handoffs synced strictly to 0.34 / 0.68)
+        var axisGrow = easeOutCubic(seg(p, 0.00, 0.07));
+        var axisLblA = easeOutCubic(seg(p, 0.035, 0.075));
+        var tickFadeOut = 1 - easeInOutCubic(seg(p, 0.892, 0.922));
 
-        var act1FocusA = easeOutCubic(seg(p, 0.24, 0.29)) * (1 - easeInOutCubic(seg(p, 0.355, 0.380)));
+        var act1FocusA = easeOutCubic(seg(p, 0.215, 0.265)) * (1 - easeInOutCubic(seg(p, 0.325, 0.348)));
 
-        var act2TailIn = easeInOutCubic(seg(p, 0.365, 0.445));
-        var act2Exit = 1 - easeInOutCubic(seg(p, 0.700, 0.728));
+        var act2TailIn = easeInOutCubic(seg(p, 0.345, 0.415));
+        var act2Exit = 1 - easeInOutCubic(seg(p, 0.665, 0.688));
         var act2TailA = act2TailIn * act2Exit;
 
-        var act2Label15A = easeOutCubic(seg(p, 0.395, 0.445)) * act2Exit;
-        var magA = easeOutCubic(seg(p, 0.460, 0.490)) * act2Exit;
-        var meanReadoutA = easeOutCubic(seg(p, 0.505, 0.540)) * act2Exit;
-        var miniPlaneA = easeOutCubic(seg(p, 0.598, 0.618)) * act2Exit;
+        var act2Label15A = easeOutCubic(seg(p, 0.370, 0.415)) * act2Exit;
+        var magA = easeOutCubic(seg(p, 0.430, 0.460)) * act2Exit;
+        var meanReadoutA = easeOutCubic(seg(p, 0.480, 0.515)) * act2Exit;
+        var miniPlaneA = easeOutCubic(seg(p, 0.558, 0.580)) * act2Exit;
 
-        var act3CloudIn = easeOutCubic(seg(p, 0.715, 0.785));
-        var act3ZoomOut = 1 - easeInOutCubic(seg(p, 0.898, 0.930));
+        var act3CloudIn = easeOutCubic(seg(p, 0.690, 0.765));
+        var act3ZoomOut = 1 - easeInOutCubic(seg(p, 0.895, 0.928));
         var act3CloudA = act3CloudIn * act3ZoomOut;
-        var act3DistA = easeOutCubic(seg(p, 0.820, 0.860)) * act3ZoomOut;
+        var act3DistA = easeOutCubic(seg(p, 0.790, 0.835)) * act3ZoomOut;
 
-        var nonHandoffFade = 1 - easeInOutCubic(seg(p, 0.900, 0.945));
-        var xiLabelA = easeOutCubic(seg(p, 0.932, 0.960));
+        var nonHandoffFade = 1 - easeInOutCubic(seg(p, 0.895, 0.942));
+        var xiLabelA = easeOutCubic(seg(p, 0.930, 0.958));
 
         // -------------------------------------------------------------------
         // 1. Coordinate Grid & Axes (xi-plane)
@@ -644,8 +660,8 @@
 
         for (var i = 0; i < data.points.length; i++) {
           var pt = data.points[i];
-          var dropStart = 0.080 + (i / 299) * 0.118;
-          var dropU = easeOutCubic(seg(p, dropStart, dropStart + 0.042));
+          var dropStart = 0.070 + (i / 299) * 0.110;
+          var dropU = easeOutCubic(seg(p, dropStart, dropStart + 0.038));
           if (dropU <= 0.001) continue;
 
           var isHandoff = pt.handoffId > 0;
@@ -771,7 +787,7 @@
         }
 
         // Resample target hollow CYAN ghost ring at old position (-0.060)
-        var resampleLabelA = act2TailA * easeOutCubic(seg(p, 0.480, 0.505));
+        var resampleLabelA = act2TailA * easeOutCubic(seg(p, 0.450, 0.478));
         if (act2TailA > 0.01 && (resampleFrac > 0.01 || resampleLabelA > 0.01)) {
           var rPt = data.points[data.resampleIdx];
           var oldX = toX(-0.060);
@@ -808,12 +824,12 @@
             ctx.stroke();
           }
 
-          // Explicit freshman shift label directly above the resampled point (-6.0% -> -4.5%)
+          // Explicit shift label directly above the resampled point (-6.0% → -4.5%)
           if (resampleLabelA > 0.01) {
             var midMoveX = 0.5 * (oldX + toX(-0.045));
             ctx.globalAlpha = resampleLabelA;
-            drawSoftHalo(ctx, midMoveX, rY - 17, 54, 15, 0.78 * resampleLabelA);
-            root.drawMath(ctx, '$-6.0\\% \\to -4.5\\%$', midMoveX, rY - 17, {
+            drawSoftHalo(ctx, midMoveX, rY - 17, 54, 15, resampleLabelA);
+            root.drawMath(ctx, '$-6.0\\%$ → $-4.5\\%$', midMoveX, rY - 17, {
               size: 11.5, color: C.crimsonBright, align: 'center', baseline: 'middle'
             });
           }
@@ -890,7 +906,7 @@
           drawCross(ctx, curX, cyLine, 7.5, C.crimsonBright, 2.2, false);
 
           // Displacement dimension bracket and 0.10% label
-          var dimVis = clamp01(Math.max(shift1, p >= 0.52 ? 1 : 0));
+          var dimVis = clamp01(Math.max(shift1, p >= 0.495 ? 1 : 0));
           if (dimVis > 0.15) {
             ctx.save();
             ctx.globalAlpha = magA * dimVis;
@@ -931,8 +947,8 @@
         if (meanReadoutA > 0.01) {
           ctx.save();
           ctx.globalAlpha = meanReadoutA;
-          drawSoftHalo(ctx, 336, 404, 192, 20, 0.78 * meanReadoutA);
-          var meanExpr = '尾部平均期货收益 $' + data.meanAStr + '\\% \\to ' + data.meanBStr + '\\%$（$(+1.5\\%)/15 = +0.10\\%$）';
+          drawSoftHalo(ctx, 336, 404, 192, 16, meanReadoutA);
+          var meanExpr = '尾部平均期货收益 $' + data.meanAStr + '\\%$ → $' + data.meanBStr + '\\%$（$(+1.5\\%)/15 = +0.10\\%$）';
           root.drawMath(ctx, meanExpr, 160, 404, {
             size: 11.8, color: C.text, align: 'left', baseline: 'middle'
           });
@@ -1003,7 +1019,7 @@
           ctx.stroke();
 
           // Flying CRIMSON cost ticks (one per jump: 3 total)
-          var jumpStarts = [0.610, 0.630, 0.650];
+          var jumpStarts = [0.585, 0.608, 0.631];
           var jumpCount = 0;
           for (var ji = 0; ji < jumpStarts.length; ji++) {
             var js = jumpStarts[ji];

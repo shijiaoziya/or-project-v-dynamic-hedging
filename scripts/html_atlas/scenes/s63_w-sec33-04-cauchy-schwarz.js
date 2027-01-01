@@ -1,16 +1,14 @@
 /**
  * Scene 63 (#w-sec33-04-cauchy-schwarz): 最坏扰动方向：单点扰动 δ 绕圆一周与 Cauchy–Schwarz 上界
- * Section 3.3.3 — 3-Act, 22.0s 3Blue1Brown OR Cinema (Scheme B: precedes §3.3.4 Wasserstein ball)
- *
- * 本幕唯一使命：额外损失等于内积 δ^T x_k；在步长半径 d = 0.05 的圆上转动 δ，与 x_k 同向时伤害最大，等于 d||x_k||_2 = 0.025。
+ * Section 3.3.3 — 3-Act, 24.0s 3Blue1Brown OR Cinema (Scheme B: precedes §3.3.4 Wasserstein ball)
  *
  * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
  * Handoff In  (from s61): GOLD circle at (250, 225), r = 110 px, labeled d = 0.05.
  * Handoff Out (to   s62): VIOLET Wasserstein ball at (240, 220), r = 120 px, CYAN P_hat center, radius labeled rho_tilde = 0.0025.
  *
- * Act 1 (p = 0.00..0.30, 6.6 s): 额外损失 = 内积 (x_k = (-0.40, +0.30), 3-4-5 triangle, ΔL = +δ^T x_k)
- * Act 2 (p = 0.30..0.70, 8.8 s): 转一圈，三次停顿 (θ = 180° -> 90° -> 0°, projection shadow + vertical gauge)
- * Act 3 (p = 0.70..1.00, 6.6 s): 结论一行 (0.025 cos θ curve, Cauchy-Schwarz d||x_k||_2 bound, handoff to §3.3.4 s62)
+ * Act 1 (p = 0.00..0.34): 额外损失 = 内积 (x_k = (-0.40, +0.30), 3-4-5 triangle, ΔL = +δ^T x_k)
+ * Act 2 (p = 0.34..0.68): 绕圆旋转三次停顿 (θ = 180° → 90° → 0°, projection shadow + vertical gauge)
+ * Act 3 (p = 0.68..1.00): 柯西–施瓦茨上界 (0.025 cos θ curve, d||x_k||_2 bound, handoff to §3.3.4 s62)
  *
  * Registers: window.SCENE_STUDIO['w-sec33-04-cauchy-schwarz']
  */
@@ -21,11 +19,12 @@
 
   var WORLD_W = 780;
   var WORLD_H = 440;
-  var DURATION = 22.0;
+  var DURATION = 24.0;
 
   // Strict Section 1.2 Visual Bible Lifetime Color Mapping
   var C = {
     bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     cyan: '#22d3ee',
     cyanBright: '#67e8f9',
     violet: '#a78bfa',
@@ -45,8 +44,16 @@
 
   var SUBTITLES = [
     {
-      p0: 0.000, p1: 1.010,
-      text: '我们先设定单个情景点允许的最大位移步长为 $d=0.05$（它由分布球半径放大 $20$ 倍得来的原因将在下一节严格推导），然后求解令组合亏损最大的收益缩减扰动向量 $\\delta$（对应衍生品收益变动 $-\\delta$）。以持仓向量 $x_k=(-0.40,+0.30)$（即做空 $40\\%$ 期货、买入 $30\\%$ 认沽期权，欧氏范数为 $\\|x_k\\|_2=0.50$）为例，收益扰动引发的额外损失恰好等于向量内积 $\\Delta L=\\delta^\\top x_k=\\|\\delta\\|_2\\|x_k\\|_2\\cos\\theta=0.025\\cos\\theta$。根据柯西–施瓦茨不等式，当扰动方向 $\\delta^*$ 与持仓向量 $x_k$ 同向（$\\theta=0$）且取满步长时，额外损失取得唯一的最坏上界 $d\\|x_k\\|_2=0.025$。'
+      p0: 0.000, p1: 0.340,
+      text: '设单点衍生品收益扰动向量为 $\\delta=(\\delta_{\\text{fut}},\\delta_{\\text{put}})^\\top$，最大欧氏步长为 $d=0.05$。将受扰动收益 $\\Sigma-\\delta^\\top$ 代入组合损失公式，额外损失恰好等于内积 $\\Delta L=\\delta^\\top x_k$；对持仓 $x_k=(-0.40,+0.30)^\\top$，其欧氏范数为 $\\|x_k\\|_2=0.50$。'
+    },
+    {
+      p0: 0.340, p1: 0.680,
+      text: '令扰动向量 $\\delta$ 沿半径 $d=0.05$ 的圆周旋转：反向 $\\theta=180°$ 时额外损失为 $-0.025$（反而获利）；正交 $\\theta=90°$ 时盈亏抵消为 $0$；仅当 $\\delta^*$ 与 $x_k$ 完全同向（$\\theta=0°$）时，期货空头与认沽多头同步承压，损失跃升至最大值 $+0.025$。'
+    },
+    {
+      p0: 0.680, p1: 1.010,
+      text: '由柯西–施瓦茨不等式 $\\delta^\\top x_k=\\|\\delta\\|_2\\|x_k\\|_2\\cos\\theta\\le d\\|x_k\\|_2=0.025$，最坏扰动方向具有唯一封闭解 $\\delta^*=d\\,\\frac{x_k}{\\|x_k\\|_2}=(-0.04,+0.03)^\\top$；下一节将把单点步长放回半径 $\\tilde{\\rho}=0.0025$ 的分布球中解释 $20$ 倍尾部放大。'
     }
   ];
 
@@ -92,20 +99,28 @@
     }
   }
 
-  // Borderless dark radial halo behind text when crossing faint geometry
+  // Opaque dark pill behind text drawn AFTER curves & circle rims
   function drawSoftHalo(ctx, x, y, rx, ry, alpha) {
     if (alpha <= 0.01) return;
-    var r = Math.max(rx, ry, 18);
+    var w = Math.max(rx * 1.7, 26);
+    var h = Math.max(ry * 1.7, 18);
+    var px = x - w * 0.5;
+    var py = y - h * 0.5;
+    var rad = Math.min(6, w * 0.5, h * 0.5);
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(rx / r, ry / r);
-    var g = ctx.createRadialGradient(0, 0, r * 0.15, 0, 0, r);
-    g.addColorStop(0, 'rgba(6,9,16,' + (0.74 * alpha).toFixed(3) + ')');
-    g.addColorStop(0.55, 'rgba(6,9,16,' + (0.42 * alpha).toFixed(3) + ')');
-    g.addColorStop(1, 'rgba(6,9,16,0)');
-    ctx.fillStyle = g;
+    ctx.globalAlpha *= clamp01(alpha);
+    ctx.fillStyle = C.pillBg;
     ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.moveTo(px + rad, py);
+    ctx.lineTo(px + w - rad, py);
+    ctx.quadraticCurveTo(px + w, py, px + w, py + rad);
+    ctx.lineTo(px + w, py + h - rad);
+    ctx.quadraticCurveTo(px + w, py + h, px + w - rad, py + h);
+    ctx.lineTo(px + rad, py + h);
+    ctx.quadraticCurveTo(px, py + h, px, py + h - rad);
+    ctx.lineTo(px, py + rad);
+    ctx.quadraticCurveTo(px, py, px + rad, py);
+    ctx.closePath();
     ctx.fill();
     ctx.restore();
   }
@@ -160,15 +175,15 @@
     ctx.restore();
   }
 
-  // Compute angle theta (degrees, 180 -> 90 -> 0) with three >= 0.8s pauses in Act 2
+  // Compute angle theta (degrees, 180 -> 90 -> 0) with three pauses synced to Act 2 (0.34..0.68)
   function computeThetaDeg(p) {
-    if (p < 0.382) return 180.0;
-    if (p < 0.448) {
-      return lerp(180.0, 90.0, easeInOutCubic(seg(p, 0.382, 0.448)));
+    if (p < 0.415) return 180.0;
+    if (p < 0.472) {
+      return lerp(180.0, 90.0, easeInOutCubic(seg(p, 0.415, 0.472)));
     }
-    if (p < 0.504) return 90.0;
-    if (p < 0.576) {
-      return lerp(90.0, 0.0, easeInOutCubic(seg(p, 0.504, 0.576)));
+    if (p < 0.525) return 90.0;
+    if (p < 0.585) {
+      return lerp(90.0, 0.0, easeInOutCubic(seg(p, 0.525, 0.585)));
     }
     return 0.0;
   }
@@ -234,10 +249,10 @@
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-        // Subtle impact shake at Pause 3 lock (p = 0.576..0.614, amplitude <= 2 px)
+        // Subtle impact shake at Pause 3 lock (p = 0.585..0.625, amplitude <= 2 px)
         var shakeHandle = null;
-        if (p >= 0.576 && p <= 0.614 && typeof root.applyImpactShake === 'function') {
-          var sProg = seg(p, 0.576, 0.614);
+        if (p >= 0.585 && p <= 0.625 && typeof root.applyImpactShake === 'function') {
+          var sProg = seg(p, 0.585, 0.625);
           var sImp = Math.sin(sProg * Math.PI) * (1 - 0.5 * sProg);
           shakeHandle = root.applyImpactShake(ctx, sImp, t, { maxAmp: 1.8, freq: 44 });
         }
@@ -263,8 +278,8 @@
         var xkTipX = lerp(cx, xkFullX, xkGrow);
         var xkTipY = lerp(cy, xkFullY, xkGrow);
 
-        // Delta state (active from Act 2 p >= 0.305 until handoff fade-out)
-        var deltaAlpha = easeOutCubic(seg(p, 0.305, 0.335)) * vecFadeOut;
+        // Delta state (active from Act 2 p >= 0.340 until handoff fade-out)
+        var deltaAlpha = easeOutCubic(seg(p, 0.340, 0.365)) * vecFadeOut;
         var thetaDeg = computeThetaDeg(p);
         var thetaRad = thetaDeg * Math.PI / 180;
         var alphaMath = PHI0 - thetaRad; // math angle (+y up): -36.87 -> +53.13 -> +143.13
@@ -279,10 +294,10 @@
         var projX = cx + projLen * U_FUT;
         var projY = cy - projLen * U_PUT;
 
-        // Right-panel Act fade envelopes (strict zero overlap between Acts & handoff)
-        var act1RightA = easeOutCubic(seg(p, 0.035, 0.065)) * (1 - easeInOutCubic(seg(p, 0.292, 0.312)));
-        var act2RightA = easeOutCubic(seg(p, 0.316, 0.342)) * (1 - easeInOutCubic(seg(p, 0.680, 0.700)));
-        var act3RightA = easeOutCubic(seg(p, 0.706, 0.732)) * (1 - easeInOutCubic(seg(p, 0.916, 0.938)));
+        // Right-panel Act fade envelopes (strict zero overlap, synced to 0.34 / 0.68)
+        var act1RightA = easeOutCubic(seg(p, 0.035, 0.065)) * (1 - easeInOutCubic(seg(p, 0.320, 0.342)));
+        var act2RightA = easeOutCubic(seg(p, 0.344, 0.368)) * (1 - easeInOutCubic(seg(p, 0.662, 0.682)));
+        var act3RightA = easeOutCubic(seg(p, 0.686, 0.712)) * (1 - easeInOutCubic(seg(p, 0.916, 0.938)));
 
         // -------------------------------------------------------------------
         // 1. x-Plane Axes + Feasible Q2 Subtle Tint (fade out cleanly before s62 ball)
@@ -366,10 +381,10 @@
         ctx.restore();
 
         // -------------------------------------------------------------------
-        // 3. Act 1: 3-4-5 Right Triangle & Position Explanation (p = 0.04..0.30)
+        // 3. Act 1: 3-4-5 Right Triangle & Position Explanation (p = 0.04..0.34)
         // -------------------------------------------------------------------
         var triIn = easeOutCubic(seg(p, 0.045, 0.110));
-        var triOut = 1 - easeInOutCubic(seg(p, 0.285, 0.312));
+        var triOut = 1 - easeInOutCubic(seg(p, 0.320, 0.342));
         var triA = triIn * triOut;
 
         if (triA > 0.01) {
@@ -529,7 +544,7 @@
           drawGlowingDot(ctx, xkTipX, xkTipY, 3.6, C.emeraldBright, 0.35);
 
           // Compact x_k label in Act 2 & Act 3 (strictly after Act 1 triangle fades)
-          var compactXkA = easeOutCubic(seg(p, 0.312, 0.335)) * vecFadeOut;
+          var compactXkA = easeOutCubic(seg(p, 0.342, 0.365)) * vecFadeOut;
           if (compactXkA > 0.01) {
             ctx.globalAlpha = compactXkA;
             var xkLblX = Math.max(54, xkTipX);
@@ -588,9 +603,9 @@
           ctx.restore();
         }
 
-        // Impact flash when δ locks onto δ* (Pause 3, p = 0.576..0.626)
-        if (p >= 0.576 && p <= 0.626 && typeof root.drawImpactFlash === 'function') {
-          var flashP = seg(p, 0.576, 0.626);
+        // Impact flash when δ locks onto δ* (Pause 3, p = 0.585..0.635)
+        if (p >= 0.585 && p <= 0.635 && typeof root.drawImpactFlash === 'function') {
+          var flashP = seg(p, 0.585, 0.635);
           root.drawImpactFlash(ctx, dTipX, dTipY, 44, flashP, {
             color: C.gold,
             sparks: 12
@@ -627,14 +642,14 @@
             });
           }
 
-          // Step 2: Σ -> Σ - δ^T  =>  ΔL = +δ^T x_k (explicit sign bridge for freshmen)
+          // Step 2: Σ → Σ - δ^T  =>  ΔL = +δ^T x_k (explicit sign bridge)
           var s2A = easeOutCubic(seg(p, 0.082, 0.114)) * act1RightA;
           if (s2A > 0.01) {
             ctx.globalAlpha = s2A;
             root.drawMath(ctx, '扣掉扰动（负负得正）', rx, 184, {
               size: 11.5, color: C.muted, align: 'left', baseline: 'middle'
             });
-            var m2a = root.drawMath(ctx, '$\\Sigma \\to \\Sigma - $', rx, 210, {
+            var m2a = root.drawMath(ctx, '$\\Sigma$ → $\\Sigma - $', rx, 210, {
               size: 16.5, color: C.text, align: 'left', baseline: 'middle'
             });
             var m2b = root.drawMath(ctx, '$\\delta^\\top$', rx + m2a.width + 2, 210, {
@@ -760,8 +775,8 @@
             baseline: 'middle'
           });
 
-          // Three mutually exclusive pause annotations (strict zero overlap)
-          var p1NoteA = easeOutCubic(seg(p, 0.330, 0.348)) * (1 - easeInOutCubic(seg(p, 0.382, 0.402)));
+          // Three mutually exclusive pause annotations (strict zero overlap, synced to Act 2)
+          var p1NoteA = easeOutCubic(seg(p, 0.352, 0.370)) * (1 - easeInOutCubic(seg(p, 0.415, 0.435)));
           if (p1NoteA > 0.01) {
             ctx.save();
             ctx.globalAlpha = act2RightA * p1NoteA;
@@ -777,7 +792,7 @@
             ctx.restore();
           }
 
-          var p2NoteA = easeOutCubic(seg(p, 0.444, 0.460)) * (1 - easeInOutCubic(seg(p, 0.504, 0.522)));
+          var p2NoteA = easeOutCubic(seg(p, 0.468, 0.484)) * (1 - easeInOutCubic(seg(p, 0.525, 0.542)));
           if (p2NoteA > 0.01) {
             ctx.save();
             ctx.globalAlpha = act2RightA * p2NoteA;
@@ -793,7 +808,7 @@
             ctx.restore();
           }
 
-          var p3NoteA = easeOutCubic(seg(p, 0.574, 0.590));
+          var p3NoteA = easeOutCubic(seg(p, 0.583, 0.598));
           if (p3NoteA > 0.01) {
             ctx.save();
             ctx.globalAlpha = act2RightA * p3NoteA;
@@ -884,7 +899,7 @@
           }
 
           // Progressive cosine curve 0.025 cos(theta) for theta in [0, 360]
-          var sweep = easeOutCubic(seg(p, 0.708, 0.775));
+          var sweep = easeOutCubic(seg(p, 0.688, 0.760));
           var nPts = 120;
           var maxIdx = Math.max(1, Math.round(nPts * sweep));
           ctx.strokeStyle = C.magenta;
@@ -908,7 +923,7 @@
           }
 
           // Glowing GOLD peak at θ = 0°
-          var peakGlow = easeOutCubic(seg(p, 0.715, 0.755));
+          var peakGlow = easeOutCubic(seg(p, 0.695, 0.740));
           if (peakGlow > 0.01) {
             var pulse = 0.55 + 0.22 * Math.sin(t * 4.5);
             drawGlowingDot(ctx, cLeft, cMidY - cAmp, 4.6, C.goldBright, pulse * peakGlow);
@@ -917,14 +932,14 @@
             });
           }
 
-          // Main Cauchy-Schwarz inequality & optimal perturbation formula (full alpha >= 0.98 by p = 0.80)
-          var sumA = easeOutCubic(seg(p, 0.755, 0.795)) * act3RightA;
+          // Main Cauchy-Schwarz inequality & optimal perturbation formula
+          var sumA = easeOutCubic(seg(p, 0.740, 0.780)) * act3RightA;
           if (sumA > 0.01) {
             ctx.save();
             ctx.globalAlpha = sumA;
 
-            // Subtle dark radial halo behind bottom-right formulas
-            drawSoftHalo(ctx, 540, 348, 220, 48, sumA);
+            // Opaque dark pill behind bottom-right formulas
+            drawSoftHalo(ctx, 538, 349, 250, 48, sumA);
 
             root.drawMath(
               ctx,
@@ -934,7 +949,7 @@
               { size: 13.8, color: C.goldBright, align: 'center', baseline: 'middle' }
             );
 
-            var sub2A = easeOutCubic(seg(p, 0.792, 0.822)) * sumA;
+            var sub2A = easeOutCubic(seg(p, 0.778, 0.812)) * sumA;
             if (sub2A > 0.01) {
               ctx.globalAlpha = sub2A;
               root.drawMath(

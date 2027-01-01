@@ -1,29 +1,11 @@
 /**
  * Scene 53 (#w-master-socp-objective): 完整两期 DRO-CVaR 目标函数总装配
- * Section 3.3 Unified Master Script (Wave R23E Rebuild) — 3-Act, 26.0s 3Blue1Brown Cinema
+ * Section 3.5.4 Unified Master Script — 3-Act, 24.0s 3Blue1Brown Cinema
  * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
  *
- * 本幕唯一使命：无缝承接 s68 的标准 SOCP 目标 min c^T y，用全章统一符号展开四项线性凸目标，
- * 回扣 s66 的二维圆角 KKT 圆盘门控（门槛 0.0516），并在尖点 V 形二阶锥 Q^3 交线性半空间中
- * 展示内点法收敛至原始最优权重 x_t^{raw}，最终展开 608x616 稀疏矩阵蓝图交棒 s35。
- *
- * Act 1 (p = 0.00..0.38, 9.88s): 从 s68 标准 SOCP min c^T y 无缝展开四项线性目标
- *   - 0.00..0.055: Direct handoff from s68 closing formula min_{y in R^616} c^T y at (390, 150).
- *   - Unfolds into 4 unified-notation linear components (x_t, x_{t+1}, u_t^±, u_{t+1}^±,
- *     beta_{cost2} = 0.80, beta_{roll} = 1.00, rho = 0.05):
- *     ① 两期 CVaR (0.25/0.75)  ② 两期 L1 换手  ③ 展期平仓  ④ epigraph 范数 rho(t_1 + 0.80 t_2).
- *
- * Act 2 (p = 0.38..0.64, 6.76s): 回扣 s66 二维圆角 KKT 圆盘门控（门槛 0.0516）
- *   - 2D gradient plane with turnover-adjusted rounded disk (radius 0.0516) + Q-II position inset.
- *   - Calm: ||g||_2 = 0.018 < 0.0516 => g + v = 0 => x_t^{raw} = (0, 0) locked at origin.
- *   - Crisis: ||g||_2 = 0.072 > 0.0516 pierces rim (drawImpactFlash + mild shake) => x_t^{raw}
- *     launches along -g into Quadrant II (short futures, long puts).
- *
- * Act 3 (p = 0.64..1.00, 9.36s): 尖点 V 形二阶锥交线性墙 -> x_t^{raw} -> 608x616 蓝图交棒 s35
- *   - Sharp-apex GOLD V-cone Q^3 (ZERO smooth parabolic bowl!) intersected by 30% margin planar
- *     walls & CRIMSON CVaR epigraph half-space -> 18-dot IVORY interior-point central path converges
- *     to unique global optimum x_t^{raw} (glossed as pre-hysteresis raw optimal weights).
- *   - 0.93..1.00: Unfolds 608x616 sparse matrix block silhouette handing off smoothly into s35.
+ * Act 1 (p = 0.00..0.34): 从标准 SOCP 目标 min c^T y 展开四项线性凸模块
+ * Act 2 (p = 0.34..0.68): 二维圆角 KKT 圆盘门控（有效门槛 0.0516，平静期保持零仓 vs 危机期建仓）
+ * Act 3 (p = 0.68..1.00): 尖点 V 形二阶锥 Q^3 交线性约束墙 -> 内点法收敛至 x_t^{raw} -> 608x616 稀疏矩阵蓝图
  *
  * Registers: window.SCENE_STUDIO['w-master-socp-objective']
  */
@@ -34,10 +16,11 @@
 
   var WORLD_W = 780;
   var WORLD_H = 440;
-  var DURATION = 26.0;
+  var DURATION = 24.0;
 
   var C = {
     bg: '#060910',
+    pillBg: 'rgba(8,13,24,0.96)',
     axis: 'rgba(148,163,184,0.48)',
     grid: 'rgba(148,163,184,0.08)',
     crimson: '#ef5350',
@@ -61,8 +44,16 @@
 
   var SUBTITLES = [
     {
-      p0: 0.000, p1: 1.010,
-      text: '标准二阶锥规划的总目标 $\\min_{y \\in \\mathbb{R}^{616}} c^\\top y$ 将四大核心模块以纯线性形式统一装配在一起，依次包括权重为 $0.25/0.75$ 的两期尾部风险 CVaR、次期权重为 $\\beta_{\\text{cost2}} = 0.80$ 的 $L_1$ 换手摩擦、权重为 $\\beta_{\\text{roll}} = 1.00$ 的展期平仓成本，以及经过 epigraph 改写的鲁棒惩罚项 $\\rho(t_1 + 0.80\\,t_2)$。在有效门槛为 $0.0516$ 的圆角 KKT 门控与三维二阶锥 $\\mathcal{Q}^3$ 构成的凸可行域内，内点法能够稳定求得唯一的原始最优权重 $x_t^{\\text{raw}}$。'
+      p0: 0.000, p1: 0.340,
+      text: '完整两期前瞻 SOCP 将总目标 $\\min_{y \\in \\mathbb{R}^{616}} c^\\top y$ 线性装配为四大模块：$0.25/0.75$ 加权的两期 $\\text{CVaR}_{0.95}$、次期折扣 $\\beta_{\\text{cost2}} = 0.80$ 的 $L_1$ 换手摩擦、权重 $\\beta_{\\text{roll}} = 1.00$ 的展期平仓成本，以及 epigraph 改写的鲁棒惩罚 $\\rho(t_1 + 0.80\\,t_2)$。'
+    },
+    {
+      p0: 0.340, p1: 0.680,
+      text: '在由鲁棒半径 $\\rho = 0.05$ 与单边换手费率叠加而成的二维圆角 KKT 门控（有效门槛约 $0.0516$）下，平静期梯度 $\\|g\\|_2 = 0.018$ 被次微分圆盘完全抵消而保持零仓；危机期 $\\|g\\|_2 = 0.072$ 突破边界，沿 $-g$ 方向进入第 II 象限建仓。'
+    },
+    {
+      p0: 0.680, p1: 1.010,
+      text: '两只三维二阶锥 $\\mathcal{Q}^3$ 与 $30\\%$ 保证金墙、$600$ 条尾部损失不等式共同围成严格凸可行域；整张 $608 \\times 616$ 主约束矩阵非零密度不足 $0.81\\%$，内点法可在数毫秒内收敛至唯一原始最优权重 $x_t^{\\text{raw}}$。'
     }
   ];
 
@@ -142,7 +133,26 @@
       }
       var hcx = align === 'left' ? x + mw * 0.5 : (align === 'right' ? x - mw * 0.5 : x);
       var hcy = baseline === 'top' ? y + mh * 0.5 : (baseline === 'bottom' ? y - mh * 0.5 : y);
-      drawDarkHalo(ctx, hcx, hcy, mw * 0.62 + 16, mh * 0.65 + 16, 1.0);
+      var pw = mw + 14;
+      var ph = mh + 8;
+      var rx = hcx - pw * 0.5;
+      var ry = hcy - ph * 0.5;
+      var rad = Math.min(6, pw * 0.5, ph * 0.5);
+      ctx.save();
+      ctx.fillStyle = C.pillBg;
+      ctx.beginPath();
+      ctx.moveTo(rx + rad, ry);
+      ctx.lineTo(rx + pw - rad, ry);
+      ctx.quadraticCurveTo(rx + pw, ry, rx + pw, ry + rad);
+      ctx.lineTo(rx + pw, ry + ph - rad);
+      ctx.quadraticCurveTo(rx + pw, ry + ph, rx + pw - rad, ry + ph);
+      ctx.lineTo(rx + rad, ry + ph);
+      ctx.quadraticCurveTo(rx, ry + ph, rx, ry + ph - rad);
+      ctx.lineTo(rx, ry + rad);
+      ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
 
     var res = null;
@@ -315,13 +325,13 @@
         ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
         // =====================================================================
-        // ACT 1 (p = 0.000..0.380): Unfold s68 min c^T y into 4 Unified Terms
+        // ACT 1 (p = 0.000..0.340): Unfold min c^T y into 4 Unified Terms
         // =====================================================================
-        if (p < 0.380) {
-          var act1Out = 1 - easeInOutCubic(seg(p, 0.362, 0.379));
+        if (p < 0.340) {
+          var act1Out = 1 - easeInOutCubic(seg(p, 0.324, 0.340));
 
-          // Seamless handoff from s68 at (390, 150), gliding up to (390, 44) over 0.050..0.100
-          var glideT = easeInOutCubic(seg(p, 0.050, 0.100));
+          // Glide from hero position (390, 150) up to (390, 44) over 0.045..0.090
+          var glideT = easeInOutCubic(seg(p, 0.045, 0.090));
           var heroY = lerp(150, 44, glideT);
           var heroSz = lerp(17.5, 14.5, glideT);
 
@@ -329,8 +339,8 @@
             size: heroSz, color: C.ivory, align: 'center', alpha: act1Out, weight: 'bold'
           });
 
-          // Brief s68 ledger subtitle during 0.000..0.058
-          var sub68A = (1 - easeInOutCubic(seg(p, 0.044, 0.062))) * act1Out;
+          // Brief opening subtitle during 0.000..0.055
+          var sub68A = (1 - easeInOutCubic(seg(p, 0.040, 0.056))) * act1Out;
           if (sub68A > 0.01) {
             drawM(ctx, '616 连续变量 · 608 主约束 · 标准 SOCP 总目标展开', 390, 188, {
               size: 12.0, color: C.goldBright, align: 'center', alpha: sub68A
@@ -340,28 +350,28 @@
           // 4 unified-notation objective columns (borderless, crisp colored top accent lines)
           var cols = [
             {
-              x: 112, t0: 0.092, t1: 0.145, color: C.crimson, bright: C.crimsonBright,
+              x: 112, t0: 0.082, t1: 0.130, color: C.crimson, bright: C.crimsonBright,
               heading: '① 两期尾部风险',
               line1: '$0.25\\,\\text{CVaR}_5 + 0.75\\,\\text{CVaR}_{10}$',
               line2: '$\\eta_5, z_{5,s},\\; \\eta_{10}, z_{10,s}$',
               note: '5 日 / 10 日权重'
             },
             {
-              x: 300, t0: 0.148, t1: 0.200, color: C.lime, bright: C.limeBright,
+              x: 300, t0: 0.132, t1: 0.180, color: C.lime, bright: C.limeBright,
               heading: '② 两期 $L_1$ 换手',
               line1: '$\\alpha c^\\top(u_t^+ + u_t^-)$',
               line2: '$+\\,0.80\\,\\alpha c^\\top(u_{t+1}^+ + u_{t+1}^-)$',
               note: '$\\beta_{\\text{cost2}} = 0.80$'
             },
             {
-              x: 490, t0: 0.204, t1: 0.256, color: C.orange, bright: C.orangeBright,
+              x: 490, t0: 0.182, t1: 0.230, color: C.orange, bright: C.orangeBright,
               heading: '③ 展期平仓成本',
               line1: '$\\beta_{\\text{roll}}\\,c_{\\text{roll}}^\\top |x_t^{\\text{old}}|$',
               line2: '$\\beta_{\\text{roll}} = 1.00$',
               note: '$T{-}6$ 强制平仓'
             },
             {
-              x: 672, t0: 0.260, t1: 0.312, color: C.gold, bright: C.goldBright,
+              x: 672, t0: 0.232, t1: 0.280, color: C.gold, bright: C.goldBright,
               heading: '④ epigraph 范数惩罚',
               line1: '$\\rho(t_1 + 0.80\\,t_2)$',
               line2: '$\\rho = 0.05,\\; \\|x_k\\|_2 \\le t_k$',
@@ -447,8 +457,8 @@
             ctx.restore();
           }
 
-          // Bottom unified master assembly summary (enters 0.305..0.342)
-          var sum1A = easeOutCubic(seg(p, 0.305, 0.340)) * act1Out;
+          // Bottom unified master assembly summary (enters 0.275..0.308)
+          var sum1A = easeOutCubic(seg(p, 0.275, 0.308)) * act1Out;
           if (sum1A > 0.01) {
             ctx.save();
             ctx.globalAlpha = sum1A;
@@ -474,21 +484,21 @@
         }
 
         // =====================================================================
-        // ACT 2 (p = 0.380..0.640): 2D Rounded KKT Disk Gate (Threshold 0.0516)
+        // ACT 2 (p = 0.340..0.680): 2D Rounded KKT Disk Gate (Threshold 0.0516)
         // =====================================================================
-        if (p >= 0.380 && p < 0.640) {
-          var act2In = easeOutCubic(seg(p, 0.382, 0.405));
-          var act2Out = 1 - easeInOutCubic(seg(p, 0.622, 0.639));
+        if (p >= 0.340 && p < 0.680) {
+          var act2In = easeOutCubic(seg(p, 0.342, 0.365));
+          var act2Out = 1 - easeInOutCubic(seg(p, 0.662, 0.680));
           var act2A = act2In * act2Out;
 
           // Growth from calm ||g||_2 = 0.018 to crisis ||g||_2 = 0.072 along (0.8, -0.6)
-          var crisisT = easeInOutCubic(seg(p, 0.506, 0.548));
+          var crisisT = easeInOutCubic(seg(p, 0.495, 0.545));
           var gNorm = lerp(0.018, 0.072, crisisT);
           var THRESH = 0.0516;
           var isCrisis = gNorm > THRESH;
 
-          // Impact shake when g pierces the 0.0516 rim (p = 0.526..0.556)
-          var pierceFlash = seg(p, 0.526, 0.558);
+          // Impact shake when g pierces the 0.0516 rim (p = 0.518..0.555)
+          var pierceFlash = seg(p, 0.518, 0.555);
           var shakeImp = (pierceFlash > 0.01 && pierceFlash < 0.99) ? Math.sin(pierceFlash * Math.PI) : 0;
           var shakeObj = null;
           if (shakeImp > 0.01 && typeof root.applyImpactShake === 'function') {
@@ -593,7 +603,7 @@
           drawGlowDot(ctx, gCx, gCy, 3.6, C.ivory, 0.35);
 
           // --- Right-top strictly synchronized status text (ZERO visual-text contradiction!) ---
-          var calmTxtA = (1 - easeInOutCubic(seg(p, 0.506, 0.522))) * act2A;
+          var calmTxtA = (1 - easeInOutCubic(seg(p, 0.495, 0.515))) * act2A;
           if (!isCrisis && calmTxtA > 0.01) {
             drawM(ctx, '平静期：$\\|g\\|_2 = 0.018 < 0.0516$', 454, 96, {
               size: 13.0, color: C.orangeBright, align: 'left', alpha: calmTxtA, weight: 'bold'
@@ -601,12 +611,12 @@
             drawM(ctx, '次微分圆盘完全抵消：$g + v = 0$', 454, 130, {
               size: 12.0, color: C.goldBright, align: 'left', alpha: calmTxtA
             });
-            drawM(ctx, '$x_t^{\\text{raw}} = (0,\\ 0)$（精确锁零）', 454, 164, {
+            drawM(ctx, '$x_t^{\\text{raw}} = (0,\\ 0)$（保持零仓）', 454, 164, {
               size: 12.8, color: C.emeraldBright, align: 'left', alpha: calmTxtA, weight: 'bold'
             });
           }
 
-          var crisisTxtA = easeOutCubic(seg(p, 0.530, 0.554)) * act2A;
+          var crisisTxtA = easeOutCubic(seg(p, 0.525, 0.550)) * act2A;
           if (isCrisis && crisisTxtA > 0.01) {
             drawM(ctx, '危机期：$\\|g\\|_2 = 0.072 > 0.0516$', 454, 96, {
               size: 13.0, color: C.crimsonBright, align: 'left', alpha: crisisTxtA, weight: 'bold'
@@ -653,12 +663,12 @@
         }
 
         // =====================================================================
-        // ACT 3A (p = 0.640..0.934): Sharp V-Apex GOLD Cone Q^3 & Linear Walls
+        // ACT 3A (p = 0.680..0.925): Sharp V-Apex GOLD Cone Q^3 & Linear Walls
         // ZERO smooth parabolic bowl! True V-shaped Lorentz cone cross-section!
         // =====================================================================
-        if (p >= 0.640 && p < 0.936) {
-          var act3In = easeOutCubic(seg(p, 0.642, 0.668));
-          var act3Out = 1 - easeInOutCubic(seg(p, 0.916, 0.934));
+        if (p >= 0.680 && p < 0.925) {
+          var act3In = easeOutCubic(seg(p, 0.682, 0.708));
+          var act3Out = 1 - easeInOutCubic(seg(p, 0.908, 0.925));
           var act3A = act3In * act3Out;
 
           ctx.save();
@@ -679,7 +689,7 @@
           // 30% Margin vertical planar walls at x = 142 and x = 370 (cutting the cone symmetrically)
           var wallL = 142;
           var wallR = 370;
-          var wallsA = easeOutCubic(seg(p, 0.665, 0.705));
+          var wallsA = easeOutCubic(seg(p, 0.700, 0.735));
 
           // 1. Sharp GOLD 3D Lorentz cone wireframe + razor-sharp V silhouette (NO curved bottom!)
           ctx.fillStyle = 'rgba(247,183,49,0.075)';
@@ -768,7 +778,7 @@
           }
 
           // 3. Slanted CRIMSON CVaR epigraph half-space cutting across cone interior
-          var cvarWallA = easeOutCubic(seg(p, 0.695, 0.735));
+          var cvarWallA = easeOutCubic(seg(p, 0.728, 0.762));
           if (cvarWallA > 0.01) {
             ctx.save();
             ctx.globalAlpha *= cvarWallA;
@@ -792,8 +802,9 @@
             ctx.lineTo(wallR, cvY2);
             ctx.stroke();
 
-            drawM(ctx, 'CVaR 半空间', wallL + 8, cvY1 - 14, {
-              size: 10.8, color: C.crimsonBright, align: 'left', halo: true
+            // Place cleanly in open space below-right of the red CVaR half-space band, inside wallR
+            drawM(ctx, 'CVaR 半空间', 356, 344, {
+              size: 10.8, color: C.crimsonBright, align: 'right', halo: true
             });
             ctx.restore();
           }
@@ -805,7 +816,7 @@
           // => optX = 256 - 67.4 = 188.6, optY = 356 - 112.9 = 243.1! Exact intersection!
           var optX = 188.6;
           var optY = 243.1;
-          var pathProg = easeInOutCubic(seg(p, 0.735, 0.855));
+          var pathProg = easeInOutCubic(seg(p, 0.762, 0.860));
           if (pathProg > 0.01) {
             var nDots = 18;
             var shown = Math.floor(pathProg * nDots);
@@ -825,16 +836,25 @@
               ctx.fill();
             }
 
-            if (pathProg > 0.96) {
-              drawGlowDot(ctx, optX, optY, 5.6, C.emeraldBright, 0.60);
-              drawM(ctx, '$x_t^{\\text{raw}}$', optX - 12, optY - 12, {
-                size: 13.0, color: C.emeraldBright, align: 'right', weight: 'bold', halo: true
-              });
-            }
-
-            var optFlash = seg(p, 0.850, 0.885);
+            var optFlash = seg(p, 0.855, 0.888);
             if (optFlash > 0.01 && optFlash < 0.99 && typeof root.drawImpactFlash === 'function') {
               root.drawImpactFlash(ctx, optX, optY, 30, optFlash, { color: C.emerald, sparks: 10 });
+            }
+
+            if (pathProg > 0.96) {
+              drawGlowDot(ctx, optX, optY, 5.6, C.emeraldBright, 0.60);
+              // Short leader down-left into open gap between wallL (142) and cone V-edge (214), below red band
+              ctx.save();
+              ctx.strokeStyle = 'rgba(110,231,183,0.72)';
+              ctx.lineWidth = 1.25;
+              ctx.beginPath();
+              ctx.moveTo(180, 285);
+              ctx.lineTo(optX - 1.5, optY + 7);
+              ctx.stroke();
+              ctx.restore();
+              drawM(ctx, '$x_t^{\\text{raw}}$', 178, 298, {
+                size: 13.0, color: C.emeraldBright, align: 'center', weight: 'bold', halo: true
+              });
             }
           }
 
@@ -860,7 +880,7 @@
             size: 11.0, color: C.muted, align: 'left', alpha: cvarWallA
           });
 
-          var sol3A = easeOutCubic(seg(p, 0.835, 0.875));
+          var sol3A = easeOutCubic(seg(p, 0.842, 0.878));
           if (sol3A > 0.01) {
             drawM(ctx, '唯一全局最优：$x_t^{\\text{raw}}$', 468, 290, {
               size: 13.4, color: C.emeraldBright, align: 'left', alpha: sol3A, weight: 'bold'
@@ -877,10 +897,10 @@
         }
 
         // =====================================================================
-        // ACT 3B (p = 0.930..1.000): Outgoing 608x616 Sparse Matrix Blueprint -> s35
+        // ACT 3B (p = 0.920..1.000): Outgoing 608x616 Sparse Matrix Blueprint -> s35
         // =====================================================================
-        if (p >= 0.930) {
-          var bpIn = easeOutCubic(seg(p, 0.932, 0.968));
+        if (p >= 0.920) {
+          var bpIn = easeOutCubic(seg(p, 0.922, 0.955));
           ctx.save();
           ctx.globalAlpha = bpIn;
 
@@ -925,7 +945,7 @@
           ctx.stroke();
 
           // Highlight the 5 nonzero structural blocks
-          var blkReveal = easeOutCubic(seg(p, 0.942, 0.985));
+          var blkReveal = easeOutCubic(seg(p, 0.932, 0.980));
           // ① Continuity (4 rows x 12 cols)
           ctx.fillStyle = 'rgba(163,230,53,' + (0.42 * blkReveal).toFixed(3) + ')';
           ctx.fillRect(mx + 2, my + 2, 68, 20);
@@ -977,7 +997,7 @@
           drawM(ctx, '$-I_{300}$', c3 + 114, r4 + 30, { size: 11.4, color: C.emeraldBright, align: 'center', alpha: blkReveal });
           drawM(ctx, '$>99\\%$ 零元素', c3 + 85, r3 + 44, { size: 11.2, color: C.muted, align: 'center', alpha: blkReveal });
 
-          drawM(ctx, '进一步：逐块装配 $608 \\times 616$ 稀疏矩阵与 Schur 补消元 $\\to$', 390, 382, {
+          drawM(ctx, '进一步：逐块装配 $608 \\times 616$ 稀疏矩阵与 Schur 补消元 →', 390, 382, {
             size: 12.2, color: C.text, align: 'center', alpha: blkReveal
           });
 

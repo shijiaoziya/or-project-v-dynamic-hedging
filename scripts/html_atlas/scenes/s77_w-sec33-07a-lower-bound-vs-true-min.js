@@ -1,12 +1,12 @@
 /**
- * Scene 77 (#w-sec33-07a-lower-bound-vs-true-min): 下界垫脚石 B(x) 与原碗真实最小值 J(x)
- * Section 3.3 Unified Master Script — 3-Act, 24.0s Mathematical Cinema
+ * Scene 77 (#w-sec33-07a-lower-bound-vs-true-min): 中间过渡函数 B(x) 与原碗真实最小值 J(x)
+ * Section 3.4.5 — 3-Beat, 24.0s Mathematical Cinema
  * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO top title bar.
  *
- * 本幕核心使命：澄清“线性化下界 B(x) 只是零点判别垫脚石，绝非替代原目标 min B(x)”：
+ * 本幕核心使命：澄清“线性化下界 B(x) 只是零点判别中间过渡函数，绝非替代原目标 min B(x)”：
  *   - Act 1 (p = 0.00..0.35, 平稳市 ||g||_2 = 0.018 <= 0.05):
  *     真凸碗 J(x) >= 切线 V 形下界 B(x) >= J(0)，探针扫过 x 展示三层高度传递性，
- *     证出原碗最低点必在 x = 0（B(x) 只是垫脚石，未替代 min）。
+ *     证出原碗最低点必在 x = 0（B(x) 只是中间过渡函数，未替代 min）。
  *   - Act 2 (p = 0.35..0.68, 危机市 ||g||_2 = 0.072 > 0.05):
  *     陡峭斜率将橙色虚线下界 B(x) 左侧直接掀翻至 -infty；红色警告徽章明确
  *     “绝不能 min 下界 B(x)：沿 -g 发散至 -infty”，并在 -epsilon 处高亮
@@ -42,7 +42,7 @@
     crimsonBright: '#fca5a5',
     text: '#e2e8f0',
     muted: '#94a3b8',
-    pillBg: 'rgba(9,14,26,0.92)'
+    pillBg: 'rgba(8,13,24,0.96)'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
@@ -57,7 +57,7 @@
   var X_MAX = 0.48;
   var PLOT_LEFT = 56;
   var PLOT_RIGHT = 492;
-  var PLOT_TOP = 36;
+  var PLOT_TOP = 62;
   var PLOT_BOT = 398;
 
   var G_CALM = 0.018;
@@ -68,7 +68,7 @@
     {
       p0: 0.00,
       p1: 0.35,
-      text: '平稳市下 $\\|g\\|_2 = 0.018 \\le 0.05$：真实凸碗 $J(x) = f_{\\text{CVaR}}(x) + 0.05|x|$ 处处位于 V 形下界 $B(x)$ 上方，而 $B(x)$ 又处处不低于 $J(0)$；由三层高度传递性 $J(x) \\ge B(x) \\ge J(0)$ 直接证出原碗最低点必在 $x = 0$——$B(x)$ 只是判别零点的垫脚石，并未替代 $\\min$。'
+      text: '平稳市下 $\\|g\\|_2 = 0.018 \\le 0.05$：真实凸碗 $J(x) = f_{\\text{CVaR}}(x) + 0.05|x|$ 处处位于 V 形下界 $B(x)$ 上方，而 $B(x)$ 又处处不低于 $J(0)$；由三层高度传递性 $J(x) \\ge B(x) \\ge J(0)$ 直接证出原碗最低点必在 $x = 0$——$B(x)$ 只是判别零点的中间过渡函数，并未替代 $\\min$。'
     },
     {
       p0: 0.35,
@@ -375,9 +375,9 @@
     ctx.save();
     ctx.globalAlpha *= alpha;
     var bx = 30;
-    var by = 22;
+    var by = 16;
     var bw = 216;
-    var bh = 30;
+    var bh = 28;
     drawRoundRectPath(ctx, bx, by, bw, bh, 8);
     ctx.fillStyle = 'rgba(8,13,24,0.96)';
     ctx.fill();
@@ -570,21 +570,21 @@
           if (hud1A > 0.01) {
             ctx.save();
             ctx.globalAlpha *= hud1A;
-            drawRoundRectPath(ctx, 514, 134, 232, 132, 10);
+            drawRoundRectPath(ctx, 508, 134, 246, 132, 10);
             ctx.fillStyle = C.pillBg;
             ctx.fill();
-            ctx.strokeStyle = 'rgba(52,211,153,0.45)';
-            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = 'rgba(52,211,153,0.48)';
+            ctx.lineWidth = 1.25;
             ctx.stroke();
 
-            drawM(ctx, '$J(x) \\ge B(x) \\ge J(0)$', 630, 162, {
+            drawM(ctx, '$J(x) \\ge B(x) \\ge J(0)$', 631, 162, {
               size: 14.2, color: C.goldBright, align: 'center', weight: 'bold'
             });
-            drawM(ctx, '传递性证出：原碗最低点必在 $x = 0$', 630, 198, {
-              size: 12.2, color: C.emeraldBright, align: 'center', weight: 'bold'
+            drawM(ctx, '传递性证出：原碗最低点必在 $x = 0$', 631, 198, {
+              size: 12.0, color: C.emeraldBright, align: 'center', weight: 'bold'
             });
-            drawM(ctx, '$B(x)$ 只是垫脚石，未替代 $\\min$', 630, 232, {
-              size: 11.8, color: C.muted, align: 'center'
+            drawM(ctx, '$B(x)$ 只是中间过渡函数，未替代 $\\min$', 631, 232, {
+              size: 11.4, color: C.muted, align: 'center'
             });
             ctx.restore();
           }
@@ -622,8 +622,14 @@
             ctx.save();
             ctx.globalAlpha *= plungeA;
             drawArrow(ctx, pxPrev, pyPrev, pxEnd, pyEnd, C.crimsonBright, 2.4, 9);
-            drawM(ctx, '$B(x) \\to -\\infty$', pxEnd + 12, pyEnd - 10, {
-              size: 12.6, color: C.crimsonBright, align: 'left', weight: 'bold', halo: true
+            drawRoundRectPath(ctx, 182, 372, 92, 24, 6);
+            ctx.fillStyle = C.pillBg;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(239,83,80,0.62)';
+            ctx.lineWidth = 1.15;
+            ctx.stroke();
+            drawM(ctx, '$B(x) \\to -\\infty$', 228, 384, {
+              size: 12.2, color: C.crimsonBright, align: 'center', weight: 'bold'
             });
             ctx.restore();
           }
@@ -664,10 +670,10 @@
           if (warnA > 0.01) {
             ctx.save();
             ctx.globalAlpha *= warnA;
-            drawRoundRectPath(ctx, 514, 134, 234, 136, 10);
-            ctx.fillStyle = 'rgba(42,10,16,0.92)';
+            drawRoundRectPath(ctx, 508, 134, 246, 136, 10);
+            ctx.fillStyle = C.pillBg;
             ctx.fill();
-            ctx.strokeStyle = 'rgba(239,83,80,0.80)';
+            ctx.strokeStyle = 'rgba(239,83,80,0.82)';
             ctx.lineWidth = 1.6;
             ctx.stroke();
 
@@ -698,12 +704,18 @@
           drawCurveClipped(ctx, relB, G_CRISIS, X_MIN, X_MAX, C.orange, 2.2, [7, 5], null);
           ctx.restore();
 
-          var xEnd3 = -0.94;
-          var pxEnd3 = mapX(xEnd3);
-          var pyEnd3 = Math.min(PLOT_BOT - 6, mapY(relB(xEnd3, G_CRISIS)));
-          drawM(ctx, '$B(x) \\to -\\infty$', pxEnd3 + 12, pyEnd3 - 10, {
-            size: 11.8, color: C.orangeBright, align: 'left', alpha: 0.78, halo: true
+          ctx.save();
+          ctx.globalAlpha = 0.92;
+          drawRoundRectPath(ctx, 182, 372, 92, 24, 6);
+          ctx.fillStyle = C.pillBg;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(251,146,60,0.55)';
+          ctx.lineWidth = 1.15;
+          ctx.stroke();
+          drawM(ctx, '$B(x) \\to -\\infty$', 228, 384, {
+            size: 11.8, color: C.orangeBright, align: 'center'
           });
+          ctx.restore();
 
           // Full cyan true convex bowl J(x) curving sharply UP on the left
           ctx.save();
@@ -715,7 +727,7 @@
           if (bowlRise > 0.25) {
             var pxUp = mapX(-0.90);
             var pyUp = mapY(relJ(-0.90, G_CRISIS));
-            drawM(ctx, '尾部曲率抬升 $J(x)$ ↑', pxUp + 12, pyUp - 10, {
+            drawM(ctx, '尾部曲率使 $J(x)$ 迅速上翘', pxUp + 12, pyUp - 10, {
               size: 12.0, color: C.cyanBright, align: 'left', alpha: bowlRise, halo: true
             });
           }

@@ -1,18 +1,17 @@
 /**
  * Scene 37 (#w-vss-umbrella): 随机规划价值 — Birge–Louveaux 不等式 WS ≤ RP ≤ EEV
- * Pure Rigorous Two-Scenario Quantitative Derivation (duration = 28.0s, zoom = 1.0)
+ * Pure Rigorous Two-Scenario Quantitative Derivation (duration = 24.0s, zoom = 1.0)
  * ZERO childish analogies, ZERO PPT boxes, ZERO top title bar.
  *
- * Exact §3.5.2 two-scenario single-asset model (x ∈ [-1, 0], u = |x| = -x ∈ [0, 1]):
+ * Exact §3.7.2 two-scenario single-asset model (x ∈ [-1, 0], u = |x| = -x ∈ [0, 1]):
  *   情景 1（暴跌, p=0.5）: h_1 = -10%, Σ_1 = -12% => L_1(x) = 0.10 + 0.12x
  *   情景 2（反弹, p=0.5）: h_2 = +8%,  Σ_2 = +10% => L_2(x) = -0.08 - 0.10x
  *   鲁棒惩罚项: ρ|x| = -0.02x => f_1(x) = 0.10 + 0.10x, f_2(x) = -0.08 - 0.12x
  *   真实目标: J(x) = max(L_1(x), L_2(x)) - 0.02x = max(f_1(x), f_2(x))
  *
- *   Act 0 (0.00..0.18): 随机规划基准体系定义（EV/EEV, RP, WS 信息与决策时序；VSS & EVPI；WS ≤ RP ≤ EEV）
- *   Act 1 (0.18..0.46): 确定性均值解 EV (h̄=-1%, Σ̄=-1%, 梯度 0.01 < ρ=0.02 => x_EV*=0) -> EEV = J(0) = 10.00%
- *   Act 2 (0.46..0.74): 两期随机规划解 RP (0.10+0.12x=-0.08-0.10x => x_RP*=-9/11≈-0.82) -> RP = 1.82%, VSS = 8.18%
- *   Act 3 (0.74..1.00): 完全信息下界 WS (x_1*=-1 => 0.00%, x_2*=0 => -8.00% => WS = 0.00%), EVPI = 1.82%, 1,995d 0违约
+ *   Act 1 (0.00..0.34): 基准体系定义（EV/EEV, RP, WS）+ 确定性均值解 x_EV*=0 -> EEV = J(0) = 10.00%
+ *   Act 2 (0.34..0.68): 两阶段随机规划解 RP (x_RP*=-9/11≈-0.82) -> RP = 1.82%, VSS = 8.18%
+ *   Act 3 (0.68..1.00): 完全信息下界 WS (x_1*=-1 → 0.00%, x_2*=0 → -8.00% => WS = 0.00%), EVPI = 1.82%, 1,995d 0违约
  *
  * Registers: window.SCENE_STUDIO['w-vss-umbrella']
  */
@@ -37,17 +36,25 @@
     sub: '#cbd5e1',
     muted: '#94a3b8',
     dim: '#64748b',
-    pillBg: '#0b0f19'
+    pillBg: 'rgba(8,13,24,0.96)'
   };
 
+  var DURATION = 24.0;
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
   var MONO = 'ui-monospace,Consolas,monospace';
 
   var SUBTITLES = [
     {
-      p0: 0.000,
-      p1: 1.010,
-      text: '我们通过双情景算例严格验证了随机规划价值满足 Birge–Louveaux 排序不等式，也就是完全信息下界 $\\text{WS}\\,(0.00\\%) \\le$ 随机规划最优 $\\text{RP}\\,(1.82\\%) \\le$ 均值解评估 $\\text{EEV}\\,(10.00\\%)$。由此可以量化出随机建模价值 $\\text{VSS}=\\text{EEV}-\\text{RP}=8.18\\%$，以及完全信息价值 $\\text{EVPI}=\\text{RP}-\\text{WS}=1.82\\%$；在全样本 $1{,}995$ 个交易日中该不等式保持零违约，整个优化框架随后通过每日 $15{:}00$ 逐日盯市与成本核算衔接至实证回测。'
+      p0: 0.000, p1: 0.340,
+      text: '随机规划价值分析对比三类基准：确定性均值解 $\\text{EV}/\\text{EEV}$、两阶段随机规划 $\\text{RP}$ 与完全信息下界 $\\text{WS}$。在双情景算例中，暴跌与反弹取均值后梯度 $0.01$ 小于惩罚系数 $\\rho=0.02$，均值解停留在零仓 $x_{\\text{EV}}^*=0$，代回真实分布导致 $\\text{EEV}=\\mathcal{J}(0)=10.00\\%$。'
+    },
+    {
+      p0: 0.340, p1: 0.680,
+      text: '保留完整双情景分布并最小化上包络 $\\mathcal{J}(x)=\\max(L_1,L_2)-0.02x$，在两支交点处取得唯一随机最优解 $x_{\\text{RP}}^*=-\\frac{9}{11}\\approx -0.82$，目标降至 $\\text{RP}=1.82\\%$，量化出随机解价值 $\\text{VSS}=\\text{EEV}-\\text{RP}=8.18\\%$。'
+    },
+    {
+      p0: 0.680, p1: 1.010,
+      text: '若事前获知情景归属，暴跌取 $x_1^*=-1$（损失 $0.00\\%$）、反弹取 $x_2^*=0$（损失 $-8.00\\%$），得完全信息下界 $\\text{WS}=0.00\\%$ 与信息代价 $\\text{EVPI}=1.82\\%$；全样本 $1{,}995$ 个交易日均严格满足 Birge–Louveaux 不等式 $\\text{WS}\\le\\text{RP}\\le\\text{EEV}$。'
     }
   ];
 
@@ -336,16 +343,16 @@
   }
 
   function drawAct0Taxonomy(ctx, p) {
-    // Full alpha = 1.0 through p = 0.168 (100% crisp at p = 0.16), fast clean fade 0.168..0.178, strictly 0 at p >= 0.178
-    if (p >= 0.178) return;
-    var act0FadeOut = 1 - easeInOutCubic(seg(p, 0.168, 0.178));
+    // Concise taxonomy beat inside Act 1 opening (0.00..0.132), fades cleanly before EV/EEV derivation
+    if (p >= 0.134) return;
+    var act0FadeOut = 1 - easeInOutCubic(seg(p, 0.120, 0.134));
     if (act0FadeOut <= 0.005) return;
 
-    var aTrack1 = easeOutCubic(seg(p, 0.00, 0.03)) * act0FadeOut;
-    var aTrack2 = easeOutCubic(seg(p, 0.025, 0.06)) * act0FadeOut;
-    var aTrack3 = easeOutCubic(seg(p, 0.055, 0.09)) * act0FadeOut;
-    var aOrder = easeOutCubic(seg(p, 0.085, 0.125)) * act0FadeOut;
-    var aGaps = easeOutCubic(seg(p, 0.105, 0.145)) * act0FadeOut;
+    var aTrack1 = easeOutCubic(seg(p, 0.000, 0.025)) * act0FadeOut;
+    var aTrack2 = easeOutCubic(seg(p, 0.020, 0.048)) * act0FadeOut;
+    var aTrack3 = easeOutCubic(seg(p, 0.042, 0.070)) * act0FadeOut;
+    var aOrder = easeOutCubic(seg(p, 0.065, 0.095)) * act0FadeOut;
+    var aGaps = easeOutCubic(seg(p, 0.082, 0.112)) * act0FadeOut;
 
     ctx.save();
 
@@ -508,20 +515,19 @@
 
     return root.createStudioStage(el, {
       height: H,
-      duration: 28.0,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
         ctx.fillRect(0, 0, w, h);
 
-        // Remap Acts 1-3 cleanly into p ∈ [0.178, 1.00] -> q ∈ [0.00, 1.00]
-        var q = seg(p, 0.178, 1.00);
-        var mainAlpha = easeOutCubic(seg(p, 0.178, 0.188));
+        // Coordinate stage opens cleanly at p = 0.132 (within Beat 1: 0.00..0.34)
+        var mainAlpha = easeOutCubic(seg(p, 0.132, 0.146));
 
         // Act 1 shock impulse when x_EV*=0 is evaluated on real J(0)=10.00%
         var eevImpulse = 0;
-        if (q >= 0.21 && q <= 0.28) {
-          var sLocal = (q - 0.21) / 0.07;
+        if (p >= 0.268 && p <= 0.320) {
+          var sLocal = (p - 0.268) / 0.052;
           eevImpulse = Math.sin(sLocal * Math.PI) * (1 - 0.4 * sLocal);
         }
 
@@ -530,7 +536,7 @@
           : null;
         if (cam) cam.apply(ctx);
 
-        // Act 0: Stochastic-Programming Taxonomy Definition Beat (p = 0.00..0.18)
+        // Act 1a: Stochastic-Programming Taxonomy Definition Beat (p = 0.00..0.134)
         drawAct0Taxonomy(ctx, p);
 
         if (mainAlpha <= 0.005) {
@@ -581,36 +587,36 @@
         var xUStar = mapX(U_STAR);  // 315.64
 
         // -------------------------------------------------------------------
-        // Remapped 3-Act Timeline Phases (q ∈ [0, 1] maps to p ∈ [0.178, 1.00])
+        // Direct 3-Beat Timeline Phases (strictly synced to 0.34 / 0.68 / 1.00)
         // -------------------------------------------------------------------
-        // Act 1 (q = 0.00..0.34): 2 scenarios hit alpha=1.0 by p=0.193 -> mean-value EV lock -> EEV=10.00%
-        var pAct1Scen = easeOutCubic(seg(q, 0.00, 0.015)) * (1 - easeInOutCubic(seg(q, 0.31, 0.36)));
-        var pAct1Mean = easeOutCubic(seg(q, 0.04, 0.11)) * (1 - easeInOutCubic(seg(q, 0.31, 0.36)));
-        var pEevLift = easeOutCubic(seg(q, 0.15, 0.21));
-        var pEevFlash = seg(q, 0.19, 0.27);
-        var pEevBeam = easeOutCubic(seg(q, 0.19, 0.25));
-        var pEevBar = easeOutCubic(seg(q, 0.20, 0.27));
+        // Act 1 (p = 0.132..0.340): 2 scenarios -> mean-value EV zero position -> EEV=10.00%
+        var pAct1Scen = easeOutCubic(seg(p, 0.135, 0.155)) * (1 - easeInOutCubic(seg(p, 0.320, 0.348)));
+        var pAct1Mean = easeOutCubic(seg(p, 0.165, 0.210)) * (1 - easeInOutCubic(seg(p, 0.320, 0.348)));
+        var pEevLift = easeOutCubic(seg(p, 0.230, 0.275));
+        var pEevFlash = seg(p, 0.265, 0.325);
+        var pEevBeam = easeOutCubic(seg(p, 0.265, 0.305));
+        var pEevBar = easeOutCubic(seg(p, 0.270, 0.325));
 
-        // Act 2 (q = 0.34..0.68): f1(x), f2(x) & upper envelope J(x) -> solve x_RP*=-0.82 -> RP=1.82%, VSS=8.18%
-        var pLinesDraw = easeOutCubic(seg(q, 0.34, 0.40));
-        var pEnvGlow = easeOutCubic(seg(q, 0.38, 0.43));
-        var pSlideOut = easeInOutCubic(seg(q, 0.40, 0.49));
-        var pRebound = easeOutCubic(seg(q, 0.49, 0.54));
-        var marbleU = q < 0.49 ? lerp(0, 1.0, pSlideOut) : lerp(1.0, U_STAR, pRebound);
-        var marbleActive = q >= 0.40;
+        // Act 2 (p = 0.340..0.680): f1(x), f2(x) & upper envelope J(x) -> solve x_RP*=-0.82 -> RP=1.82%, VSS=8.18%
+        var pLinesDraw = easeOutCubic(seg(p, 0.345, 0.415));
+        var pEnvGlow = easeOutCubic(seg(p, 0.395, 0.450));
+        var pSlideOut = easeInOutCubic(seg(p, 0.420, 0.515));
+        var pRebound = easeOutCubic(seg(p, 0.515, 0.575));
+        var marbleU = p < 0.515 ? lerp(0, 1.0, pSlideOut) : lerp(1.0, U_STAR, pRebound);
+        var marbleActive = p >= 0.420;
         var marbleVal = Jval(marbleU);
         var marblePx = mapX(marbleU);
         var marblePy = mapY(marbleVal);
-        var pRpLock = easeOutCubic(seg(q, 0.53, 0.57));
-        var pVssFlash = seg(q, 0.53, 0.61);
-        var pVssCaliper = easeOutCubic(seg(q, 0.53, 0.59));
+        var pRpLock = easeOutCubic(seg(p, 0.565, 0.615));
+        var pVssFlash = seg(p, 0.565, 0.640);
+        var pVssCaliper = easeOutCubic(seg(p, 0.565, 0.630));
 
-        // Act 3 (q = 0.68..1.00): Conditional optima (0.00%, -8.00%) -> WS=0.00% -> EVPI=1.82% -> 1,995d footer
-        var pCondOpt = easeOutCubic(seg(q, 0.69, 0.77));
-        var pWsBeam = easeOutCubic(seg(q, 0.74, 0.81));
-        var pEvpiCaliper = easeOutCubic(seg(q, 0.79, 0.86));
-        var pSummary = easeOutCubic(seg(q, 0.83, 0.91));
-        var pFooter = easeOutCubic(seg(q, 0.87, 0.94));
+        // Act 3 (p = 0.680..1.000): Conditional optima (0.00%, -8.00%) -> WS=0.00% -> EVPI=1.82% -> 1,995d footer
+        var pCondOpt = easeOutCubic(seg(p, 0.685, 0.765));
+        var pWsBeam = easeOutCubic(seg(p, 0.735, 0.805));
+        var pEvpiCaliper = easeOutCubic(seg(p, 0.785, 0.855));
+        var pSummary = easeOutCubic(seg(p, 0.830, 0.905));
+        var pFooter = easeOutCubic(seg(p, 0.875, 0.945));
 
         // -------------------------------------------------------------------
         // 1. Shared Axes & Full Gridlines (VISIBLE FROM t=0, ZERO top title bar)
@@ -695,7 +701,7 @@
         ctx.restore();
 
         // -------------------------------------------------------------------
-        // 2. ACT 1 (0.00..0.34): 双情景取均值 -> EV 梯度 0.01 < ρ=0.02 锁零 -> EEV=10.00%
+        // 2. ACT 1 (0.132..0.340): 双情景取均值 -> EV 梯度 0.01 < ρ=0.02 停在零仓 -> EEV=10.00%
         // -------------------------------------------------------------------
         if (pAct1Scen > 0.01) {
           ctx.save();
@@ -733,7 +739,7 @@
             drawMathSafe(ctx, '$\\mathcal{J}_{\\text{EV}}(x)=0.01-0.01x\\;(0.01<\\rho=0.02)$', 228, 219, {
               size: 10.0, color: C.text, align: 'center'
             });
-            drawMathSafe(ctx, '均值解(空仓扛跌)：$x_{\\text{EV}}^* = 0$', 228, 241, {
+            drawMathSafe(ctx, '均值解（保持零仓）：$x_{\\text{EV}}^* = 0$', 228, 241, {
               size: 10.4, color: C.eev, align: 'center', weight: '700'
             });
 
@@ -756,7 +762,7 @@
           var curLiftY = lerp(yEvZero, yEEV, pEevLift);
           ctx.save();
           ctx.strokeStyle = C.eev;
-          ctx.globalAlpha = lerp(0.88, 0.45, seg(q, 0.34, 0.42));
+          ctx.globalAlpha = lerp(0.88, 0.45, seg(p, 0.34, 0.42));
           ctx.lineWidth = 2.0;
           ctx.setLineDash([3, 3]);
           ctx.beginPath();
@@ -765,10 +771,10 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          drawMarble(ctx, xL, curLiftY, 6.2, C.eev, q < 0.34 ? 1.0 : 0.45);
+          drawMarble(ctx, xL, curLiftY, 6.2, C.eev, p < 0.34 ? 1.0 : 0.45);
 
-          if (q >= 0.21 && q < 0.40) {
-            var eevTagA = easeOutCubic(seg(q, 0.21, 0.25)) * (1 - seg(q, 0.34, 0.40));
+          if (p >= 0.275 && p < 0.40) {
+            var eevTagA = easeOutCubic(seg(p, 0.275, 0.305)) * (1 - seg(p, 0.34, 0.40));
             if (eevTagA > 0.01) {
               ctx.globalAlpha = eevTagA;
               drawMathSafe(ctx, '$\\mathcal{J}(0)=\\max(10\\%,-8\\%)=10.00\\%$', xL + 12, yEEV - 14, {
@@ -777,7 +783,7 @@
                 align: 'left',
                 weight: '700',
                 pill: true,
-                pillBg: '#0b0f19',
+                pillBg: C.pillBg,
                 pillStroke: C.eev,
                 padX: 10,
                 padY: 5
@@ -899,7 +905,7 @@
           ctx.stroke();
           ctx.restore();
 
-          drawMarble(ctx, marblePx, marblePy, 6.8, C.rp, q < 0.68 ? 1.0 : 0.60);
+          drawMarble(ctx, marblePx, marblePy, 6.8, C.rp, p < 0.68 ? 1.0 : 0.60);
         }
 
         // Optimal RP valley lock: x_RP* = -9/11 ≈ -0.82, RP = 1.82%
@@ -980,7 +986,7 @@
           drawArrowHead(ctx, 298, 214, xR - 6, yZero - 2, 5.5, C.ws);
 
           drawDiamond(ctx, xR, yZero, 5.6, 'rgba(56, 189, 248, 0.35)', C.ws);
-          drawMathSafe(ctx, '已知情景1：$x_1^*=-1\\to 0.00\\%$', s1LblX, s1LblY, {
+          drawMathSafe(ctx, '已知情景1：$x_1^*=-1$ → $0.00\\%$', s1LblX, s1LblY, {
             size: 9.6,
             color: '#bae6fd',
             align: 'center',
@@ -1006,7 +1012,7 @@
           drawArrowHead(ctx, s2LblX - 78, s2LblY + 3, xL + 6, yS2Opt - 1, 5.5, C.ws);
 
           drawDiamond(ctx, xL, yS2Opt, 5.6, 'rgba(56, 189, 248, 0.35)', C.ws);
-          drawMathSafe(ctx, '已知情景2：$x_2^*=0\\to -8.00\\%$', s2LblX, s2LblY, {
+          drawMathSafe(ctx, '已知情景2：$x_2^*=0$ → $-8.00\\%$', s2LblX, s2LblY, {
             size: 9.6,
             color: '#bae6fd',
             align: 'center',
@@ -1074,7 +1080,7 @@
           ctx.fillStyle = '#fde68a';
           ctx.fillRect(xRP - barW * 0.5, rpCurY - 1.5, barW, 3);
 
-          var rpShowA = easeOutCubic(seg(q, 0.40, 0.42));
+          var rpShowA = easeOutCubic(seg(p, 0.42, 0.445));
           if (rpShowA > 0.01) {
             ctx.globalAlpha = rpShowA;
             drawTag(ctx, (marbleVal * 100).toFixed(2) + '%', xRP, rpCurY - 14, {
@@ -1084,7 +1090,7 @@
               mono: true,
               weight: '700',
               pill: true,
-              pillBg: '#0b0f19',
+              pillBg: C.pillBg,
               padX: 7,
               padY: 3
             });
@@ -1111,15 +1117,15 @@
 
         // --- Glowing Horizontal Laser Beams transferring exact Y-heights ---
         if (pEevBeam > 0.01) {
-          drawLaserBeam(ctx, xL + 6, xEEV - barW * 0.5, yEEV, C.eev, pEevBeam, q < 0.34 ? 1.0 : 0.22, t * 1.1);
+          drawLaserBeam(ctx, xL + 6, xEEV - barW * 0.5, yEEV, C.eev, pEevBeam, p < 0.34 ? 1.0 : 0.22, t * 1.1);
         }
         if (marbleActive) {
-          var rpBeamProg = easeOutCubic(seg(q, 0.40, 0.44));
-          var rpBoost = (q >= 0.40 && q < 0.68) ? 1.0 : 0.26;
+          var rpBeamProg = easeOutCubic(seg(p, 0.42, 0.46));
+          var rpBoost = (p >= 0.42 && p < 0.68) ? 1.0 : 0.26;
           drawLaserBeam(ctx, marblePx + 6, xRP - barW * 0.5, marblePy, C.rp, rpBeamProg, rpBoost, t * 1.2 + 0.3);
         }
         if (pWsBeam > 0.01) {
-          drawLaserBeam(ctx, xR + 5, xWS - barW * 0.5, yWS, C.ws, pWsBeam, q >= 0.74 ? 0.90 : 0.35, t * 1.1 + 0.6);
+          drawLaserBeam(ctx, xR + 5, xWS - barW * 0.5, yWS, C.ws, pWsBeam, p >= 0.735 ? 0.90 : 0.35, t * 1.1 + 0.6);
         }
 
         // --- Emerald Caliper: VSS = EEV - RP = 8.18% ---
@@ -1190,7 +1196,7 @@
 
         // --- Right Bar Formal Labels ---
         var wsLblA = lerp(0.36, 1.0, pWsBeam);
-        var rpLblA = lerp(0.36, 1.0, seg(q, 0.42, 0.54));
+        var rpLblA = lerp(0.36, 1.0, seg(p, 0.44, 0.56));
         var eevLblA = lerp(0.36, 1.0, pEevBar);
 
         ctx.save();
@@ -1208,7 +1214,7 @@
         ctx.save();
         ctx.globalAlpha = eevLblA;
         drawMathSafe(ctx, '$\\text{EEV}$', xEEV, yZero + 19, { size: 11.4, color: C.eev, align: 'center', weight: '700' });
-        drawTag(ctx, '均值解(空仓扛跌)', xEEV + 6, yZero + 36, { size: 9.0, color: C.muted, align: 'center' });
+        drawTag(ctx, '均值解（零仓）', xEEV + 6, yZero + 36, { size: 9.0, color: C.muted, align: 'center' });
         ctx.restore();
 
         // -------------------------------------------------------------------

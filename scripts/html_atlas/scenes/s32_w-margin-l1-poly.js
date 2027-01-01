@@ -1,29 +1,15 @@
 /**
- * Scene 32 (#w-margin-l1-poly): 换手不对倒 — u± 线性化拆解与命题 2 几何证明
- * 3-Act Single-Focal-Point 3Blue1Brown Showpiece (duration = 16.0, zoom = 1.0, ZERO PPT boxes)
+ * Scene 32 (#w-margin-l1-poly): 换手线性化拆分 — u± 非负增量与命题 2 互补性几何证明
+ * 3-Act Single-Focal-Point 3Blue1Brown Showpiece (duration = 24.0, zoom = 1.0, ZERO PPT boxes)
  *
- * Strictly teaches docs/study_guide.md §3.2 Item 2 using exact textbook futures rebalancing:
+ * Strictly teaches docs/study_guide.md §3.2.3 using exact textbook futures rebalancing:
  *   x_{t-1}^{eff} = -0.20  -->  x_t = -0.35  (net Δx = -0.15)
  *   Shared visual grammar with #34 (s31):
  *     Gold dot = x_{t-1}^{eff}, Cyan dot = x_t, Green right = u^+ >= 0 (buy), Red left = u^- >= 0 (sell)
  *
- * Act 1 (p = 0.00..0.28) — |Δx| V-Kink Bounces Off LP Straightedge -> Unzips into u^+, u^- Ratchets:
- *   Picks up gold anchor x_{t-1}^{eff} = -0.20 handed off from #34 on horizontal x_fut rail.
- *   Rigid LP linear straightedge strikes the sharp |Δx| apex at 0 and rebounds (尖角非线性 ✕),
- *   then unzips into green one-way buy ratchet u^+ >= 0 and red one-way sell ratchet u^- >= 0,
- *   locking pure linear equation x_t = x_{t-1}^{eff} + u^+ - u^-.
- *
- * Act 2 (p = 0.28..0.64) — Wash-Trade Counterexample vs Simultaneous Golden Caliper Pinch:
- *   Steel lock-pin bolts destination x_t = -0.35. First builds wash-trade path (-0.20 -> -0.15 -> -0.35):
- *   u^+ = 0.05 right, u^- = 0.20 left, double-treaded [-0.20, -0.15] crimson hatched waste ribbons,
- *   pushing right fee piston to 0.25 (多交 2δ = 0.10 ✕). Then golden calipers pinch δ = 0.05 off BOTH
- *   u^+ and u^- simultaneously: steel pin -0.35 stays 100% motionless while fee piston drops 0.25 -> 0.15 (节省 2αcδ ✓).
- *
- * Act 3 (p = 0.64..1.00) — (u^+, u^-) Quadrant 45° Ramp & Descending Press-Beam Proving Proposition 2:
- *   window.tweenTransform docks 1D rail top-left (<= 28% width, alpha = 0.22). Main stage opens
- *   equal-scale (u^+, u^-) quadrant: 45° equal-net-change rail u^+ - u^- = -0.15 carries wash-trade
- *   marble (0.05, 0.20); descending -45° golden press-beam min(u^+ + u^-) pushes marble down the rail
- *   until it clanks into solid red u^- wall at (0, 0.15) with guarded Impact FX, locking u^+ · u^- = 0 (绝无对倒 ✓).
+ * Act 1 (p = 0.00..0.34) — |Δx| V-Kink Bounces Off Linear Boundary -> Unzips into u^+, u^- Ratchets
+ * Act 2 (p = 0.34..0.68) — Wash-Trade Counterexample vs Simultaneous Golden Caliper Pinch
+ * Act 3 (p = 0.68..1.00) — (u^+, u^-) Quadrant 45° Ramp & Descending Press-Beam Proving Proposition 2
  *
  * Registers: window.SCENE_STUDIO['w-margin-l1-poly']
  */
@@ -47,7 +33,8 @@
     slate: '#94a3b8',
     muted: '#64748b',
     grid: 'rgba(148,163,184,0.09)',
-    axis: 'rgba(148,163,184,0.46)'
+    axis: 'rgba(148,163,184,0.46)',
+    pillBg: 'rgba(8,13,24,0.96)'
   };
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
@@ -55,6 +42,7 @@
 
   var WORLD_W = 720;
   var WORLD_H = 440;
+  var DURATION = 24.0;
 
   // Exact textbook §3.2 Item 2 numbers (docs/study_guide.md L668-680)
   var X_PREV = -0.20;
@@ -66,7 +54,7 @@
   // 1D rail domain & stage rectangles for smooth tweenTransform docking
   var RAIL_ACT1_RECT = { x: 76, y: 294, w: 568, h: 98 };
   var RAIL_ACT2_RECT = { x: 52, y: 122, w: 432, h: 204 };
-  var RAIL_DOCK_RECT = { x: 16, y: 42,  w: 174, h: 86 }; // 24.2% <= 28% width
+  var RAIL_DOCK_RECT = { x: 24, y: 42,  w: 174, h: 86 }; // 24.2% <= 28% width, x >= 24
 
   // Act 3 equal-scale (u^+, u^-) first quadrant (center-right focal stage)
   var Q3 = {
@@ -137,13 +125,42 @@
 
   function drawMathSafe(ctx, expr, x, y, opts) {
     var o = opts || {};
+    var align = o.align || 'center';
+    var baseline = o.baseline || 'middle';
+    var sz = o.size || 11.5;
     var drawOpts = {
-      size: o.size || 11.5,
+      size: sz,
       color: o.color || C.text,
-      align: o.align || 'center',
-      baseline: o.baseline || 'middle',
+      align: align,
+      baseline: baseline,
       weight: o.weight || 'normal'
     };
+    if (o.pill) {
+      var mw = 64;
+      if (typeof root.measureMath === 'function') {
+        var met = root.measureMath(ctx, expr, drawOpts);
+        if (met && typeof met.width === 'number') mw = met.width;
+      } else {
+        ctx.save();
+        ctx.font = sz + 'px ' + MONO;
+        mw = ctx.measureText(String(expr).replace(/[$\\{}]/g, '')).width;
+        ctx.restore();
+      }
+      var pw = mw + 12;
+      var ph = Math.max(18, sz + 8);
+      var px = align === 'left' ? x - 6 : (align === 'right' ? x - pw + 6 : x - pw * 0.5);
+      ctx.save();
+      ctx.fillStyle = o.pillBg || C.pillBg;
+      ctx.beginPath();
+      ctx.roundRect(px, y - ph * 0.5, pw, ph, 5);
+      ctx.fill();
+      if (o.pillStroke) {
+        ctx.strokeStyle = o.pillStroke;
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (typeof root.drawMath === 'function') {
       root.drawMath(ctx, expr, x, y, drawOpts);
     } else {
@@ -321,9 +338,20 @@
     ctx.restore();
   }
 
-  // Consolidated single-slide formal subtitle
+  // 3 click-to-pause textbook beats tightly synced with Acts 1, 2, 3
   var SUBTITLES = [
-    { p0: 0.000, p1: 1.010, text: '优化模型需要计提与换手幅度 $|\\Delta x|=|x_t-x_{t-1}^{\\text{eff}}|$ 成正比的交易成本，但绝对值函数在原点存在尖角非线性，无法直接写入线性规划。以仓位从 $-0.20$ 调整至 $-0.35$ 为例，我们将净变动拆分为非负买入量 $u_t^+\\ge 0$ 与非负卖出量 $u_t^-\\ge 0$，并约束 $x_t=x_{t-1}^{\\text{eff}}+u_t^+-u_t^-$。在正向换手惩罚 $\\alpha c(u_t^++u_t^-)$（其中 $\\alpha>0$ 为交易摩擦惩罚权重，$c$ 为单边费率）的驱动下，最小化会自动把同时买卖的对倒解 $(0.05,0.20)$ 压缩到纵轴上的 $(0,0.15)$，从而确保 $u_t^+\\cdot u_t^-=0$。' }
+    {
+      p0: 0.000, p1: 0.340,
+      text: '换手成本中的绝对值项 $|\\Delta x|=|x_t-x_{t-1}^{\\text{eff}}|$ 在原点处存在尖锐折角，无法直接写入线性规划。为此引入非负买入增量 $u_t^+\\ge 0$ 与卖出增量 $u_t^-\\ge 0$，将仓位转移改写为纯线性等式 $x_t=x_{t-1}^{\\text{eff}}+u_t^+-u_t^-$。'
+    },
+    {
+      p0: 0.340, p1: 0.680,
+      text: '以期货仓位从 $-0.20$ 加空至 $-0.35$ 为例：若同时买入 $u^+=0.05$ 且卖出 $u^-=0.20$，净仓位不变，但换手总量增至 $0.25$。将两者同步扣减对倒余量 $\\delta=0.05$ 后，终点保持不变，换手惩罚严格下降 $2\\alpha c\\delta$。'
+    },
+    {
+      p0: 0.680, p1: 1.010,
+      text: '在 $(u^+,u^-)$ 第一象限中，等净变动直线 $u^+-u^-=-0.15$ 沿目标等值线 $\\min(u^++u^-)$ 压向坐标轴，唯一全局最优点落在纵轴 $(0,0.15)$，从而严格证明命题 2 的互补性条件 $u_t^+\\cdot u_t^-=0$。'
+    }
   ];
 
   root.SCENE_STUDIO['w-margin-l1-poly'] = function (el) {
@@ -357,7 +385,7 @@
 
     var state = root.createStudioStage(el, {
       height: WORLD_H,
-      duration: 16.0,
+      duration: DURATION,
       subtitles: SUBTITLES,
       buildControls: function (stage, st, renderNow) {
         if (typeof document === 'undefined' || !stage || typeof stage.appendChild !== 'function') return;
@@ -400,8 +428,8 @@
             st.paused = true;
             userDelta = clamp(parseFloat(deltaSliderEl.value) || 0, 0, 0.10);
             // Snap into Act 2/3 interactive inspection window if currently in Act 1
-            if (st.t < st.duration * 0.32) {
-              st.t = st.duration * 0.45;
+            if (st.t < st.duration * 0.36) {
+              st.t = st.duration * 0.48;
             }
             renderNow();
           });
@@ -416,37 +444,37 @@
         }
 
         // =====================================================================
-        // 3-ACT TIMING & MOTION CURVES (duration = 16.0s)
+        // 3-ACT TIMING & MOTION CURVES (duration = 24.0s, synced to 0.34 / 0.68)
         // =====================================================================
-        // Act 1 (0.00..0.28): V-kink hits LP straightedge (0.02..0.13) -> unzips into u^+, u^- (0.13..0.26)
-        var pAct1Fade = 1 - easeInOutCubic(seg(p, 0.25, 0.30));
-        var pWallDrop = easeOutCubic(seg(p, 0.02, 0.08));
-        var pWallBounce = easeOutCubic(seg(p, 0.08, 0.14));
-        var pKinkFlash = seg(p, 0.075, 0.14);
-        var pUnzip = easeInOutCubic(seg(p, 0.13, 0.23));
+        // Act 1 (0.00..0.34): V-kink hits linear boundary (0.02..0.17) -> unzips into u^+, u^- (0.17..0.30)
+        var pAct1Fade = 1 - easeInOutCubic(seg(p, 0.31, 0.35));
+        var pWallDrop = easeOutCubic(seg(p, 0.02, 0.10));
+        var pWallBounce = easeOutCubic(seg(p, 0.10, 0.17));
+        var pKinkFlash = seg(p, 0.095, 0.17);
+        var pUnzip = easeInOutCubic(seg(p, 0.17, 0.28));
 
-        // Act 2 (0.28..0.64): Wash-trade built (0.28..0.36) -> Golden calipers pinch δ: 0.05 -> 0 (0.42..0.54)
-        var pAct2Alpha = easeOutCubic(seg(p, 0.27, 0.32)) * (1 - easeInOutCubic(seg(p, 0.63, 0.69)));
-        var pWashGrow = easeOutCubic(seg(p, 0.28, 0.35));
-        var pCalipersIn = easeOutCubic(seg(p, 0.39, 0.44));
-        var pPinch = easeInOutCubic(seg(p, 0.43, 0.54));
-        var pPinchFlash = seg(p, 0.52, 0.60);
+        // Act 2 (0.34..0.68): Wash-trade built (0.34..0.42) -> Golden calipers pinch δ: 0.05 -> 0 (0.49..0.60)
+        var pAct2Alpha = easeOutCubic(seg(p, 0.33, 0.38)) * (1 - easeInOutCubic(seg(p, 0.66, 0.70)));
+        var pWashGrow = easeOutCubic(seg(p, 0.34, 0.42));
+        var pCalipersIn = easeOutCubic(seg(p, 0.45, 0.50));
+        var pPinch = easeInOutCubic(seg(p, 0.49, 0.60));
+        var pPinchFlash = seg(p, 0.58, 0.65);
 
-        // Act 3 (0.64..1.00): Dock 1D rail top-left (0.64..0.72), press-beam slides marble (0.74..0.88) -> clanks wall!
-        var pDock = seg(p, 0.64, 0.72);
-        var pAct3Alpha = easeOutCubic(seg(p, 0.68, 0.74));
-        var pSlide3 = easeInOutCubic(seg(p, 0.74, 0.88));
-        var pClankFlash = seg(p, 0.86, 0.96);
+        // Act 3 (0.68..1.00): Dock 1D rail top-left (0.68..0.74), press-beam slides marble (0.76..0.90) -> clanks wall!
+        var pDock = seg(p, 0.68, 0.74);
+        var pAct3Alpha = easeOutCubic(seg(p, 0.71, 0.76));
+        var pSlide3 = easeInOutCubic(seg(p, 0.76, 0.90));
+        var pClankFlash = seg(p, 0.88, 0.97);
 
         // Subtle guarded Impact Shake impulses
-        var bounceShake = (p >= 0.075 && p <= 0.115) ? Math.sin(seg(p, 0.075, 0.115) * Math.PI) * 0.55 : 0;
-        var clankShake = (userDelta === null && p >= 0.87 && p <= 0.92) ? Math.sin(seg(p, 0.87, 0.92) * Math.PI) * 0.68 : 0;
+        var bounceShake = (p >= 0.095 && p <= 0.140) ? Math.sin(seg(p, 0.095, 0.140) * Math.PI) * 0.55 : 0;
+        var clankShake = (userDelta === null && p >= 0.89 && p <= 0.94) ? Math.sin(seg(p, 0.89, 0.94) * Math.PI) * 0.68 : 0;
         var shakeImpulse = Math.max(bounceShake, clankShake);
 
         // Live wash-trade delta for Act 2 & Act 3
         var liveDeltaAct2 = userDelta !== null ? userDelta : WASH_DELTA * (1 - pPinch);
         var liveDeltaAct3 = userDelta !== null ? userDelta : WASH_DELTA * (1 - pSlide3);
-        var activeDelta = p >= 0.64 ? liveDeltaAct3 : (p >= 0.28 ? liveDeltaAct2 : WASH_DELTA);
+        var activeDelta = p >= 0.68 ? liveDeltaAct3 : (p >= 0.34 ? liveDeltaAct2 : WASH_DELTA);
 
         syncControls(activeDelta);
 
@@ -555,7 +583,7 @@
               var tx = vx0 + tk * 20;
               ctx.beginPath(); ctx.moveTo(tx, yWall); ctx.lineTo(tx, yWall - (tk % 2 === 0 ? 7 : 4)); ctx.stroke();
             }
-            drawTag(ctx, 'LP 线性直尺', vx0, yWall - 17, { size: 10.5, color: C.steel, align: 'center', halo: true });
+            drawTag(ctx, '线性约束边界', vx0, yWall - 17, { size: 10.5, color: C.steel, align: 'center', halo: true });
             if (pWallBounce > 0.15) {
               drawTag(ctx, '尖角非线性 ✕', vx0 + 114, yWall + 2, { size: 10.5, color: C.sell, align: 'left', halo: true });
             }
@@ -603,16 +631,16 @@
         var railRect;
         if (pDock > 0.001) {
           railRect = computeTweenRect(ctx, pDock, RAIL_ACT2_RECT, RAIL_DOCK_RECT);
-        } else if (p > 0.25) {
-          railRect = computeTweenRect(ctx, seg(p, 0.25, 0.31), RAIL_ACT1_RECT, RAIL_ACT2_RECT);
+        } else if (p > 0.31) {
+          railRect = computeTweenRect(ctx, seg(p, 0.31, 0.37), RAIL_ACT1_RECT, RAIL_ACT2_RECT);
         } else {
           railRect = RAIL_ACT1_RECT;
         }
 
         var isRailDocked = pDock > 0.35;
         var railAlpha = lerp(1.0, 0.22, easeInOutCubic(pDock));
-        var rMin = p >= 0.28 ? -0.42 : -0.45;
-        var rMax = p >= 0.28 ? -0.04 : 0.02;
+        var rMin = p >= 0.34 ? -0.42 : -0.45;
+        var rMax = p >= 0.34 ? -0.04 : 0.02;
         function mapRailX(v) {
           return railRect.x + ((v - rMin) / (rMax - rMin)) * railRect.w;
         }
@@ -632,7 +660,7 @@
         drawArrowHead(ctx, railRect.x, yAxis, railRect.x + railRect.w, yAxis, isRailDocked ? 4.5 : 6.5, 'rgba(148,163,184,0.68)');
 
         if (!isRailDocked) {
-          var ticks = p >= 0.28 ? [-0.40, -0.35, -0.20, -0.15, -0.10] : [-0.40, -0.35, -0.20, -0.10, 0.00];
+          var ticks = p >= 0.34 ? [-0.40, -0.35, -0.20, -0.15, -0.10] : [-0.40, -0.35, -0.20, -0.10, 0.00];
           ticks.forEach(function (tv) {
             var tx = mapRailX(tv);
             var isKey = (Math.abs(tv - X_PREV) < 1e-4 || Math.abs(tv - X_TARGET) < 1e-4);
@@ -673,7 +701,7 @@
         }
 
         // Act 1 cyan target preview dot at -0.35
-        if (p < 0.29) {
+        if (p < 0.35) {
           ctx.save();
           ctx.globalAlpha = railAlpha * pAct1Fade;
           ctx.fillStyle = C.fut;
@@ -948,7 +976,7 @@
           ctx.lineWidth = 2.6;
           ctx.beginPath(); ctx.moveTo(rx0, ry0); ctx.lineTo(rx1, ry1); ctx.stroke();
           drawMathSafe(ctx, '$u^+ - u^- = -0.15$', rx1 + 10, ry1 + 2, {
-            size: 10.8, color: C.fut, align: 'left'
+            size: 10.8, color: C.fut, align: 'left', pill: true
           });
           ctx.restore();
 
@@ -970,7 +998,7 @@
           var bMidY = lerp(byA, byB, 0.66);
           drawVectorArrow(ctx, bMidX + 22, bMidY - 22, bMidX + 4, bMidY - 4, C.spot, 2.0, 6);
           drawMathSafe(ctx, '$u^+ + u^- = ' + costLive.toFixed(2) + '$', bMidX + 26, bMidY - 26, {
-            size: 11, color: C.spot, align: 'left', weight: 'bold'
+            size: 11, color: C.spot, align: 'left', weight: 'bold', pill: true
           });
           ctx.restore();
 
@@ -982,7 +1010,7 @@
           ctx.fillStyle = C.sell;
           ctx.beginPath(); ctx.arc(gxStart, gyStart, 4.4, 0, Math.PI * 2); ctx.fill();
           drawMathSafe(ctx, '$(0.05,\\,0.20)$', gxStart + 10, gyStart - 10, {
-            size: 9.8, color: C.sell, align: 'left'
+            size: 9.8, color: C.sell, align: 'left', pill: true
           });
           ctx.restore();
 
@@ -1015,12 +1043,12 @@
             ctx.save();
             ctx.globalAlpha = pAct3Alpha * lockAlpha;
             drawMathSafe(ctx, '$(0,\\,0.15)$', rx0 - 12, ry0 - 18, {
-              size: 10.5, color: C.buy, align: 'right', weight: 'bold'
+              size: 10.5, color: C.buy, align: 'right', weight: 'bold', pill: true
             });
             drawMathSafe(ctx, '$u^+ \\cdot u^- = 0$', 548, 224, {
-              size: 14, color: C.buy, align: 'center', weight: 'bold'
+              size: 14, color: C.buy, align: 'center', weight: 'bold', pill: true, pillStroke: 'rgba(34,197,94,0.45)'
             });
-            drawTag(ctx, '绝无对倒 ✓', 548, 250, {
+            drawTag(ctx, '消除对倒 ✓', 548, 252, {
               size: 12, color: C.buy, align: 'center', halo: true
             });
             ctx.restore();

@@ -1,7 +1,7 @@
 /**
  * Scene 83 (#w-sec33-05c-duality-sandwich): Wasserstein 鲁棒对偶夹逼
- * Section 3.3.5c — 3-Act, 24.0s Mathematical Cinema
- * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
+ * Section 3.3.5 — 3-Beat, 24.0s Mathematical Cinema
+ * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO top title bar.
  *
  * Act 1 (p = 0.00..0.34): Lower Bound (Constructive Shift)
  *   - Worst 15 of 300 points shifted by delta* = (-0.04, +0.03)
@@ -59,7 +59,7 @@
     },
     {
       p0: 0.680, p1: 1.010,
-      text: '上下两颚在 $0.025 = \\rho\\|x_k\\|_2$ 处严丝合缝咬合，对偶间隙为零；原本棘手的内层 $\\sup_Q$ 直接坍缩为单个范数项 $\\rho\\|x_k\\|_2$。'
+      text: '上下两界在 $0.025 = \\rho\\|x_k\\|_2$ 处精确重合，对偶间隙为零；原本难以直接求解的内层 $\\sup_Q$ 直接等价化简为单个范数项 $\\rho\\|x_k\\|_2$。'
     }
   ];
 
@@ -342,8 +342,14 @@
           drawM(ctx, drawMath, '最差 $15/300$ 个点平移 $\\delta^* = (-0.04, +0.03)$', 235, 52, {
             size: 13.5, color: C.emeraldBright, halo: true, haloRx: 155
           });
-          drawM(ctx, drawMath, '$\\|\\delta^*\\|_2 = 0.05$', 146, 128, {
-            size: 12.5, color: C.goldBright, halo: true, haloRx: 64
+          drawRoundRect(ctx, 274, 93, 104, 26, 7);
+          ctx.fillStyle = C.badgeBg;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(247,183,49,0.58)';
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+          drawM(ctx, drawMath, '$\\|\\delta^*\\|_2 = 0.05$', 326, 106, {
+            size: 12.2, color: C.goldBright
           });
 
           // Right side: Budget meter & CVaR lift bar
@@ -467,11 +473,25 @@
             size: 12.2, color: C.cyanBright, halo: true, haloRx: 78
           });
 
-          // Right: Cauchy-Schwarz two-factor ceiling
+          // Right: Cauchy-Schwarz two-factor ceiling opaque dark pill
           var pCards = easeOutCubic(seg(p, 0.40, 0.52));
-          drawM(ctx, drawMath, '$\\Delta\\text{CVaR}(Q) \\le \\|\\bar{\\delta}_{\\text{tail}}\\|_2 \\cdot \\|x_k\\|_2 \\le 0.05 \\times 0.50 = 0.025$', 566, 128, {
-            size: 13.6, color: C.ivory, alpha: pCards, halo: true, haloRx: 170, haloRy: 26
-          });
+          if (pCards > 0.01) {
+            ctx.save();
+            ctx.globalAlpha *= pCards;
+            drawRoundRect(ctx, 434, 92, 314, 64, 9);
+            ctx.fillStyle = C.badgeBg;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(251,146,60,0.52)';
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+            drawM(ctx, drawMath, '$\\Delta\\text{CVaR}(Q) \\le \\|\\bar{\\delta}_{\\text{tail}}\\|_2 \\cdot \\|x_k\\|_2$', 591, 112, {
+              size: 13.0, color: C.ivory
+            });
+            drawM(ctx, drawMath, '$\\le 0.05 \\times 0.50 = 0.025$', 591, 138, {
+              size: 13.2, color: C.orangeBright, weight: 'bold'
+            });
+            ctx.restore();
+          }
 
           // Ceiling bar at 0.025
           var ceilY = 232;
@@ -558,8 +578,8 @@
           ctx.fillRect(108, lowerY, 264, 26);
           ctx.strokeRect(108, lowerY, 264, 26);
           drawArrow(ctx, axisX, lowerY + 46, axisX, lowerY + 28, C.emeraldBright, 2.2, 8, null);
-          drawM(ctx, drawMath, '下界 $\\ge 15 \\times (1/15) \\times 0.05 \\times 0.50 = 0.025$', 240, lowerY + 13, {
-            size: 10.8, color: C.emeraldBright
+          drawM(ctx, drawMath, '下界 $\\ge (15/15) \\times 0.05 \\times 0.50 = 0.025$', 240, lowerY + 13, {
+            size: 11.4, color: C.emeraldBright
           });
 
           if (clampT > 0.85) {

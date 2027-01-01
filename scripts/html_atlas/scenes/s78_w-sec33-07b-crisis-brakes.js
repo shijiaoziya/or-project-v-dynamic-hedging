@@ -1,9 +1,9 @@
 /**
- * Scene 78 (#w-sec33-07b-crisis-brakes): 危机期的两道刹车：尾部换血刹停 vs 撞上 30% 保证金硬墙
- * Section 3.3.7b — 2-Act, 24.0s 3Blue1Brown Documentary Cinema
- * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO PPT boxes, ZERO top title bar.
+ * Scene 78 (#w-sec33-07b-crisis-brakes): 危机期的两道刹车：尾部情景动态替换刹停 vs 撞上 30% 保证金硬墙
+ * Section 3.4.6 — 3-Beat, 24.0s Mathematical Cinema
+ * Stage: 780x440, zoom = 1.0, dark canvas #060910, ZERO top title bar.
  *
- * Act 1 (p = 0.00..0.58, 13.92s): 第一道刹车——尾部换血与坡度降至 0.05
+ * Act 1 (p = 0.00..0.58, 13.92s): 第一道刹车——尾部情景动态替换与坡度降至 0.05
  *   - 左侧：第二象限仓位平面 (x_fut <= 0, x_put >= 0)，翠绿点 x_t 从原点沿 -g 滑入第二象限。
  *   - 右上：动态最差 15 个情景损失排序柱状图。x_t=0 时几乎全为绯红（同跌暴跌日）；
  *     随着 x_t 外滑，绯红柱迅速萎缩，紫罗兰柱（基差逆风日：红利跌、50涨）上升并反超进入前 15。
@@ -46,7 +46,8 @@
     muted: '#64748b',
     slate: '#94a3b8',
     axis: 'rgba(148,163,184,0.44)',
-    grid: 'rgba(148,163,184,0.075)'
+    grid: 'rgba(148,163,184,0.075)',
+    pillBg: 'rgba(8,13,24,0.96)'
   };
 
   var SUBTITLES = [
@@ -56,7 +57,7 @@
     },
     {
       p0: 0.280, p1: 0.580,
-      text: '答案在右上角的“尾部换血”：零仓时最差 15 天几乎全是“同跌暴跌日”；随着对冲加深，暴跌日损失迅速萎缩，而“基差逆风日（红利跌、50涨）”悄然升入前 15。尾部的多空拉锯使坡度 $\\|g(x_t)\\|_2$ 从 $0.072$ 降至 $0.050$，与 $\\rho x_t^*/\\|x_t^*\\|_2$ 精确抵消，触发第一道刹车：内生刹停。'
+      text: '答案在右上角的“尾部情景动态替换”：零仓时最差 15 天几乎全是“同跌暴跌日”；随着对冲加深，暴跌日损失迅速萎缩，而“基差逆风日（红利跌、50涨）”悄然升入前 15。尾部的多空拉锯使坡度 $\\|g(x_t)\\|_2$ 从 $0.072$ 降至 $0.050$，与 $\\rho x_t^*/\\|x_t^*\\|_2$ 精确抵消，触发第一道刹车：内生刹停。'
     },
     {
       p0: 0.580, p1: 1.010,
@@ -94,6 +95,31 @@
     if (typeof ctx.setLineDash === 'function') {
       ctx.setLineDash(arr || []);
     }
+  }
+
+  function drawPill(ctx, x, y, w, h, borderCol, alpha) {
+    var a = clamp01(alpha === undefined ? 1 : alpha);
+    if (a <= 0.01) return;
+    var r = Math.min(8, w * 0.5, h * 0.5);
+    ctx.save();
+    ctx.globalAlpha *= a;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+    ctx.fillStyle = C.pillBg;
+    ctx.fill();
+    ctx.strokeStyle = borderCol || 'rgba(148,163,184,0.42)';
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawDarkHalo(ctx, x, y, rx, ry, alpha) {
@@ -406,17 +432,17 @@
             size: 11.8, color: C.crimsonBright, align: 'right', baseline: 'middle'
           });
 
-          // Leader line to 30% margin diagonal
-          var diagMid = toPlane(-0.74, 2.64);
+          // Leader line to 30% margin diagonal (starts cleanly below fraction denominator S)
+          var diagMid = toPlane(-0.66, 2.76);
           ctx.strokeStyle = 'rgba(253,164,175,0.65)';
           ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.moveTo(diagMid.x, diagMid.y);
-          ctx.lineTo(205, 86);
+          ctx.lineTo(212, 87);
           ctx.stroke();
 
-          drawDarkHalo(ctx, 206, 72, 134, 16, pAct2In);
-          drawMath(ctx, '$0.12|x_{\\text{fut}}| + \\frac{P}{S}x_{\\text{put}} \\le 0.30$', 206, 72, {
+          drawDarkHalo(ctx, 212, 65, 134, 16, pAct2In);
+          drawMath(ctx, '$0.12|x_{\\text{fut}}| + \\frac{P}{S}x_{\\text{put}} \\le 0.30$', 212, 65, {
             size: 12.2, color: C.crimsonBright, align: 'center', baseline: 'middle'
           });
 
@@ -494,15 +520,15 @@
             size: 12.5, color: C.goldBright, align: 'center', baseline: 'middle'
           });
 
-          drawDarkHalo(ctx, ptCur.x - uxStar * (balLen + 10) + 18, ptCur.y - uyStar * (balLen + 10) + 6, 36, 14, pBrake1Lock * pAct1Fade);
-          drawMath(ctx, '$g(x_t^*)$', ptCur.x - uxStar * (balLen + 10) + 18, ptCur.y - uyStar * (balLen + 10) + 6, {
+          drawDarkHalo(ctx, 320, 280, 36, 14, pBrake1Lock * pAct1Fade);
+          drawMath(ctx, '$g(x_t^*)$', 320, 280, {
             size: 12.5, color: C.orangeBright, align: 'center', baseline: 'middle'
           });
 
-          // Brake 1 interior callout
-          drawDarkHalo(ctx, 186, 314, 110, 17, pBrake1Lock * pAct1Fade);
+          // Brake 1 interior opaque dark pill
+          drawPill(ctx, 84, 300, 204, 28, 'rgba(52,211,153,0.62)', 1.0);
           drawMath(ctx, '第一道刹车：内生刹停', 186, 314, {
-            size: 14, color: C.emeraldBright, align: 'center', baseline: 'middle'
+            size: 13.4, color: C.emeraldBright, align: 'center', baseline: 'middle'
           });
 
           ctx.restore();
@@ -544,9 +570,9 @@
             size: 12, color: C.crimsonBright, align: 'center', baseline: 'middle'
           });
 
-          drawDarkHalo(ctx, 214, 214, 152, 18, pBrake2Lock);
-          drawMath(ctx, '第二道刹车：撞上 30% 保证金硬墙贴墙停住', 214, 214, {
-            size: 13.5, color: C.ivory, align: 'center', baseline: 'middle'
+          drawPill(ctx, 50, 386, 300, 28, 'rgba(244,63,94,0.68)', 1.0);
+          drawMath(ctx, '第二道刹车：撞上 30% 保证金硬墙贴墙停住', 200, 400, {
+            size: 12.4, color: C.ivory, align: 'center', baseline: 'middle'
           });
 
           ctx.restore();
@@ -555,8 +581,10 @@
         // Emerald Dot x_t
         drawGlowDot(ctx, ptCur.x, ptCur.y, 6.0, C.emeraldBright, 0.55);
         var dotTag = (!isAct2 && pBrake1Lock > 0.5) ? '$x_t^*$' : '$x_t$';
-        drawDarkHalo(ctx, ptCur.x - 16, ptCur.y - 16, 18, 13, 0.9);
-        drawMath(ctx, dotTag, ptCur.x - 16, ptCur.y - 16, {
+        var tagDx = (isAct2 && pBrake2Lock > 0.02) ? -18 : 20;
+        var tagDy = (isAct2 && pBrake2Lock > 0.02) ? -18 : -20;
+        drawDarkHalo(ctx, ptCur.x + tagDx, ptCur.y + tagDy, 18, 13, 0.9);
+        drawMath(ctx, dotTag, ptCur.x + tagDx, ptCur.y + tagDy, {
           size: 13, color: C.emeraldBright, align: 'center', baseline: 'middle'
         });
 
@@ -582,11 +610,11 @@
         // Header
         var rtTitle = isAct2
           ? '极端系统性暴跌（如 2020-02-03）'
-          : '最差 15 个情景损失排序（动态换血）';
+          : '最差 15 个情景损失排序（尾部情景动态替换）';
         var rtTitleColor = isAct2 ? C.crimsonBright : C.ivory;
-        drawDarkHalo(ctx, 584, 36, 152, 16, 0.85);
+        drawDarkHalo(ctx, 584, 36, 156, 16, 0.85);
         drawMath(ctx, rtTitle, 424, 36, {
-          size: 13.5, color: rtTitleColor, align: 'left', baseline: 'middle'
+          size: 12.4, color: rtTitleColor, align: 'left', baseline: 'middle'
         });
 
         // Legend swatches
@@ -709,23 +737,26 @@
           size: 11, color: C.muted, align: 'right', baseline: 'middle'
         });
 
-        // Bottom status readout
-        var statusMsg, statusCol;
+        // Bottom status readout opaque dark pill drawn LAST
+        var statusMsg, statusCol, statusBorder;
         if (!isAct2) {
           if (pBrake1Lock > 0.5) {
             statusMsg = '$0.072 \\to 0.061 \\to 0.054 \\to 0.050$（内生刹停）';
             statusCol = C.emeraldBright;
+            statusBorder = 'rgba(52,211,153,0.58)';
           } else {
-            statusMsg = '尾部换血中：$0.072 \\to 0.050$';
+            statusMsg = '尾部情景动态替换：$0.072 \\to 0.050$';
             statusCol = C.orangeBright;
+            statusBorder = 'rgba(251,146,60,0.55)';
           }
         } else {
           statusMsg = '$0.095 \\to 0.068 > 0.05$（未刹停，撞向硬墙）';
           statusCol = C.crimsonBright;
+          statusBorder = 'rgba(244,63,94,0.62)';
         }
-        drawDarkHalo(ctx, 584, 384, 152, 16, 0.85);
-        drawMath(ctx, statusMsg, 584, 384, {
-          size: 12.5, color: statusCol, align: 'center', baseline: 'middle'
+        drawPill(ctx, 424, 370, 322, 28, statusBorder, 1.0);
+        drawMath(ctx, statusMsg, 585, 384, {
+          size: 12.2, color: statusCol, align: 'center', baseline: 'middle'
         });
 
         ctx.restore();

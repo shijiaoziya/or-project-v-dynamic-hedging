@@ -1,13 +1,13 @@
 /**
- * Scene 33 (#w-t6-roll-coupling): T-6 短视的双倍费 vs 两期前瞻展期耦合
- * 3-Act Single-Focal-Point 3Blue1Brown Animation (zoom = 1.0, ZERO clutter)
+ * Scene 33 (#w-t6-roll-coupling): T-6 短视双倍成本 vs 两期前瞻展期耦合
+ * 3-Act Single-Focal-Point 3Blue1Brown Animation (duration = 24.0, zoom = 1.0, ZERO clutter)
  *
  * Unified Calendar: T-8 .. T-6 (今天) .. T-5 (强制换月日 r=1) .. T-4 .. T-2
  * Top Strip: 28 tight 60-min bars (4 A-share hours/day × 7 days) matching real
  *            510050 daily OHLC around Oct-2022 option expiry (with GBM fallback).
- * Act 1 (0.00..0.34): 短视单期陷阱 — 买旧合约 1.15 + 换月重买 1.15 = 2.30 bps ✕
- * Act 2 (0.34..0.66): 跨期耦合开关方程 — x_2 = (1-r)⊙x_1 + u^+ - u^- (r=0 -> r=1)
- * Act 3 (0.66..1.00): 两期前瞻优化 — 跳过旧合约，一步买新合约 1.15 bps，节省 50% ✓
+ * Act 1 (0.00..0.34): 短视单期陷阱 — 建仓旧合约 1.15 + 换月重买 1.15 = 2.30 bps ✕
+ * Act 2 (0.34..0.68): 跨期耦合开关方程 — x_{t+1} = (1-r)⊙x_t + u^+ - u^- (r=0 -> r=1)
+ * Act 3 (0.68..1.00): 两期前瞻优化 — 跳过旧合约，一步建仓新合约 1.15 bps，节省 50% ✓
  *
  * Registers: window.SCENE_STUDIO['w-t6-roll-coupling']
  */
@@ -32,8 +32,10 @@
     title: '#94a3b8',
     grid: 'rgba(148,163,184,0.10)',
     axis: 'rgba(148,163,184,0.36)',
-    pill: 'rgba(11,15,25,0.94)'
+    pill: 'rgba(8,13,24,0.96)'
   };
+
+  var DURATION = 24.0;
 
   var SANS = '-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
   var MONO = 'ui-monospace,Consolas,monospace';
@@ -371,12 +373,23 @@
     ];
 
     var SUBTITLES = [
-      { p0: 0.000, p1: 1.010, text: '如果只做单期短视优化，在到期前第 $6$ 个交易日（$T\\text{-}6$）买入近月合约后，次日 $T\\text{-}5$ 就会触发强制换月（开关 $r=1$），此时不得不平掉近月合约并重新买入次月合约，仅双边开仓就会至少重复支付 $2.30\\text{ bps}$ 的交易费用。为了避免这种无效损耗，我们引入两期跨期耦合方程 $x_{t+1}=(1-r)\\odot x_t+u_{t+1}^+-u_{t+1}^-$ 与前瞻换月权重；这样优化器就能提前预见到次日的换月重置，直接跳过近月合约并在次月合约上一步建仓，从而将交易成本降至 $1.15\\text{ bps}$，节省了 $50\\%$。' }
+      {
+        p0: 0.000, p1: 0.340,
+        text: '在合约到期前第 $6$ 个交易日（$T-6$），若采用短视单期优化，模型会在今日建仓 $-25\\%$ 旧合约并支付 $1.15\\text{ bps}$ 交易成本；次日 $T-5$ 触发强制换月后旧仓清零，被迫重开新合约再付 $1.15\\text{ bps}$，两日累计损耗高达 $2.30\\text{ bps}$。'
+      },
+      {
+        p0: 0.340, p1: 0.680,
+        text: '为在数学模型中精确刻画明日是否换月，引入 $0/1$ 换月指示开关向量 $r$ 与跨期耦合方程 $x_{t+1}=(\\mathbf{1}-r)\\odot x_t+u_{t+1}^+-u_{t+1}^-$：平时 $r=0$ 旧仓无缝继承；换月窗口 $r=1$ 时旧仓强制归零，次期须从零建仓。'
+      },
+      {
+        p0: 0.680, p1: 1.010,
+        text: '两期前瞻模型将近端 $5$ 日（权重 $0.25$）与远端 $10$ 日（权重 $0.75$）及展期账本合并求解，提前预见次日换月清零，在 $T-6$ 保持空仓并在 $T-5$ 一步建仓新合约，累计成本降至 $1.15\\text{ bps}$，节省 $50\\%$。'
+      }
     ];
 
     var state = root.createStudioStage(el, {
       height: H,
-      duration: 12.0,
+      duration: DURATION,
       subtitles: SUBTITLES,
       draw: function (ctx, w, h, t, p, st) {
         ctx.fillStyle = C.bg;
@@ -424,33 +437,33 @@
           });
         }
 
-        // Act visibility weights (strict single focal point!)
+        // Act visibility weights (strict single focal point! synced to 0.34 / 0.68)
         var act1DockP = seg(p, 0.34, 0.42);      // Act 1 docks & dims when Act 2 enters
         var act2EnterP = seg(p, 0.35, 0.43);     // Act 2 equation zooms to center
-        var act2DockP = seg(p, 0.66, 0.74);      // Act 2 docks neatly above Act 3
-        var act3EnterP = seg(p, 0.68, 0.76);     // Act 3 spotlight enters
+        var act2DockP = seg(p, 0.68, 0.75);      // Act 2 docks neatly above Act 3
+        var act3EnterP = seg(p, 0.70, 0.77);     // Act 3 spotlight enters
 
         var alphaTopK = p < 0.34
           ? 0.95
-          : (p < 0.66
+          : (p < 0.68
             ? lerp(0.95, 0.20, easeInOutCubic(seg(p, 0.34, 0.42)))
-            : lerp(0.20, 0.92, easeInOutCubic(seg(p, 0.66, 0.74))));
+            : lerp(0.20, 0.92, easeInOutCubic(seg(p, 0.68, 0.75))));
 
         // =====================================================================
         // UNIFIED TOP STRIP: Compact Real 510050 TV K-Line (T-8..T-2)
         // =====================================================================
-        var kY = 26;
-        var kH = 68;
+        var kY = 34;
+        var kH = 62;
 
         ctx.save();
         ctx.globalAlpha = alphaTopK;
-        drawTag(ctx, '510050 真实K线', tlX, 13, { size: 10.5, color: C.title, align: 'left' });
-        drawTag(ctx, '今天', xT6, 13, {
+        drawTag(ctx, '510050 真实K线', tlX, 22, { size: 10.5, color: C.title, align: 'left' });
+        drawTag(ctx, '今天', xT6, 22, {
           size: 10.5,
-          color: p >= 0.66 ? C.down : C.upSoft,
+          color: p >= 0.68 ? C.down : C.upSoft,
           align: 'center'
         });
-        drawTag(ctx, '强制换月 r=1', xT5 + 14, 13, {
+        drawTag(ctx, '强制换月 r=1', xT5 + 14, 22, {
           size: 10.5,
           color: C.spot,
           align: 'center'
@@ -488,13 +501,13 @@
         var topDayPos;
         if (p < 0.34) {
           topDayPos = lerp(1.75, 3.85, easeInOutCubic(seg(p, 0.00, 0.32)));
-        } else if (p < 0.66) {
+        } else if (p < 0.68) {
           topDayPos = 3.0;
         } else {
-          topDayPos = lerp(2.0, 4.35, easeInOutCubic(seg(p, 0.68, 0.94)));
+          topDayPos = lerp(2.0, 4.35, easeInOutCubic(seg(p, 0.70, 0.94)));
         }
         var curTopX = tlX + (topDayPos + 0.5) * dayW;
-        var curCol = p >= 0.66 ? C.spot : C.up;
+        var curCol = p >= 0.68 ? C.spot : C.up;
         ctx.strokeStyle = curCol;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
@@ -512,9 +525,9 @@
 
         // Top-right compact status badge (stage indicator, zero clutter)
         ctx.save();
-        var actLabel = p < 0.34 ? '阶段 1 · 短视陷阱' : (p < 0.66 ? '阶段 2 · 开关方程' : '阶段 3 · 两期前瞻');
-        var actColor = p < 0.34 ? C.up : (p < 0.66 ? C.ivory : C.spot);
-        drawTag(ctx, actLabel, 612, 58, {
+        var actLabel = p < 0.34 ? '阶段 1 · 短视陷阱' : (p < 0.68 ? '阶段 2 · 开关方程' : '阶段 3 · 两期前瞻');
+        var actColor = p < 0.34 ? C.up : (p < 0.68 ? C.ivory : C.spot);
+        drawTag(ctx, actLabel, 612, 62, {
           size: 12,
           color: actColor,
           align: 'center',
@@ -526,9 +539,9 @@
         // RIGHT FEE AXIS GEOMETRY (Shared cleanly between Act 1 and Act 3)
         // =====================================================================
         var fmX = 536;
-        var fmY = 172;
+        var fmY = 176;
         var fmW = 154;
-        var fmH = 202;
+        var fmH = 198;
         var maxBps = 2.60;
         var colW = 42;
         var myoX = fmX + fmW * 0.28; // 579
@@ -539,12 +552,12 @@
         }
 
         // =====================================================================
-        // ACT 1 (p = 0.00..0.34): 短视单期陷阱 — 买旧合约 1.15 + 换月重买 1.15 = 2.30 bps ✕
+        // ACT 1 (p = 0.00..0.34): 短视单期陷阱 — 建仓旧合约 1.15 + 换月重买 1.15 = 2.30 bps ✕
         // Uses tweenTransform to smoothly dock & dim <= 0.16 during Act 2!
         // =====================================================================
-        if (p < 0.66) {
-          var a1FullRect = { x: tlX, y: 172, w: tlW, h: 202 };
-          var a1DockRect = { x: tlX, y: 184, w: tlW, h: 170 };
+        if (p < 0.68) {
+          var a1FullRect = { x: tlX, y: 176, w: tlW, h: 198 };
+          var a1DockRect = { x: tlX, y: 186, w: tlW, h: 168 };
           var a1Alpha = p < 0.34 ? 1.0 : lerp(1.0, 0.06, easeInOutCubic(act1DockP));
 
           safeTween(ctx, act1DockP, a1FullRect, a1DockRect, function (c, rect) {
@@ -559,7 +572,7 @@
             var norm25 = 0.76;
             var fullBarH = trH * norm25;
 
-            drawTag(c, '短视单期（只看今天）', rect.x, trY - 18, {
+            drawTag(c, '短视单期（忽略明日换月）', rect.x, trY - 18, {
               size: 11.5, color: C.up, align: 'left'
             });
 
@@ -756,7 +769,7 @@
           });
 
           // Center-stage physical switch diagram (visible ONLY during Act 2!)
-          var swAlpha = eqEnterA * (1 - easeInOutCubic(seg(p, 0.65, 0.72)));
+          var swAlpha = eqEnterA * (1 - easeInOutCubic(seg(p, 0.67, 0.73)));
           if (swAlpha > 0.01) {
             ctx.save();
             ctx.globalAlpha = swAlpha;
@@ -944,28 +957,28 @@
         }
 
         // =====================================================================
-        // ACT 3 (p = 0.66..1.00): 两期前瞻优化 — 跳过旧合约，一步买新合约，节省 50% ✓
+        // ACT 3 (p = 0.68..1.00): 两期前瞻优化 — 跳过旧合约，一步建仓新合约，节省 50% ✓
         // =====================================================================
-        if (p >= 0.66) {
+        if (p >= 0.68) {
           var a3Alpha = easeOutCubic(act3EnterP);
-          var pVault = easeInOutCubic(seg(p, 0.70, 0.82));
-          var pNewBar = easeOutBack(seg(p, 0.76, 0.86));
-          var pDuel = easeOutCubic(seg(p, 0.815, 0.905));
-          var pSave = easeOutCubic(seg(p, 0.86, 0.95));
+          var pVault = easeInOutCubic(seg(p, 0.72, 0.83));
+          var pNewBar = easeOutBack(seg(p, 0.77, 0.87));
+          var pDuel = easeOutCubic(seg(p, 0.80, 0.88));
+          var pSave = easeOutCubic(seg(p, 0.83, 0.885));
 
           ctx.save();
           ctx.globalAlpha = a3Alpha;
 
-          var trY3 = 172;
-          var trH3 = 202;
+          var trY3 = 176;
+          var trH3 = 198;
           var trBase3 = trY3 + trH3;
           // Exact Y-axis alignment matching Act 1: 25% tick at norm = 0.76 so 25% bars hit the EXACT 25% line!
           var norm25_3 = 0.76;
           var fullBarH3 = trH3 * norm25_3;
 
           // Clean Act 3 header + horizon weight formula
-          drawTag(ctx, '两期前瞻', tlX, trY3 - 18, { size: 11.5, color: C.spot, align: 'left' });
-          drawMathSafe(ctx, '$w_{5\\text{d}}=0.25,\\;w_{10\\text{d}}=0.75$', 276, trY3 - 18, {
+          drawTag(ctx, '两期前瞻（统一核算展期）', tlX, trY3 - 18, { size: 11.5, color: C.spot, align: 'left' });
+          drawMathSafe(ctx, '$w_{5\\text{d}}=0.25,\\;w_{10\\text{d}}=0.75$', 312, trY3 - 18, {
             size: 11, color: C.spot, align: 'center'
           });
 
@@ -976,7 +989,7 @@
           ], dayTicks);
 
           // Visible T-5 amber wall (r=1) pinned at the EXACT SAME xGate (236) as Act 1!
-          // Wall dashed line is physically broken around the opaque #0b0f19 pill so ZERO pixels slice '1'!
+          // Wall dashed line is physically broken around the opaque pill so ZERO pixels slice '1'!
           var wallTop3 = trBase3 - fullBarH3 * 0.78;
           var wallLblY = wallTop3 + 32;
           ctx.save();
@@ -991,7 +1004,7 @@
           ctx.stroke();
           ctx.setLineDash([]);
           drawTag(ctx, 'r=1 墙', xGate, wallLblY, {
-            size: 9.5, color: C.spot, align: 'center', pill: true, pillBg: '#0b0f19'
+            size: 9.5, color: C.spot, align: 'center', pill: true, pillBg: C.pill
           });
           ctx.restore();
 
@@ -1091,7 +1104,7 @@
           }
 
           // Single golden Fee Coin (-1.15 bps) arcs high over and settles cleanly BEFORE Lookahead column rises (ZERO collision with bar top!)
-          var gCoinFly = seg(p, 0.74, 0.815);
+          var gCoinFly = seg(p, 0.75, 0.82);
           if (gCoinFly > 0 && gCoinFly < 0.98) {
             var gcPt = quadPoint(xNew1, trBase3 - fullBarH3 * 0.65, 455, trY3 - 6, twoX, bpsToY(1.55), easeInOutCubic(gCoinFly));
             drawFeeCoin(ctx, gcPt.x, gcPt.y, '-1.15 仅1次', 'rgba(247,183,49,0.92)', C.ivory, Math.sin(gCoinFly * Math.PI) * 1.35);
@@ -1142,6 +1155,12 @@
           if (pSave > 0.01) {
             var yLo = bpsToY(1.15);
             var yArrowEnd = lerp(y230 + 6, yLo - 26, pSave);
+            var saveMidY = (y230 + yLo - 18) * 0.5;
+            var saveFlashP = seg(p, 0.84, 0.93);
+            if (saveFlashP > 0 && saveFlashP < 1) {
+              safeImpactFlash(ctx, twoX, saveMidY, 36, saveFlashP, { color: '#26a69a', sparks: 8 });
+            }
+
             ctx.save();
             ctx.globalAlpha *= pSave;
             ctx.fillStyle = 'rgba(38,166,154,0.14)';
@@ -1160,15 +1179,10 @@
             ctx.stroke();
             drawArrowHead(ctx, twoX, y230 + 6, twoX, yArrowEnd + 2, 6.5, C.down);
 
-            drawTag(ctx, '省 50% ✓', twoX, (y230 + yLo - 18) * 0.5, {
-              size: 11, color: C.down, weight: 'bold', pill: true
+            drawTag(ctx, '省 50% ✓', twoX, saveMidY, {
+              size: 11, color: C.down, weight: 'bold', pill: true, pillBg: C.pill
             });
             ctx.restore();
-
-            var saveFlashP = seg(p, 0.86, 0.96);
-            if (saveFlashP > 0 && saveFlashP < 1) {
-              safeImpactFlash(ctx, twoX, (y230 + yLo - 18) * 0.5, 36, saveFlashP, { color: '#26a69a', sparks: 8 });
-            }
           }
 
           ctx.restore();
