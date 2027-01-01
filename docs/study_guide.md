@@ -1156,13 +1156,13 @@ $$0.0576 \times 0.8 + 0.0432 \times 0.6 = 0.072 = \|g\|_2$$
 - **第 4 步（加权合并）**：按 $(1 - w_{10\text{d}}) / w_{10\text{d}}$（即 $0.25 / 0.75$）加权，即得原点处的尾部风险梯度：
 $$g = \nabla_{x_t}\Big[(1 - w_{10\text{d}})\,\text{CVaR}_{5\text{d}} + w_{10\text{d}}\,\text{CVaR}_{10\text{d}}\Big]\Big|_{x_t = \mathbf{0}} = -(1 - w_{10\text{d}})\,\overline{\Sigma}_{1}^{\,\text{tail},5\text{d}} - w_{10\text{d}}\,\overline{\Sigma}_{1}^{\,\text{tail},10\text{d}}$$
 
-**3. 两行不等式：$\min$ 总目标与 $g$ 的直接关系**
+**3. 两行不等式：$\min$ 总目标与 $g$ 的直接关系（为何不是“用下界替代 $\min$”以及危机建仓停在哪里）**
 
-把第 1 期目标写成 $J(x_t) = f_{\text{CVaR}}(x_t) + \rho\|x_t\|_2$（其中 $f_{\text{CVaR}}$ 为加权 $\text{CVaR}$ 项）。由于 $f_{\text{CVaR}}$ 全局凸，线性下界 $f_{\text{CVaR}}(x_t) \ge f_{\text{CVaR}}(\mathbf{0}) + g^\top x_t$ 对所有 $x_t$ 零近似成立；再结合 Cauchy–Schwarz 不等式 $g^\top x_t \ge -\|g\|_2\|x_t\|_2$，两行即得：
-$$J(x_t) \;\ge\; J(\mathbf{0}) + \big(\rho - \|g\|_2\big)\|x_t\|_2$$
-由此直接分出两种状态：
-- 若 $\|g\|_2 \le \rho$，则 $\rho - \|g\|_2 \ge 0$，全局恒有 $J(x_t) \ge J(\mathbf{0})$，最优解被死死锁在 $x_t^* = \mathbf{0}$；
-- 若 $\|g\|_2 > \rho$，沿 $-g$ 方向迈出一小步 $x_t = -\varepsilon g$（$\varepsilon > 0$）时，$J(-\varepsilon g) \approx J(\mathbf{0}) + \varepsilon(\rho - \|g\|_2)\|g\|_2 < J(\mathbf{0})$，目标严格下降，迫使求解器离开零点沿 $-g$ 建仓。
+把第 1 期目标写成 $J(x_t) = f_{\text{CVaR}}(x_t) + \rho\|x_t\|_2$（其中 $f_{\text{CVaR}}$ 为加权 $\text{CVaR}$ 项）。由于 $f_{\text{CVaR}}$ 全局凸，记中间下界函数 $B(x_t) \triangleq J(\mathbf{0}) + g^\top x_t + \rho\|x_t\|_2$，则对所有 $x_t$ 零近似成立 $J(x_t) \ge B(x_t)$；再结合 Cauchy–Schwarz 不等式 $g^\top x_t \ge -\|g\|_2\|x_t\|_2$，可得传递链：
+$$J(x_t) \;\ge\; B(x_t) \;\ge\; J(\mathbf{0}) + \big(\rho - \|g\|_2\big)\|x_t\|_2$$
+**注意：这里并没有把 $\min$ 的优化目标替换成下界 $B(x_t)$**（最小化问题绝不能用下界替代原目标），$B(x_t)$ 仅作为证明性质的中间垫脚石，分出两种状态：
+- **平静期（$\|g\|_2 \le \rho$）——传递性锁零**：此时 $\rho - \|g\|_2 \ge 0$，由不等式传递性 $J(x_t) \ge B(x_t) \ge J(\mathbf{0})$ 直接证明**原目标 $J(x_t)$** 在所有非零仓位上都不会低于空仓值 $J(\mathbf{0})$，因此原问题的全局最优解严格锁死在 $x_t^* = \mathbf{0}$；
+- **危机期（$\|g\|_2 > \rho$）——先证伪空仓，再由原目标决定停靠点**：此时绝不能最小化下界 $B(x_t)$（沿 $-g$ 方向 $B(x_t) \to -\infty$ 会无界发散）；$B(x_t)$ 仅用于原点处极小步长 $x_t = -\varepsilon g$（$\varepsilon \to 0^+$）贴合切面，证出 $J(-\varepsilon g) \approx B(-\varepsilon g) = J(\mathbf{0}) + \varepsilon(\rho - \|g\|_2)\|g\|_2 < J(\mathbf{0})$，说明空仓不再最优、必须沿 $-g$ 开仓。真正求解最优仓位 $x_t^*$ 时，求解器始终优化**原目标 $J(x_t)$**：随着对冲仓位增大，原本最惨的同跌情景被救回、而“红利跌而 50 反弹”的基差逆风情景挤进最差 15 条尾部名单，导致当前边际减亏斜率 $\|g(x_t)\|_2$ 逐步变平；建仓过程会在**两道刹车先触发之处精确停住**——要么 $\|g(x_t^*)\|_2$ 跌回 $\rho = 0.05$（满足内部一阶平衡 $g(x_t^*) + \rho\frac{x_t^*}{\|x_t^*\|_2} + \text{微小换手摩擦} = \mathbf{0}$），要么先撞上 §3.2 可行域凸五边形的 30% 保证金斜墙或单品种仓位上限硬墙。
 
 **二维次微分**：若平面 $f(\mathbf{0}) + v^\top x$ 始终不高于 $f(x)$，即 $f(x) \ge f(\mathbf{0}) + v^\top x$ 对所有 $x$ 成立，就称向量 $v \in \mathbb{R}^2$ 为 $f$ 在原点的次梯度（几何上是一块托在圆锥尖下方的支撑平面）。对 $f(x) = \rho\|x\|_2$，要求 $v^\top x \le \rho\|x\|_2$ 对所有 $x$ 成立，而这正是 §3.3.3 的 Cauchy–Schwarz 结论：它成立当且仅当 $\|v\|_2 \le \rho$。所以
 $$\partial\big(\rho\|\cdot\|_2\big)(\mathbf{0}) = \{\, v \in \mathbb{R}^2 : \|v\|_2 \le 0.05 \,\}$$
