@@ -2,8 +2,8 @@
   "voice": "zh-CN-XiaoyiNeural",
   "rate": "+36%",
   "pitch": "+0Hz",
-  "totalAudioSec": 665.01,
-  "totalRehearsalSec": 678.31,
+  "totalAudioSec": 663.38,
+  "totalRehearsalSec": 676.68,
   "scenes": {
     "w-sec00-insurer-story-hook": [
       {
@@ -131,8 +131,8 @@
     "w-sec33-03-ball-tail-20x": [
       {
         "file": "audio/pres_10_b1.mp3",
-        "sec": 16.1,
-        "spokenText": "在此基础上，我们以经验分布 P 帽为球心构造半径柔波浪等于零点零零二五的瓦瑟斯坦模糊球；这一数值由经过严密灵敏度检验的超参数柔等于零点零五，按百分之五尾部比例反推而得，相当于给三百条等权情景分配总搬运预算零点七五。"
+        "sec": 14.47,
+        "spokenText": "在此基础上，我们以经验分布 P 帽为球心构造半径柔波浪等于零点零零二五的瓦瑟斯坦模糊球，该半径由后文超参数柔等于零点零五按百分之五尾部比例反推得到，相当于给三百条等权情景分配总搬运预算零点七五。"
       },
       {
         "file": "audio/pres_10_b2.mp3",
