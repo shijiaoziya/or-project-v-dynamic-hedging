@@ -177,6 +177,15 @@ def safe_inline_script(text: str) -> str:
     return text.replace("</script>", "<\\/script>").replace("</SCRIPT>", "<\\/SCRIPT>")
 
 
+def load_pres_scene_ids() -> list[str]:
+    """Parse ordered presentation scene IDs from pres_mode_config.js (single source of truth)."""
+    if not PRES_MODE_CONFIG_PATH.exists():
+        return []
+    text = PRES_MODE_CONFIG_PATH.read_text(encoding="utf-8")
+    raw_ids = re.findall(r"""\bid\s*:\s*['"]([^'"]+)['"]""", text)
+    return list(dict.fromkeys(raw_ids))
+
+
 def rewrite_prose_figure_refs(text: str) -> str:
     """Rewrite static figure references in prose for pure-animation HTML."""
     fig_num = r"\d+[a-z]?"
@@ -378,16 +387,49 @@ def restore_math_anims_and_hud(
         body_html = body_html.replace(token, r_html)
         toc_html = toc_html.replace(token, r_html)
 
+    pres_ids = load_pres_scene_ids()
+    pres_idx_map = {wid: pidx for pidx, wid in enumerate(pres_ids)}
+
     for idx, meta in enumerate(scenes_meta):
         token = f"XKANIMMOUNTX{idx}X"
         scene_num = meta["scene"]
         scene_id = meta["id"]
         wid = str(meta["widgetId"])
         ch = meta["chapter"]
-        div_html = (
-            f'<div class="anim-card" data-scene="{scene_num}" data-chapter="{ch}" id="{scene_id}">'
-            f'<div id="{html.escape(wid, quote=True)}"></div></div>'
-        )
+        esc_wid = html.escape(wid, quote=True)
+        if wid in pres_idx_map:
+            pres_idx = pres_idx_map[wid]
+            pres_num = pres_idx + 1
+            meta["animKind"] = "pres"
+            meta["presIdx"] = pres_idx
+            meta["presNum"] = pres_num
+            div_html = (
+                f'<div class="anim-card anim-card-pres" data-anim-kind="pres" '
+                f'data-pres-idx="{pres_idx}" data-pres-num="{pres_num}" '
+                f'data-scene="{scene_num}" data-chapter="{ch}" id="{scene_id}">'
+                f'<div class="anim-kind-bar anim-kind-bar-pres">'
+                f'<div class="anim-kind-left">'
+                f'<span class="anim-kind-badge badge-pres">🎬 汇报第 {pres_num} 幕</span>'
+                f'<span class="anim-kind-note">对应汇报界面位置（内容与汇报模式同步）</span>'
+                f'</div>'
+                f'<button type="button" class="btn-jump-pres" data-pres-idx="{pres_idx}">'
+                f'▶ 在汇报界面播放第 {pres_num} 幕</button>'
+                f'</div>'
+                f'<div id="{esc_wid}"></div></div>'
+            )
+        else:
+            meta["animKind"] = "guide"
+            div_html = (
+                f'<div class="anim-card anim-card-guide" data-anim-kind="guide" '
+                f'data-scene="{scene_num}" data-chapter="{ch}" id="{scene_id}">'
+                f'<div class="anim-kind-bar anim-kind-bar-guide">'
+                f'<div class="anim-kind-left">'
+                f'<span class="anim-kind-badge badge-guide">📘 讲义动画</span>'
+                f'<span class="anim-kind-note">配合本节讲义推导</span>'
+                f'</div>'
+                f'</div>'
+                f'<div id="{esc_wid}"></div></div>'
+            )
         body_html = body_html.replace(f"<p>{token}</p>", div_html)
         body_html = body_html.replace(token, div_html)
 
@@ -937,6 +979,200 @@ __KATEX_INLINED_CSS__
 
     .anim-card.in-view {
       box-shadow: 0 0 0 1px rgba(247, 183, 49, 0.20);
+    }
+
+    /* Presentation vs. Study-Guide Animation Card Differentiation */
+    .anim-card-pres {
+      border-left: 4px solid #f59e0b;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, rgba(139, 92, 246, 0.03) 52px, transparent 100%);
+      box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.24);
+      overflow: hidden;
+    }
+
+    .anim-card-guide {
+      border-left: 3px solid #22d3ee;
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.14);
+      overflow: hidden;
+    }
+
+    body.light-theme .anim-card-pres {
+      border-left-color: #d97706;
+      background: linear-gradient(180deg, rgba(217, 119, 6, 0.08) 0%, rgba(124, 58, 237, 0.03) 52px, transparent 100%);
+      box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.26);
+    }
+
+    body.light-theme .anim-card-guide {
+      border-left-color: #0891b2;
+      box-shadow: inset 0 0 0 1px rgba(8, 145, 178, 0.18);
+    }
+
+    .anim-kind-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 7px 14px;
+      border-radius: 10px 10px 0 0;
+    }
+
+    .anim-kind-bar-pres {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.16) 0%, rgba(139, 92, 246, 0.10) 100%);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.24);
+    }
+
+    .anim-kind-bar-guide {
+      padding: 5px 14px;
+      background: rgba(34, 211, 238, 0.07);
+      border-bottom: 1px solid rgba(34, 211, 238, 0.16);
+    }
+
+    body.light-theme .anim-kind-bar-pres {
+      background: linear-gradient(90deg, rgba(217, 119, 6, 0.12) 0%, rgba(124, 58, 237, 0.08) 100%);
+      border-bottom: 1px solid rgba(217, 119, 6, 0.24);
+    }
+
+    body.light-theme .anim-kind-bar-guide {
+      background: rgba(8, 145, 178, 0.07);
+      border-bottom: 1px solid rgba(8, 145, 178, 0.18);
+    }
+
+    .anim-kind-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .anim-kind-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .badge-pres {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.48);
+    }
+
+    body.light-theme .badge-pres {
+      background: rgba(217, 119, 6, 0.14);
+      color: #b45309;
+      border: 1px solid rgba(217, 119, 6, 0.42);
+    }
+
+    .badge-guide {
+      background: rgba(34, 211, 238, 0.16);
+      color: #67e8f9;
+      border: 1px solid rgba(34, 211, 238, 0.36);
+    }
+
+    body.light-theme .badge-guide {
+      background: rgba(8, 145, 178, 0.12);
+      color: #0e7490;
+      border: 1px solid rgba(8, 145, 178, 0.36);
+    }
+
+    .anim-kind-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .btn-jump-pres {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(139, 92, 246, 0.22));
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.52);
+      border-radius: 7px;
+      padding: 4px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .btn-jump-pres:hover {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b0f19;
+      border-color: #fbbf24;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+    }
+
+    body.light-theme .btn-jump-pres {
+      background: linear-gradient(135deg, rgba(217, 119, 6, 0.14), rgba(124, 58, 237, 0.10));
+      color: #92400e;
+      border-color: rgba(217, 119, 6, 0.48);
+    }
+
+    body.light-theme .btn-jump-pres:hover {
+      background: linear-gradient(135deg, #d97706, #b45309);
+      color: #ffffff;
+      border-color: #b45309;
+    }
+
+    .anim-card-pres .scene-frame,
+    .anim-card-guide .scene-frame {
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
+      border-top: none;
+    }
+
+    @keyframes animJumpHighlightPulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0), 0 0 0 rgba(34, 211, 238, 0);
+      }
+      22% {
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.88), 0 0 28px rgba(245, 158, 11, 0.42), 0 0 42px rgba(34, 211, 238, 0.22);
+      }
+      68% {
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.52), 0 0 18px rgba(245, 158, 11, 0.22);
+      }
+      100% {
+        box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.24);
+      }
+    }
+
+    .anim-card.anim-jump-highlight {
+      animation: animJumpHighlightPulse 1500ms cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      z-index: 3;
+    }
+
+    .btn-jump-guide {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: rgba(34, 211, 238, 0.45);
+      color: #67e8f9;
+    }
+
+    .btn-jump-guide:hover {
+      background: rgba(34, 211, 238, 0.26);
+      border-color: #22d3ee;
+      color: #ecfeff;
+    }
+
+    body.light-theme .btn-jump-guide {
+      background: rgba(8, 145, 178, 0.10);
+      border-color: rgba(8, 145, 178, 0.40);
+      color: #0e7490;
+    }
+
+    body.light-theme .btn-jump-guide:hover {
+      background: rgba(8, 145, 178, 0.18);
+      border-color: #0891b2;
+      color: #164e63;
     }
 
     .scene-frame {
@@ -1849,7 +2085,19 @@ __KATEX_INLINED_CSS__
       will-change: opacity;
     }
 
-    body.presentation-mode .anim-card.pres-active > div {
+    body.presentation-mode .anim-kind-bar {
+      display: none !important;
+    }
+
+    body.presentation-mode .anim-card-pres,
+    body.presentation-mode .anim-card-guide {
+      border-left: none;
+      background: transparent;
+      box-shadow: none;
+      overflow: visible;
+    }
+
+    body.presentation-mode .anim-card.pres-active > div:not(.anim-kind-bar) {
       flex: 1 1 auto;
       min-height: 0;
       height: 100%;
@@ -1869,6 +2117,8 @@ __KATEX_INLINED_CSS__
       flex-direction: column;
       padding: 10px 14px;
       box-sizing: border-box;
+      border-radius: 14px;
+      border-top: 1px solid var(--border);
     }
 
     body.presentation-mode .cinema-stage {
@@ -2204,6 +2454,7 @@ __KATEX_INLINED_CSS__
         <button id="btn-mode-pres" class="mode-tab" type="button" role="tab" aria-selected="false">🎬 汇报模式</button>
       </div>
       <button id="btn-pres-rehearse" class="ui-btn pres-only-ui" type="button" aria-pressed="false" title="自动播放配音并同步演练汇报（Esc 停止）">▶ 自动演练</button>
+      <button type="button" id="btn-pres-jump-guide" class="ui-btn pres-only-ui btn-jump-guide" title="退出汇报并跳转到讲义中本幕所在位置">📖 跳转讲义对应位置</button>
       <button id="btn-toggle-hud-top" class="ui-btn hud-top-btn is-hidden" type="button" title="展开/收起目标函数与约束条件">目标函数与约束条件 <span id="hud-top-obj-count">0/7</span> · <span id="hud-top-count">0/12</span></button>
       <button id="btn-toggle-theme" class="ui-btn" type="button">☀️ 浅色讲义</button>
     </div>
@@ -2222,7 +2473,6 @@ __KATEX_INLINED_CSS__
     <main class="main-wrap">
       <article id="content">
         __BODY_HTML__
-        <div class="anim-card pres-only-card" data-pres-only="1" id="scene-pres-ch5"><div id="w-pres-ch5-results-mosaic"></div></div>
       </article>
     </main>
 
@@ -3523,7 +3773,7 @@ __SCENE_STUDIO_SCRIPTS__
         }
       }
 
-      function enterPresMode(startIdx) {
+      function enterPresMode(startIdx, opts) {
         var list = getPresList();
         if (!list.length) return;
         stopRehearsal(false);
@@ -3541,7 +3791,10 @@ __SCENE_STUDIO_SCRIPTS__
         buildPresTopProgress();
         if (navPill) navPill.classList.remove('menu-open');
         var initIdx = (typeof startIdx === 'number' && isFinite(startIdx)) ? startIdx : 0;
-        showPresScene(initIdx, { immediate: true, pauseOnEnter: initIdx === 0 });
+        var shouldPause = (opts && typeof opts.pauseOnEnter === 'boolean')
+          ? opts.pauseOnEnter
+          : (initIdx === 0);
+        showPresScene(initIdx, { immediate: true, pauseOnEnter: shouldPause });
       }
 
       function exitPresMode(targetSceneNum) {
@@ -3574,7 +3827,7 @@ __SCENE_STUDIO_SCRIPTS__
         navMenuMode = '';
         updateScrollUI();
         if (typeof targetSceneNum === 'number' && isFinite(targetSceneNum) && targetSceneNum >= 1) {
-          smoothScrollToScene(targetSceneNum);
+          smoothScrollToScene(targetSceneNum, { instant: true });
         }
       }
 
@@ -3617,6 +3870,41 @@ __SCENE_STUDIO_SCRIPTS__
         });
       }
 
+      var presJumpGuideBtn = document.getElementById('btn-pres-jump-guide');
+      if (presJumpGuideBtn) {
+        presJumpGuideBtn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!isPresMode) return;
+          var list = getPresList();
+          var item = list[presIdx];
+          var targetCard = (item && item.id) ? getCardByWidgetId(item.id) : getActivePresCard();
+          var targetSceneNum = targetCard ? Number(targetCard.getAttribute('data-scene')) : NaN;
+          if (isFinite(targetSceneNum) && targetSceneNum >= 1) {
+            exitPresMode(targetSceneNum);
+            triggerJumpPulse(targetCard, 'anim-jump-highlight', 1500);
+            window.requestAnimationFrame(function () {
+              if (!isPresMode && targetCard) {
+                triggerJumpPulse(targetCard, 'anim-jump-highlight', 1500);
+              }
+            });
+          } else {
+            exitPresMode();
+          }
+        });
+      }
+
+      var jumpPresBtns = document.querySelectorAll('.btn-jump-pres');
+      for (var jpi = 0; jpi < jumpPresBtns.length; jpi++) {
+        jumpPresBtns[jpi].addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          var targetPresIdx = Number(this.getAttribute('data-pres-idx'));
+          if (!isFinite(targetPresIdx)) return;
+          enterPresMode(targetPresIdx, { pauseOnEnter: false });
+        });
+      }
+
       function smoothScrollToScene(sceneNum, opts) {
         var targetNum = Math.max(1, Math.min(totalNavScenes, Number(sceneNum) || 1));
         var oldCard = getCardBySceneNum(currentNavScene);
@@ -3633,8 +3921,26 @@ __SCENE_STUDIO_SCRIPTS__
           window.ensureSceneMounted(targetHost.id);
         }
 
+        var scrollBehavior = (opts && opts.instant) ? 'instant' : 'smooth';
         if (typeof targetCard.scrollIntoView === 'function') {
-          targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          targetCard.scrollIntoView({ behavior: scrollBehavior, block: 'center' });
+        }
+        if (opts && opts.instant) {
+          window.requestAnimationFrame(function () {
+            if (!isPresMode && typeof targetCard.scrollIntoView === 'function') {
+              targetCard.scrollIntoView({ behavior: 'instant', block: 'center' });
+              if (typeof updateScrollUI === 'function') updateScrollUI();
+            }
+          });
+          window.setTimeout(function () {
+            if (!isPresMode && typeof targetCard.scrollIntoView === 'function') {
+              var r = targetCard.getBoundingClientRect();
+              if (r.top < 0 || r.top > (window.innerHeight || 900) * 0.7) {
+                targetCard.scrollIntoView({ behavior: 'instant', block: 'center' });
+              }
+              if (typeof updateScrollUI === 'function') updateScrollUI();
+            }
+          }, 120);
         }
         window.STORY_BUS.emit('active_scene', targetNum);
         if (typeof updateScrollUI === 'function') {
